@@ -1,6 +1,5 @@
 import 'package:sadafm_mobile/core/network/api_client.dart';
 
-/// Route adapter; response DTOs remain unverified.
 class RoomApi {
   const RoomApi(this.http);
   final ApiClient http;
@@ -28,6 +27,19 @@ class RoomApi {
   );
   Future<ApiResponse> invite(String id, String member) =>
       http.request('POST', _room(id, ['stage', 'invite', member]));
+  Future<ApiResponse> cancelInvite(String id, String member) =>
+      http.request('DELETE', _room(id, ['stage', 'invite', member]));
+  Future<ApiResponse> joinStage(String id) =>
+      http.request('POST', _room(id, ['stage', 'join']));
+  Future<ApiResponse> muteSpeaker(String id, String member, bool mute) => http
+      .request(mute ? 'POST' : 'DELETE', _room(id, ['stage', 'mute', member]));
+  Future<ApiResponse> moveToAudience(String id, String member) =>
+      http.request('POST', _room(id, ['stage', 'demote', member]));
+  Future<ApiResponse> setModerator(String id, String member, bool grant) =>
+      http.request(
+        grant ? 'POST' : 'DELETE',
+        _room(id, ['stage', 'moderator', member]),
+      );
   Future<ApiResponse> approve(String id, String member) =>
       http.request('POST', _room(id, ['stage', 'promote', member]));
   Future<ApiResponse> lowerHand(String id, String member) =>

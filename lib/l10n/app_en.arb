@@ -269,5 +269,29 @@
         "type": "String"
       }
     }
+  },
+  "joinStage": "Join the stage",
+  "moderatorRole": "Moderator",
+  "allowSpeaking": "Allow microphone use",
+  "moveToAudience": "Move to audience",
+  "withdrawInvite": "Withdraw invitation",
+  "removeModerator": "Remove moderator role",
+  "makeModerator": "Make moderator",
+  "manageParticipant": "Manage {name}",
+  "grantModeratorConfirm": "Make {name} a moderator?",
+  "moderatorPrivileges": "Moderators can invite speakers, manage microphones and move speakers to the audience.",
+  "@manageParticipant": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@grantModeratorConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

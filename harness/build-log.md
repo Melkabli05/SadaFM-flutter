@@ -40,3 +40,9 @@ Contract inspection used user-service revision `efa952b` and live-communication-
 Opening an alert takes the reader to the referenced room or follower profile. The room details screen recognizes the service’s ended-room response. Read state, individual deletion and clearing history use the inbox API. Removing history requires confirmation. The inventory records both deletion operations as wired on the client.
 
 The 24 unit and widget tests and static analysis passed via `./scripts/verify.sh`. The expanded account journey exercised opening an invitation, marking it read, returning from an ended room, cancelling and confirming deletion, then clearing the inbox. `flutter test --no-pub -d emulator-5592 integration_test/account_journey_test.dart` passed on the Android API 35 emulator using controlled service responses. The test records the request filter and asserts it after the interaction.
+
+## 2026-12-11 · Stage management
+
+The stage displays host and moderator roles. Hosts and moderators can manage a speaker or withdraw a pending invitation. Moderators in the audience can claim a free seat. Host-only moderator grants require confirmation. Removing a host mute restores permission to speak and leaves microphone activation to the participant. The API inventory now uses the moderator route declared by the communication service’s StageController at revision `93c3f2f`.
+
+`./scripts/verify.sh` passed formatting, analysis and 26 tests. The stage tests check protected targets, cancelled and confirmed grants, mute requests and server-snapshot reconciliation. Their transport is controlled. Two-device audio and moderation against deployed services remain pending.

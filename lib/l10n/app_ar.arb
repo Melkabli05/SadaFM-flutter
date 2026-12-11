@@ -213,5 +213,15 @@
   "alertWentLive": "فتح {name} غرفة صوتية",
   "alertRoomInvite": "دعاك {name} إلى غرفة",
   "alertMention": "أشار إليك {name} في غرفة",
-  "alertReply": "ردّ {name} على تعليقك"
+  "alertReply": "ردّ {name} على تعليقك",
+  "joinStage": "الصعود إلى المنصة",
+  "moderatorRole": "مشرف",
+  "allowSpeaking": "السماح باستخدام الميكروفون",
+  "moveToAudience": "نقل إلى الجمهور",
+  "withdrawInvite": "سحب الدعوة",
+  "removeModerator": "إلغاء دور المشرف",
+  "makeModerator": "تعيين مشرف",
+  "manageParticipant": "إدارة {name}",
+  "grantModeratorConfirm": "هل تريد تعيين {name} مشرفًا؟",
+  "moderatorPrivileges": "يمكن للمشرفين دعوة المتحدثين وإدارة الميكروفونات ونقل المتحدثين إلى الجمهور."
 }

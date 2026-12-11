@@ -151,20 +151,7 @@ class LiveRoomScreen extends ConsumerWidget {
                       style: context.text.titleLarge,
                     ),
                   ),
-                  Wrap(
-                    spacing: 16,
-                    runSpacing: 10,
-                    children: [
-                      for (final p in joined.speakers)
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            PersonAvatar(p.name ?? context.l.participant),
-                            Text(p.name ?? context.l.participant),
-                          ],
-                        ),
-                    ],
-                  ),
+                  StageSpeakers(voice, joined, myId),
                   const SizedBox(height: 16),
                   _StageActions(voice, joined, myId),
                   StagePeople(voice, joined, myId),
@@ -205,7 +192,15 @@ class _StageActions extends StatelessWidget {
       spacing: 8,
       runSpacing: 8,
       children: [
-        if (listener)
+        if (listener && room.canManage && room.hasSeat)
+          FilledButton.tonalIcon(
+            onPressed: enabled
+                ? () => voice.perform(voice.api.joinStage)
+                : null,
+            icon: const Icon(Icons.record_voice_over),
+            label: Text(c.l.joinStage),
+          ),
+        if (listener && !room.canManage && !room.invited(me))
           FilledButton.tonalIcon(
             onPressed: enabled
                 ? () => voice.perform(
@@ -242,7 +237,7 @@ class _StageActions extends StatelessWidget {
                 : null,
             child: Text(c.l.leaveStage),
           ),
-        if (listener && room.microMic)
+        if (listener && room.microMic && room.hasSeat)
           OutlinedButton(
             onPressed: enabled
                 ? () => voice.perform((id) => voice.api.joinMicroMic(id))

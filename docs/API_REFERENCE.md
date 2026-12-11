@@ -95,8 +95,8 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | POST | `/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId}` | Host/mod mute/unmute present speaker |
 | DELETE | `/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId}` | Host/mod mute/unmute present speaker |
 | POST | `/api/v1/voice-rooms/{roomId}/stage/demote/{targetUserId}` | Host/mod step down |
-| POST | `/api/v1/voice-rooms/{roomId}/moderators/{targetUserId}` | Host assign/revoke; max five |
-| DELETE | `/api/v1/voice-rooms/{roomId}/moderators/{targetUserId}` | Host assign/revoke; max five |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/moderator/{targetUserId}` | Host assign/revoke; max five |
+| DELETE | `/api/v1/voice-rooms/{roomId}/stage/moderator/{targetUserId}` | Host assign/revoke; max five |
 | POST | `/api/v1/voice-rooms/{roomId}/stage/network-mode` | Joined low-bandwidth subscriptions |
 | PUT | `/api/v1/voice-rooms/{roomId}/stage/self-mute` | Seated speaker; Hot Seat policy can forbid unmute |
 | POST | `/api/v1/voice-rooms/{roomId}/stage/micro-mic` | Host/mod enable/disable |

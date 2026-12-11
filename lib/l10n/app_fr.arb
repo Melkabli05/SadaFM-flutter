@@ -213,5 +213,15 @@
   "alertWentLive": "{name} a ouvert un salon",
   "alertRoomInvite": "{name} vous invite dans un salon",
   "alertMention": "{name} vous a mentionné dans un salon",
-  "alertReply": "{name} a répondu à votre commentaire"
+  "alertReply": "{name} a répondu à votre commentaire",
+  "joinStage": "Monter sur scène",
+  "moderatorRole": "Modérateur",
+  "allowSpeaking": "Autoriser le microphone",
+  "moveToAudience": "Déplacer dans le public",
+  "withdrawInvite": "Retirer l’invitation",
+  "removeModerator": "Retirer le rôle de modération",
+  "makeModerator": "Nommer à la modération",
+  "manageParticipant": "Gérer {name}",
+  "grantModeratorConfirm": "Confier la modération à {name} ?",
+  "moderatorPrivileges": "Les modérateurs peuvent inviter des intervenants, gérer les micros et déplacer les intervenants dans le public."
 }

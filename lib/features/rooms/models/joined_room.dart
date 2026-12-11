@@ -17,10 +17,22 @@ class JoinedRoom {
   JoinedRoom.fromJson(Map<String, dynamic> data)
     : room = ListedRoom.fromJson(data['room'] as Map<String, dynamic>),
       role = data['role'] as String,
+      hostId = data['room']['hostId'] as String,
+      maxStageSeats = data['room']['maxStageSeats'] as int,
       canManage = data['role'] == 'HOST' || data['isModerator'] == true,
       snapshot = data['snapshot'] as Map<String, dynamic>;
   final ListedRoom room;
-  final String role;
+  final String role, hostId;
+  final int maxStageSeats;
+  bool get hasSeat => speakers.length < maxStageSeats;
+  List<String> get moderators =>
+      (snapshot['moderators'] as List).cast<String>();
+  bool canModerate(String actor, String target) =>
+      canManage &&
+      actor != target &&
+      target != hostId &&
+      (role == 'HOST' || !moderators.contains(target));
+
   final bool canManage;
   List<RoomSpeaker> get queue => (snapshot['handRaiseProfiles'] as List)
       .cast<Map<String, dynamic>>()

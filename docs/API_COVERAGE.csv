@@ -53,21 +53,21 @@ live,session,POST,/api/v1/voice-rooms/{roomId}/participants/leave,Joined; option
 live,session,GET,/api/v1/voice-rooms/{roomId}/participants,Signed-in summaries,not integrated,
 live,session,GET,/api/v1/voice-rooms/{roomId}/participants/audience,Joined; opaque cursor; 20 per page,not integrated,
 live,session,DELETE,/api/v1/voice-rooms/{roomId}/participants/{targetUserId},Host kick and ban,not integrated,
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/join,Eligible joined user claims seat,not integrated,
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/join,Eligible joined user claims seat,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; test/stage_management_test.dart; harness/build-log.md
 live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/leave,Vacate seat,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
 live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/raise-hand,Member queue enter/leave; no host/mod queue,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
 live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/raise-hand,Member queue enter/leave; no host/mod queue,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
 live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/raise-hand/{targetUserId},Host/mod dismiss,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; harness/build-log.md
 live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/promote/{targetUserId},Host/mod; optional MICRO_MIC,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; harness/build-log.md
 live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId},Host/mod send/cancel ephemeral invitation,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; harness/build-log.md
-live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId},Host/mod send/cancel ephemeral invitation,not integrated,
+live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId},Host/mod send/cancel ephemeral invitation,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; test/stage_management_test.dart; harness/build-log.md
 live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/invite/accept,Invited listener accepts muted seat,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
 live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/invite/decline,Invited listener declines,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId},Host/mod mute/unmute present speaker,not integrated,
-live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId},Host/mod mute/unmute present speaker,not integrated,
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/demote/{targetUserId},Host/mod step down,not integrated,
-live,stage,POST,/api/v1/voice-rooms/{roomId}/moderators/{targetUserId},Host assign/revoke; max five,not integrated,
-live,stage,DELETE,/api/v1/voice-rooms/{roomId}/moderators/{targetUserId},Host assign/revoke; max five,not integrated,
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId},Host/mod mute/unmute present speaker,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; test/stage_management_test.dart; harness/build-log.md
+live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId},Host/mod mute/unmute present speaker,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; test/stage_management_test.dart; harness/build-log.md
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/demote/{targetUserId},Host/mod step down,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; test/stage_management_test.dart; harness/build-log.md
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/moderator/{targetUserId},Host assign/revoke; max five,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; test/stage_management_test.dart; harness/build-log.md
+live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/moderator/{targetUserId},Host assign/revoke; max five,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; test/stage_management_test.dart; harness/build-log.md
 live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/network-mode,Joined low-bandwidth subscriptions,not integrated,
 live,stage,PUT,/api/v1/voice-rooms/{roomId}/stage/self-mute,Seated speaker; Hot Seat policy can forbid unmute,client wired; staging unverified,lib/features/rooms/presentation/providers/live_voice_provider.dart; harness/build-log.md
 live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/micro-mic,Host/mod enable/disable,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
