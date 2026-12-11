@@ -66,7 +66,7 @@ class AccountProfileScreen extends ConsumerWidget {
                 title: Text(languageLabel(c, lang)),
                 subtitle: Text(c.l.learning),
               ),
-            if (['en', 'fr', 'ar'].any(
+            if (languageCodes.any(
               (v) => v != member.nativeLanguage && !member.learning.contains(v),
             ))
               TextButton(
@@ -77,7 +77,7 @@ class AccountProfileScreen extends ConsumerWidget {
                     builder: (ctx) => ListView(
                       shrinkWrap: true,
                       children: [
-                        for (final lang in ['en', 'fr', 'ar'].where(
+                        for (final lang in languageCodes.where(
                           (v) =>
                               v != member.nativeLanguage &&
                               !member.learning.contains(v),

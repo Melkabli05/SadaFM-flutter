@@ -225,5 +225,15 @@
   "grantModeratorConfirm": "هل تريد تعيين {name} مشرفًا؟",
   "moderatorPrivileges": "يمكن للمشرفين دعوة المتحدثين وإدارة الميكروفونات ونقل المتحدثين إلى الجمهور.",
   "micPermissionHelp": "للتحدث، اسمح لتطبيق SadaFM باستخدام الميكروفون في إعدادات الهاتف، ثم اضغط على إلغاء الكتم.",
-  "micUnavailable": "الميكروفون غير متاح. تحقق من جهاز الصوت ثم حاول مجددًا."
+  "micUnavailable": "الميكروفون غير متاح. تحقق من جهاز الصوت ثم حاول مجددًا.",
+  "roomInviteAccess": "من يمكنه دعوتك",
+  "everyone": "الجميع",
+  "peopleIFollow": "الأشخاص الذين تتابعهم",
+  "nobody": "لا أحد",
+  "showOnlineStatus": "إظهار حالة اتصالك",
+  "alertPreferences": "الإشعارات",
+  "roomWentLiveAlerts": "بدء الغرف التي تتابعها",
+  "roomInvitationAlerts": "دعوات الغرف",
+  "mentionAlerts": "الإشارات إليك",
+  "followerAlerts": "المتابعون الجدد"
 }

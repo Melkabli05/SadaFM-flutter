@@ -109,6 +109,7 @@ class LiveVoice extends ChangeNotifier {
     _events = media.createListener()
       ..on<lk.RoomReconnectingEvent>((_) {
         fresh = false;
+        if (micOn) unawaited(_stopMicrophone());
         notifyListeners();
       })
       ..on<lk.RoomReconnectedEvent>((_) {
@@ -116,6 +117,7 @@ class LiveVoice extends ChangeNotifier {
       })
       ..on<lk.RoomDisconnectedEvent>((_) {
         fresh = false;
+        if (micOn) unawaited(_stopMicrophone());
         notifyListeners();
       })
       ..on<lk.ParticipantPermissionsUpdatedEvent>((_) {

@@ -58,3 +58,11 @@ Room entry leaves audio capture off. A speaker can mute locally from the room or
 Replaced the Flutter template launch icons and splash screens with the existing SadaFM three-bar mark. Android adaptive launch and app icons and the iOS app icons use Forest & Sand colors. Light and dark assets are supplied for the native launch mark. The signed-out screen selects the matching mark with the active theme. The brand files rasterize and the Dart formatting, analysis and 31 tests passed before the Android rebuild. Full Xcode is unavailable here, so iOS asset catalog compilation remains unverified.
 
 The native Android debug APK rebuilt successfully after the launch and adaptive icon changes using `flutter build apk --no-pub --debug`. The build completed on its first retry after a transient GitHub release download error.
+
+## 2026-12-11 · Language exchange and account preferences
+
+Onboarding and account profile language selection now include sixteen common language options. Existing profile languages still come from the user service. Settings now save theme and interface language, who can send room invitations, online visibility, and four notification preferences through the user's preference API. Alert taps open a follower profile or the referenced live room, while history deletion and individual deletion call the corresponding service operations.
+
+./scripts/verify.sh passed import boundaries, formatting for 97 Dart files, static analysis and all 31 tests. On the Android API 35 emulator, the expanded native account integration test built and passed. The controlled integration includes sign-in, onboarding, language selection, opening and removing an alert, clearing history, updating privacy and alert preferences, and sign-out. The Android debug APK builds successfully.
+
+python3 scripts/check_release.py remains fail-closed at 0/102 operations verified against staging. The inventory labels 62 operations as client-wired with source evidence. No deployed service or Auth0 tenant was used for this test. No physical iPhone or Pixel is connected, and this host has no full Xcode. Real account, live-audio hardware, remote-event and notification-delivery tests remain pending. The two available services expose no private-message backend, so private messaging remains disabled in the live app and available only in the explicit local preview.

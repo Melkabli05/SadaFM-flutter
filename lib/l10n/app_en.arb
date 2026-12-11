@@ -295,5 +295,15 @@
     }
   },
   "micPermissionHelp": "To speak, allow microphone access for SadaFM in your phone settings, then tap Unmute.",
-  "micUnavailable": "The microphone is unavailable. Check your audio device and try again."
+  "micUnavailable": "The microphone is unavailable. Check your audio device and try again.",
+  "roomInviteAccess": "Who can invite you",
+  "everyone": "Everyone",
+  "peopleIFollow": "People you follow",
+  "nobody": "Nobody",
+  "showOnlineStatus": "Show your online status",
+  "alertPreferences": "Notifications",
+  "roomWentLiveAlerts": "Rooms you follow go live",
+  "roomInvitationAlerts": "Room invitations",
+  "mentionAlerts": "Mentions",
+  "followerAlerts": "New followers"
 }

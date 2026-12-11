@@ -14,7 +14,14 @@ class AccountSettingsScreen extends ConsumerStatefulWidget {
 class _SettingsState extends ConsumerState<AccountSettingsScreen> {
   bool saving = false;
   Object? error;
-  Future<void> update({ThemeMode? theme, String? language}) async {
+  Future<void> update({
+    ThemeMode? theme,
+    String? language,
+    bool? showOnlineStatus,
+    RoomInvitePolicy? invitePolicy,
+    String? notification,
+    bool? enabled,
+  }) async {
     setState(() {
       saving = true;
       error = null;
@@ -22,7 +29,14 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
     try {
       await ref
           .read(accountPreferencesProvider.notifier)
-          .savePreferences(theme: theme, language: language);
+          .savePreferences(
+            theme: theme,
+            language: language,
+            showOnlineStatus: showOnlineStatus,
+            invitePolicy: invitePolicy,
+            notification: notification,
+            enabled: enabled,
+          );
     } catch (e) {
       if (mounted) setState(() => error = e);
     } finally {
@@ -89,6 +103,71 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                           ),
                       ],
                     ),
+                    const SizedBox(height: 24),
+                    Text(context.l.privacy, style: context.text.titleLarge),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.l.roomInviteAccess),
+                      trailing: DropdownButton<RoomInvitePolicy>(
+                        value: p.invitePolicy,
+                        onChanged: saving
+                            ? null
+                            : (value) {
+                                if (value != null) update(invitePolicy: value);
+                              },
+                        items: [
+                          for (final (policy, label) in [
+                            (RoomInvitePolicy.everyone, context.l.everyone),
+                            (
+                              RoomInvitePolicy.following,
+                              context.l.peopleIFollow,
+                            ),
+                            (RoomInvitePolicy.nobody, context.l.nobody),
+                          ])
+                            DropdownMenuItem(value: policy, child: Text(label)),
+                        ],
+                      ),
+                    ),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.l.showOnlineStatus),
+                      value: p.showOnlineStatus,
+                      onChanged: saving
+                          ? null
+                          : (value) => update(showOnlineStatus: value),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      context.l.alertPreferences,
+                      style: context.text.titleLarge,
+                    ),
+                    for (final (key, label, value) in [
+                      (
+                        'hostWentLive',
+                        context.l.roomWentLiveAlerts,
+                        p.hostWentLive,
+                      ),
+                      (
+                        'roomDirectInvite',
+                        context.l.roomInvitationAlerts,
+                        p.roomDirectInvite,
+                      ),
+                      (
+                        'commentMentions',
+                        context.l.mentionAlerts,
+                        p.commentMentions,
+                      ),
+                      ('newFollower', context.l.followerAlerts, p.newFollower),
+                    ])
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(label),
+                        value: value,
+                        onChanged: saving
+                            ? null
+                            : (enabled) =>
+                                  update(notification: key, enabled: enabled),
+                      ),
                   ],
                 ),
               ),

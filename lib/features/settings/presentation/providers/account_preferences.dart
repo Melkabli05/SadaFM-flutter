@@ -3,12 +3,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/settings/data/preferences_api.dart';
 
+enum RoomInvitePolicy { everyone, following, nobody }
+
 class AccountPreferences {
   AccountPreferences.fromJson(Map<String, dynamic> data, this.etag)
     : theme = ThemeMode.values.byName((data['theme'] as String).toLowerCase()),
-      locale = Locale(data['uiLanguage'] as String);
+      locale = Locale(data['uiLanguage'] as String),
+      showOnlineStatus =
+          ((data['privacy'] as Map?)?['showOnlineStatus'] as bool?) ?? true,
+      invitePolicy = RoomInvitePolicy.values.byName(
+        ((data['privacy'] as Map?)?['allowRoomInvites'] as String? ??
+                'EVERYONE')
+            .toLowerCase(),
+      ),
+      hostWentLive =
+          ((data['notifications'] as Map?)?['hostWentLive'] as bool?) ?? true,
+      roomDirectInvite =
+          ((data['notifications'] as Map?)?['roomDirectInvite'] as bool?) ??
+          true,
+      commentMentions =
+          ((data['notifications'] as Map?)?['commentMentions'] as bool?) ??
+          true,
+      newFollower =
+          ((data['notifications'] as Map?)?['newFollower'] as bool?) ?? true;
   final ThemeMode theme;
   final Locale locale;
+  final bool showOnlineStatus,
+      hostWentLive,
+      roomDirectInvite,
+      commentMentions,
+      newFollower;
+  final RoomInvitePolicy invitePolicy;
   final String? etag;
 }
 
@@ -31,13 +56,27 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
     );
   }
 
-  Future<void> savePreferences({ThemeMode? theme, String? language}) async {
+  Future<void> savePreferences({
+    ThemeMode? theme,
+    String? language,
+    bool? showOnlineStatus,
+    RoomInvitePolicy? invitePolicy,
+    String? notification,
+    bool? enabled,
+  }) async {
     if (_saving) return;
     _saving = true;
     try {
       final result = await api.update({
         if (theme != null) 'theme': theme.name.toUpperCase(),
         'uiLanguage': ?language,
+        if (showOnlineStatus != null || invitePolicy != null)
+          'privacy': {
+            'showOnlineStatus': ?showOnlineStatus,
+            'allowRoomInvites': ?invitePolicy?.name.toUpperCase(),
+          },
+        if (notification != null && enabled != null)
+          'notifications': {notification: enabled},
       });
       if (ref.mounted) {
         state = AsyncData(

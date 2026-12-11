@@ -52,10 +52,37 @@ Future<void> accountJourney(WidgetTester tester) async {
   ];
   final deleted = <String>[];
   final inboxRequests = <String>[];
+  final preferences = <String, dynamic>{
+    'theme': 'SYSTEM',
+    'uiLanguage': 'en',
+    'privacy': {'allowRoomInvites': 'EVERYONE', 'showOnlineStatus': true},
+    'notifications': {
+      'hostWentLive': true,
+      'roomDirectInvite': true,
+      'commentMentions': true,
+      'newFollower': true,
+    },
+  };
+  final preferenceWrites = <Map<String, dynamic>>[];
   final client = MockClient((r) async {
     final path = r.url.path;
     if (path.contains('/notifications')) {
       inboxRequests.add('${r.method} ${r.url.path} ${r.url.query}');
+    }
+    if (path == '/api/v1/users/me/languages' && r.method == 'POST') {
+      final code = (jsonDecode(r.body) as Map<String, dynamic>)['languageCode'];
+      profile!['learningLanguages'].add({
+        'languageCode': code,
+        'proficiencyLevel': 'BEGINNER',
+      });
+      return http.Response(
+        jsonEncode({
+          'userId': 'member',
+          'nativeLanguages': [profile!['nativeLanguage']],
+          'learningLanguages': profile!['learningLanguages'],
+        }),
+        200,
+      );
     }
     if (path == '/api/v1/users/me') {
       if (r.method == 'POST') {
@@ -77,7 +104,24 @@ Future<void> accountJourney(WidgetTester tester) async {
       return http.Response(jsonEncode(profile), r.method == 'POST' ? 201 : 200);
     }
     if (path.endsWith('/preferences')) {
-      return http.Response('{"theme":"SYSTEM","uiLanguage":"en"}', 200);
+      if (r.method == 'PATCH') {
+        final update = jsonDecode(r.body) as Map<String, dynamic>;
+        preferenceWrites.add(update);
+        for (final section in ['privacy', 'notifications']) {
+          if (update[section] is Map) {
+            final current = Map<String, dynamic>.from(
+              preferences[section] as Map,
+            )..addAll(update[section] as Map<String, dynamic>);
+            preferences[section] = current;
+          } else if (update.containsKey(section)) {
+            preferences[section] = update[section];
+          }
+        }
+        for (final key in ['theme', 'uiLanguage']) {
+          if (update.containsKey(key)) preferences[key] = update[key];
+        }
+      }
+      return http.Response(jsonEncode(preferences), 200);
     }
     if (path.endsWith('/unread-count')) {
       return http.Response(
@@ -216,6 +260,44 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.tap(find.text('Profile').last);
   await tester.pumpAndSettle();
   expect(find.text('Salma'), findsOneWidget);
+  await tapText('Add language');
+  await tester.drag(find.byType(ListView).last, const Offset(0, -350));
+  await tester.pumpAndSettle();
+  await tapText('Deutsch');
+  await waitFor(find.text('Deutsch'));
+  expect(profile!['learningLanguages'].single['languageCode'], 'de');
+  await tester.tap(find.byTooltip('Settings'));
+  await tester.pumpAndSettle();
+  await waitFor(find.text('Who can invite you'));
+  await tester.tap(find.text('Everyone').last);
+  await tester.pumpAndSettle();
+  await tapText('People you follow');
+  await tester.tap(find.text('Show your online status'));
+  await tester.pumpAndSettle();
+  expect(preferences['privacy'], {
+    'allowRoomInvites': 'FOLLOWING',
+    'showOnlineStatus': false,
+  });
+  await tester.tap(find.text('People you follow').last);
+  await tester.pumpAndSettle();
+  await tapText('Nobody');
+  expect(preferences['privacy']['allowRoomInvites'], 'NOBODY');
+  await tester.tap(find.text('Nobody').last);
+  await tester.pumpAndSettle();
+  await tapText('Everyone');
+  expect(preferences['privacy']['allowRoomInvites'], 'EVERYONE');
+  await tester.ensureVisible(find.text('Mentions'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Mentions'));
+  await tester.pumpAndSettle();
+  expect(preferences['notifications']['commentMentions'], false);
+  expect(preferenceWrites[0]['privacy'], {'allowRoomInvites': 'FOLLOWING'});
+  expect(preferenceWrites[1]['privacy'], {'showOnlineStatus': false});
+  expect(preferenceWrites[2]['privacy'], {'allowRoomInvites': 'NOBODY'});
+  expect(preferenceWrites[3]['privacy'], {'allowRoomInvites': 'EVERYONE'});
+  expect(preferenceWrites[4]['notifications'], {'commentMentions': false});
+  await tester.pageBack();
+  await tester.pumpAndSettle();
   final logout = find.widgetWithText(TextButton, 'Sign out');
   await tester.drag(find.byType(ListView).last, const Offset(0, -550));
   await tester.pumpAndSettle();

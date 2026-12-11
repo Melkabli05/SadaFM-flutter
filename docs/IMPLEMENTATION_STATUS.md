@@ -47,3 +47,11 @@ See `MOBILE_EXPERIENCE.md` for feature-by-feature changes and limits. Source imp
 ## Native client follow-up
 
 The default Android and iOS entry now uses native Auth0, owner onboarding, live discovery, room audio and server-backed account features. The earlier v0.6 descriptions apply to the separate preview entry. See the latest harness record and per-operation inventory for client wiring and verification status. Production acceptance still requires staging and physical-device evidence.
+
+## 2026-12-11 native application follow-up
+
+The default Android and iOS app entry now uses native Auth0 configuration, the live account and room services, room discovery, an app-scoped LiveKit session, stage actions, activities, comments, alerts, relationships and achievements. Onboarding and profile selection cover sixteen common exchange languages. Account preferences use the server for theme, interface language, invitation access, online visibility and notification preferences. Notification taps route to the referenced profile or room. Native microphone capture starts muted and tracks server permission, host mute, capture denial and reconnection.
+
+./scripts/verify.sh passed source boundary checks, Dart formatting, analysis and 31 tests. The native account integration passed on an Android API 35 ARM64 emulator with controlled Auth0 and service responses. The APK builds with the native SadaFM brand assets.
+
+The client coverage inventory currently lists 62 of 102 HTTP operations as wired with source evidence. scripts/check_release.py correctly reports 0/102 verified against staging. No live service or Auth0 tenant has been exercised. Full Xcode and connected physical iOS and Android devices were unavailable. Private messaging and remote notification delivery still lack a mobile integration contract and runtime evidence.
