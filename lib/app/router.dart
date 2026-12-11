@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sadafm_mobile/layout/app_shell.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/screens/rooms_screen.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/screens/room_screen.dart';
+import 'package:sadafm_mobile/features/people/presentation/screens/people_screen.dart';
+import 'package:sadafm_mobile/features/connections/presentation/screens/connections_screen.dart';
+import 'package:sadafm_mobile/features/chats/presentation/screens/inbox_screen.dart';
+import 'package:sadafm_mobile/features/chats/presentation/screens/conversation_screen.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/screens/alerts_screen.dart';
+import 'package:sadafm_mobile/features/profile/presentation/screens/profile_screen.dart';
+import 'package:sadafm_mobile/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:sadafm_mobile/features/settings/presentation/screens/settings_screen.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final router = GoRouter(
+    initialLocation: '/rooms',
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          for (final (path, screen) in <(String, Widget)>[
+            ('/rooms', const RoomsScreen()),
+            ('/people', const PeopleScreen()),
+            ('/chats', const ChatsScreen()),
+            ('/alerts', const AlertsScreen()),
+            ('/profile', const ProfileScreen()),
+          ])
+            StatefulShellBranch(
+              routes: [
+                GoRoute(path: path, builder: (context, state) => screen),
+              ],
+            ),
+        ],
+      ),
+      GoRoute(
+        path: '/room/:id',
+        builder: (context, state) =>
+            RoomScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/chat/:id',
+        builder: (context, state) =>
+            ConversationScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/connections',
+        builder: (context, state) => const ConnectionsScreen(),
+      ),
+      GoRoute(
+        path: '/blocks',
+        builder: (context, state) => const ConnectionsScreen(blockedOnly: true),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/edit-profile',
+        builder: (context, state) => const EditProfileScreen(),
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});

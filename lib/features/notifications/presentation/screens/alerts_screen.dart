@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/providers/notifications_provider.dart';
+
+class AlertsScreen extends ConsumerStatefulWidget {
+  const AlertsScreen({super.key});
+  @override
+  ConsumerState<AlertsScreen> createState() => _AlertsScreenState();
+}
+
+class _AlertsScreenState extends ConsumerState<AlertsScreen> {
+  int filter = 0;
+  @override
+  Widget build(BuildContext context) {
+    final unread = ref.watch(alertsProvider);
+    final visible = ref.watch(visibleAlertsProvider);
+    final items =
+        visible
+            .where(
+              (i) =>
+                  filter == 0 ||
+                  filter == 1 && unread.contains(i) ||
+                  filter == 2 && i == 0 ||
+                  filter == 3 && i == 1,
+            )
+            .toList()
+          ..sort();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(context.l.alerts),
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (action) async {
+              if (action == 'read') {
+                ref.read(alertsProvider.notifier).readAll();
+              } else if (await confirmAction(
+                    context,
+                    context.l.clearConfirm,
+                    action: context.l.remove,
+                  ) &&
+                  mounted) {
+                ref.read(visibleAlertsProvider.notifier).clear();
+                ScaffoldMessenger.of(context).clearSnackBars();
+              }
+            },
+            itemBuilder: (c) => [
+              PopupMenuItem(
+                value: 'read',
+                enabled: unread.isNotEmpty,
+                child: Text(c.l.markRead),
+              ),
+              PopupMenuItem(
+                value: 'clear',
+                enabled: visible.isNotEmpty,
+                child: Text(c.l.clearHistory),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: PageBody(
+        children: [
+          const DemoNote(),
+          Text(
+            '${unread.length} ${context.l.unread}',
+            style: context.text.headlineSmall,
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final (i, label) in [
+                context.l.all,
+                '${context.l.unread} ${unread.length}',
+                context.l.roomUpdates,
+                context.l.social,
+              ].indexed)
+                ChoiceChip(
+                  label: Text(label),
+                  selected: filter == i,
+                  onSelected: (_) => setState(() => filter = i),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (items.isEmpty)
+            EmptyContent(
+              icon: Icons.notifications_none,
+              text: filter == 1 ? context.l.noUnread : context.l.noAlerts,
+            ),
+          for (final i in items)
+            ListTile(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              selected: unread.contains(i),
+              selectedTileColor: context.colors.surfaceContainer,
+              selectedColor: context.colors.onSurface,
+              leading: CircleAvatar(
+                backgroundColor: i == 0
+                    ? context.colors.surfaceContainerHigh
+                    : context.colors.secondaryContainer,
+                foregroundColor: i == 0
+                    ? context.colors.onSurfaceVariant
+                    : context.colors.onSecondaryContainer,
+                child: Icon(i == 0 ? Icons.history : Icons.person_add_alt),
+              ),
+              title: Text(
+                'Jilali 2 ${i == 0 ? context.l.hostedRoom : context.l.followedYou}',
+              ),
+              subtitle: i == 0
+                  ? Text('Spanish practice · ${context.l.roomEnded}')
+                  : null,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (unread.contains(i))
+                    Icon(Icons.circle, size: 8, color: context.colors.primary),
+                  PopupMenuButton<String>(
+                    onSelected: (action) {
+                      if (action == 'read') {
+                        unread.contains(i)
+                            ? ref.read(alertsProvider.notifier).read(i)
+                            : ref.read(alertsProvider.notifier).unread(i);
+                      } else {
+                        final wasUnread = unread.contains(i);
+                        ref.read(visibleAlertsProvider.notifier).remove(i);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(context.l.removed),
+                            action: SnackBarAction(
+                              label: context.l.undo,
+                              onPressed: () {
+                                if (mounted)
+                                  ref
+                                      .read(visibleAlertsProvider.notifier)
+                                      .restore(i, wasUnread);
+                              },
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                    itemBuilder: (c) => [
+                      PopupMenuItem(
+                        value: 'read',
+                        child: Text(
+                          unread.contains(i) ? c.l.markOneRead : c.l.markUnread,
+                        ),
+                      ),
+                      PopupMenuItem(value: 'remove', child: Text(c.l.remove)),
+                    ],
+                  ),
+                ],
+              ),
+              onTap: () => ref.read(alertsProvider.notifier).read(i),
+            ),
+        ],
+      ),
+    );
+  }
+}

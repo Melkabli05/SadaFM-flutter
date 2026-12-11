@@ -1,0 +1,33 @@
+# Realtime integration and state ownership
+
+```mermaid
+flowchart LR
+  Mobile[Flutter app] -->|Authenticated HTTP| User[User service]
+  Mobile -->|Authenticated HTTP| Live[Live communication service]
+  User -->|Notification SSE; replay up to 100| Mobile
+  Live -->|Discovery SSE; fresh snapshot| Mobile
+  Live -->|Server reliable data| LK[LiveKit]
+  LK -->|room-events and room-chat| Mobile
+  Mobile <-->|Authorized audio tracks| LK
+  LK -->|Signed webhook| Live
+```
+
+## Session lifecycle
+1. Authenticate and resolve caller profile. Never use a UI-supplied actor ID to authorize a command.
+2. Join/rejoin via participant join endpoint. Treat its snapshot, role and publish/mute state as authoritative; connect using returned LiveKit URL and token. Do not log either token.
+3. Keep one app-scoped session independent of route lifetime; apply only events belonging to active room/session. Subscribe to room-events and room-chat; clients cannot publish room data. Send mutations over HTTP.
+4. On reconnect/resume, subscribe and reconcile with a fresh joined snapshot. Buffer events during snapshot fetch if necessary, reconcile revisions/IDs according to verified payloads. Do not assume one global revision across unrelated event streams. Discard stale callbacks after leave or account switch.
+5. Enforce server mute and publish eligibility locally before enabling microphone. Start muted when invited onto stage; Hot Seat can prevent self-unmute. Handle failed or delayed asynchronous LiveKit/Redis effects with pending states and reconciliation. Never treat HTTP success as proof the audio track changed.
+6. Leave through participant leave; host with remaining participants may specify successorUserId. End room is a separate host-only DELETE. Resolve actual failure/reconnect semantics from controllers. Cancel listeners, timers and media tracks on confirmed exit or account change; prevent overlapping room joins.
+
+## Discovery SSE
+Authenticated /voice-rooms/feed; selected targetLanguage belongs to subscription identity. Initial snapshot replaces list, open/update/close/live-stat events update it. Reconnect starts a new snapshot; no durable event replay. Do not reuse room event reducer or notification replay cursor for this channel. Cancel stale filters; merge paginated HTTP list with stream only according to verified identity and cursor behavior.
+
+## Notification SSE
+Authenticated /notifications/stream, optional Last-Event-ID. Persist cursor only with account-scoped successfully applied state; replay up to 100 missed inbox rows, not unlimited. Fetch inbox and authoritative unread count on reconnect/resume or possible gap. Deduplicate rows by ID; never increment blindly after replay. Native FCM is delivery, not source of truth. Register and remove token per verified contract, refresh tokens and revoke on logout, respect privacy/quiet hours. Avoid duplicate alerts for foreground visible events.
+
+## Engagements
+Use revision and IDs for ordering and serverNow for countdown display. Local clock is presentation only; never advance rounds, reveal quiz answers, assign scores or infer winners locally. Snapshot includes personal vote/guess and gamification. Public payloads intentionally omit hidden answers, oddIndex/explanation and source metadata until reveal; do not fetch or reconstruct them. Quiz reveal is system timer only. Poll state is distinct from activity state; verify coexistence and replacement behavior. Resync on foreground resume and after ambiguous mutation result.
+
+## Security and failure behavior
+Both HTTP services validate Auth0 access tokens. Send Bearer header, not tokens in URL or logs. DPoP disabled by default in user service and absent from live service; verify deployed settings. Internal dispatch/presence-visibility and webhook are forbidden for mobile. Parse actual problem JSON schema; distinguish authentication, authorization, validation, throttling and transient failures using verified server behavior. Retry reads with bounded backoff; do not blindly retry mutations without documented idempotency. Cancel pending operations on logout. Use TLS and native secure credential storage; no credentials in repository.

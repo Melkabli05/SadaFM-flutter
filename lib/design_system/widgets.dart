@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+
+extension LocalizedContext on BuildContext {
+  AppLocalizations get l => AppLocalizations.of(this)!;
+  ColorScheme get colors => Theme.of(this).colorScheme;
+  TextTheme get text => Theme.of(this).textTheme;
+}
+
+class PersonAvatar extends StatelessWidget {
+  const PersonAvatar(this.name, {super.key, this.radius = 24});
+  final String name;
+  final double radius;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final tones = [
+      (c.tertiaryContainer, c.onTertiaryContainer),
+      (c.primaryContainer, c.onPrimaryContainer),
+      (c.secondaryContainer, c.onSecondaryContainer),
+    ];
+    final (bg, fg) =
+        tones[name.codeUnits.fold<int>(0, (sum, n) => sum + n) % tones.length];
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: bg,
+      foregroundColor: fg,
+      child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase()),
+    );
+  }
+}
+
+class PageBody extends StatelessWidget {
+  const PageBody({super.key, required this.children});
+  final List<Widget> children;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) => ListView(
+      padding: EdgeInsets.symmetric(
+        horizontal: bounds.maxWidth > 840
+            ? (bounds.maxWidth - 840) / 2 + Space.md
+            : Space.md,
+        vertical: Space.md,
+      ),
+      children: children,
+    ),
+  );
+}
+
+class DemoNote extends StatelessWidget {
+  const DemoNote({super.key});
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.md),
+    child: Row(
+      children: [
+        Icon(
+          Icons.science_outlined,
+          size: 16,
+          color: context.colors.onSurfaceVariant,
+        ),
+        const SizedBox(width: 8),
+        Expanded(child: Text(context.l.demo, style: context.text.labelSmall)),
+      ],
+    ),
+  );
+}
+
+class EmptyContent extends StatelessWidget {
+  const EmptyContent({super.key, required this.icon, required this.text});
+  final IconData icon;
+  final String text;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 32,
+            backgroundColor: context.colors.primaryContainer,
+            foregroundColor: context.colors.onPrimaryContainer,
+            child: Icon(icon, size: 30),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: context.text.titleMedium,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<bool> confirmAction(
+  BuildContext context,
+  String title, {
+  String? description,
+  required String action,
+}) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: description == null ? null : Text(description),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(c.l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    ) ??
+    false;

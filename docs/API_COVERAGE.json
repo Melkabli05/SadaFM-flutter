@@ -1,0 +1,818 @@
+[
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "POST",
+    "path": "/api/v1/users/me",
+    "requirement": "Create profile; displayName, nativeLanguage, gender required; username optional; 201",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "GET",
+    "path": "/api/v1/users/me",
+    "requirement": "Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "PATCH",
+    "path": "/api/v1/users/me",
+    "requirement": "Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "DELETE",
+    "path": "/api/v1/users/me",
+    "requirement": "Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "GET",
+    "path": "/api/v1/users/username-available",
+    "requirement": "username query; 3–30 lowercase letters, digits, underscore or dot",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "GET",
+    "path": "/api/v1/users/{userId}",
+    "requirement": "Public profile; expand=socialStats; omit gender",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "POST",
+    "path": "/api/v1/users/batch",
+    "requirement": "Up to 500 IDs",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "GET",
+    "path": "/api/v1/users/search",
+    "requirement": "Prefix q max 50; size 1–50 default 20",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "GET",
+    "path": "/api/v1/users/matchmaking",
+    "requirement": "nativeLang, learningLang, size 1–100 default 20; paired afterCreatedAt and afterId",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "GET",
+    "path": "/api/v1/users/me/languages",
+    "requirement": "Own matrix",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "GET",
+    "path": "/api/v1/users/{userId}/languages",
+    "requirement": "Public matrix",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "POST",
+    "path": "/api/v1/users/me/languages",
+    "requirement": "Add/change entry; list write limit 20; configurable total",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "DELETE",
+    "path": "/api/v1/users/me/languages/{languageCode}",
+    "requirement": "Remove language",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "PUT",
+    "path": "/api/v1/users/me/avatar",
+    "requirement": "Multipart JPEG/PNG owner upload",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "identity",
+    "method": "GET",
+    "path": "/api/v1/users/{userId}/avatar/{version}",
+    "requirement": "Anonymous versioned avatar; current immutable; older resolves current short cache",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "social",
+    "method": "GET",
+    "path": "/api/v1/users/{userId}/follow/live-notifications",
+    "requirement": "Read/update per-follow mute",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "social",
+    "method": "PATCH",
+    "path": "/api/v1/users/{userId}/follow/live-notifications",
+    "requirement": "Read/update per-follow mute",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "social",
+    "method": "POST",
+    "path": "/api/v1/users/{userId}/follow",
+    "requirement": "Follow/unfollow; no self follow",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "social",
+    "method": "DELETE",
+    "path": "/api/v1/users/{userId}/follow",
+    "requirement": "Follow/unfollow; no self follow",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "social",
+    "method": "GET",
+    "path": "/api/v1/users/{userId}/followers",
+    "requirement": "Zero-based offset page, newest first",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "social",
+    "method": "GET",
+    "path": "/api/v1/users/{userId}/following",
+    "requirement": "Zero-based offset page, newest first",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "social",
+    "method": "GET",
+    "path": "/api/v1/users/{userId}/social",
+    "requirement": "Social counts",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "social",
+    "method": "POST",
+    "path": "/api/v1/users/{userId}/block",
+    "requirement": "Block/unblock",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "social",
+    "method": "DELETE",
+    "path": "/api/v1/users/{userId}/block",
+    "requirement": "Block/unblock",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "social",
+    "method": "GET",
+    "path": "/api/v1/users/me/blocks",
+    "requirement": "At most 500 IDs",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "preferences",
+    "method": "GET",
+    "path": "/api/v1/users/me/preferences",
+    "requirement": "ETag; If-None-Match; 304; private cache keyed by principal",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "preferences",
+    "method": "PATCH",
+    "path": "/api/v1/users/me/preferences",
+    "requirement": "Merge Patch or application/json",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "preferences",
+    "method": "DELETE",
+    "path": "/api/v1/users/me/preferences",
+    "requirement": "Reset defaults",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "notifications",
+    "method": "GET",
+    "path": "/api/v1/notifications",
+    "requirement": "Paired cursor; size 1–50 default 20",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "notifications",
+    "method": "GET",
+    "path": "/api/v1/notifications/unread-count",
+    "requirement": "Authoritative unread count",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "notifications",
+    "method": "PATCH",
+    "path": "/api/v1/notifications/{id}/read",
+    "requirement": "Mark one read",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "notifications",
+    "method": "POST",
+    "path": "/api/v1/notifications/mark-all-read",
+    "requirement": "Mark all read; preserve history",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "notifications",
+    "method": "DELETE",
+    "path": "/api/v1/notifications/{id}",
+    "requirement": "Delete one",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "notifications",
+    "method": "DELETE",
+    "path": "/api/v1/notifications",
+    "requirement": "filter all/unread/live/social",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "notifications",
+    "method": "GET",
+    "path": "/api/v1/notifications/stream",
+    "requirement": "Authenticated SSE; Last-Event-ID replay up to 100 missed inbox rows",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "notifications",
+    "method": "POST",
+    "path": "/api/v1/notifications/push-subscriptions",
+    "requirement": "Register/revoke FCM token; removal body or query",
+    "status": "not integrated"
+  },
+  {
+    "service": "user",
+    "feature": "notifications",
+    "method": "DELETE",
+    "path": "/api/v1/notifications/push-subscriptions",
+    "requirement": "Register/revoke FCM token; removal body or query",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "discovery",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms",
+    "requirement": "Create/reconcile caller single active room; 201 session",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "discovery",
+    "method": "GET",
+    "path": "/api/v1/voice-rooms",
+    "requirement": "targetLanguage, size 1–100 default 20, paired cursor, expand=speakers",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "discovery",
+    "method": "GET",
+    "path": "/api/v1/voice-rooms/{roomId}",
+    "requirement": "Active metadata; optional speakers",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "discovery",
+    "method": "PATCH",
+    "path": "/api/v1/voice-rooms/{roomId}",
+    "requirement": "Host title/topic/stage-seat update",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "discovery",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}",
+    "requirement": "Host closes; 204 before asynchronous cleanup",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "discovery",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/transfer-host",
+    "requirement": "Host to participant",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "discovery",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/keepalive",
+    "requirement": "Host resets solo idle countdown",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "discovery",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/invites",
+    "requirement": "Participant sends durable invite; no self or banned target",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "discovery",
+    "method": "GET",
+    "path": "/api/v1/voice-rooms/presence/{userId}",
+    "requirement": "Visibility-filtered presence",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "discovery",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/presence/batch",
+    "requirement": "Up to 500 users",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "discovery",
+    "method": "GET",
+    "path": "/api/v1/voice-rooms/feed",
+    "requirement": "SSE snapshot then open/update/close/live-stat and ping; reconnect fresh snapshot; targetLanguage",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "session",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/participants/join",
+    "requirement": "Join/rejoin; room, LiveKit URL/token, role, publish/mute, snapshot",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "session",
+    "method": "GET",
+    "path": "/api/v1/voice-rooms/{roomId}/participants/snapshot",
+    "requirement": "Joined; reconcile stage, queue, moderators, invites, chat/topic, activity/poll on reconnect",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "session",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/participants/leave",
+    "requirement": "Joined; optional host successorUserId if others remain; 204",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "session",
+    "method": "GET",
+    "path": "/api/v1/voice-rooms/{roomId}/participants",
+    "requirement": "Signed-in summaries",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "session",
+    "method": "GET",
+    "path": "/api/v1/voice-rooms/{roomId}/participants/audience",
+    "requirement": "Joined; opaque cursor; 20 per page",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "session",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/participants/{targetUserId}",
+    "requirement": "Host kick and ban",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/join",
+    "requirement": "Eligible joined user claims seat",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/leave",
+    "requirement": "Vacate seat",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/raise-hand",
+    "requirement": "Member queue enter/leave; no host/mod queue",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/raise-hand",
+    "requirement": "Member queue enter/leave; no host/mod queue",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/raise-hand/{targetUserId}",
+    "requirement": "Host/mod dismiss",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/promote/{targetUserId}",
+    "requirement": "Host/mod; optional MICRO_MIC",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId}",
+    "requirement": "Host/mod send/cancel ephemeral invitation",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId}",
+    "requirement": "Host/mod send/cancel ephemeral invitation",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/invite/accept",
+    "requirement": "Invited listener accepts muted seat",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/invite/decline",
+    "requirement": "Invited listener declines",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId}",
+    "requirement": "Host/mod mute/unmute present speaker",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId}",
+    "requirement": "Host/mod mute/unmute present speaker",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/demote/{targetUserId}",
+    "requirement": "Host/mod step down",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/moderators/{targetUserId}",
+    "requirement": "Host assign/revoke; max five",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/moderators/{targetUserId}",
+    "requirement": "Host assign/revoke; max five",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/network-mode",
+    "requirement": "Joined low-bandwidth subscriptions",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "PUT",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/self-mute",
+    "requirement": "Seated speaker; Hot Seat policy can forbid unmute",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/micro-mic",
+    "requirement": "Host/mod enable/disable",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/micro-mic/join",
+    "requirement": "Eligible listener joins muted",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/micro-mic/extend/{targetUserId}",
+    "requirement": "Host/mod extends soft pass",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "stage",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/stage/invite/respond",
+    "requirement": "Invited listener accept/pass targeted mic invite",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "GET",
+    "path": "/api/v1/voice-rooms/{roomId}/comments",
+    "requirement": "Joined; last 50, pinned topic, reaction and mute state",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/comments",
+    "requirement": "Joined unmuted; TEXT/CORRECTION/GIF; content max 500, mentions max 10; 201",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "PUT",
+    "path": "/api/v1/voice-rooms/{roomId}/comments/{commentId}/reaction",
+    "requirement": "Joined unmuted; one reaction per caller",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/comments/{commentId}/reaction",
+    "requirement": "Joined unmuted; one reaction per caller",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/comments/{commentId}",
+    "requirement": "Host/mod; moderator cannot delete host comment",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/comments/mute/{targetUserId}",
+    "requirement": "Host/mod chat mute",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/comments/mute/{targetUserId}",
+    "requirement": "Host/mod chat mute",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "PUT",
+    "path": "/api/v1/voice-rooms/{roomId}/comments/topic",
+    "requirement": "Host/mod pinned topic",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/comments/topic",
+    "requirement": "Host/mod pinned topic",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "PUT",
+    "path": "/api/v1/voice-rooms/{roomId}/comments/{commentId}/pin",
+    "requirement": "Host/mod pinned comment",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/comments/{commentId}/pin",
+    "requirement": "Host/mod pinned comment",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "room_chat",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/reactions",
+    "requirement": "Joined ephemeral reaction burst; 202",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity",
+    "requirement": "Host/mod except Two Truths seated author; one active activity; mode DTO required",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/reveal",
+    "requirement": "Authorized author or host/mod; quiz timer-only",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/next-turn",
+    "requirement": "Active speaker or host/mod",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/word-chain/next",
+    "requirement": "Host/mod advances word clue chain",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/word-chain/stop",
+    "requirement": "Host/mod stops chain",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/statements",
+    "requirement": "Authorized Two Truths author/mod; three statements, hidden odd index",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/guess",
+    "requirement": "Present participant quiz/Two Truths vote",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/word-hint",
+    "requirement": "Moderator hint",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/word-guess",
+    "requirement": "Participant guess",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/story-line",
+    "requirement": "Active seated speaker line",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/activity",
+    "requirement": "Host/mod clear",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/poll",
+    "requirement": "Host/mod opens two-option poll",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/poll/vote",
+    "requirement": "Participant votes",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "DELETE",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/poll",
+    "requirement": "Host/mod closes",
+    "status": "not integrated"
+  },
+  {
+    "service": "live",
+    "feature": "achievements",
+    "method": "GET",
+    "path": "/api/v1/engagement-gamification/me",
+    "requirement": "Caller aggregate progress and badges",
+    "status": "not integrated"
+  }
+]

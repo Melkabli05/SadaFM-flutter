@@ -1,0 +1,149 @@
+# Audited API route inventory
+Source: user-provided HTTP and realtime route map (10 December 2026). Paths normalized to full /api/v1 paths. Each method is counted separately. This is a route inventory, not an OpenAPI definition. All entries remain unintegrated in the demo starter.
+
+## Identity
+| Method | Path | Contract |
+|---|---|---|
+| POST | `/api/v1/users/me` | Create profile; displayName, nativeLanguage, gender required; username optional; 201 |
+| GET | `/api/v1/users/me` | Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion |
+| PATCH | `/api/v1/users/me` | Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion |
+| DELETE | `/api/v1/users/me` | Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion |
+| GET | `/api/v1/users/username-available` | username query; 3–30 lowercase letters, digits, underscore or dot |
+| GET | `/api/v1/users/{userId}` | Public profile; expand=socialStats; omit gender |
+| POST | `/api/v1/users/batch` | Up to 500 IDs |
+| GET | `/api/v1/users/search` | Prefix q max 50; size 1–50 default 20 |
+| GET | `/api/v1/users/matchmaking` | nativeLang, learningLang, size 1–100 default 20; paired afterCreatedAt and afterId |
+| GET | `/api/v1/users/me/languages` | Own matrix |
+| GET | `/api/v1/users/{userId}/languages` | Public matrix |
+| POST | `/api/v1/users/me/languages` | Add/change entry; list write limit 20; configurable total |
+| DELETE | `/api/v1/users/me/languages/{languageCode}` | Remove language |
+| PUT | `/api/v1/users/me/avatar` | Multipart JPEG/PNG owner upload |
+| GET | `/api/v1/users/{userId}/avatar/{version}` | Anonymous versioned avatar; current immutable; older resolves current short cache |
+
+## Social
+| Method | Path | Contract |
+|---|---|---|
+| GET | `/api/v1/users/{userId}/follow/live-notifications` | Read/update per-follow mute |
+| PATCH | `/api/v1/users/{userId}/follow/live-notifications` | Read/update per-follow mute |
+| POST | `/api/v1/users/{userId}/follow` | Follow/unfollow; no self follow |
+| DELETE | `/api/v1/users/{userId}/follow` | Follow/unfollow; no self follow |
+| GET | `/api/v1/users/{userId}/followers` | Zero-based offset page, newest first |
+| GET | `/api/v1/users/{userId}/following` | Zero-based offset page, newest first |
+| GET | `/api/v1/users/{userId}/social` | Social counts |
+| POST | `/api/v1/users/{userId}/block` | Block/unblock |
+| DELETE | `/api/v1/users/{userId}/block` | Block/unblock |
+| GET | `/api/v1/users/me/blocks` | At most 500 IDs |
+
+## Preferences
+| Method | Path | Contract |
+|---|---|---|
+| GET | `/api/v1/users/me/preferences` | ETag; If-None-Match; 304; private cache keyed by principal |
+| PATCH | `/api/v1/users/me/preferences` | Merge Patch or application/json |
+| DELETE | `/api/v1/users/me/preferences` | Reset defaults |
+
+## Notifications
+| Method | Path | Contract |
+|---|---|---|
+| GET | `/api/v1/notifications` | Paired cursor; size 1–50 default 20 |
+| GET | `/api/v1/notifications/unread-count` | Authoritative unread count |
+| PATCH | `/api/v1/notifications/{id}/read` | Mark one read |
+| POST | `/api/v1/notifications/mark-all-read` | Mark all read; preserve history |
+| DELETE | `/api/v1/notifications/{id}` | Delete one |
+| DELETE | `/api/v1/notifications` | filter all/unread/live/social |
+| GET | `/api/v1/notifications/stream` | Authenticated SSE; Last-Event-ID replay up to 100 missed inbox rows |
+| POST | `/api/v1/notifications/push-subscriptions` | Register/revoke FCM token; removal body or query |
+| DELETE | `/api/v1/notifications/push-subscriptions` | Register/revoke FCM token; removal body or query |
+
+## Discovery
+| Method | Path | Contract |
+|---|---|---|
+| POST | `/api/v1/voice-rooms` | Create/reconcile caller single active room; 201 session |
+| GET | `/api/v1/voice-rooms` | targetLanguage, size 1–100 default 20, paired cursor, expand=speakers |
+| GET | `/api/v1/voice-rooms/{roomId}` | Active metadata; optional speakers |
+| PATCH | `/api/v1/voice-rooms/{roomId}` | Host title/topic/stage-seat update |
+| DELETE | `/api/v1/voice-rooms/{roomId}` | Host closes; 204 before asynchronous cleanup |
+| POST | `/api/v1/voice-rooms/{roomId}/transfer-host` | Host to participant |
+| POST | `/api/v1/voice-rooms/{roomId}/keepalive` | Host resets solo idle countdown |
+| POST | `/api/v1/voice-rooms/{roomId}/invites` | Participant sends durable invite; no self or banned target |
+| GET | `/api/v1/voice-rooms/presence/{userId}` | Visibility-filtered presence |
+| POST | `/api/v1/voice-rooms/presence/batch` | Up to 500 users |
+| GET | `/api/v1/voice-rooms/feed` | SSE snapshot then open/update/close/live-stat and ping; reconnect fresh snapshot; targetLanguage |
+
+## Session
+| Method | Path | Contract |
+|---|---|---|
+| POST | `/api/v1/voice-rooms/{roomId}/participants/join` | Join/rejoin; room, LiveKit URL/token, role, publish/mute, snapshot |
+| GET | `/api/v1/voice-rooms/{roomId}/participants/snapshot` | Joined; reconcile stage, queue, moderators, invites, chat/topic, activity/poll on reconnect |
+| POST | `/api/v1/voice-rooms/{roomId}/participants/leave` | Joined; optional host successorUserId if others remain; 204 |
+| GET | `/api/v1/voice-rooms/{roomId}/participants` | Signed-in summaries |
+| GET | `/api/v1/voice-rooms/{roomId}/participants/audience` | Joined; opaque cursor; 20 per page |
+| DELETE | `/api/v1/voice-rooms/{roomId}/participants/{targetUserId}` | Host kick and ban |
+
+## Stage
+| Method | Path | Contract |
+|---|---|---|
+| POST | `/api/v1/voice-rooms/{roomId}/stage/join` | Eligible joined user claims seat |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/leave` | Vacate seat |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/raise-hand` | Member queue enter/leave; no host/mod queue |
+| DELETE | `/api/v1/voice-rooms/{roomId}/stage/raise-hand` | Member queue enter/leave; no host/mod queue |
+| DELETE | `/api/v1/voice-rooms/{roomId}/stage/raise-hand/{targetUserId}` | Host/mod dismiss |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/promote/{targetUserId}` | Host/mod; optional MICRO_MIC |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId}` | Host/mod send/cancel ephemeral invitation |
+| DELETE | `/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId}` | Host/mod send/cancel ephemeral invitation |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/invite/accept` | Invited listener accepts muted seat |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/invite/decline` | Invited listener declines |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId}` | Host/mod mute/unmute present speaker |
+| DELETE | `/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId}` | Host/mod mute/unmute present speaker |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/demote/{targetUserId}` | Host/mod step down |
+| POST | `/api/v1/voice-rooms/{roomId}/moderators/{targetUserId}` | Host assign/revoke; max five |
+| DELETE | `/api/v1/voice-rooms/{roomId}/moderators/{targetUserId}` | Host assign/revoke; max five |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/network-mode` | Joined low-bandwidth subscriptions |
+| PUT | `/api/v1/voice-rooms/{roomId}/stage/self-mute` | Seated speaker; Hot Seat policy can forbid unmute |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/micro-mic` | Host/mod enable/disable |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/micro-mic/join` | Eligible listener joins muted |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/micro-mic/extend/{targetUserId}` | Host/mod extends soft pass |
+| POST | `/api/v1/voice-rooms/{roomId}/stage/invite/respond` | Invited listener accept/pass targeted mic invite |
+
+## Room Chat
+| Method | Path | Contract |
+|---|---|---|
+| GET | `/api/v1/voice-rooms/{roomId}/comments` | Joined; last 50, pinned topic, reaction and mute state |
+| POST | `/api/v1/voice-rooms/{roomId}/comments` | Joined unmuted; TEXT/CORRECTION/GIF; content max 500, mentions max 10; 201 |
+| PUT | `/api/v1/voice-rooms/{roomId}/comments/{commentId}/reaction` | Joined unmuted; one reaction per caller |
+| DELETE | `/api/v1/voice-rooms/{roomId}/comments/{commentId}/reaction` | Joined unmuted; one reaction per caller |
+| DELETE | `/api/v1/voice-rooms/{roomId}/comments/{commentId}` | Host/mod; moderator cannot delete host comment |
+| POST | `/api/v1/voice-rooms/{roomId}/comments/mute/{targetUserId}` | Host/mod chat mute |
+| DELETE | `/api/v1/voice-rooms/{roomId}/comments/mute/{targetUserId}` | Host/mod chat mute |
+| PUT | `/api/v1/voice-rooms/{roomId}/comments/topic` | Host/mod pinned topic |
+| DELETE | `/api/v1/voice-rooms/{roomId}/comments/topic` | Host/mod pinned topic |
+| PUT | `/api/v1/voice-rooms/{roomId}/comments/{commentId}/pin` | Host/mod pinned comment |
+| DELETE | `/api/v1/voice-rooms/{roomId}/comments/{commentId}/pin` | Host/mod pinned comment |
+| POST | `/api/v1/voice-rooms/{roomId}/reactions` | Joined ephemeral reaction burst; 202 |
+
+## Engagements
+| Method | Path | Contract |
+|---|---|---|
+| POST | `/api/v1/voice-rooms/{roomId}/activity` | Host/mod except Two Truths seated author; one active activity; mode DTO required |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/reveal` | Authorized author or host/mod; quiz timer-only |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/next-turn` | Active speaker or host/mod |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/word-chain/next` | Host/mod advances word clue chain |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/word-chain/stop` | Host/mod stops chain |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/statements` | Authorized Two Truths author/mod; three statements, hidden odd index |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/guess` | Present participant quiz/Two Truths vote |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/word-hint` | Moderator hint |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/word-guess` | Participant guess |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/story-line` | Active seated speaker line |
+| DELETE | `/api/v1/voice-rooms/{roomId}/activity` | Host/mod clear |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/poll` | Host/mod opens two-option poll |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/poll/vote` | Participant votes |
+| DELETE | `/api/v1/voice-rooms/{roomId}/activity/poll` | Host/mod closes |
+
+## Achievements
+| Method | Path | Contract |
+|---|---|---|
+| GET | `/api/v1/engagement-gamification/me` | Caller aggregate progress and badges |
+
+## Forbidden client routes
+- POST /api/v1/notifications/internal/presence-visibility and /dispatch: service secret only.
+- POST /webhooks/livekit: signed server webhook, not a mobile operation.
+- No private chat endpoints supplied. Do not substitute room comments.

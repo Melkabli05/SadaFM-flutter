@@ -1,0 +1,2 @@
+# Product goals
+A native iOS/Android client for the existing SadaFM social voice platform, matching the web identity while optimizing for mobile. Core journeys: discover a room, join muted, speak/listen, minimize room, participate in activities, discover people, follow, private chat, alerts, profile and preferences. Reuse shared backend, not a second system. Preserve safety, accessibility and multilingual experience. This starter is deliberately local-only; production integration is gated on verified contracts and real-device testing.

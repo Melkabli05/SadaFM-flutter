@@ -1,0 +1,44 @@
+# v0.4 — Feature implementation audit
+
+This revision improves the runnable **local demo source** and adds initial real HTTP transport adapters. It does not connect the UI to production. Do not confuse a route adapter, a widget, or a written test with a verified end-to-end feature.
+
+| Feature | Source changes in v0.4 | Still required before production |
+|---|---|---|
+| Discovery | Room creation dialog, local active room in feed, existing language search | REST pages and SSE snapshot/reconnect, verified DTOs |
+| Rooms | Session-owned activity selection, up to 8 sample speakers, solo local room, stage/hand-raise preview, composer preservation on rejected send | Auth0, LiveKit, role/capability checks, join/leave/close/host transfer, keepalive and audience pages |
+| Engagements | All six selection previews, stable enum across locale changes and minimization | Actual activity catalog, all request DTOs, server timers, reveal/guess/vote, Micro-Mic, ready-made packs |
+| Room comments | Text limit and no clearing rejected draft | Real comments, GIFs, corrections, mentions, pin/topic/reaction/mute/moderation |
+| People | Shared follow/block state, blocked users hidden from discovery | Search, matchmaking, presence and public profile integration |
+| Connections | New follower/following tab screen and blocked people screen | Server pagination and follow-specific notification settings |
+| Profile | Editable local learning-language entries, accurate demo relationship counts | Auth0 onboarding, usernames, avatars, profile DTOs and authoritative achievements |
+| Private chat | Replies, mute preview, declined requests cannot reopen, blocked users cannot send, length guard | Separate private messaging contract and persistence; demo is not secure messaging |
+| Notifications | Mark/read, delete, clear confirmation, undo, filter empties, unread badge | REST/SSE/FCM and cross-device reconciliation |
+| Settings | Native theme/locale controls, block-list navigation | Persistence and backend preferences, ETag/merge patch, account actions |
+| HTTP | HTTPS origin restriction, bearer token injection, conditional GET, timeout, JSON, status errors, documented route adapters and tests | Wire to actual Auth0 token provider, typed response schemas, SSE/LiveKit, error contract, integration tests |
+
+Only `http` was added to dependencies. It is the Dart team's multi-platform HTTP client, and includes `MockClient` for request tests. See https://pub.dev/packages/http. The injected client and token callback are owned by the future authenticated session, not the feature UI. No retry is performed automatically; on timeout a mutation may have succeeded, so reconcile before retry. No live service origins or credentials are bundled. No internal service route or LiveKit webhook adapter is provided.
+
+## Verification performed
+
+- Inspected the v0.3 ZIP and actual Dart source.
+- GitHub connector repository lookup: owner list empty; known legacy repos returned moved-permanently; frontend returned 404. No audited source schemas retrieved.
+- Flutter and Dart executables absent; compilation, formatting, analyzer, widget tests, request tests and physical device tests were not executed.
+- Static checks: localization keys and references, delimiter balance, shell syntax, route inventory consistency and ZIP integrity.
+- API coverage remains unverified. Release gate must fail until each mobile operation has actual integration evidence. Internal endpoints are excluded from the gate and must not be called.
+
+## Next implementation slices
+
+1. Obtain actual service URLs, Auth0 native configuration and pinned controller/DTO/event schema revisions. Compile and run existing tests first.
+2. Integrate authentication and own profile, then live room discovery + SSE. Use real staging test accounts.
+3. Implement join/snapshot/leave with LiveKit and audio on real iOS/Android devices; then stage, chat, moderation, engagement and Micro-Mic endpoints with state reconciliation.
+4. Connect social, profile languages, avatars, notifications and preferences. Verify blocking/privacy across surfaces and devices.
+5. Add private messaging only after the approved backend contract exists. Disable demo entry points for production.
+6. Audit route coverage and perform accessibility, failure, lifecycle and two-device end-to-end tests before distribution.
+
+Run `python3 scripts/check_release.py` to list unverified routes. Passing this script is necessary but not sufficient for production readiness. It intentionally fails for v0.4.
+
+## v0.5 architecture-only update
+The actual existing features now use the feature-first layout in `docs/ARCHITECTURE.md`. This does not change production integration status. The API adapters remain unwired, demo interactions remain local, and runtime verification is pending.
+
+## v0.6 mobile UX source update
+See `MOBILE_EXPERIENCE.md` for feature-by-feature changes and limits. Source improvements do not upgrade any API coverage status. No Flutter SDK available; tests authored but not executed. No production feature verified. Native Material 3 Expressive-inspired, not full official Expressive component parity.

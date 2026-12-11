@@ -1,0 +1,3 @@
+# Contract-first acceptance audit (mandatory before release)
+
+Read docs/API_REFERENCE.md, API_COVERAGE.csv, CONTRACT_GAPS.md, REALTIME.md and FEATURE_ACCEPTANCE.md. For each of the 102 operations, locate actual audited controller and DTO, identify UI action and access gate, implement using existing feature architecture, test success/denial/failure and record evidence. Verify separate realtime transports and reconnect semantics. Internal endpoints and webhook must never be called by mobile. Private messaging is blocked pending a separate approved contract. Stop at missing schemas rather than fabricating. Run the existing verify script and physical-device tests. Do not mark untested work complete.
