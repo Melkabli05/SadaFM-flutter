@@ -120,6 +120,8 @@ class RoomApi {
       );
   Future<ApiResponse> participants(String id) =>
       http.request('GET', _room(id, ['participants']));
+  Future<ApiResponse> kickParticipant(String id, String member) =>
+      http.request('DELETE', _room(id, ['participants', member]));
   Future<ApiResponse> audience(String id, {String? cursor}) => http.request(
     'GET',
     _room(id, ['participants', 'audience']),

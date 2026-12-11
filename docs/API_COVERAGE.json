@@ -455,7 +455,8 @@
     "method": "GET",
     "path": "/api/v1/voice-rooms/{roomId}/participants",
     "requirement": "Signed-in summaries",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/presentation/providers/live_voice_provider.dart; test/room_audience_moderation_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -463,7 +464,8 @@
     "method": "GET",
     "path": "/api/v1/voice-rooms/{roomId}/participants/audience",
     "requirement": "Joined; opaque cursor; 20 per page",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/models/joined_room.dart; lib/features/rooms/presentation/widgets/stage_people.dart; test/room_audience_moderation_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -471,7 +473,8 @@
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}/participants/{targetUserId}",
     "requirement": "Host kick and ban",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/presentation/providers/live_voice_provider.dart; lib/features/rooms/presentation/widgets/stage_people.dart; test/room_audience_moderation_test.dart; harness/build-log.md"
   },
   {
     "service": "live",

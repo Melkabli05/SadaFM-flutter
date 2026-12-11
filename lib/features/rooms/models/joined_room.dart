@@ -12,6 +12,20 @@ class RoomSpeaker {
   final String? avatarUrl;
 }
 
+class RoomAudiencePage {
+  RoomAudiencePage.fromJson(Map<String, dynamic> data)
+    : audiencePreview = (data['audiencePreview'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(RoomSpeaker.fromJson)
+          .toList(),
+      hasMoreAudience = data['hasMoreAudience'] as bool,
+      nextCursor = data['nextCursor'] as String?;
+
+  final List<RoomSpeaker> audiencePreview;
+  final bool hasMoreAudience;
+  final String? nextCursor;
+}
+
 class RoomMessage {
   const RoomMessage(this.id, this.author, this.content, this.type, this.pinned);
   final String id, author, content, type;
@@ -69,6 +83,11 @@ class JoinedRoom {
           .cast<Map<String, dynamic>>()
           .map(RoomSpeaker.fromJson)
           .toList();
+  int get audienceCount => snapshot['audienceCount'] as int? ?? audience.length;
+  bool get hasMoreAudience =>
+      snapshot['audience']['hasMoreAudience'] as bool? ?? false;
+  String? get nextAudienceCursor =>
+      snapshot['audience']['nextCursor'] as String?;
   bool raised(String id) => (snapshot['handRaiseQueue'] as List).contains(id);
   bool hostMuted(String id) => (snapshot['hostMuted'] as List).contains(id);
   bool invited(String id) =>

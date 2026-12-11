@@ -16,6 +16,14 @@
   "live": "Live",
   "stage": "On stage",
   "listeners": "Listening",
+  "viewAllListeners": "View all listeners",
+  "loadMoreListeners": "Load more",
+  "audienceLoadFailed": "Couldn't load the listener list. Try again.",
+  "noListeners": "No listeners are here right now.",
+  "removeAndBan": "Remove and ban",
+  "kickConfirmTitle": "Remove {name}?",
+  "kickConfirmMessage": "{name} will leave the room and won't be able to rejoin.",
+  "participantRemoved": "{name} was removed from the room.",
   "micOn": "Mic on",
   "micOff": "Muted",
   "leave": "Leave",
@@ -243,6 +251,21 @@
     }
   },
   "@hostTransferred": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "@kickConfirmTitle": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "@kickConfirmMessage": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "@participantRemoved": {
     "placeholders": {
       "name": {}
     }

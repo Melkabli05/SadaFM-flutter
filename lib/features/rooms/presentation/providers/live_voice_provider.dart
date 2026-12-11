@@ -545,6 +545,51 @@ class LiveVoice extends ChangeNotifier {
     }
   }
 
+  Future<bool> kickParticipant(String actor, String target) async {
+    final id = roomId;
+    final current = joined;
+    if (_closed ||
+        busy ||
+        id == null ||
+        !connected ||
+        !fresh ||
+        current == null ||
+        !current.canModerate(actor, target)) {
+      error = const ApiFailure(403);
+      notifyListeners();
+      return false;
+    }
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      try {
+        await api.kickParticipant(id, target);
+      } catch (mutationError) {
+        var remains = true;
+        try {
+          final participants = (await api.participants(id)).data as List;
+          remains = participants.cast<Map<String, dynamic>>().any(
+            (participant) => participant['userId'] == target,
+          );
+        } catch (_) {}
+        if (remains) {
+          await refresh();
+          error = mutationError;
+          return false;
+        }
+      }
+      await refresh();
+      return true;
+    } catch (e) {
+      error = e;
+      return false;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
   bool _isClosedRoom(Object error) =>
       error is ApiFailure &&
       error.status == 404 &&

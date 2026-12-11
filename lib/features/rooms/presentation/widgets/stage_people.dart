@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -48,6 +52,7 @@ enum _StageAction {
   grant,
   revoke,
   transferHost,
+  kick,
 }
 
 class _MemberActions extends StatelessWidget {
@@ -57,12 +62,14 @@ class _MemberActions extends StatelessWidget {
     this.me,
     this.member, {
     required this.onStage,
+    this.onKicked,
   });
   final LiveVoice voice;
   final JoinedRoom room;
   final String me;
   final RoomSpeaker member;
   final bool onStage;
+  final void Function(String)? onKicked;
 
   @override
   Widget build(BuildContext c) {
@@ -87,6 +94,7 @@ class _MemberActions extends StatelessWidget {
           room.moderators.length < 5)
         _StageAction.grant: c.l.makeModerator,
       if (room.role == 'HOST') _StageAction.transferHost: c.l.transferHost,
+      if (room.canManage) _StageAction.kick: c.l.removeAndBan,
     };
     if (actions.isEmpty) return const SizedBox.shrink();
     return PopupMenuButton<_StageAction>(
@@ -126,6 +134,29 @@ class _MemberActions extends StatelessWidget {
           }
           return;
         }
+        if (action == _StageAction.kick) {
+          final name = member.name ?? c.l.participant;
+          final approved = await confirmAction(
+            c,
+            c.l.kickConfirmTitle(name),
+            description: c.l.kickConfirmMessage(name),
+            action: c.l.removeAndBan,
+          );
+          if (!approved || !c.mounted) return;
+          final removed = await voice.kickParticipant(me, target);
+          if (!c.mounted) return;
+          if (removed) onKicked?.call(target);
+          ScaffoldMessenger.of(c).showSnackBar(
+            SnackBar(
+              content: Text(
+                removed
+                    ? c.l.participantRemoved(name)
+                    : requestMessage(c, voice.error ?? const ApiFailure(500)),
+              ),
+            ),
+          );
+          return;
+        }
         final api = voice.api;
         await voice.perform(
           (id) => switch (action) {
@@ -143,6 +174,7 @@ class _MemberActions extends StatelessWidget {
               action == _StageAction.grant,
             ),
             _StageAction.transferHost => api.transferHost(id, target),
+            _StageAction.kick => api.kickParticipant(id, target),
           },
         );
       },
@@ -205,9 +237,11 @@ class StagePeople extends StatelessWidget {
                 ),
             ],
           ),
-        if (room.audience.isNotEmpty)
+        if (room.audienceCount > 0)
           ExpansionTile(
+            key: const ValueKey('room-audience-preview'),
             title: Text(context.l.listeners),
+            subtitle: Text('${room.audience.length} / ${room.audienceCount}'),
             children: [
               for (final member in room.audience)
                 ListTile(
@@ -225,9 +259,194 @@ class StagePeople extends StatelessWidget {
                     onStage: false,
                   ),
                 ),
+              if (room.audienceCount > 0)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: available
+                        ? () => showModalBottomSheet<void>(
+                            context: context,
+                            useSafeArea: true,
+                            isScrollControlled: true,
+                            builder: (_) => _RoomAudienceSheet(
+                              voice: voice,
+                              room: room,
+                              me: me,
+                              imageOrigin: imageOrigin,
+                            ),
+                          )
+                        : null,
+                    icon: const Icon(Icons.groups_outlined),
+                    label: Text(context.l.viewAllListeners),
+                  ),
+                ),
             ],
           ),
       ],
     );
   }
+}
+
+class _RoomAudienceSheet extends StatefulWidget {
+  const _RoomAudienceSheet({
+    required this.voice,
+    required this.room,
+    required this.me,
+    required this.imageOrigin,
+  });
+
+  final LiveVoice voice;
+  final JoinedRoom room;
+  final String me;
+  final Uri? imageOrigin;
+
+  @override
+  State<_RoomAudienceSheet> createState() => _RoomAudienceSheetState();
+}
+
+class _RoomAudienceSheetState extends State<_RoomAudienceSheet> {
+  late final List<RoomSpeaker> _members;
+  late bool _hasMore;
+  String? _nextCursor;
+  String? _failedCursor;
+  Object? _error;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _members = [...widget.room.audience];
+    _hasMore = widget.room.hasMoreAudience;
+    _nextCursor = widget.room.nextAudienceCursor;
+    if (_members.isEmpty && widget.room.audienceCount > 0) {
+      unawaited(_loadPage(null));
+    }
+  }
+
+  Future<void> _loadPage(String? cursor) async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+      _failedCursor = cursor;
+    });
+    try {
+      final page = RoomAudiencePage.fromJson(
+        (await widget.voice.api.audience(
+              widget.room.room.id,
+              cursor: cursor,
+            )).data
+            as Map<String, dynamic>,
+      );
+      if (!mounted) return;
+      setState(() {
+        final known = _members.map((member) => member.id).toSet();
+        _members.addAll(
+          page.audiencePreview.where((member) => known.add(member.id)),
+        );
+        _hasMore = page.hasMoreAudience && page.nextCursor != null;
+        _nextCursor = page.nextCursor;
+        _failedCursor = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * .8,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+                child: Text(
+                  context.l.listeners,
+                  style: context.text.headlineSmall,
+                ),
+              ),
+              Expanded(
+                child: _members.isEmpty && _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _members.isEmpty && _error == null
+                    ? EmptyContent(
+                        icon: Icons.groups_outlined,
+                        text: context.l.noListeners,
+                      )
+                    : ListView.builder(
+                        itemCount: _members.length,
+                        itemBuilder: (context, index) {
+                          final member = _members[index];
+                          return ListTile(
+                            key: ValueKey('room-audience-member-${member.id}'),
+                            leading: PersonAvatar(
+                              member.name ?? context.l.participant,
+                              imageUrl: member.avatarUrl,
+                              imageOrigin: widget.imageOrigin,
+                            ),
+                            title: Text(member.name ?? context.l.participant),
+                            trailing: _MemberActions(
+                              widget.voice,
+                              widget.room,
+                              widget.me,
+                              member,
+                              onStage: false,
+                              onKicked: (id) => setState(
+                                () => _members.removeWhere((m) => m.id == id),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(context.l.audienceLoadFailed),
+                  ),
+                ),
+              if (_error != null || _hasMore)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: Center(
+                    child: TextButton.icon(
+                      onPressed: _loading
+                          ? null
+                          : () => _loadPage(
+                              _error == null ? _nextCursor : _failedCursor,
+                            ),
+                      icon: _loading
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              _error == null
+                                  ? Icons.expand_more
+                                  : Icons.refresh,
+                            ),
+                      label: Text(
+                        _error == null
+                            ? context.l.loadMoreListeners
+                            : context.l.tryAgain,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
