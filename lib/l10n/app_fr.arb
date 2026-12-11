@@ -223,5 +223,7 @@
   "makeModerator": "Nommer à la modération",
   "manageParticipant": "Gérer {name}",
   "grantModeratorConfirm": "Confier la modération à {name} ?",
-  "moderatorPrivileges": "Les modérateurs peuvent inviter des intervenants, gérer les micros et déplacer les intervenants dans le public."
+  "moderatorPrivileges": "Les modérateurs peuvent inviter des intervenants, gérer les micros et déplacer les intervenants dans le public.",
+  "micPermissionHelp": "Pour parler, autorisez SadaFM à utiliser le micro dans les réglages de votre téléphone, puis réactivez-le ici.",
+  "micUnavailable": "Le micro est indisponible. Vérifiez votre périphérique audio et réessayez."
 }

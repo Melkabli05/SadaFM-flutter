@@ -1,0 +1,198 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:livekit_client/livekit_client.dart' as lk;
+import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+
+class _Publication extends Fake
+    implements lk.LocalTrackPublication<lk.LocalAudioTrack> {}
+
+class _Participant extends Fake implements lk.LocalParticipant {
+  @override
+  String get identity => 'speaker';
+  @override
+  lk.ParticipantPermissions get permissions =>
+      const lk.ParticipantPermissions(canPublish: true);
+  bool enabled = false, denied = false;
+  final capture = <bool>[];
+  @override
+  bool isMicrophoneEnabled() => enabled;
+  @override
+  Future<lk.LocalTrackPublication?> setMicrophoneEnabled(
+    bool value, {
+    lk.AudioCaptureOptions? audioCaptureOptions,
+  }) async {
+    capture.add(value);
+    if (value && denied) throw StateError('DOMException, NotAllowedError');
+    enabled = value;
+    return value ? _Publication() : null;
+  }
+}
+
+class _Media extends Fake
+    with lk.EventsEmittable<lk.RoomEvent>
+    implements lk.Room {
+  @override
+  lk.ConnectionState connectionState = lk.ConnectionState.disconnected;
+  @override
+  final _Participant localParticipant = _Participant();
+  @override
+  Future<void> connect(
+    String url,
+    String token, {
+    lk.ConnectOptions? connectOptions,
+    lk.RoomOptions? roomOptions,
+    lk.FastConnectOptions? fastConnectOptions,
+  }) async {
+    connectionState = lk.ConnectionState.connected;
+  }
+
+  @override
+  Future<void> disconnect() async {
+    connectionState = lk.ConnectionState.disconnected;
+    localParticipant.enabled = false;
+  }
+
+  @override
+  Future<bool> dispose() => events.dispose();
+}
+
+void main() {
+  late _Media media;
+  late LiveVoice voice;
+  late List<bool> muteWrites;
+  late bool hostMuted, rejectMute;
+  Completer<void>? unmuteResponse;
+  setUp(() async {
+    media = _Media();
+    muteWrites = [];
+    hostMuted = false;
+    rejectMute = false;
+    unmuteResponse = null;
+    final client = MockClient((r) async {
+      if (r.url.path.endsWith('/join')) {
+        return http.Response(
+          '{"mediaUrl":"wss://media.test","mediaToken":"test"}',
+          200,
+        );
+      }
+      if (r.url.path.endsWith('/self-mute')) {
+        final mute = jsonDecode(r.body)['muted'] as bool;
+        muteWrites.add(mute);
+        if (mute && rejectMute) return http.Response('', 503);
+        if (!mute && unmuteResponse != null) await unmuteResponse!.future;
+        return http.Response('', 204);
+      }
+      if (r.url.path.endsWith('/snapshot')) {
+        return http.Response(
+          jsonEncode({
+            'role': 'SPEAKER',
+            'isModerator': false,
+            'room': {
+              'id': 'r',
+              'title': 'Practice',
+              'hostId': 'host',
+              'targetLanguage': 'ar',
+              'participantCount': 2,
+              'maxStageSeats': 4,
+            },
+            'snapshot': {
+              'hostMuted': [if (hostMuted) 'speaker'],
+            },
+          }),
+          200,
+        );
+      }
+      return http.Response('', 404);
+    });
+    voice = LiveVoice(
+      RoomApi(
+        ApiClient(
+          origin: Uri.https('service.test'),
+          client: client,
+          accessToken: () async => 'token',
+        ),
+      ),
+      createMedia: () => media,
+    );
+    await voice.connect('r');
+  });
+  tearDown(() => voice.dispose());
+
+  test(
+    'joins muted and can stop local capture immediately while offline',
+    () async {
+      expect(media.localParticipant.capture, isEmpty);
+      await voice.microphone(true);
+      expect(voice.micOn, isTrue);
+      media.connectionState = lk.ConnectionState.reconnecting;
+      await voice.microphone(false);
+      expect(voice.micOn, isFalse);
+      expect(muteWrites, [false]);
+      media.connectionState = lk.ConnectionState.connected;
+      await voice.refresh();
+      expect(muteWrites, [false, true]);
+      expect(media.localParticipant.capture, [true, false]);
+    },
+  );
+
+  test(
+    'native denial reconciles server mute without opening the microphone',
+    () async {
+      media.localParticipant.denied = true;
+      await voice.microphone(true);
+      expect(voice.micOn, isFalse);
+      expect(voice.error, MicrophoneFailure.permissionDenied);
+      expect(muteWrites, [false, true]);
+    },
+  );
+
+  test(
+    'withdrawing unmute while waiting for the server prevents capture',
+    () async {
+      unmuteResponse = Completer<void>();
+      final attempt = voice.microphone(true);
+      await Future<void>.delayed(Duration.zero);
+      await voice.microphone(false);
+      unmuteResponse!.complete();
+      await attempt;
+      expect(voice.micOn, isFalse);
+      expect(media.localParticipant.capture, isNot(contains(true)));
+      expect(muteWrites.last, isTrue);
+    },
+  );
+
+  test(
+    'host mute stops capture and restoring permission leaves it off',
+    () async {
+      await voice.microphone(true);
+      hostMuted = true;
+      await voice.refresh();
+      expect(voice.micOn, isFalse);
+      hostMuted = false;
+      await voice.refresh();
+      expect(media.localParticipant.capture, [true, false]);
+    },
+  );
+  test(
+    'a failed mute write keeps capture off until a successful resync',
+    () async {
+      await voice.microphone(true);
+      rejectMute = true;
+      await voice.microphone(false);
+      expect(voice.micOn, isFalse);
+      expect(voice.fresh, isFalse);
+      expect(voice.error, isA<ApiFailure>());
+      rejectMute = false;
+      await voice.refresh();
+      expect(voice.fresh, isTrue);
+      expect(muteWrites, [false, true, true]);
+      expect(media.localParticipant.capture, [true, false]);
+    },
+  );
+}

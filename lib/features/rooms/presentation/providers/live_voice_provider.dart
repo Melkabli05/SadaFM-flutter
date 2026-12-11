@@ -14,22 +14,35 @@ final liveVoiceProvider = Provider.autoDispose((ref) {
   return session;
 });
 
+enum MicrophoneFailure { permissionDenied, unavailable }
+
 class LiveVoice extends ChangeNotifier {
-  LiveVoice(this.api);
+  LiveVoice(this.api, {lk.Room Function()? createMedia})
+    : _createMedia = createMedia ?? lk.Room.new;
+  final lk.Room Function() _createMedia;
   final RoomApi api;
   lk.Room? _media;
   lk.EventsListener<lk.RoomEvent>? _events;
   Timer? _timer;
   bool _closed = false, _fetching = false, _refreshAgain = false;
   bool busy = false, fresh = false;
+  int _micIntent = 0;
+  bool _pendingMute = false;
   Object? error;
   String? roomId;
   JoinedRoom? joined;
   String draft = '';
   bool get connected => _media?.connectionState == lk.ConnectionState.connected;
   bool get micOn => _media?.localParticipant?.isMicrophoneEnabled() ?? false;
-  bool get mayPublish =>
-      _media?.localParticipant?.permissions.canPublish ?? false;
+  bool get mayPublish {
+    final permission = _media?.localParticipant?.permissions;
+    return permission != null &&
+        permission.canPublish &&
+        (permission.canPublishSources.isEmpty ||
+            permission.canPublishSources.any(
+              (source) => source.name == 'MICROPHONE',
+            ));
+  }
 
   @override
   void notifyListeners() {
@@ -91,7 +104,7 @@ class LiveVoice extends ChangeNotifier {
     if (uri.scheme != 'wss' || uri.host.isEmpty || uri.userInfo.isNotEmpty) {
       throw const FormatException('Invalid media endpoint');
     }
-    final media = lk.Room();
+    final media = _createMedia();
     _media = media;
     _events = media.createListener()
       ..on<lk.RoomReconnectingEvent>((_) {
@@ -106,6 +119,7 @@ class LiveVoice extends ChangeNotifier {
         notifyListeners();
       })
       ..on<lk.ParticipantPermissionsUpdatedEvent>((_) {
+        if (!mayPublish && micOn) unawaited(microphone(false));
         _scheduleRefresh();
       })
       ..on<lk.DataReceivedEvent>((e) {
@@ -123,7 +137,7 @@ class LiveVoice extends ChangeNotifier {
   }
 
   Future<void> refresh() async {
-    final id = roomId;
+    final id = roomId, media = _media;
     if (_closed || id == null || !connected) return;
     if (_fetching) {
       _refreshAgain = true;
@@ -134,18 +148,37 @@ class LiveVoice extends ChangeNotifier {
       final result = JoinedRoom.fromJson(
         (await api.snapshot(id)).data as Map<String, dynamic>,
       );
-      if (_closed || roomId != id || !connected) return;
+      if (_closed || roomId != id || media != _media || !connected) return;
       joined = result;
       fresh = true;
       error = null;
+      final participant = media?.localParticipant;
+      if (participant != null &&
+          micOn &&
+          (result.role == 'LISTENER' ||
+              result.hostMuted(participant.identity) ||
+              !mayPublish)) {
+        await _stopMicrophone();
+      }
+      if (result.role == 'LISTENER') _pendingMute = false;
+      if (_pendingMute && !_closed && media == _media && connected) {
+        try {
+          await api.selfMute(id, true);
+          if (media == _media && roomId == id) _pendingMute = false;
+        } catch (e) {
+          fresh = false;
+          error = e;
+        }
+      }
     } catch (e) {
-      if (_closed || roomId != id) return;
+      if (_closed || roomId != id || media != _media) return;
       fresh = false;
       error = e;
       if (e is ApiFailure && [403, 404].contains(e.status)) {
         await _releaseMedia();
         roomId = null;
         joined = null;
+        _pendingMute = false;
         draft = '';
       }
     } finally {
@@ -178,22 +211,54 @@ class LiveVoice extends ChangeNotifier {
     }
   }
 
+  Future<void> _stopMicrophone() async {
+    _micIntent++;
+    _pendingMute = true;
+    try {
+      await _media?.localParticipant?.setMicrophoneEnabled(false);
+    } catch (e) {
+      // Disconnect if the native audio track cannot be muted.
+      await _releaseMedia();
+      fresh = false;
+      error = e;
+    }
+    notifyListeners();
+  }
+
   Future<void> microphone(bool enable) async {
-    if (!enable) await _media?.localParticipant?.setMicrophoneEnabled(false);
+    if (!enable) {
+      await _stopMicrophone();
+      await refresh();
+      return;
+    }
     await perform((id) async {
-      final participant = _media?.localParticipant;
-      if (participant == null ||
-          (enable && !participant.permissions.canPublish)) {
+      final media = _media;
+      final participant = media?.localParticipant;
+      final intent = ++_micIntent;
+      bool permitted() =>
+          !_closed &&
+          connected &&
+          media == _media &&
+          intent == _micIntent &&
+          mayPublish &&
+          joined != null &&
+          joined!.role != 'LISTENER' &&
+          !joined!.hostMuted(participant!.identity);
+      if (participant == null || !permitted() || _pendingMute) {
         throw const ApiFailure(403);
       }
-      await api.selfMute(id, !enable);
-      if (enable) {
-        try {
-          await participant.setMicrophoneEnabled(true);
-        } catch (_) {
-          await api.selfMute(id, true);
-          rethrow;
+      await api.selfMute(id, false);
+      try {
+        if (!permitted()) throw const ApiFailure(403);
+        final track = await participant.setMicrophoneEnabled(true);
+        if (!permitted()) throw const ApiFailure(403);
+        if (track == null || !micOn) throw MicrophoneFailure.unavailable;
+      } catch (e) {
+        if (media == _media && !_closed) await _stopMicrophone();
+        if (e.toString().contains('NotAllowedError')) {
+          throw MicrophoneFailure.permissionDenied;
         }
+        rethrow;
       }
     });
   }
@@ -215,6 +280,7 @@ class LiveVoice extends ChangeNotifier {
       await _releaseMedia();
       roomId = null;
       joined = null;
+      _pendingMute = false;
       draft = '';
     } catch (e) {
       error = e;
@@ -225,6 +291,7 @@ class LiveVoice extends ChangeNotifier {
   }
 
   Future<void> _releaseMedia() async {
+    _micIntent++;
     _timer?.cancel();
     final events = _events, media = _media;
     _events = null;

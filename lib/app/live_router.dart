@@ -139,6 +139,13 @@ class _FrameState extends ConsumerState<_LiveFrame> {
                     subtitle: Text(
                       voice.connected ? c.l.returnRoom : c.l.reconnect,
                     ),
+                    trailing: voice.micOn
+                        ? IconButton(
+                            tooltip: c.l.mute,
+                            icon: const Icon(Icons.mic),
+                            onPressed: () => voice.microphone(false),
+                          )
+                        : null,
                     onTap: () => c.push('/room/${voice.roomId}'),
                   ),
                 ),

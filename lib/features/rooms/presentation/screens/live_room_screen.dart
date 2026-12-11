@@ -121,7 +121,12 @@ class LiveRoomScreen extends ConsumerWidget {
                 if ((isHere || voice.roomId == null) && voice.error != null)
                   Semantics(
                     liveRegion: true,
-                    child: Text(requestMessage(context, voice.error!)),
+                    child: Text(switch (voice.error) {
+                      MicrophoneFailure.permissionDenied =>
+                        context.l.micPermissionHelp,
+                      MicrophoneFailure.unavailable => context.l.micUnavailable,
+                      _ => requestMessage(context, voice.error!),
+                    }),
                   ),
                 if (voice.busy) const LinearProgressIndicator(),
                 if (!isHere || !voice.connected) ...[
@@ -137,6 +142,12 @@ class LiveRoomScreen extends ConsumerWidget {
                   if (voice.roomId != null && !isHere)
                     Text(context.l.leaveCurrentRoom),
                 ],
+                if (isHere && !voice.connected && voice.micOn)
+                  FilledButton.icon(
+                    onPressed: () => voice.microphone(false),
+                    icon: const Icon(Icons.mic_off),
+                    label: Text(context.l.mute),
+                  ),
                 if (isHere && voice.connected && !voice.fresh)
                   TextButton(
                     onPressed: voice.refresh,
@@ -217,9 +228,12 @@ class _StageActions extends StatelessWidget {
                 : null,
             child: Text(c.l.acceptInvite),
           ),
-        if (!listener && voice.mayPublish && !room.hostMuted(me))
+        if (voice.micOn ||
+            (!listener && voice.mayPublish && !room.hostMuted(me)))
           FilledButton.icon(
-            onPressed: enabled ? () => voice.microphone(!voice.micOn) : null,
+            onPressed: voice.micOn || enabled
+                ? () => voice.microphone(!voice.micOn)
+                : null,
             icon: Icon(voice.micOn ? Icons.mic : Icons.mic_off),
             label: Text(voice.micOn ? c.l.mute : c.l.unmute),
           ),

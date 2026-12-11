@@ -46,3 +46,9 @@ The 24 unit and widget tests and static analysis passed via `./scripts/verify.sh
 The stage displays host and moderator roles. Hosts and moderators can manage a speaker or withdraw a pending invitation. Moderators in the audience can claim a free seat. Host-only moderator grants require confirmation. Removing a host mute restores permission to speak and leaves microphone activation to the participant. The API inventory now uses the moderator route declared by the communication service’s StageController at revision `93c3f2f`.
 
 `./scripts/verify.sh` passed formatting, analysis and 26 tests. The stage tests check protected targets, cancelled and confirmed grants, mute requests and server-snapshot reconciliation. Their transport is controlled. Two-device audio and moderation against deployed services remain pending.
+
+## 2026-12-11 · Microphone consent and recovery
+
+Room entry leaves audio capture off. A speaker can mute locally from the room or the minimized session, including during network recovery. If the mute request fails, capture stays off and the next snapshot retries the server write. An operating-system denial and unavailable capture show distinct feedback. A revoked permission or host mute stops local capture. Restoring permission requires a fresh tap to speak.
+
+`./scripts/verify.sh` passed static analysis and 31 tests. Five new tests drive the room controller with controlled LiveKit and HTTP transports, including withdrawing consent before an unmute response and retrying an unsuccessful mute write. These tests do not exercise native audio hardware.

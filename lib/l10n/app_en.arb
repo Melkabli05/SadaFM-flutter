@@ -293,5 +293,7 @@
         "type": "String"
       }
     }
-  }
+  },
+  "micPermissionHelp": "To speak, allow microphone access for SadaFM in your phone settings, then tap Unmute.",
+  "micUnavailable": "The microphone is unavailable. Check your audio device and try again."
 }
