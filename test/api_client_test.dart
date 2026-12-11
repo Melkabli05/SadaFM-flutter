@@ -139,6 +139,21 @@ void main() {
       expect(removed.nativeLanguages, ['en']);
     },
   );
+  test('owner account deletion sends an authenticated DELETE', () async {
+    final client = MockClient((r) async {
+      expect(r.method, 'DELETE');
+      expect(r.url.path, '/api/v1/users/me');
+      expect(r.headers['authorization'], 'Bearer test-token');
+      expect(r.bodyBytes, isEmpty);
+      return http.Response('', 204);
+    });
+    addTearDown(client.close);
+
+    final response = await ProfileApi(api(client)).deleteMe();
+
+    expect(response.status, 204);
+    expect(response.data, isNull);
+  });
   test('no retry or false success for denied mutations', () async {
     var count = 0;
     final client = MockClient((r) async {

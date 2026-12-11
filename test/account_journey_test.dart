@@ -7,7 +7,7 @@ import 'support/account_journey.dart';
 
 void main() {
   testWidgets(
-    'sign in, create profile, discover, view account and sign out',
+    'sign in, manage profile and delete account with consent',
     accountJourney,
   );
   testWidgets(

@@ -31,8 +31,9 @@
     "feature": "identity",
     "method": "DELETE",
     "path": "/api/v1/users/me",
-    "requirement": "Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion",
-    "status": "not integrated"
+    "requirement": "Idempotently delete owner profile and related data; best-effort Auth0 identity deletion; 204",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/data/profile_api.dart; lib/features/settings/presentation/screens/account_settings_screen.dart; test/api_client_test.dart; test/support/account_journey.dart; harness/build-log.md"
   },
   {
     "service": "user",

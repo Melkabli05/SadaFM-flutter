@@ -7,7 +7,7 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | POST | `/api/v1/users/me` | Create profile; displayName, nativeLanguage, gender required; username optional; 201 |
 | GET | `/api/v1/users/me` | Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion |
 | PATCH | `/api/v1/users/me` | Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion |
-| DELETE | `/api/v1/users/me` | Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion |
+| DELETE | `/api/v1/users/me` | Idempotently delete the owner profile and related data; Auth0 identity deletion is best-effort and server-configured; 204 |
 | GET | `/api/v1/users/username-available` | username query; 3–30 lowercase letters, digits, underscore or dot |
 | GET | `/api/v1/users/{userId}` | Public profile; expand=socialStats; omit gender |
 | POST | `/api/v1/users/batch` | Up to 500 IDs |

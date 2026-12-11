@@ -5,6 +5,7 @@ class ProfileApi {
   const ProfileApi(this.http);
   final ApiClient http;
   Future<ApiResponse> me() => http.request('GET', ['users', 'me']);
+  Future<ApiResponse> deleteMe() => http.request('DELETE', ['users', 'me']);
   Future<ApiResponse> create(
     String name,
     String nativeLanguage,

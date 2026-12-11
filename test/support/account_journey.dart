@@ -51,6 +51,7 @@ Future<void> accountJourney(WidgetTester tester) async {
       },
   ];
   final deleted = <String>[];
+  var accountDeletes = 0;
   final inboxRequests = <String>[];
   final preferences = <String, dynamic>{
     'theme': 'SYSTEM',
@@ -68,6 +69,11 @@ Future<void> accountJourney(WidgetTester tester) async {
     final path = r.url.path;
     if (path.contains('/notifications')) {
       inboxRequests.add('${r.method} ${r.url.path} ${r.url.query}');
+    }
+    if (path == '/api/v1/users/me' && r.method == 'DELETE') {
+      accountDeletes++;
+      profile = null;
+      throw http.ClientException('response lost after account deletion');
     }
     if (path == '/api/v1/users/me/languages' && r.method == 'POST') {
       final input = jsonDecode(r.body) as Map<String, dynamic>;
@@ -350,15 +356,26 @@ Future<void> accountJourney(WidgetTester tester) async {
   expect(preferenceWrites[2]['privacy'], {'allowRoomInvites': 'NOBODY'});
   expect(preferenceWrites[3]['privacy'], {'allowRoomInvites': 'EVERYONE'});
   expect(preferenceWrites[4]['notifications'], {'commentMentions': false});
-  await tester.pageBack();
+  await tester.drag(find.byType(ListView).last, const Offset(0, -1100));
   await tester.pumpAndSettle();
-  final logout = find.widgetWithText(TextButton, 'Sign out');
-  await tester.drag(find.byType(ListView).last, const Offset(0, -550));
+  final deleteButton = find.text('Delete account').last;
+  await tester.ensureVisible(deleteButton);
   await tester.pumpAndSettle();
-  await tester.ensureVisible(logout);
+  await tester.tap(deleteButton);
   await tester.pumpAndSettle();
-  await tester.tap(logout);
+  expect(
+    find.textContaining('This permanently removes your SadaFM profile'),
+    findsOneWidget,
+  );
+  await tester.tap(find.widgetWithText(TextButton, 'Cancel').last);
   await tester.pumpAndSettle();
+  expect(accountDeletes, 0);
+  await tester.ensureVisible(deleteButton);
+  await tester.tap(deleteButton);
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(FilledButton, 'Delete account').last);
+  await tester.pumpAndSettle();
+  expect(accountDeletes, 1);
   expect(find.text('Sign in'), findsOneWidget);
   expect(find.text('Salma'), findsNothing);
 }
