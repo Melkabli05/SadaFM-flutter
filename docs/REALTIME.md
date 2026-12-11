@@ -20,6 +20,8 @@ flowchart LR
 5. Enforce server mute and publish eligibility locally before enabling microphone. Start muted when invited onto stage; Hot Seat can prevent self-unmute. Handle failed or delayed asynchronous LiveKit/Redis effects with pending states and reconciliation. Never treat HTTP success as proof the audio track changed.
 6. Leave through participant leave; host with remaining participants may specify successorUserId. End room is a separate host-only DELETE. Resolve actual failure/reconnect semantics from controllers. Cancel listeners, timers and media tracks on confirmed exit or account change; prevent overlapping room joins.
 
+The server emits `ROOM_IDLE_WARNING` for a solo host with `targetUserId`; it is a room event, so clients must show “Stay live” only to the matching host. The server-configured warning TTL defaults to 60 seconds. Keep the countdown and closure server-authoritative; a successful host `POST /api/v1/voice-rooms/{roomId}/keepalive` clears the warning.
+
 ## Discovery SSE
 Authenticated /voice-rooms/feed; selected targetLanguage belongs to subscription identity. Initial snapshot replaces list, open/update/close/live-stat events update it. Reconnect starts a new snapshot; no durable event replay. Do not reuse room event reducer or notification replay cursor for this channel. Cancel stale filters; merge paginated HTTP list with stream only according to verified identity and cursor behavior.
 

@@ -67,12 +67,18 @@ void main() {
   late LiveVoice voice;
   late List<bool> muteWrites;
   late bool hostMuted, rejectMute;
+  late String role;
+  late bool rejectKeepalive;
+  late int keepaliveCalls;
   Completer<void>? unmuteResponse;
   setUp(() async {
     media = _Media();
     muteWrites = [];
     hostMuted = false;
     rejectMute = false;
+    role = 'SPEAKER';
+    rejectKeepalive = false;
+    keepaliveCalls = 0;
     unmuteResponse = null;
     final client = MockClient((r) async {
       if (r.url.path.endsWith('/join')) {
@@ -88,17 +94,25 @@ void main() {
         if (!mute && unmuteResponse != null) await unmuteResponse!.future;
         return http.Response('', 204);
       }
+      if (r.url.path.endsWith('/keepalive')) {
+        keepaliveCalls++;
+        expect(r.method, 'POST');
+        expect(r.headers['authorization'], 'Bearer token');
+        expect(r.bodyBytes, isEmpty);
+        if (rejectKeepalive) return http.Response('', 503);
+        return http.Response('', 204);
+      }
       if (r.url.path.endsWith('/snapshot')) {
         return http.Response(
           jsonEncode({
-            'role': 'SPEAKER',
+            'role': role,
             'isModerator': false,
             'room': {
               'id': 'r',
               'title': 'Practice',
-              'hostId': 'host',
+              'hostId': role == 'HOST' ? 'speaker' : 'host',
               'targetLanguage': 'ar',
-              'participantCount': 2,
+              'participantCount': role == 'HOST' ? 1 : 2,
               'maxStageSeats': 4,
             },
             'snapshot': {
@@ -167,6 +181,51 @@ void main() {
             .toList(),
         [('host', '👏'), ('speaker', '🔥')],
       );
+    },
+  );
+
+  test(
+    'host idle warning is room-scoped and keepalive can be retried',
+    () async {
+      role = 'HOST';
+      await voice.refresh();
+
+      void emit(String roomId, String targetUserId, {String sender = ''}) {
+        media.events.streamCtrl.add(
+          lk.DataReceivedEvent(
+            participant: null,
+            participantIdentity: sender,
+            topic: 'room-events',
+            data: utf8.encode(
+              jsonEncode({
+                'type': 'ROOM_IDLE_WARNING',
+                'roomId': roomId,
+                'targetUserId': targetUserId,
+              }),
+            ),
+          ),
+        );
+      }
+
+      emit('another-room', 'speaker');
+      emit('r', 'speaker', sender: 'untrusted-participant');
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(voice.soloRoomIdleWarningTargetUserId, isNull);
+
+      emit('r', 'speaker');
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(voice.soloRoomIdleWarningTargetUserId, 'speaker');
+
+      rejectKeepalive = true;
+      expect(await voice.keepSoloRoomAlive('speaker'), isFalse);
+      expect(voice.error, isA<ApiFailure>());
+      expect(voice.soloRoomIdleWarningTargetUserId, 'speaker');
+
+      rejectKeepalive = false;
+      expect(await voice.keepSoloRoomAlive('speaker'), isTrue);
+      expect(voice.soloRoomIdleWarningTargetUserId, isNull);
+      expect(keepaliveCalls, 2);
+      expect(await voice.keepSoloRoomAlive('speaker'), isFalse);
     },
   );
 

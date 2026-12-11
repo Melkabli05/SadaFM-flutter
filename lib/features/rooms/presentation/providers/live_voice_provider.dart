@@ -38,6 +38,7 @@ class LiveVoice extends ChangeNotifier {
   bool _pendingMute = false;
   Object? error;
   String? roomId;
+  String? soloRoomIdleWarningTargetUserId;
   JoinedRoom? joined;
   List<RoomReactionBurst> reactionBursts = [];
   String draft = '';
@@ -62,6 +63,7 @@ class LiveVoice extends ChangeNotifier {
     if (busy || (roomId != null && roomId != id) || connected) return;
     busy = true;
     error = null;
+    if (roomId != id) soloRoomIdleWarningTargetUserId = null;
     roomId = id;
     fresh = false;
     notifyListeners();
@@ -157,11 +159,22 @@ class LiveVoice extends ChangeNotifier {
       _scheduleRefresh();
       return;
     }
+    if (decoded['roomId'] != roomId) return;
+    if (decoded['type'] == 'ROOM_IDLE_WARNING') {
+      final targetUserId = decoded['targetUserId'];
+      if (targetUserId is String &&
+          targetUserId.isNotEmpty &&
+          soloRoomIdleWarningTargetUserId != targetUserId) {
+        soloRoomIdleWarningTargetUserId = targetUserId;
+        notifyListeners();
+      }
+      return;
+    }
     if (decoded['type'] != 'REACTIONS') {
       _scheduleRefresh();
       return;
     }
-    if (decoded['roomId'] != roomId || decoded['reactions'] is! List) return;
+    if (decoded['reactions'] is! List) return;
     const emojis = {
       'THUMBS_UP': '👍',
       'HEART': '❤️',
@@ -222,6 +235,9 @@ class LiveVoice extends ChangeNotifier {
       );
       if (_closed || roomId != id || media != _media || !connected) return;
       joined = result;
+      if (result.room.count > 1 || result.role != 'HOST') {
+        soloRoomIdleWarningTargetUserId = null;
+      }
       fresh = true;
       error = null;
       final participant = media?.localParticipant;
@@ -250,6 +266,7 @@ class LiveVoice extends ChangeNotifier {
         await _releaseMedia();
         roomId = null;
         joined = null;
+        soloRoomIdleWarningTargetUserId = null;
         _pendingMute = false;
         draft = '';
       }
@@ -278,6 +295,25 @@ class LiveVoice extends ChangeNotifier {
     };
     if (!allowed.contains(reaction)) return Future.value(false);
     return perform((id) => api.reactToRoom(id, reaction));
+  }
+
+  Future<bool> keepSoloRoomAlive(String hostId) async {
+    final id = roomId;
+    if (_closed ||
+        busy ||
+        id == null ||
+        !connected ||
+        !fresh ||
+        joined?.role != 'HOST' ||
+        soloRoomIdleWarningTargetUserId != hostId) {
+      return false;
+    }
+    final keptAlive = await perform(api.keepalive);
+    if (keptAlive && roomId == id) {
+      soloRoomIdleWarningTargetUserId = null;
+      notifyListeners();
+    }
+    return keptAlive;
   }
 
   Future<bool> perform(Future<void> Function(String) action) async {
@@ -369,6 +405,7 @@ class LiveVoice extends ChangeNotifier {
       await _releaseMedia();
       roomId = null;
       joined = null;
+      soloRoomIdleWarningTargetUserId = null;
       _pendingMute = false;
       draft = '';
     } catch (e) {
@@ -494,6 +531,7 @@ class LiveVoice extends ChangeNotifier {
       } finally {
         roomId = null;
         joined = null;
+        soloRoomIdleWarningTargetUserId = null;
         _pendingMute = false;
         draft = '';
       }

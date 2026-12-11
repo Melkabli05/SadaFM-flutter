@@ -15,6 +15,7 @@ import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/solo_room_keepalive.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 
 final roomDetailsProvider = FutureProvider.autoDispose
@@ -172,6 +173,8 @@ class LiveRoomScreen extends ConsumerWidget {
                     }),
                   ),
                 if (voice.busy) const LinearProgressIndicator(),
+                if (isHere && joined != null)
+                  SoloRoomKeepalive(voice: voice, room: joined, myId: myId),
                 if (!isHere || !voice.connected) ...[
                   const SizedBox(height: 16),
                   if (voice.roomId == null || isHere)

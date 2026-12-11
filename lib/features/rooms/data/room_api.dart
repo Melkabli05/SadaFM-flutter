@@ -137,6 +137,8 @@ class RoomApi {
       http.request('POST', _room(id, ['stage', 'leave']));
   Future<ApiResponse> closeRoom(String id) =>
       http.request('DELETE', _room(id, []));
+  Future<ApiResponse> keepalive(String id) =>
+      http.request('POST', _room(id, ['keepalive']));
   Future<ApiResponse> transferHost(String id, String member) => http.request(
     'POST',
     _room(id, ['transfer-host']),
