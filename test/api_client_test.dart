@@ -154,6 +154,41 @@ void main() {
     expect(response.status, 204);
     expect(response.data, isNull);
   });
+  test(
+    'username availability and profile edits use the user service contract',
+    () async {
+      final requests = <http.Request>[];
+      final client = MockClient((r) async {
+        requests.add(r);
+        if (r.method == 'GET') {
+          return http.Response(
+            '{"username":"salma.languages","available":true}',
+            200,
+          );
+        }
+        return http.Response(
+          '{"id":"member","username":"salma.languages","displayName":"Salma","nativeLanguage":"fr","learningLanguages":[],"bio":""}',
+          200,
+        );
+      });
+      addTearDown(client.close);
+      final profile = ProfileApi(api(client));
+
+      expect(await profile.isUsernameAvailable('salma.languages'), isTrue);
+      await profile.edit('Salma', '', username: 'salma.languages');
+
+      expect(requests[0].method, 'GET');
+      expect(requests[0].url.path, '/api/v1/users/username-available');
+      expect(requests[0].url.queryParameters, {'username': 'salma.languages'});
+      expect(requests[1].method, 'PATCH');
+      expect(requests[1].url.path, '/api/v1/users/me');
+      expect(requests[1].headers['authorization'], 'Bearer test-token');
+      expect(
+        requests[1].body,
+        '{"displayName":"Salma","bio":"","username":"salma.languages"}',
+      );
+    },
+  );
   test('no retry or false success for denied mutations', () async {
     var count = 0;
     final client = MockClient((r) async {

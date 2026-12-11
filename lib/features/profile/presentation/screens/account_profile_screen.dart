@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/profile/data/profile_api.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_upload_control.dart';
@@ -119,19 +124,72 @@ class _ProfileEditor extends ConsumerStatefulWidget {
 }
 
 class _EditorState extends ConsumerState<_ProfileEditor> {
-  late final name = TextEditingController(text: widget.member.name),
-      bio = TextEditingController(text: widget.member.bio);
+  static final _usernamePattern = RegExp(r'^[a-z0-9_.]{3,30}$');
+
+  late final name = TextEditingController(text: widget.member.name);
+  late final bio = TextEditingController(text: widget.member.bio);
+  late final username = TextEditingController(text: widget.member.username);
+  Timer? usernameTimer;
+  var usernameRevision = 0;
+  var usernameStatus = _UsernameStatus.unchanged;
   bool saving = false;
   Object? error;
+
+  bool get usernameChanged => username.text.trim() != widget.member.username;
+
+  bool get canSave =>
+      !saving &&
+      name.text.trim().isNotEmpty &&
+      (!usernameChanged || usernameStatus == _UsernameStatus.available);
+
   @override
   void dispose() {
+    usernameTimer?.cancel();
     name.dispose();
     bio.dispose();
+    username.dispose();
     super.dispose();
   }
 
+  void checkUsername(String value) {
+    usernameTimer?.cancel();
+    final revision = ++usernameRevision;
+    final candidate = value.trim();
+    final nextStatus = candidate == widget.member.username
+        ? _UsernameStatus.unchanged
+        : _usernamePattern.hasMatch(candidate)
+        ? _UsernameStatus.checking
+        : _UsernameStatus.invalid;
+    setState(() {
+      usernameStatus = nextStatus;
+      error = null;
+    });
+    if (nextStatus != _UsernameStatus.checking) return;
+    usernameTimer = Timer(
+      const Duration(milliseconds: 350),
+      () => _loadUsernameAvailability(candidate, revision),
+    );
+  }
+
+  Future<void> _loadUsernameAvailability(String candidate, int revision) async {
+    var status = _UsernameStatus.failed;
+    try {
+      final available = await ProfileApi(ref.read(userClientProvider))
+          .isUsernameAvailable(candidate);
+      status = available ? _UsernameStatus.available : _UsernameStatus.taken;
+    } catch (_) {
+      // Keep profile editing available while clearly requiring a successful check.
+    }
+    if (!mounted ||
+        revision != usernameRevision ||
+        username.text.trim() != candidate) {
+      return;
+    }
+    setState(() => usernameStatus = status);
+  }
+
   Future<void> save() async {
-    if (saving || name.text.trim().isEmpty) return;
+    if (!canSave) return;
     setState(() {
       saving = true;
       error = null;
@@ -139,10 +197,25 @@ class _EditorState extends ConsumerState<_ProfileEditor> {
     try {
       await ref
           .read(memberProfileProvider.notifier)
-          .edit(name.text.trim(), bio.text.trim());
+          .edit(
+            name.text.trim(),
+            bio.text.trim(),
+            username: usernameChanged ? username.text.trim() : null,
+          );
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted) setState(() => error = e);
+      if (mounted) {
+        final message = switch (e) {
+          ApiFailure(
+            problemType: 'urn:SadaFM:user:problem:username-change-too-soon',
+          ) =>
+            context.l.usernameChangeTooSoon,
+          ApiFailure(problemType: 'urn:SadaFM:user:problem:username-taken') =>
+            context.l.usernameTaken,
+          _ => null,
+        };
+        setState(() => error = message ?? e);
+      }
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -159,6 +232,53 @@ class _EditorState extends ConsumerState<_ProfileEditor> {
         children: [
           Text(c.l.editProfile, style: c.text.headlineSmall),
           TextField(
+            key: const ValueKey('profile-username'),
+            controller: username,
+            maxLength: 30,
+            enabled: !saving,
+            autocorrect: false,
+            enableSuggestions: false,
+            textCapitalization: TextCapitalization.none,
+            inputFormatters: [
+              TextInputFormatter.withFunction((oldValue, newValue) {
+                final text = newValue.text.toLowerCase();
+                return newValue.copyWith(
+                  text: text,
+                  selection: newValue.selection,
+                );
+              }),
+            ],
+            onChanged: checkUsername,
+            decoration: InputDecoration(
+              labelText: c.l.username,
+              prefixText: '@',
+              helperText: switch (usernameStatus) {
+                _UsernameStatus.unchanged => c.l.usernameFormatHint,
+                _UsernameStatus.invalid => c.l.usernameInvalid,
+                _UsernameStatus.checking => c.l.usernameChecking,
+                _UsernameStatus.available => c.l.usernameAvailable,
+                _UsernameStatus.taken => c.l.usernameTaken,
+                _UsernameStatus.failed => c.l.usernameCheckFailed,
+              },
+              helperMaxLines: 2,
+              suffixIcon: switch (usernameStatus) {
+                _UsernameStatus.checking => const Padding(
+                  padding: EdgeInsets.all(14),
+                  child: SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+                _UsernameStatus.failed => IconButton(
+                  tooltip: c.l.tryAgain,
+                  onPressed: () => checkUsername(username.text),
+                  icon: const Icon(Icons.refresh),
+                ),
+                _ => null,
+              },
+            ),
+          ),
+          TextField(
             controller: name,
             maxLength: 50,
             enabled: !saving,
@@ -173,13 +293,18 @@ class _EditorState extends ConsumerState<_ProfileEditor> {
             decoration: InputDecoration(labelText: c.l.bio),
           ),
           if (error != null)
-            Semantics(liveRegion: true, child: Text(requestMessage(c, error!))),
-          FilledButton(
-            onPressed: saving || name.text.trim().isEmpty ? null : save,
-            child: Text(c.l.save),
-          ),
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                error is String ? error! as String : requestMessage(c, error!),
+              ),
+            ),
+          FilledButton(onPressed: canSave ? save : null, child: Text(c.l.save)),
+          if (saving) const LinearProgressIndicator(),
         ],
       ),
     ),
   );
 }
+
+enum _UsernameStatus { unchanged, invalid, checking, available, taken, failed }

@@ -5,7 +5,7 @@ The supplied controller route map is authoritative for method/path, described li
 | Feature | Existing starter | Required before production |
 |---|---|---|
 | Auth | Demo only | Auth0 native PKCE flow, refresh, verified principal, logout and account switching; configuration and token lifecycle |
-| Profiles | Native onboarding, avatar, language matrix and confirmed account deletion | Username availability, broader profile edits, and verification of identity privacy and matrix constraints on staging |
+| Profiles | Native onboarding, avatar, language matrix, username availability and edits, and confirmed account deletion | Verify identity privacy, username policy and matrix constraints on staging |
 | People | Demo | Search and reciprocal matchmaking, real pagination, batch lookup, presence privacy, relationship state |
 | Connections | Partial demo | Both paginated lists, follow notification mute, block list and actions |
 | Rooms | Demo | Create, list, patch, close, invites, host transfer, keepalive, presence and feed |

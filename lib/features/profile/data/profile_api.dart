@@ -25,11 +25,12 @@ class ProfileApi {
     },
   );
 
-  Future<ApiResponse> edit(String name, String bio) => http.request(
-    'PATCH',
-    ['users', 'me'],
-    body: {'displayName': name, 'bio': bio},
-  );
+  Future<ApiResponse> edit(String name, String bio, {String? username}) =>
+      http.request(
+        'PATCH',
+        ['users', 'me'],
+        body: {'displayName': name, 'bio': bio, 'username': ?username},
+      );
   Future<ApiResponse> uploadAvatar(List<int> bytes, String contentType) =>
       http.request(
         'PUT',
@@ -62,6 +63,17 @@ class ProfileApi {
       ['users', 'username-available'],
       query: {'username': username},
     );
+  }
+
+  Future<bool> isUsernameAvailable(String username) async {
+    final response = await usernameAvailable(username);
+    final data = response.data;
+    if (data is! Map<String, dynamic> ||
+        data['username'] != username ||
+        data['available'] is! bool) {
+      throw const FormatException('Invalid username availability response');
+    }
+    return data['available'] as bool;
   }
 
   Future<ApiResponse> languages({String id = 'me'}) =>

@@ -5,10 +5,10 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | Method | Path | Contract |
 |---|---|---|
 | POST | `/api/v1/users/me` | Create profile; displayName, nativeLanguage, gender required; username optional; 201 |
-| GET | `/api/v1/users/me` | Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion |
-| PATCH | `/api/v1/users/me` | Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion |
+| GET | `/api/v1/users/me` | Owner profile, including the caller's username |
+| PATCH | `/api/v1/users/me` | Partial profile edit; username uses the 3–30 lowercase handle rule and the server change interval; `learningLanguages` replaces the supplied list |
 | DELETE | `/api/v1/users/me` | Idempotently delete the owner profile and related data; Auth0 identity deletion is best-effort and server-configured; 204 |
-| GET | `/api/v1/users/username-available` | username query; 3–30 lowercase letters, digits, underscore or dot |
+| GET | `/api/v1/users/username-available` | Authenticated username query; returns `username` and caller-specific `available`; 3–30 lowercase letters, digits, underscore or dot |
 | GET | `/api/v1/users/{userId}` | Public profile; expand=socialStats; omit gender |
 | POST | `/api/v1/users/batch` | Up to 500 IDs |
 | GET | `/api/v1/users/search` | Prefix q max 50; size 1–50 default 20 |

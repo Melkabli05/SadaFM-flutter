@@ -24,7 +24,7 @@
     "path": "/api/v1/users/me",
     "requirement": "Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion",
     "status": "client wired; staging unverified",
-    "evidence": "lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md"
+    "evidence": "lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md; lib/features/profile/presentation/screens/account_profile_screen.dart; test/support/account_journey.dart"
   },
   {
     "service": "user",
@@ -41,7 +41,8 @@
     "method": "GET",
     "path": "/api/v1/users/username-available",
     "requirement": "username query; 3–30 lowercase letters, digits, underscore or dot",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/data/profile_api.dart; lib/features/profile/presentation/screens/account_profile_screen.dart; test/api_client_test.dart; test/support/account_journey.dart; harness/build-log.md"
   },
   {
     "service": "user",

@@ -54,9 +54,27 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
     }
   }
 
-  Future<void> edit(String name, String bio) async {
-    final response = await _api.edit(name, bio);
-    if (ref.mounted) state = AsyncData(MemberProfile.fromJson(response.data));
+  Future<void> edit(String name, String bio, {String? username}) async {
+    try {
+      final response = await _api.edit(name, bio, username: username);
+      if (ref.mounted) {
+        state = AsyncData(MemberProfile.fromJson(response.data));
+      }
+    } catch (error) {
+      try {
+        final saved = await _load();
+        if (saved != null &&
+            saved.name == name &&
+            saved.bio == bio &&
+            (username == null || saved.username == username)) {
+          if (ref.mounted) state = AsyncData(saved);
+          return;
+        }
+      } catch (_) {
+        // Preserve the mutation error if the verification read also fails.
+      }
+      rethrow;
+    }
   }
 
   Future<void> uploadAvatar(List<int> image, String contentType) async {

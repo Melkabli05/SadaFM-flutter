@@ -52,6 +52,9 @@ Future<void> accountJourney(WidgetTester tester) async {
   ];
   final deleted = <String>[];
   var accountDeletes = 0;
+  var profilePatchResponseLost = false;
+  var failUsernameAvailabilityOnce = true;
+  final usernameChecks = <String>[];
   final inboxRequests = <String>[];
   final preferences = <String, dynamic>{
     'theme': 'SYSTEM',
@@ -74,6 +77,24 @@ Future<void> accountJourney(WidgetTester tester) async {
       accountDeletes++;
       profile = null;
       throw http.ClientException('response lost after account deletion');
+    }
+    if (path == '/api/v1/users/username-available' && r.method == 'GET') {
+      final candidate = r.url.queryParameters['username']!;
+      usernameChecks.add(candidate);
+      if (candidate == 'already.used') {
+        return http.Response(
+          jsonEncode({'username': candidate, 'available': false}),
+          200,
+        );
+      }
+      if (failUsernameAvailabilityOnce) {
+        failUsernameAvailabilityOnce = false;
+        return http.Response('{"type":"temporary-error"}', 503);
+      }
+      return http.Response(
+        jsonEncode({'username': candidate, 'available': true}),
+        200,
+      );
     }
     if (path == '/api/v1/users/me/languages' && r.method == 'POST') {
       final input = jsonDecode(r.body) as Map<String, dynamic>;
@@ -135,6 +156,13 @@ Future<void> accountJourney(WidgetTester tester) async {
           'nativeLanguage': input['nativeLanguage'],
           'learningLanguages': [],
         };
+      }
+      if (r.method == 'PATCH') {
+        profile!.addAll(jsonDecode(r.body) as Map<String, dynamic>);
+        if (!profilePatchResponseLost) {
+          profilePatchResponseLost = true;
+          throw http.ClientException('response lost after profile update');
+        }
       }
       if (profile == null) {
         return http.Response(
@@ -309,6 +337,37 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.pumpAndSettle();
   expect(find.text('Salma'), findsOneWidget);
   expect(find.byTooltip('Manage learning language'), findsNothing);
+  await tapText('Edit profile');
+  final usernameField = find.byKey(const ValueKey('profile-username'));
+  await tester.enterText(usernameField, 'ab');
+  await tester.pump();
+  expect(
+    find.text('Enter 3–30 lowercase letters, numbers, dots or underscores.'),
+    findsOneWidget,
+  );
+  await tester.enterText(usernameField, 'already.used');
+  await waitFor(find.text('This username is already in use.'));
+  expect(
+    tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
+        .onPressed,
+    isNull,
+  );
+  await tester.enterText(usernameField, 'salma.languages');
+  await waitFor(
+    find.text('Couldn’t check availability. Try again when you’re connected.'),
+  );
+  await tester.tap(find.byTooltip('Try again').last);
+  await waitFor(find.text('This username is available.'));
+  expect(usernameChecks, [
+    'already.used',
+    'salma.languages',
+    'salma.languages',
+  ]);
+  await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+  await tester.pumpAndSettle();
+  expect(profile!['username'], 'salma.languages');
+  expect(find.text('@salma.languages'), findsOneWidget);
   await tapText('Add language');
   await tester.drag(find.byType(ListView).last, const Offset(0, -350));
   await tester.pumpAndSettle();
