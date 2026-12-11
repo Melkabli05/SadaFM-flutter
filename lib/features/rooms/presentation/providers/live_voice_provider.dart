@@ -506,6 +506,45 @@ class LiveVoice extends ChangeNotifier {
     }
   }
 
+  Future<bool> transferHost(String member) async {
+    final id = roomId;
+    if (_closed ||
+        busy ||
+        id == null ||
+        !connected ||
+        !fresh ||
+        joined?.role != 'HOST' ||
+        member == joined?.hostId) {
+      error = const ApiFailure(403);
+      notifyListeners();
+      return false;
+    }
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      try {
+        await api.transferHost(id, member);
+      } catch (mutationError) {
+        await refresh();
+        if (roomId != id ||
+            joined?.hostId != member ||
+            joined?.role == 'HOST') {
+          error = mutationError;
+          return false;
+        }
+      }
+      await refresh();
+      return true;
+    } catch (e) {
+      error = e;
+      return false;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
   bool _isClosedRoom(Object error) =>
       error is ApiFailure &&
       error.status == 404 &&

@@ -8,7 +8,7 @@ The supplied controller route map is authoritative for method/path, described li
 | Profiles | Native onboarding, avatar, language matrix, username availability and edits, and confirmed account deletion | Verify identity privacy, username policy and matrix constraints on staging |
 | People | Authenticated search and reciprocal matchmaking, profile reads and connection lists | Batch lookup and room presence APIs; staging verification |
 | Connections | Authenticated follower/following lists, follow/unfollow, block management, and per-follow live alerts | Verify relationship privacy, notification delivery and pagination on staging |
-| Rooms | Native discovery feed, room creation, host settings and end-room actions use the live service | Paged HTTP list, invites, host transfer, keepalive and presence; staging verification |
+| Rooms | Native discovery feed, room creation, host settings, handoff and end-room actions use the live service | Paged HTTP list, invites, keepalive and presence; staging verification |
 | Session | Muted LiveKit join, app-scoped media, joined snapshot reconciliation, leave and host handoff | Participant pages, kick/ban and staging/physical-device lifecycle verification |
 | Stage | Role-aware queue, seat, invitation, moderator, mute and Micro-Mic actions | Network mode and Micro-Mic timer/respond paths; staging and device permission verification |
 | Room chat | Server-backed text, reactions, topic/pin and host/moderator moderation | Comment history route and staging/realtime verification; correction/GIF authoring is not exposed |

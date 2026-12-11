@@ -62,7 +62,7 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | GET | `/api/v1/voice-rooms/{roomId}` | Active metadata; optional speakers |
 | PATCH | `/api/v1/voice-rooms/{roomId}` | Host title/topic/stage-seat update |
 | DELETE | `/api/v1/voice-rooms/{roomId}` | Host closes; 204 before asynchronous cleanup |
-| POST | `/api/v1/voice-rooms/{roomId}/transfer-host` | Host to participant |
+| POST | `/api/v1/voice-rooms/{roomId}/transfer-host` | Host transfers to an active participant with `{"toUserId":"<participantId>"}`; 204 |
 | POST | `/api/v1/voice-rooms/{roomId}/keepalive` | Host resets solo idle countdown |
 | POST | `/api/v1/voice-rooms/{roomId}/invites` | Participant sends durable invite; no self or banned target |
 | GET | `/api/v1/voice-rooms/presence/{userId}` | Visibility-filtered presence |

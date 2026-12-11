@@ -39,7 +39,16 @@ class StageSpeakers extends StatelessWidget {
   );
 }
 
-enum _StageAction { invite, cancelInvite, mute, unmute, demote, grant, revoke }
+enum _StageAction {
+  invite,
+  cancelInvite,
+  mute,
+  unmute,
+  demote,
+  grant,
+  revoke,
+  transferHost,
+}
 
 class _MemberActions extends StatelessWidget {
   const _MemberActions(
@@ -77,6 +86,7 @@ class _MemberActions extends StatelessWidget {
           !room.moderators.contains(target) &&
           room.moderators.length < 5)
         _StageAction.grant: c.l.makeModerator,
+      if (room.role == 'HOST') _StageAction.transferHost: c.l.transferHost,
     };
     if (actions.isEmpty) return const SizedBox.shrink();
     return PopupMenuButton<_StageAction>(
@@ -96,6 +106,26 @@ class _MemberActions extends StatelessWidget {
           );
           if (!approved || !c.mounted) return;
         }
+        if (action == _StageAction.transferHost) {
+          final approved = await confirmAction(
+            c,
+            c.l.transferHostConfirm(member.name ?? c.l.participant),
+            description: c.l.hostPrivileges,
+            action: c.l.transferHost,
+          );
+          if (!approved || !c.mounted) return;
+          final transferred = await voice.transferHost(target);
+          if (transferred && c.mounted) {
+            ScaffoldMessenger.of(c).showSnackBar(
+              SnackBar(
+                content: Text(
+                  c.l.hostTransferred(member.name ?? c.l.participant),
+                ),
+              ),
+            );
+          }
+          return;
+        }
         final api = voice.api;
         await voice.perform(
           (id) => switch (action) {
@@ -112,6 +142,7 @@ class _MemberActions extends StatelessWidget {
               target,
               action == _StageAction.grant,
             ),
+            _StageAction.transferHost => api.transferHost(id, target),
           },
         );
       },

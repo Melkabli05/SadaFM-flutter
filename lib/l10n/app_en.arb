@@ -215,6 +215,10 @@
   "noOpenRooms": "There are no open rooms right now.",
   "roomAttendance": "{count, plural, =0{No participants} =1{1 participant} other{{count} participants}}",
   "chooseHost": "Choose the next host",
+  "transferHost": "Make host",
+  "transferHostConfirm": "{name} will get host controls. You will no longer be able to manage the room. Continue?",
+  "hostPrivileges": "The new host can manage the stage, participants and room settings.",
+  "hostTransferred": "{name} is now host.",
   "participant": "Participant",
   "reconnect": "Reconnect",
   "joinMuted": "Join with mic off",
@@ -231,6 +235,16 @@
       "count": {
         "type": "int"
       }
+    }
+  },
+  "@transferHostConfirm": {
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "@hostTransferred": {
+    "placeholders": {
+      "name": {}
     }
   },
   "practiceLanguage": "Conversation language",

@@ -378,7 +378,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/transfer-host",
     "requirement": "Host to participant",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/presentation/providers/live_voice_provider.dart; lib/features/rooms/presentation/widgets/stage_people.dart; test/room_host_transfer_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
