@@ -23,8 +23,9 @@ class Follows extends Notifier<Set<String>> {
   Set<String> build() => {'chadia'};
   void toggle(String id) {
     if (ref.read(blocksProvider).contains(id) ||
-        !demoPeople.any((p) => p.id == id))
+        !demoPeople.any((p) => p.id == id)) {
       return;
+    }
     state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
   }
 

@@ -1,56 +1,38 @@
-# SadaFM Mobile · Flutter starter
+# SadaFM mobile
 
-A feature-first, Material 3 prototype of the SadaFM mobile client for iOS and Android (web preview optional). All content is local demonstration data. No authentication, networking, audio capture, push notifications, server writes or private messages to real users are implemented.
+SadaFM is a Flutter client for social voice rooms and language exchange. The Android and iOS runners use the application identifier `com.sadafm.mobile`. The app uses Material, Riverpod and go_router. Interface languages are English, French and Arabic.
 
-## Quick start (macOS / Linux)
+## Run locally
 
-Install stable Flutter with Dart 3.10+ and run `flutter doctor`. On macOS, install Xcode for iOS and Android Studio for Android if needed.
+Use Flutter 3.50.3 or a compatible stable SDK. Run `./bootstrap.sh` to resolve packages, generate translations, check imports and formatting, analyze the source and run the test suite.
 
-```sh
-cd sadafm-mobile-expressive
-chmod +x bootstrap.sh
-./bootstrap.sh
-flutter devices
-flutter run
+The default entry point uses Auth0 Universal Login and the two SadaFM services. Supply public configuration from the intended environment in an untracked `config.local.json`:
+
+```json
+{
+  "AUTH0_DOMAIN": "YOUR_TENANT_DOMAIN",
+  "AUTH0_NATIVE_CLIENT_ID": "YOUR_NATIVE_CLIENT_ID",
+  "AUTH0_AUDIENCE": "YOUR_API_IDENTIFIER",
+  "USER_API_ORIGIN": "https://YOUR_USER_SERVICE_HOST",
+  "LIVE_API_ORIGIN": "https://YOUR_LIVE_SERVICE_HOST"
+}
 ```
 
-For an iOS simulator use `open -a Simulator`, then `flutter run -d ios` or select the actual device ID from `flutter devices`. For web preview use `flutter run -d chrome`.
+Register a native Auth0 application with the API audience and refresh-token grant configured. For this build, add the following URLs to both Allowed Callback URLs and Allowed Logout URLs, replacing the domain with your tenant domain.
 
-The bootstrap creates missing native platform folders in a temporary project and copies only those folders, preserving the authored Dart code, assets, tests and pubspec. On Windows, use the same commands manually in PowerShell with a temporary Flutter project. Native folders are not pre-generated in this archive. Review the generated identifiers (`com.sadafm.sadafm_mobile`) before release. Dependency versions are compatible-range proposals, not a resolved lockfile; commit the generated pubspec.lock after successful resolution. The current environment has no Flutter SDK, so compilation, analysis and tests have NOT been executed.
+```text
+com.sadafm.mobile://YOUR_TENANT_DOMAIN/android/com.sadafm.mobile/callback
+com.sadafm.mobile://YOUR_TENANT_DOMAIN/ios/com.sadafm.mobile/callback
+```
 
-## Included screens
-- Room discovery with language filters, local join/leave and microphone state.
-- Voice-room stage, horizontally scrolling audience, local comments and activity sheet (no audio).
-- People discovery, search, shared follow state and quick profile with chat entry.
-- Inbox, conversation, local send, unread state, accept/decline request.
-- Alerts with unread filtering and mark-all-read.
-- Profile, edit name/bio, languages and sample achievements.
-- Settings with live theme and locale switching. Settings and content reset on restart.
-- Responsive five-destination navigation, navigation rail on wide windows and minimized room controller on the app shell.
+```sh
+flutter run --dart-define-from-file=config.local.json
+```
 
-## Architecture
-`lib/app` owns routing and app assembly. `lib/core` holds cross-feature preferences. `lib/design_system` contains centralized theme and shared UI. `lib/layout` owns navigation and the minimized room. `lib/features` owns each feature's local models, state and UI. `lib/l10n` holds English, French and Arabic ARB resources.
+The service origins must be HTTPS origins. The frontend’s relative API path relies on its web proxy. Credentials are managed by the Auth0 native SDK. When configuration is missing, the default entry explains that sign-in is unavailable.
 
-Riverpod Notifier providers own shared demo state; widgets own input controllers and temporary filters. go_router StatefulShellRoute preserves navigation branches. Material localization delegates supply RTL direction. Sample user-generated content is deliberately not translated.
+For a separate local preview with sample rooms, messages and achievements, run `flutter run -t lib/main_preview.dart`. The preview uses in-memory data. Private messages are confined to this preview because the available services expose no private-messaging contract.
 
-## Validation
-`flutter analyze`, `flutter test` and physical-device smoke tests are required before integration. Tests cover room state, message requests, unread state and opening the discovery screen. They are supplied but unexecuted. Verify Arabic bidirectional messages, text scaling, narrow screens, keyboard handling, navigation and dark contrast. This is not a production app.
+## Verification
 
-See `docs/INTEGRATION.md` and `AGENTS.md` for the implementation path.
-
-## Expressive revision and Codex harness
-Version 0.2 introduces stronger typography, tonal component themes, discovery search, room switching confirmation, shared room comments, activity previews, refined chat and alerts, and improved profile empty states. This remains a demo. See docs/DESIGN_SYSTEM.md.
-
-The repository includes a lightweight Codex engineering harness, not a bundled Codex executable or an in-app AI service. Open the project in Codex or run `codex` from the repository after installing the CLI. Ask it to read AGENTS.md and execute phase 00 from PLANS.md. GOALS.md defines outcomes; PROMPTS.md offers repeatable tasks; harness/build contains bounded phase plans; harness/build-log.md records actual evidence. Project skills live under .agents/skills. Run `./scripts/verify.sh` after bootstrap. No automatic remote writes or dependency expansion.
-
-## v0.3 contract-aligned starter
-See docs/API_REFERENCE.md (102 client HTTP operations), API_COVERAGE.csv/json, REALTIME.md, CONTRACT_GAPS.md and FEATURE_ACCEPTANCE.md. This upgrade adds audited route coverage and detailed Codex gates, not live API integration. The starter still uses local demo data. Private messages have no supplied API. Full DTOs, Auth0 configuration, base URLs and Flutter SDK are missing.
-
-## v0.4 feature audit
-See [IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) for exact source changes and outstanding integration work. New local interactions and HTTP adapters are not a production implementation. Use `python3 scripts/check_release.py` for the API release audit; it fails until every mobile operation has verification evidence. Start with `./bootstrap.sh` on a Flutter-enabled machine. No runtime tests were executed in the packaging environment.
-
-## v0.5 feature-first refactor
-All existing features are organized by responsibility. See [architecture](docs/ARCHITECTURE.md) for the actual tree and migration notes. Feature-owned route adapters replace the combined UserApi/LiveApi; the shared HTTP client remains unchanged. No new dependencies or backend integrations were added. Run `python3 scripts/check_structure.py` before bootstrap; Flutter verification remains mandatory.
-
-## v0.6 — Intelligent Expressive Experience
-See [mobile experience](docs/MOBILE_EXPERIENCE.md) and [verification](docs/V06_VERIFICATION.md). Local demo source; use `./bootstrap.sh` on an installed Flutter SDK. Backend, audio and push are not yet integrated. Production release gate remains intentionally blocked.
+Run `./scripts/verify.sh` for the local suite. With a native device or emulator connected, run `flutter test integration_test/account_journey_test.dart -d DEVICE_ID`. That runner test uses controlled account and service responses. Real identity, audio, interruptions and notification delivery require a staging environment and devices. The build log records observed results in [harness/build-log.md](harness/build-log.md). Run `python3 scripts/check_release.py` for the release audit.

@@ -9,7 +9,7 @@ errors = []
 files = sorted([*lib.rglob('*.dart'), *(root / 'test').rglob('*.dart')])
 for file in files:
     source = file.read_text()
-    for uri in re.findall(r"(?:import|export|part)\s+['\"]([^'\"]+)['\"]", source):
+    for uri in re.findall(r"^\s*(?:import|export|part)\s+['\"]([^'\"]+)['\"]", source, re.MULTILINE):
         if uri.startswith('package:sadafm_mobile/'):
             target = lib / uri.removeprefix('package:sadafm_mobile/')
         elif ':' not in uri:

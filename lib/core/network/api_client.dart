@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 
 /// The caller owns the injected HTTP client and token lifecycle.
@@ -65,8 +66,16 @@ class ApiClient {
       );
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      // Problem JSON fields are not assumed; callers can map status after schema verification.
-      throw ApiFailure(response.statusCode);
+      String? type;
+      try {
+        final content = jsonDecode(utf8.decode(response.bodyBytes));
+        if (content is Map && content['type'] is String) {
+          type = content['type'] as String;
+        }
+      } on FormatException {
+        // A proxy can return a non-JSON error.
+      }
+      throw ApiFailure(response.statusCode, type);
     }
     final content = response.bodyBytes.isEmpty
         ? null
@@ -83,8 +92,9 @@ class ApiResponse {
 }
 
 class ApiFailure implements Exception {
-  const ApiFailure(this.status);
+  const ApiFailure(this.status, [this.problemType]);
   final int status;
+  final String? problemType;
   @override
   String toString() => 'API request failed ($status)';
 }

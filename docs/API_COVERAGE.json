@@ -5,7 +5,8 @@
     "method": "POST",
     "path": "/api/v1/users/me",
     "requirement": "Create profile; displayName, nativeLanguage, gender required; username optional; 201",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -13,7 +14,8 @@
     "method": "GET",
     "path": "/api/v1/users/me",
     "requirement": "Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -21,7 +23,8 @@
     "method": "PATCH",
     "path": "/api/v1/users/me",
     "requirement": "Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -45,7 +48,8 @@
     "method": "GET",
     "path": "/api/v1/users/{userId}",
     "requirement": "Public profile; expand=socialStats; omit gender",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/connections/presentation/providers/member_relationships.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -61,7 +65,8 @@
     "method": "GET",
     "path": "/api/v1/users/search",
     "requirement": "Prefix q max 50; size 1–50 default 20",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/people/presentation/providers/member_directory.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -69,7 +74,8 @@
     "method": "GET",
     "path": "/api/v1/users/matchmaking",
     "requirement": "nativeLang, learningLang, size 1–100 default 20; paired afterCreatedAt and afterId",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/people/presentation/providers/member_directory.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -93,7 +99,8 @@
     "method": "POST",
     "path": "/api/v1/users/me/languages",
     "requirement": "Add/change entry; list write limit 20; configurable total",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -141,7 +148,8 @@
     "method": "POST",
     "path": "/api/v1/users/{userId}/follow",
     "requirement": "Follow/unfollow; no self follow",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/presentation/screens/public_member_screen.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -149,7 +157,8 @@
     "method": "DELETE",
     "path": "/api/v1/users/{userId}/follow",
     "requirement": "Follow/unfollow; no self follow",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/presentation/screens/public_member_screen.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -157,7 +166,8 @@
     "method": "GET",
     "path": "/api/v1/users/{userId}/followers",
     "requirement": "Zero-based offset page, newest first",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/people/presentation/providers/member_directory.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -165,7 +175,8 @@
     "method": "GET",
     "path": "/api/v1/users/{userId}/following",
     "requirement": "Zero-based offset page, newest first",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/people/presentation/providers/member_directory.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -181,7 +192,8 @@
     "method": "POST",
     "path": "/api/v1/users/{userId}/block",
     "requirement": "Block/unblock",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/presentation/screens/public_member_screen.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -189,7 +201,8 @@
     "method": "DELETE",
     "path": "/api/v1/users/{userId}/block",
     "requirement": "Block/unblock",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/connections/presentation/screens/blocked_members_screen.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -197,7 +210,8 @@
     "method": "GET",
     "path": "/api/v1/users/me/blocks",
     "requirement": "At most 500 IDs",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/connections/presentation/screens/blocked_members_screen.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -205,7 +219,8 @@
     "method": "GET",
     "path": "/api/v1/users/me/preferences",
     "requirement": "ETag; If-None-Match; 304; private cache keyed by principal",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/settings/presentation/providers/account_preferences.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -213,7 +228,8 @@
     "method": "PATCH",
     "path": "/api/v1/users/me/preferences",
     "requirement": "Merge Patch or application/json",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/settings/presentation/providers/account_preferences.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -229,7 +245,8 @@
     "method": "GET",
     "path": "/api/v1/notifications",
     "requirement": "Paired cursor; size 1–50 default 20",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/notifications/presentation/providers/live_inbox.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -237,7 +254,8 @@
     "method": "GET",
     "path": "/api/v1/notifications/unread-count",
     "requirement": "Authoritative unread count",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/notifications/presentation/providers/live_inbox.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -245,7 +263,8 @@
     "method": "PATCH",
     "path": "/api/v1/notifications/{id}/read",
     "requirement": "Mark one read",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/notifications/presentation/screens/live_alerts_screen.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -253,7 +272,8 @@
     "method": "POST",
     "path": "/api/v1/notifications/mark-all-read",
     "requirement": "Mark all read; preserve history",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/notifications/presentation/screens/live_alerts_screen.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -277,7 +297,8 @@
     "method": "GET",
     "path": "/api/v1/notifications/stream",
     "requirement": "Authenticated SSE; Last-Event-ID replay up to 100 missed inbox rows",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/notifications/presentation/providers/live_inbox.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -301,7 +322,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms",
     "requirement": "Create/reconcile caller single active room; 201 session",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/providers/live_voice_provider.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -317,7 +339,8 @@
     "method": "GET",
     "path": "/api/v1/voice-rooms/{roomId}",
     "requirement": "Active metadata; optional speakers",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -381,7 +404,8 @@
     "method": "GET",
     "path": "/api/v1/voice-rooms/feed",
     "requirement": "SSE snapshot then open/update/close/live-stat and ping; reconnect fresh snapshot; targetLanguage",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/discovery/presentation/providers/live_directory_provider.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -389,7 +413,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/participants/join",
     "requirement": "Join/rejoin; room, LiveKit URL/token, role, publish/mute, snapshot",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/providers/live_voice_provider.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -397,7 +422,8 @@
     "method": "GET",
     "path": "/api/v1/voice-rooms/{roomId}/participants/snapshot",
     "requirement": "Joined; reconcile stage, queue, moderators, invites, chat/topic, activity/poll on reconnect",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/providers/live_voice_provider.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -405,7 +431,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/participants/leave",
     "requirement": "Joined; optional host successorUserId if others remain; 204",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/providers/live_voice_provider.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -445,7 +472,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/stage/leave",
     "requirement": "Vacate seat",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -453,7 +481,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/stage/raise-hand",
     "requirement": "Member queue enter/leave; no host/mod queue",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -461,7 +490,8 @@
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}/stage/raise-hand",
     "requirement": "Member queue enter/leave; no host/mod queue",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -469,7 +499,8 @@
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}/stage/raise-hand/{targetUserId}",
     "requirement": "Host/mod dismiss",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/widgets/stage_people.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -477,7 +508,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/stage/promote/{targetUserId}",
     "requirement": "Host/mod; optional MICRO_MIC",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/widgets/stage_people.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -485,7 +517,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId}",
     "requirement": "Host/mod send/cancel ephemeral invitation",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/widgets/stage_people.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -501,7 +534,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/stage/invite/accept",
     "requirement": "Invited listener accepts muted seat",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -509,7 +543,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/stage/invite/decline",
     "requirement": "Invited listener declines",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -565,7 +600,8 @@
     "method": "PUT",
     "path": "/api/v1/voice-rooms/{roomId}/stage/self-mute",
     "requirement": "Seated speaker; Hot Seat policy can forbid unmute",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/providers/live_voice_provider.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -573,7 +609,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/stage/micro-mic",
     "requirement": "Host/mod enable/disable",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -581,7 +618,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/stage/micro-mic/join",
     "requirement": "Eligible listener joins muted",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -613,7 +651,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/comments",
     "requirement": "Joined unmuted; TEXT/CORRECTION/GIF; content max 500, mentions max 10; 201",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/widgets/live_conversation.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -621,7 +660,8 @@
     "method": "PUT",
     "path": "/api/v1/voice-rooms/{roomId}/comments/{commentId}/reaction",
     "requirement": "Joined unmuted; one reaction per caller",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/widgets/live_conversation.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -629,7 +669,8 @@
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}/comments/{commentId}/reaction",
     "requirement": "Joined unmuted; one reaction per caller",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/widgets/live_conversation.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -701,7 +742,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/activity",
     "requirement": "Host/mod except Two Truths seated author; one active activity; mode DTO required",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/presentation/widgets/activity_editor.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -709,7 +751,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/activity/reveal",
     "requirement": "Authorized author or host/mod; quiz timer-only",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -717,7 +760,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/activity/next-turn",
     "requirement": "Active speaker or host/mod",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -749,7 +793,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/activity/guess",
     "requirement": "Present participant quiz/Two Truths vote",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -757,7 +802,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/activity/word-hint",
     "requirement": "Moderator hint",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -765,7 +811,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/activity/word-guess",
     "requirement": "Participant guess",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -773,7 +820,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/activity/story-line",
     "requirement": "Active seated speaker line",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -781,7 +829,8 @@
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}/activity",
     "requirement": "Host/mod clear",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -789,7 +838,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/activity/poll",
     "requirement": "Host/mod opens two-option poll",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/presentation/widgets/activity_editor.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -797,7 +847,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/activity/poll/vote",
     "requirement": "Participant votes",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/presentation/widgets/live_conversation.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -805,7 +856,8 @@
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}/activity/poll",
     "requirement": "Host/mod closes",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -813,6 +865,7 @@
     "method": "GET",
     "path": "/api/v1/engagement-gamification/me",
     "requirement": "Caller aggregate progress and badges",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/achievements/presentation/screens/earned_badges_screen.dart; harness/build-log.md"
   }
 ]

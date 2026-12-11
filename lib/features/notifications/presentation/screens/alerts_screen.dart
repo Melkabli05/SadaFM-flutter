@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/notifications_provider.dart';
@@ -39,7 +39,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                     context.l.clearConfirm,
                     action: context.l.remove,
                   ) &&
-                  mounted) {
+                  context.mounted) {
                 ref.read(visibleAlertsProvider.notifier).clear();
                 ScaffoldMessenger.of(context).clearSnackBars();
               }
@@ -132,10 +132,11 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                             action: SnackBarAction(
                               label: context.l.undo,
                               onPressed: () {
-                                if (mounted)
+                                if (mounted) {
                                   ref
                                       .read(visibleAlertsProvider.notifier)
                                       .restore(i, wasUnread);
+                                }
                               },
                             ),
                           ),

@@ -1,0 +1,208 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/auth/presentation/widgets/account_gate.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/people/presentation/screens/member_directory_screen.dart';
+import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
+import 'package:sadafm_mobile/features/profile/presentation/screens/account_profile_screen.dart';
+import 'package:sadafm_mobile/features/achievements/presentation/screens/earned_badges_screen.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/screens/live_alerts_screen.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
+import 'package:sadafm_mobile/features/settings/presentation/screens/account_settings_screen.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
+
+import 'package:sadafm_mobile/features/connections/presentation/screens/blocked_members_screen.dart';
+import 'package:sadafm_mobile/features/profile/presentation/screens/public_member_screen.dart';
+
+final liveRouterProvider = Provider((ref) {
+  final router = GoRouter(
+    initialLocation: '/rooms',
+    routes: [
+      ShellRoute(
+        builder: (c, s, child) => AccountGate(
+          child: _LiveFrame(path: s.uri.path, child: child),
+        ),
+        routes: [
+          StatefulShellRoute.indexedStack(
+            builder: (c, s, shell) => _LiveTabs(shell),
+            branches: [
+              for (final (path, screen) in <(String, Widget)>[
+                ('/rooms', const LiveDiscoveryScreen()),
+                ('/people', const MemberDirectoryScreen()),
+                ('/alerts', const LiveAlertsScreen()),
+                ('/profile', const AccountProfileScreen()),
+              ])
+                StatefulShellBranch(
+                  routes: [GoRoute(path: path, builder: (c, s) => screen)],
+                ),
+            ],
+          ),
+          GoRoute(
+            path: '/room/:id',
+            builder: (c, s) => LiveRoomScreen(s.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/settings',
+            builder: (c, s) => const AccountSettingsScreen(),
+          ),
+          GoRoute(
+            path: '/achievements',
+            builder: (c, s) => const EarnedBadgesScreen(),
+          ),
+          GoRoute(
+            path: '/people/:id',
+            builder: (c, s) => PublicMemberScreen(s.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/blocks',
+            builder: (c, s) => const BlockedMembersScreen(),
+          ),
+          for (final list in ['following', 'followers'])
+            GoRoute(
+              path: '/$list',
+              builder: (c, s) => MemberDirectoryScreen(list: list),
+            ),
+        ],
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});
+
+class _LiveFrame extends ConsumerStatefulWidget {
+  const _LiveFrame({required this.path, required this.child});
+  final String path;
+  final Widget child;
+  @override
+  ConsumerState<_LiveFrame> createState() => _FrameState();
+}
+
+class _FrameState extends ConsumerState<_LiveFrame> {
+  late final AppLifecycleListener lifecycle;
+  @override
+  void initState() {
+    super.initState();
+    lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.invalidate(liveDirectoryProvider);
+        ref.invalidate(inboxEventsProvider);
+        ref.invalidate(inboxPageProvider);
+        ref.invalidate(unreadCountProvider);
+        ref.invalidate(memberPageProvider);
+        ref.invalidate(accountPreferencesProvider);
+        ref.read(liveVoiceProvider).refresh();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    ref.listen(inboxEventsProvider, (_, event) {
+      if (event.hasValue) {
+        ref.invalidate(inboxPageProvider);
+        ref.invalidate(unreadCountProvider);
+      }
+    });
+    final voice = ref.watch(liveVoiceProvider);
+    return Scaffold(
+      body: Column(
+        children: [
+          Expanded(child: widget.child),
+          ListenableBuilder(
+            listenable: voice,
+            builder: (c, _) {
+              if (voice.roomId == null ||
+                  widget.path == '/room/${voice.roomId}') {
+                return const SizedBox.shrink();
+              }
+              return Material(
+                color: c.colors.primaryContainer,
+                child: SafeArea(
+                  top: false,
+                  child: ListTile(
+                    leading: Icon(
+                      voice.connected ? Icons.headphones : Icons.headset_off,
+                    ),
+                    title: Text(voice.joined?.room.title ?? c.l.returnRoom),
+                    subtitle: Text(
+                      voice.connected ? c.l.returnRoom : c.l.reconnect,
+                    ),
+                    onTap: () => c.push('/room/${voice.roomId}'),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LiveTabs extends ConsumerWidget {
+  const _LiveTabs(this.shell);
+  final StatefulNavigationShell shell;
+  @override
+  Widget build(BuildContext c, WidgetRef ref) {
+    final unread = ref.watch(unreadCountProvider).asData?.value ?? 0;
+    final items = [
+      (Icons.spatial_audio_off_outlined, c.l.rooms),
+      (Icons.people_outline, c.l.people),
+      (Icons.notifications_none, c.l.alerts),
+      (Icons.person_outline, c.l.profile),
+    ];
+    Widget icon(int i) => i == 2 && unread > 0
+        ? Badge.count(count: unread, child: Icon(items[i].$1))
+        : Icon(items[i].$1);
+    void select(int i) => shell.goBranch(i);
+    return LayoutBuilder(
+      builder: (c, box) {
+        final wide = box.maxWidth >= 700;
+        return Scaffold(
+          body: Row(
+            children: [
+              if (wide)
+                SafeArea(
+                  child: NavigationRail(
+                    selectedIndex: shell.currentIndex,
+                    onDestinationSelected: select,
+                    labelType: NavigationRailLabelType.all,
+                    destinations: [
+                      for (var i = 0; i < items.length; i++)
+                        NavigationRailDestination(
+                          icon: icon(i),
+                          label: Text(items[i].$2),
+                        ),
+                    ],
+                  ),
+                ),
+              Expanded(child: shell),
+            ],
+          ),
+          bottomNavigationBar: wide
+              ? null
+              : NavigationBar(
+                  selectedIndex: shell.currentIndex,
+                  onDestinationSelected: select,
+                  destinations: [
+                    for (var i = 0; i < items.length; i++)
+                      NavigationDestination(icon: icon(i), label: items[i].$2),
+                  ],
+                ),
+        );
+      },
+    );
+  }
+}

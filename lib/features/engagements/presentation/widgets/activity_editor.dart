@@ -1,0 +1,182 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/features/engagements/data/engagement_api.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+
+enum RoomActivity {
+  hotSeat('HOT_SEAT'),
+  truths('TWO_TRUTHS'),
+  story('FINISH_SENTENCE'),
+  quiz('QUIZ_ROUND'),
+  word('WORD_CHALLENGE'),
+  poll('POLL');
+
+  const RoomActivity(this.code);
+  final String code;
+  String label(BuildContext c) => switch (this) {
+    hotSeat => c.l.hotSeat,
+    truths => c.l.twoTruths,
+    story => c.l.storyChain,
+    quiz => c.l.quiz,
+    word => c.l.wordClue,
+    poll => c.l.poll,
+  };
+}
+
+class ActivityEditor extends StatefulWidget {
+  const ActivityEditor(this.voice, this.modes, {super.key});
+  final LiveVoice voice;
+  final List<RoomActivity> modes;
+  @override
+  State<ActivityEditor> createState() => _EditState();
+}
+
+class _EditState extends State<ActivityEditor> {
+  late RoomActivity mode = widget.modes.first;
+  final fields = List.generate(4, (_) => TextEditingController());
+  final form = GlobalKey<FormState>();
+  int? answer;
+  Object? error;
+  bool busy = false;
+  @override
+  void dispose() {
+    for (final f in fields) {
+      f.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> start() async {
+    if (busy || !form.currentState!.validate()) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    final api = EngagementApi(widget.voice.api.http);
+    final values = [for (final f in fields) f.text.trim()];
+    final success = await widget.voice.perform((id) {
+      if (mode == RoomActivity.poll) {
+        return api.openPoll(id, values[0], values[1], values[2]);
+      }
+      return api.start(id, {
+        'type': mode.code,
+        ...switch (mode) {
+          RoomActivity.truths => {
+            'statements': values.take(3).toList(),
+            'oddIndex': answer!,
+          },
+          RoomActivity.quiz => {
+            'prompt': values[0],
+            'options': values.sublist(1, 3),
+            'answerIndex': answer!,
+          },
+          RoomActivity.word => {'prompt': values[0], 'answerText': values[1]},
+          RoomActivity.story => {'stem': values[0]},
+          _ => {'prompt': values[0]},
+        },
+      });
+    });
+    if (!mounted) return;
+    if (success) {
+      Navigator.pop(context);
+      return;
+    }
+    setState(() {
+      error = widget.voice.error ?? StateError('Room changed');
+      busy = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final choices = mode == RoomActivity.quiz || mode == RoomActivity.poll;
+    final truths = mode == RoomActivity.truths;
+    final labels = truths
+        ? [for (var n = 1; n <= 3; n++) c.l.statementNumber(n)]
+        : [
+            mode == RoomActivity.story ? c.l.storyOpening : c.l.activityPrompt,
+            if (choices) ...[c.l.optionNumber(1), c.l.optionNumber(2)],
+            if (mode == RoomActivity.word) c.l.secretWord,
+          ];
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(c.l.activities, style: c.text.headlineSmall),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<RoomActivity>(
+                initialValue: mode,
+                items: [
+                  for (final v in widget.modes)
+                    DropdownMenuItem(value: v, child: Text(v.label(c))),
+                ],
+                onChanged: busy
+                    ? null
+                    : (v) => setState(() {
+                        mode = v!;
+                        answer = null;
+                        error = null;
+                        for (final f in fields) {
+                          f.clear();
+                        }
+                      }),
+              ),
+              for (var i = 0; i < labels.length; i++)
+                TextFormField(
+                  controller: fields[i],
+                  enabled: !busy,
+                  maxLength: truths
+                      ? 140
+                      : mode == RoomActivity.poll
+                      ? (i == 0 ? 140 : 60)
+                      : mode == RoomActivity.story
+                      ? 160
+                      : i == 0
+                      ? 200
+                      : mode == RoomActivity.word
+                      ? 120
+                      : 160,
+                  decoration: InputDecoration(labelText: labels[i]),
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? c.l.requiredField : null,
+                ),
+              if (truths || mode == RoomActivity.quiz)
+                DropdownButtonFormField<int>(
+                  key: ValueKey(mode),
+                  decoration: InputDecoration(
+                    labelText: truths ? c.l.oddStatement : c.l.correctAnswer,
+                  ),
+                  items: [
+                    for (var i = 0; i < (truths ? 3 : 2); i++)
+                      DropdownMenuItem(
+                        value: i,
+                        child: Text(
+                          truths
+                              ? c.l.statementNumber(i + 1)
+                              : c.l.optionNumber(i + 1),
+                        ),
+                      ),
+                  ],
+                  onChanged: busy ? null : (v) => setState(() => answer = v),
+                  validator: (v) => v == null ? c.l.chooseOption : null,
+                ),
+              if (error != null) Text(requestMessage(c, error!)),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: busy ? null : start,
+                child: Text(c.l.startActivity),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

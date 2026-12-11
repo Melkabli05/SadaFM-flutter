@@ -24,3 +24,13 @@ Input: actual v0.5 ZIP. Forest & Sand theme, discovery ordering and creation she
 ## 2026-12-11 · v0.6 Dart formatting
 
 Using Dart SDK 3.14.3 and the project’s language version and lint configuration, `dart format lib test` changed 52 of 54 files. A second pass with `dart format --output=none --set-exit-if-changed lib test` found zero changes. All 54 workspace files matched the verified output byte for byte. `./scripts/verify.sh` passed the import and feature boundary checks, then stopped because the Flutter SDK was unavailable. Flutter analysis and tests did not run.
+
+## 2026-12-11 · Native application and connected journeys
+
+The default entry uses native Auth0, owner profile creation, account-scoped HTTP clients and separate user and room service origins. The Forest & Sand interface supports live room discovery, muted room entry, navigation with an active session, stage requests and invitations, Micro-Mic, comments, comment hearts, activities and polls. Account surfaces use the server for matchmaking, follow and block relationships, preferences, notification inbox and achievement progress. The original fixture experience has its own preview entry. No private-message backend was found.
+
+Contract inspection used user-service revision `efa952b` and live-communication-service revision `93c3f2f`. The user service returns summaries from the blocks operation. Only the owner-specific problem type for a missing profile opens onboarding.
+
+- The baseline `flutter test` ran 18 tests successfully. The expanded `./scripts/verify.sh` on Flutter 3.50.3 passed structure, formatting, analysis and 24 tests. Those include a controlled sign-in, profile creation, discovery, profile and sign-out journey, Arabic RTL on a 320-pixel layout with 200% text, split UTF-8 SSE, room snapshot replacement and reconciliation after a lost profile write.
+- Service responses and credentials in the new account journey test are controlled fixtures. No production service or Auth0 tenant was contacted. The release audit remains blocked pending staging verification.
+- No physical Android or iOS device was connected. Full Xcode is unavailable. On an Android API 35 ARM64 emulator configured as a Pixel 8a, `flutter test --no-pub -d emulator-5592 integration_test/account_journey_test.dart` built and installed the native runner and passed the onboarding and sign-out test with controlled services. A separate serial `flutter build apk --no-pub --debug` built the application APK.

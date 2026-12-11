@@ -15,7 +15,7 @@ class DiscoveryApi {
     ['voice-rooms'],
     query: {
       ...cursorQuery(size, 100, afterCreatedAt, afterId),
-      if (language != null) 'targetLanguage': language,
+      'targetLanguage': ?language,
       'expand': 'speakers',
     },
   );

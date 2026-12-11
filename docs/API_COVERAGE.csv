@@ -1,103 +1,103 @@
-service,feature,method,path,requirement,status
-user,identity,POST,/api/v1/users/me,"Create profile; displayName, nativeLanguage, gender required; username optional; 201",not integrated
-user,identity,GET,/api/v1/users/me,Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion,not integrated
-user,identity,PATCH,/api/v1/users/me,Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion,not integrated
-user,identity,DELETE,/api/v1/users/me,Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion,not integrated
-user,identity,GET,/api/v1/users/username-available,"username query; 3–30 lowercase letters, digits, underscore or dot",not integrated
-user,identity,GET,/api/v1/users/{userId},Public profile; expand=socialStats; omit gender,not integrated
-user,identity,POST,/api/v1/users/batch,Up to 500 IDs,not integrated
-user,identity,GET,/api/v1/users/search,Prefix q max 50; size 1–50 default 20,not integrated
-user,identity,GET,/api/v1/users/matchmaking,"nativeLang, learningLang, size 1–100 default 20; paired afterCreatedAt and afterId",not integrated
-user,identity,GET,/api/v1/users/me/languages,Own matrix,not integrated
-user,identity,GET,/api/v1/users/{userId}/languages,Public matrix,not integrated
-user,identity,POST,/api/v1/users/me/languages,Add/change entry; list write limit 20; configurable total,not integrated
-user,identity,DELETE,/api/v1/users/me/languages/{languageCode},Remove language,not integrated
-user,identity,PUT,/api/v1/users/me/avatar,Multipart JPEG/PNG owner upload,not integrated
-user,identity,GET,/api/v1/users/{userId}/avatar/{version},Anonymous versioned avatar; current immutable; older resolves current short cache,not integrated
-user,social,GET,/api/v1/users/{userId}/follow/live-notifications,Read/update per-follow mute,not integrated
-user,social,PATCH,/api/v1/users/{userId}/follow/live-notifications,Read/update per-follow mute,not integrated
-user,social,POST,/api/v1/users/{userId}/follow,Follow/unfollow; no self follow,not integrated
-user,social,DELETE,/api/v1/users/{userId}/follow,Follow/unfollow; no self follow,not integrated
-user,social,GET,/api/v1/users/{userId}/followers,"Zero-based offset page, newest first",not integrated
-user,social,GET,/api/v1/users/{userId}/following,"Zero-based offset page, newest first",not integrated
-user,social,GET,/api/v1/users/{userId}/social,Social counts,not integrated
-user,social,POST,/api/v1/users/{userId}/block,Block/unblock,not integrated
-user,social,DELETE,/api/v1/users/{userId}/block,Block/unblock,not integrated
-user,social,GET,/api/v1/users/me/blocks,At most 500 IDs,not integrated
-user,preferences,GET,/api/v1/users/me/preferences,ETag; If-None-Match; 304; private cache keyed by principal,not integrated
-user,preferences,PATCH,/api/v1/users/me/preferences,Merge Patch or application/json,not integrated
-user,preferences,DELETE,/api/v1/users/me/preferences,Reset defaults,not integrated
-user,notifications,GET,/api/v1/notifications,Paired cursor; size 1–50 default 20,not integrated
-user,notifications,GET,/api/v1/notifications/unread-count,Authoritative unread count,not integrated
-user,notifications,PATCH,/api/v1/notifications/{id}/read,Mark one read,not integrated
-user,notifications,POST,/api/v1/notifications/mark-all-read,Mark all read; preserve history,not integrated
-user,notifications,DELETE,/api/v1/notifications/{id},Delete one,not integrated
-user,notifications,DELETE,/api/v1/notifications,filter all/unread/live/social,not integrated
-user,notifications,GET,/api/v1/notifications/stream,Authenticated SSE; Last-Event-ID replay up to 100 missed inbox rows,not integrated
-user,notifications,POST,/api/v1/notifications/push-subscriptions,Register/revoke FCM token; removal body or query,not integrated
-user,notifications,DELETE,/api/v1/notifications/push-subscriptions,Register/revoke FCM token; removal body or query,not integrated
-live,discovery,POST,/api/v1/voice-rooms,Create/reconcile caller single active room; 201 session,not integrated
-live,discovery,GET,/api/v1/voice-rooms,"targetLanguage, size 1–100 default 20, paired cursor, expand=speakers",not integrated
-live,discovery,GET,/api/v1/voice-rooms/{roomId},Active metadata; optional speakers,not integrated
-live,discovery,PATCH,/api/v1/voice-rooms/{roomId},Host title/topic/stage-seat update,not integrated
-live,discovery,DELETE,/api/v1/voice-rooms/{roomId},Host closes; 204 before asynchronous cleanup,not integrated
-live,discovery,POST,/api/v1/voice-rooms/{roomId}/transfer-host,Host to participant,not integrated
-live,discovery,POST,/api/v1/voice-rooms/{roomId}/keepalive,Host resets solo idle countdown,not integrated
-live,discovery,POST,/api/v1/voice-rooms/{roomId}/invites,Participant sends durable invite; no self or banned target,not integrated
-live,discovery,GET,/api/v1/voice-rooms/presence/{userId},Visibility-filtered presence,not integrated
-live,discovery,POST,/api/v1/voice-rooms/presence/batch,Up to 500 users,not integrated
-live,discovery,GET,/api/v1/voice-rooms/feed,SSE snapshot then open/update/close/live-stat and ping; reconnect fresh snapshot; targetLanguage,not integrated
-live,session,POST,/api/v1/voice-rooms/{roomId}/participants/join,"Join/rejoin; room, LiveKit URL/token, role, publish/mute, snapshot",not integrated
-live,session,GET,/api/v1/voice-rooms/{roomId}/participants/snapshot,"Joined; reconcile stage, queue, moderators, invites, chat/topic, activity/poll on reconnect",not integrated
-live,session,POST,/api/v1/voice-rooms/{roomId}/participants/leave,Joined; optional host successorUserId if others remain; 204,not integrated
-live,session,GET,/api/v1/voice-rooms/{roomId}/participants,Signed-in summaries,not integrated
-live,session,GET,/api/v1/voice-rooms/{roomId}/participants/audience,Joined; opaque cursor; 20 per page,not integrated
-live,session,DELETE,/api/v1/voice-rooms/{roomId}/participants/{targetUserId},Host kick and ban,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/join,Eligible joined user claims seat,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/leave,Vacate seat,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/raise-hand,Member queue enter/leave; no host/mod queue,not integrated
-live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/raise-hand,Member queue enter/leave; no host/mod queue,not integrated
-live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/raise-hand/{targetUserId},Host/mod dismiss,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/promote/{targetUserId},Host/mod; optional MICRO_MIC,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId},Host/mod send/cancel ephemeral invitation,not integrated
-live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId},Host/mod send/cancel ephemeral invitation,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/invite/accept,Invited listener accepts muted seat,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/invite/decline,Invited listener declines,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId},Host/mod mute/unmute present speaker,not integrated
-live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId},Host/mod mute/unmute present speaker,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/demote/{targetUserId},Host/mod step down,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/moderators/{targetUserId},Host assign/revoke; max five,not integrated
-live,stage,DELETE,/api/v1/voice-rooms/{roomId}/moderators/{targetUserId},Host assign/revoke; max five,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/network-mode,Joined low-bandwidth subscriptions,not integrated
-live,stage,PUT,/api/v1/voice-rooms/{roomId}/stage/self-mute,Seated speaker; Hot Seat policy can forbid unmute,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/micro-mic,Host/mod enable/disable,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/micro-mic/join,Eligible listener joins muted,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/micro-mic/extend/{targetUserId},Host/mod extends soft pass,not integrated
-live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/invite/respond,Invited listener accept/pass targeted mic invite,not integrated
-live,room_chat,GET,/api/v1/voice-rooms/{roomId}/comments,"Joined; last 50, pinned topic, reaction and mute state",not integrated
-live,room_chat,POST,/api/v1/voice-rooms/{roomId}/comments,"Joined unmuted; TEXT/CORRECTION/GIF; content max 500, mentions max 10; 201",not integrated
-live,room_chat,PUT,/api/v1/voice-rooms/{roomId}/comments/{commentId}/reaction,Joined unmuted; one reaction per caller,not integrated
-live,room_chat,DELETE,/api/v1/voice-rooms/{roomId}/comments/{commentId}/reaction,Joined unmuted; one reaction per caller,not integrated
-live,room_chat,DELETE,/api/v1/voice-rooms/{roomId}/comments/{commentId},Host/mod; moderator cannot delete host comment,not integrated
-live,room_chat,POST,/api/v1/voice-rooms/{roomId}/comments/mute/{targetUserId},Host/mod chat mute,not integrated
-live,room_chat,DELETE,/api/v1/voice-rooms/{roomId}/comments/mute/{targetUserId},Host/mod chat mute,not integrated
-live,room_chat,PUT,/api/v1/voice-rooms/{roomId}/comments/topic,Host/mod pinned topic,not integrated
-live,room_chat,DELETE,/api/v1/voice-rooms/{roomId}/comments/topic,Host/mod pinned topic,not integrated
-live,room_chat,PUT,/api/v1/voice-rooms/{roomId}/comments/{commentId}/pin,Host/mod pinned comment,not integrated
-live,room_chat,DELETE,/api/v1/voice-rooms/{roomId}/comments/{commentId}/pin,Host/mod pinned comment,not integrated
-live,room_chat,POST,/api/v1/voice-rooms/{roomId}/reactions,Joined ephemeral reaction burst; 202,not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity,Host/mod except Two Truths seated author; one active activity; mode DTO required,not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/reveal,Authorized author or host/mod; quiz timer-only,not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/next-turn,Active speaker or host/mod,not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/word-chain/next,Host/mod advances word clue chain,not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/word-chain/stop,Host/mod stops chain,not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/statements,"Authorized Two Truths author/mod; three statements, hidden odd index",not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/guess,Present participant quiz/Two Truths vote,not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/word-hint,Moderator hint,not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/word-guess,Participant guess,not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/story-line,Active seated speaker line,not integrated
-live,engagements,DELETE,/api/v1/voice-rooms/{roomId}/activity,Host/mod clear,not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/poll,Host/mod opens two-option poll,not integrated
-live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/poll/vote,Participant votes,not integrated
-live,engagements,DELETE,/api/v1/voice-rooms/{roomId}/activity/poll,Host/mod closes,not integrated
-live,achievements,GET,/api/v1/engagement-gamification/me,Caller aggregate progress and badges,not integrated
+service,feature,method,path,requirement,status,evidence
+user,identity,POST,/api/v1/users/me,"Create profile; displayName, nativeLanguage, gender required; username optional; 201",client wired; staging unverified,lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md
+user,identity,GET,/api/v1/users/me,Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion,client wired; staging unverified,lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md
+user,identity,PATCH,/api/v1/users/me,Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion,client wired; staging unverified,lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md
+user,identity,DELETE,/api/v1/users/me,Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion,not integrated,
+user,identity,GET,/api/v1/users/username-available,"username query; 3–30 lowercase letters, digits, underscore or dot",not integrated,
+user,identity,GET,/api/v1/users/{userId},Public profile; expand=socialStats; omit gender,client wired; staging unverified,lib/features/connections/presentation/providers/member_relationships.dart; harness/build-log.md
+user,identity,POST,/api/v1/users/batch,Up to 500 IDs,not integrated,
+user,identity,GET,/api/v1/users/search,Prefix q max 50; size 1–50 default 20,client wired; staging unverified,lib/features/people/presentation/providers/member_directory.dart; harness/build-log.md
+user,identity,GET,/api/v1/users/matchmaking,"nativeLang, learningLang, size 1–100 default 20; paired afterCreatedAt and afterId",client wired; staging unverified,lib/features/people/presentation/providers/member_directory.dart; harness/build-log.md
+user,identity,GET,/api/v1/users/me/languages,Own matrix,not integrated,
+user,identity,GET,/api/v1/users/{userId}/languages,Public matrix,not integrated,
+user,identity,POST,/api/v1/users/me/languages,Add/change entry; list write limit 20; configurable total,client wired; staging unverified,lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md
+user,identity,DELETE,/api/v1/users/me/languages/{languageCode},Remove language,not integrated,
+user,identity,PUT,/api/v1/users/me/avatar,Multipart JPEG/PNG owner upload,not integrated,
+user,identity,GET,/api/v1/users/{userId}/avatar/{version},Anonymous versioned avatar; current immutable; older resolves current short cache,not integrated,
+user,social,GET,/api/v1/users/{userId}/follow/live-notifications,Read/update per-follow mute,not integrated,
+user,social,PATCH,/api/v1/users/{userId}/follow/live-notifications,Read/update per-follow mute,not integrated,
+user,social,POST,/api/v1/users/{userId}/follow,Follow/unfollow; no self follow,client wired; staging unverified,lib/features/profile/presentation/screens/public_member_screen.dart; harness/build-log.md
+user,social,DELETE,/api/v1/users/{userId}/follow,Follow/unfollow; no self follow,client wired; staging unverified,lib/features/profile/presentation/screens/public_member_screen.dart; harness/build-log.md
+user,social,GET,/api/v1/users/{userId}/followers,"Zero-based offset page, newest first",client wired; staging unverified,lib/features/people/presentation/providers/member_directory.dart; harness/build-log.md
+user,social,GET,/api/v1/users/{userId}/following,"Zero-based offset page, newest first",client wired; staging unverified,lib/features/people/presentation/providers/member_directory.dart; harness/build-log.md
+user,social,GET,/api/v1/users/{userId}/social,Social counts,not integrated,
+user,social,POST,/api/v1/users/{userId}/block,Block/unblock,client wired; staging unverified,lib/features/profile/presentation/screens/public_member_screen.dart; harness/build-log.md
+user,social,DELETE,/api/v1/users/{userId}/block,Block/unblock,client wired; staging unverified,lib/features/connections/presentation/screens/blocked_members_screen.dart; harness/build-log.md
+user,social,GET,/api/v1/users/me/blocks,At most 500 IDs,client wired; staging unverified,lib/features/connections/presentation/screens/blocked_members_screen.dart; harness/build-log.md
+user,preferences,GET,/api/v1/users/me/preferences,ETag; If-None-Match; 304; private cache keyed by principal,client wired; staging unverified,lib/features/settings/presentation/providers/account_preferences.dart; harness/build-log.md
+user,preferences,PATCH,/api/v1/users/me/preferences,Merge Patch or application/json,client wired; staging unverified,lib/features/settings/presentation/providers/account_preferences.dart; harness/build-log.md
+user,preferences,DELETE,/api/v1/users/me/preferences,Reset defaults,not integrated,
+user,notifications,GET,/api/v1/notifications,Paired cursor; size 1–50 default 20,client wired; staging unverified,lib/features/notifications/presentation/providers/live_inbox.dart; harness/build-log.md
+user,notifications,GET,/api/v1/notifications/unread-count,Authoritative unread count,client wired; staging unverified,lib/features/notifications/presentation/providers/live_inbox.dart; harness/build-log.md
+user,notifications,PATCH,/api/v1/notifications/{id}/read,Mark one read,client wired; staging unverified,lib/features/notifications/presentation/screens/live_alerts_screen.dart; harness/build-log.md
+user,notifications,POST,/api/v1/notifications/mark-all-read,Mark all read; preserve history,client wired; staging unverified,lib/features/notifications/presentation/screens/live_alerts_screen.dart; harness/build-log.md
+user,notifications,DELETE,/api/v1/notifications/{id},Delete one,not integrated,
+user,notifications,DELETE,/api/v1/notifications,filter all/unread/live/social,not integrated,
+user,notifications,GET,/api/v1/notifications/stream,Authenticated SSE; Last-Event-ID replay up to 100 missed inbox rows,client wired; staging unverified,lib/features/notifications/presentation/providers/live_inbox.dart; harness/build-log.md
+user,notifications,POST,/api/v1/notifications/push-subscriptions,Register/revoke FCM token; removal body or query,not integrated,
+user,notifications,DELETE,/api/v1/notifications/push-subscriptions,Register/revoke FCM token; removal body or query,not integrated,
+live,discovery,POST,/api/v1/voice-rooms,Create/reconcile caller single active room; 201 session,client wired; staging unverified,lib/features/rooms/presentation/providers/live_voice_provider.dart; harness/build-log.md
+live,discovery,GET,/api/v1/voice-rooms,"targetLanguage, size 1–100 default 20, paired cursor, expand=speakers",not integrated,
+live,discovery,GET,/api/v1/voice-rooms/{roomId},Active metadata; optional speakers,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
+live,discovery,PATCH,/api/v1/voice-rooms/{roomId},Host title/topic/stage-seat update,not integrated,
+live,discovery,DELETE,/api/v1/voice-rooms/{roomId},Host closes; 204 before asynchronous cleanup,not integrated,
+live,discovery,POST,/api/v1/voice-rooms/{roomId}/transfer-host,Host to participant,not integrated,
+live,discovery,POST,/api/v1/voice-rooms/{roomId}/keepalive,Host resets solo idle countdown,not integrated,
+live,discovery,POST,/api/v1/voice-rooms/{roomId}/invites,Participant sends durable invite; no self or banned target,not integrated,
+live,discovery,GET,/api/v1/voice-rooms/presence/{userId},Visibility-filtered presence,not integrated,
+live,discovery,POST,/api/v1/voice-rooms/presence/batch,Up to 500 users,not integrated,
+live,discovery,GET,/api/v1/voice-rooms/feed,SSE snapshot then open/update/close/live-stat and ping; reconnect fresh snapshot; targetLanguage,client wired; staging unverified,lib/features/discovery/presentation/providers/live_directory_provider.dart; harness/build-log.md
+live,session,POST,/api/v1/voice-rooms/{roomId}/participants/join,"Join/rejoin; room, LiveKit URL/token, role, publish/mute, snapshot",client wired; staging unverified,lib/features/rooms/presentation/providers/live_voice_provider.dart; harness/build-log.md
+live,session,GET,/api/v1/voice-rooms/{roomId}/participants/snapshot,"Joined; reconcile stage, queue, moderators, invites, chat/topic, activity/poll on reconnect",client wired; staging unverified,lib/features/rooms/presentation/providers/live_voice_provider.dart; harness/build-log.md
+live,session,POST,/api/v1/voice-rooms/{roomId}/participants/leave,Joined; optional host successorUserId if others remain; 204,client wired; staging unverified,lib/features/rooms/presentation/providers/live_voice_provider.dart; harness/build-log.md
+live,session,GET,/api/v1/voice-rooms/{roomId}/participants,Signed-in summaries,not integrated,
+live,session,GET,/api/v1/voice-rooms/{roomId}/participants/audience,Joined; opaque cursor; 20 per page,not integrated,
+live,session,DELETE,/api/v1/voice-rooms/{roomId}/participants/{targetUserId},Host kick and ban,not integrated,
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/join,Eligible joined user claims seat,not integrated,
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/leave,Vacate seat,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/raise-hand,Member queue enter/leave; no host/mod queue,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
+live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/raise-hand,Member queue enter/leave; no host/mod queue,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
+live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/raise-hand/{targetUserId},Host/mod dismiss,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; harness/build-log.md
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/promote/{targetUserId},Host/mod; optional MICRO_MIC,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; harness/build-log.md
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId},Host/mod send/cancel ephemeral invitation,client wired; staging unverified,lib/features/rooms/presentation/widgets/stage_people.dart; harness/build-log.md
+live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/invite/{targetUserId},Host/mod send/cancel ephemeral invitation,not integrated,
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/invite/accept,Invited listener accepts muted seat,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/invite/decline,Invited listener declines,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId},Host/mod mute/unmute present speaker,not integrated,
+live,stage,DELETE,/api/v1/voice-rooms/{roomId}/stage/mute/{targetUserId},Host/mod mute/unmute present speaker,not integrated,
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/demote/{targetUserId},Host/mod step down,not integrated,
+live,stage,POST,/api/v1/voice-rooms/{roomId}/moderators/{targetUserId},Host assign/revoke; max five,not integrated,
+live,stage,DELETE,/api/v1/voice-rooms/{roomId}/moderators/{targetUserId},Host assign/revoke; max five,not integrated,
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/network-mode,Joined low-bandwidth subscriptions,not integrated,
+live,stage,PUT,/api/v1/voice-rooms/{roomId}/stage/self-mute,Seated speaker; Hot Seat policy can forbid unmute,client wired; staging unverified,lib/features/rooms/presentation/providers/live_voice_provider.dart; harness/build-log.md
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/micro-mic,Host/mod enable/disable,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/micro-mic/join,Eligible listener joins muted,client wired; staging unverified,lib/features/rooms/presentation/screens/live_room_screen.dart; harness/build-log.md
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/micro-mic/extend/{targetUserId},Host/mod extends soft pass,not integrated,
+live,stage,POST,/api/v1/voice-rooms/{roomId}/stage/invite/respond,Invited listener accept/pass targeted mic invite,not integrated,
+live,room_chat,GET,/api/v1/voice-rooms/{roomId}/comments,"Joined; last 50, pinned topic, reaction and mute state",not integrated,
+live,room_chat,POST,/api/v1/voice-rooms/{roomId}/comments,"Joined unmuted; TEXT/CORRECTION/GIF; content max 500, mentions max 10; 201",client wired; staging unverified,lib/features/rooms/presentation/widgets/live_conversation.dart; harness/build-log.md
+live,room_chat,PUT,/api/v1/voice-rooms/{roomId}/comments/{commentId}/reaction,Joined unmuted; one reaction per caller,client wired; staging unverified,lib/features/rooms/presentation/widgets/live_conversation.dart; harness/build-log.md
+live,room_chat,DELETE,/api/v1/voice-rooms/{roomId}/comments/{commentId}/reaction,Joined unmuted; one reaction per caller,client wired; staging unverified,lib/features/rooms/presentation/widgets/live_conversation.dart; harness/build-log.md
+live,room_chat,DELETE,/api/v1/voice-rooms/{roomId}/comments/{commentId},Host/mod; moderator cannot delete host comment,not integrated,
+live,room_chat,POST,/api/v1/voice-rooms/{roomId}/comments/mute/{targetUserId},Host/mod chat mute,not integrated,
+live,room_chat,DELETE,/api/v1/voice-rooms/{roomId}/comments/mute/{targetUserId},Host/mod chat mute,not integrated,
+live,room_chat,PUT,/api/v1/voice-rooms/{roomId}/comments/topic,Host/mod pinned topic,not integrated,
+live,room_chat,DELETE,/api/v1/voice-rooms/{roomId}/comments/topic,Host/mod pinned topic,not integrated,
+live,room_chat,PUT,/api/v1/voice-rooms/{roomId}/comments/{commentId}/pin,Host/mod pinned comment,not integrated,
+live,room_chat,DELETE,/api/v1/voice-rooms/{roomId}/comments/{commentId}/pin,Host/mod pinned comment,not integrated,
+live,room_chat,POST,/api/v1/voice-rooms/{roomId}/reactions,Joined ephemeral reaction burst; 202,not integrated,
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity,Host/mod except Two Truths seated author; one active activity; mode DTO required,client wired; staging unverified,lib/features/engagements/presentation/widgets/activity_editor.dart; harness/build-log.md
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/reveal,Authorized author or host/mod; quiz timer-only,client wired; staging unverified,lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/next-turn,Active speaker or host/mod,client wired; staging unverified,lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/word-chain/next,Host/mod advances word clue chain,not integrated,
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/word-chain/stop,Host/mod stops chain,not integrated,
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/statements,"Authorized Two Truths author/mod; three statements, hidden odd index",not integrated,
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/guess,Present participant quiz/Two Truths vote,client wired; staging unverified,lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/word-hint,Moderator hint,client wired; staging unverified,lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/word-guess,Participant guess,client wired; staging unverified,lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/story-line,Active seated speaker line,client wired; staging unverified,lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md
+live,engagements,DELETE,/api/v1/voice-rooms/{roomId}/activity,Host/mod clear,client wired; staging unverified,lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/poll,Host/mod opens two-option poll,client wired; staging unverified,lib/features/engagements/presentation/widgets/activity_editor.dart; harness/build-log.md
+live,engagements,POST,/api/v1/voice-rooms/{roomId}/activity/poll/vote,Participant votes,client wired; staging unverified,lib/features/rooms/presentation/widgets/live_conversation.dart; harness/build-log.md
+live,engagements,DELETE,/api/v1/voice-rooms/{roomId}/activity/poll,Host/mod closes,client wired; staging unverified,lib/features/engagements/presentation/widgets/live_activity_panel.dart; harness/build-log.md
+live,achievements,GET,/api/v1/engagement-gamification/me,Caller aggregate progress and badges,client wired; staging unverified,lib/features/achievements/presentation/screens/earned_badges_screen.dart; harness/build-log.md

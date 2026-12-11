@@ -11,3 +11,4 @@ build/
 android/local.properties
 ios/Pods/
 lib/l10n/app_localizations*.dart
+config.local.json

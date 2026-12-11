@@ -1,5 +1,5 @@
 import 'package:sadafm_mobile/features/connections/presentation/widgets/follow_button.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -36,11 +36,12 @@ class ConnectionsScreen extends ConsumerWidget {
           ),
       ],
     );
-    if (blockedOnly)
+    if (blockedOnly) {
       return Scaffold(
         appBar: AppBar(title: Text(context.l.blockedPeople)),
         body: list(blocks, context.l.noBlocks),
       );
+    }
     return DefaultTabController(
       length: 2,
       child: Scaffold(

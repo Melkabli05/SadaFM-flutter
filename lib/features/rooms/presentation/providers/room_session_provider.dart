@@ -19,26 +19,30 @@ class RoomController extends Notifier<RoomSession> {
   }
 
   void toggleMic() {
-    if (state.room != null && state.onStage)
+    if (state.room != null && state.onStage) {
       state = state.copyWith(muted: !state.muted);
+    }
   }
 
   void leaveStage() {
     if (state.room != null &&
         !state.room!.owned &&
-        state.room!.host != 'Jilali')
+        state.room!.host != 'Jilali') {
       state = state.copyWith(onStage: false, muted: true, handRaised: false);
+    }
   }
 
   void raiseHand() {
-    if (state.room != null && !state.onStage)
+    if (state.room != null && !state.onStage) {
       state = state.copyWith(handRaised: !state.handRaised);
+    }
   }
 
   bool comment(String text) {
     final value = text.trim();
-    if (state.room == null || value.isEmpty || value.runes.length > 500)
+    if (state.room == null || value.isEmpty || value.runes.length > 500) {
       return false;
+    }
     state = state.copyWith(comments: [...state.comments, value], draft: '');
     return true;
   }

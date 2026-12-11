@@ -39,8 +39,9 @@ class ChatController extends Notifier<ChatState> {
       state = state.copyWith(unread: {...state.unread}..remove(id));
   bool send(String id, String text, {ChatMessage? reply}) {
     final value = text.trim();
-    if (value.isEmpty || value.runes.length > 4000 || !canSend(id))
+    if (value.isEmpty || value.runes.length > 4000 || !canSend(id)) {
       return false;
+    }
     state = state.copyWith(
       messages: {
         ...state.messages,
@@ -54,18 +55,20 @@ class ChatController extends Notifier<ChatState> {
   }
 
   void accept(String id) {
-    if (state.requests.contains(id) && !ref.read(blocksProvider).contains(id))
+    if (state.requests.contains(id) && !ref.read(blocksProvider).contains(id)) {
       state = state.copyWith(requests: {...state.requests}..remove(id));
+    }
   }
 
   void decline(String id) {
-    if (state.requests.contains(id))
+    if (state.requests.contains(id)) {
       state = state.copyWith(
         messages: Map.of(state.messages)..remove(id),
         unread: {...state.unread}..remove(id),
         requests: {...state.requests}..remove(id),
         declined: {...state.declined, id},
       );
+    }
   }
 
   void toggleMute(String id) => state = state.copyWith(

@@ -13,6 +13,65 @@ class RoomApi {
       http.request('GET', _room(id, []), query: {'expand': 'speakers'});
   Future<ApiResponse> snapshot(String id) =>
       http.request('GET', _room(id, ['participants', 'snapshot']));
+  Future<ApiResponse> create(
+    String title,
+    String targetLanguage,
+    String nativeLanguage,
+  ) => http.request(
+    'POST',
+    ['voice-rooms'],
+    body: {
+      'title': title,
+      'targetLanguage': targetLanguage,
+      'nativeLanguage': nativeLanguage,
+    },
+  );
+  Future<ApiResponse> invite(String id, String member) =>
+      http.request('POST', _room(id, ['stage', 'invite', member]));
+  Future<ApiResponse> approve(String id, String member) =>
+      http.request('POST', _room(id, ['stage', 'promote', member]));
+  Future<ApiResponse> lowerHand(String id, String member) =>
+      http.request('DELETE', _room(id, ['stage', 'raise-hand', member]));
+  Future<ApiResponse> declineInvite(String id) =>
+      http.request('POST', _room(id, ['stage', 'invite', 'decline']));
+  Future<ApiResponse> join(String id) =>
+      http.request('POST', _room(id, ['participants', 'join']));
+  Future<ApiResponse> leave(String id, String? successor) => http.request(
+    'POST',
+    _room(id, ['participants', 'leave']),
+    body: successor == null ? null : {'successorUserId': successor},
+  );
+  Future<ApiResponse> selfMute(String id, bool muted) => http.request(
+    'PUT',
+    _room(id, ['stage', 'self-mute']),
+    body: {'muted': muted},
+  );
+  Future<ApiResponse> comment(String id, String text) => http.request(
+    'POST',
+    _room(id, ['comments']),
+    body: {'type': 'TEXT', 'content': text},
+  );
+  Future<ApiResponse> react(String id, String commentId, String? reaction) =>
+      http.request(
+        reaction == null ? 'DELETE' : 'PUT',
+        _room(id, ['comments', commentId, 'reaction']),
+        body: reaction == null ? null : {'reaction': reaction},
+      );
+  Future<ApiResponse> acceptInvite(String id) =>
+      http.request('POST', _room(id, ['stage', 'invite', 'accept']));
+  Future<ApiResponse> microMic(String id, bool enabled) => http.request(
+    'POST',
+    _room(id, ['stage', 'micro-mic']),
+    body: {'enabled': enabled},
+  );
+  Future<ApiResponse> joinMicroMic(String id) =>
+      http.request('POST', _room(id, ['stage', 'micro-mic', 'join']));
+  Future<ApiResponse> vote(String id, String pollId, String choice) =>
+      http.request(
+        'POST',
+        _room(id, ['activity', 'poll', 'vote']),
+        body: {'id': pollId, 'choice': choice},
+      );
   Future<ApiResponse> participants(String id) =>
       http.request('GET', _room(id, ['participants']));
   Future<ApiResponse> audience(String id, {String? cursor}) => http.request(

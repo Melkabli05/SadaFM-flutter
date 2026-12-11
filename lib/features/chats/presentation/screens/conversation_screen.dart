@@ -1,6 +1,6 @@
 import 'package:sadafm_mobile/features/chats/presentation/widgets/message_bubble.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/message_composer.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/active_room_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -45,8 +45,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     if (draft.text.trim().isEmpty) return;
     if (!ref
         .read(chatProvider.notifier)
-        .send(widget.id, draft.text, reply: replying))
+        .send(widget.id, draft.text, reply: replying)) {
       return;
+    }
     draft.clear();
     setState(() => replying = null);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -68,11 +69,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   Widget build(BuildContext context) {
     final p = demoPeople.where((p) => p.id == widget.id).firstOrNull;
     final s = ref.watch(chatProvider);
-    if (p == null)
+    if (p == null) {
       return Scaffold(
         appBar: AppBar(),
         body: EmptyContent(icon: Icons.chat, text: context.l.empty),
       );
+    }
     final ms = s.messages[p.id] ?? [];
     final blocked = ref.watch(blocksProvider).contains(p.id);
     return Scaffold(

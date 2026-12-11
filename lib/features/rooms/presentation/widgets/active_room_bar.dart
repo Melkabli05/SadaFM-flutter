@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -63,8 +63,9 @@ class ActiveRoomBar extends ConsumerWidget {
                         action: context.l.leave,
                       ) &&
                       context.mounted &&
-                      ref.read(roomSessionProvider).room?.id == room.id)
+                      ref.read(roomSessionProvider).room?.id == room.id) {
                     controller.leave();
+                  }
                 },
                 icon: const Icon(Icons.logout),
               ),

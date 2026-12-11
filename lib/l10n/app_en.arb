@@ -152,5 +152,80 @@
   "resumeRoom": "Return to room",
   "cancelHand": "Lower hand",
   "draftSaved": "Draft",
-  "demoPreview": "Demo preview"
+  "demoPreview": "Demo preview",
+  "signIn": "Sign in",
+  "signOut": "Sign out",
+  "signInTitle": "Find your voice in another language",
+  "signInHint": "Sign in to find people and join a conversation.",
+  "setupPending": "Sign-in is unavailable in this build.",
+  "requestFailed": "Couldn’t complete that request. Try again.",
+  "accessDenied": "Your account doesn’t have permission for this action.",
+  "connectionError": "Couldn’t reach SadaFM. Check your connection and try again.",
+  "sessionExpired": "Your session has expired. Sign in again.",
+  "tryLater": "Too many requests. Try again shortly.",
+  "checkEntries": "Check your entries and try again.",
+  "tryAgain": "Try again",
+  "chooseOption": "Choose an option",
+  "createProfile": "Create your profile",
+  "learningOptional": "Learning language (optional)",
+  "skipLanguage": "Choose later",
+  "privateGender": "Gender",
+  "genderVisibility": "Required by SadaFM. Only you can see this on your profile.",
+  "female": "Female",
+  "male": "Male",
+  "noOpenRooms": "There are no open rooms right now.",
+  "roomAttendance": "{count, plural, =0{No participants} =1{1 participant} other{{count} participants}}",
+  "chooseHost": "Choose the next host",
+  "participant": "Participant",
+  "reconnect": "Reconnect",
+  "joinMuted": "Join with mic off",
+  "leaveCurrentRoom": "Leave your current room to enter this one.",
+  "acceptInvite": "Accept stage invitation",
+  "joinMicroMic": "Take a Micro-Mic turn",
+  "findPartner": "Find a language partner",
+  "matchNeedsLanguage": "Add a learning language to your profile to find partners, or search for someone by name.",
+  "unfollow": "Unfollow",
+  "showMore": "Show more",
+  "noBadges": "No achievements to show yet.",
+  "@roomAttendance": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "practiceLanguage": "Conversation language",
+  "raisedHands": "Raised hands",
+  "bringToStage": "Bring to stage",
+  "inviteToStage": "Invite to speak",
+  "statementNumber": "Statement {number}",
+  "@statementNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "optionNumber": "Option {number}",
+  "@optionNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "storyOpening": "Start the sentence",
+  "activityPrompt": "Question or prompt",
+  "secretWord": "Secret answer",
+  "requiredField": "This field is required",
+  "oddStatement": "Which statement is false?",
+  "correctAnswer": "Correct answer",
+  "storyLine": "Add your sentence",
+  "yourGuess": "Your guess",
+  "nextTurn": "Next turn",
+  "wordHint": "Reveal a letter",
+  "revealAnswer": "Reveal the answer",
+  "endActivity": "End activity",
+  "closePoll": "Close voting",
+  "blockEffect": "This removes the follow relationship and limits contact. You can unblock this person in Settings."
 }

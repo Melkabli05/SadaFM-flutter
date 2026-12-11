@@ -42,3 +42,8 @@ The actual existing features now use the feature-first layout in `docs/ARCHITECT
 
 ## v0.6 mobile UX source update
 See `MOBILE_EXPERIENCE.md` for feature-by-feature changes and limits. Source improvements do not upgrade any API coverage status. No Flutter SDK available; tests authored but not executed. No production feature verified. Native Material 3 Expressive-inspired, not full official Expressive component parity.
+
+
+## Native client follow-up
+
+The default Android and iOS entry now uses native Auth0, owner onboarding, live discovery, room audio and server-backed account features. The earlier v0.6 descriptions apply to the separate preview entry. See the latest harness record and per-operation inventory for client wiring and verification status. Production acceptance still requires staging and physical-device evidence.

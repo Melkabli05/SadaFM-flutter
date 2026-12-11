@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 abstract final class Space {
   static const xs = 4.0, sm = 8.0, md = 16.0, lg = 24.0, xl = 32.0;

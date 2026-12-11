@@ -4,11 +4,12 @@ Map<String, String> cursorQuery(
   String? afterCreatedAt,
   String? afterId,
 ) {
-  if (size < 1 || size > max || (afterCreatedAt == null) != (afterId == null))
+  if (size < 1 || size > max || (afterCreatedAt == null) != (afterId == null)) {
     throw ArgumentError('Invalid page or incomplete cursor');
+  }
   return {
     'size': '$size',
-    if (afterCreatedAt != null) 'afterCreatedAt': afterCreatedAt,
-    if (afterId != null) 'afterId': afterId,
+    'afterCreatedAt': ?afterCreatedAt,
+    'afterId': ?afterId,
   };
 }

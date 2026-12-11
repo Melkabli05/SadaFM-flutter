@@ -1,6 +1,6 @@
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_launcher.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -30,8 +30,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   }
 
   void send() {
-    if (ref.read(roomSessionProvider.notifier).comment(draft.text))
+    if (ref.read(roomSessionProvider.notifier).comment(draft.text)) {
       draft.clear();
+    }
   }
 
   Future<void> chooseActivity() async {
@@ -41,8 +42,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     );
     if (mounted &&
         selected != null &&
-        ref.read(roomSessionProvider).room?.id == widget.id)
+        ref.read(roomSessionProvider).room?.id == widget.id) {
       ref.read(roomSessionProvider.notifier).preview(selected);
+    }
   }
 
   @override
@@ -59,7 +61,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       DemoActivity.poll => context.l.poll,
       null => '',
     };
-    if (room == null || room.id != widget.id)
+    if (room == null || room.id != widget.id) {
       return Scaffold(
         appBar: AppBar(),
         body: EmptyContent(
@@ -67,6 +69,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           text: context.l.roomUnavailable,
         ),
       );
+    }
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -92,7 +95,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                     context.l.leaveConfirm,
                     action: context.l.leave,
                   ) &&
-                  mounted) {
+                  context.mounted) {
                 ref.read(roomSessionProvider.notifier).leave();
                 context.go('/rooms');
               }

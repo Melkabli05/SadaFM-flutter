@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -69,7 +69,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: () {
-                      if (key.currentState!.validate())
+                      if (key.currentState!.validate()) {
                         Navigator.pop(
                           c,
                           DemoRoom(
@@ -81,6 +81,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                             owned: true,
                           ),
                         );
+                      }
                     },
                     child: Text(c.l.createRoom),
                   ),
@@ -107,8 +108,9 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
           context.l.switchConfirm,
           description: context.l.switchDetails,
           action: context.l.proceed,
-        ))
+        )) {
       return;
+    }
     if (!mounted) return;
     ref.read(roomSessionProvider.notifier).join(room);
     context.push('/room/${room.id}');

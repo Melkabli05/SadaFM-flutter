@@ -44,9 +44,8 @@ void main() {
       return http.Response('', 304);
     });
     addTearDown(client.close);
-    final response = await PreferencesApi(
-      api(client),
-    ).preferences(etag: '"v1"');
+    final response = await PreferencesApi(api(client))
+        .preferences(etag: '"v1"');
     expect(response.status, 304);
     expect(response.etag, '"v1"');
     expect(response.data, isNull);

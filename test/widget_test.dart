@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sadafm_mobile/app/app.dart';
@@ -7,7 +7,7 @@ import 'package:sadafm_mobile/features/settings/presentation/providers/preferenc
 
 void main() {
   testWidgets('starter opens room discovery', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: SadaApp()));
+    await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
     await tester.pumpAndSettle();
     expect(find.text('SadaFM'), findsOneWidget);
     expect(find.text('English practice'), findsOneWidget);
@@ -17,7 +17,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const ProviderScope(child: SadaApp()));
+    await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
     await tester.pumpAndSettle();
     for (final label in ['People', 'Chats', 'Alerts', 'Profile', 'Rooms']) {
       await tester.tap(find.widgetWithText(NavigationDestination, label));
@@ -31,7 +31,10 @@ void main() {
     container.read(localeProvider.notifier).select(const Locale('ar'));
     container.read(themeProvider.notifier).select(ThemeMode.dark);
     await tester.pumpWidget(
-      UncontrolledProviderScope(container: container, child: const SadaApp()),
+      UncontrolledProviderScope(
+        container: container,
+        child: const SadaApp.preview(),
+      ),
     );
     await tester.pumpAndSettle();
     final context = tester.element(find.text('SadaFM'));
