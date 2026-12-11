@@ -290,9 +290,11 @@ Future<void> accountJourney(WidgetTester tester) async {
         roomClientProvider.overrideWithValue(api),
         inboxEventsProvider.overrideWith((_) => const Stream.empty()),
         liveDirectoryProvider.overrideWith(
-          (_) => Stream.value([
-            const ListedRoom('r', 'A real conversation', '', 'fr', null, 1),
-          ]),
+          (_) => Stream.value(
+            const LiveDirectoryUpdate([
+              ListedRoom('r', 'A real conversation', '', 'fr', null, 1),
+            ], {}),
+          ),
         ),
       ],
       child: const SadaApp(),

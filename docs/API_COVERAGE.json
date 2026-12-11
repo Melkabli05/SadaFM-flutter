@@ -343,7 +343,8 @@
     "method": "GET",
     "path": "/api/v1/voice-rooms",
     "requirement": "targetLanguage, size 1–100 default 20, paired cursor, expand=speakers",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/discovery/data/discovery_api.dart; lib/features/discovery/models/listed_room.dart; lib/features/discovery/presentation/providers/live_directory_provider.dart; lib/features/discovery/presentation/screens/live_discovery_screen.dart; test/discovery_pagination_test.dart; harness/build-log.md"
   },
   {
     "service": "live",

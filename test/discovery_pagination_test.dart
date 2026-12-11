@@ -1,0 +1,204 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
+import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
+
+Map<String, dynamic> _room(String id, {String? title}) => {
+  'id': id,
+  'title': title ?? id,
+  'topic': '',
+  'hostId': 'host',
+  'targetLanguage': 'en',
+  'nativeLanguage': 'ar',
+  'maxStageSeats': 4,
+  'status': 'ACTIVE',
+  'createdAt': '2026-12-11T12:00:00Z',
+  'speakers': ['host'],
+  'participantCount': 1,
+  'handRaiseCount': 0,
+  'host': {'userId': 'host', 'displayName': 'Host', 'avatarUrl': null},
+};
+
+Map<String, dynamic> _page(
+  List<Map<String, dynamic>> rooms, {
+  required bool hasNext,
+}) => {
+  'content': rooms,
+  'pageable': {'size': 20},
+  'cursors': [
+    for (final room in rooms)
+      {
+        'elements': [room['createdAt'], room['id']],
+      },
+  ],
+  'hasNext': hasNext,
+};
+
+ApiClient _api(http.Client client) => ApiClient(
+  origin: Uri.https('rooms.test'),
+  client: client,
+  accessToken: () async => 'token',
+);
+
+Widget _app(ApiClient api, Stream<LiveDirectoryUpdate> updates) =>
+    ProviderScope(
+      overrides: [
+        roomClientProvider.overrideWith((ref) => api),
+        liveDirectoryProvider.overrideWith((ref) => updates),
+      ],
+      child: MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const LiveDiscoveryScreen(),
+      ),
+    );
+
+void main() {
+  test(
+    'room page decodes the service cursor and sends both cursor fields',
+    () async {
+      final requests = <http.Request>[];
+      final api = DiscoveryApi(
+        _api(
+          MockClient((request) async {
+            requests.add(request);
+            return http.Response(
+              jsonEncode(_page([_room('room-2')], hasNext: false)),
+              200,
+            );
+          }),
+        ),
+      );
+
+      final response = await api.rooms(
+        language: 'ar',
+        size: 2,
+        afterCreatedAt: '2026-12-11T12:00:00Z',
+        afterId: 'room-1',
+      );
+      final page = RoomDirectoryPage.fromJson(
+        response.data as Map<String, dynamic>,
+        requestedSize: 2,
+      );
+
+      expect(page.rooms.single.id, 'room-2');
+      expect(page.hasNext, isFalse);
+      expect(requests.single.url.path, '/api/v1/voice-rooms');
+      expect(requests.single.url.queryParameters, {
+        'size': '2',
+        'afterCreatedAt': '2026-12-11T12:00:00Z',
+        'afterId': 'room-1',
+        'targetLanguage': 'ar',
+        'expand': 'speakers',
+      });
+      expect(requests.single.headers['authorization'], 'Bearer token');
+    },
+  );
+
+  test('live count updates include HTTP-only page rows', () {
+    final directory = RoomDirectory();
+    directory.apply({'type': 'SNAPSHOT', 'rooms': []});
+
+    final update = directory.apply({
+      'type': 'ROOM_STATS',
+      'roomId': 'paged-room',
+      'live': {'participantCount': 9},
+    });
+
+    expect(update!.participantCounts['paged-room'], 9);
+  });
+
+  testWidgets('discovery retains rooms and retries a failed next page', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 780);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    var pageAttempts = 0;
+    final firstPage = [
+      for (var index = 1; index <= 20; index++)
+        _room('room-$index', title: 'Room $index'),
+    ];
+    final api = _api(
+      MockClient((request) async {
+        if (request.url.queryParameters['afterId'] == null) {
+          return http.Response(
+            jsonEncode(_page(firstPage, hasNext: true)),
+            200,
+          );
+        }
+        pageAttempts++;
+        expect(request.url.queryParameters['afterId'], 'room-20');
+        if (pageAttempts == 1) return http.Response('', 503);
+        return http.Response(
+          jsonEncode(
+            _page([_room('room-21', title: 'Room 21')], hasNext: false),
+          ),
+          200,
+        );
+      }),
+    );
+    await tester.pumpWidget(
+      _app(api, Stream.value(const LiveDirectoryUpdate([], {}))),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('live-discovery-room-room-1')),
+      findsOneWidget,
+    );
+
+    await tester.drag(find.byType(ListView), const Offset(0, -2400));
+    await tester.pumpAndSettle();
+    final loadMore = find.text('Load more rooms');
+    expect(loadMore, findsOneWidget);
+    await tester.tap(loadMore);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(find.text('Room 1'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+
+    final retry = find.text('Try again');
+    await tester.ensureVisible(retry);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+
+    expect(pageAttempts, 2);
+    expect(find.text('Room 1'), findsOneWidget);
+    expect(find.text('Room 21'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('realtime room closure removes an HTTP page row', (tester) async {
+    final api = _api(
+      MockClient((request) async {
+        return http.Response(
+          jsonEncode(
+            _page([_room('room-1', title: 'Closed room')], hasNext: false),
+          ),
+          200,
+        );
+      }),
+    );
+    await tester.pumpWidget(
+      _app(api, Stream.value(const LiveDirectoryUpdate([], {'room-1'}))),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Closed room'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

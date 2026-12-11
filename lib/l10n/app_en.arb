@@ -24,6 +24,7 @@
   "kickConfirmTitle": "Remove {name}?",
   "kickConfirmMessage": "{name} will leave the room and won't be able to rejoin.",
   "participantRemoved": "{name} was removed from the room.",
+  "loadMoreRooms": "Load more rooms",
   "micOn": "Mic on",
   "micOff": "Muted",
   "leave": "Leave",

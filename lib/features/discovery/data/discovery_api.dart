@@ -1,7 +1,7 @@
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/core/network/cursor_query.dart';
 
-/// Route adapter; response DTOs remain unverified.
+/// Authenticated room listing with the service's keyset cursor parameters.
 class DiscoveryApi {
   const DiscoveryApi(this.http);
   final ApiClient http;

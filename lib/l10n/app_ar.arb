@@ -24,6 +24,7 @@
   "kickConfirmTitle": "إزالة {name}؟",
   "kickConfirmMessage": "سيغادر {name} الغرفة ولن يتمكن من الانضمام إليها مجددًا.",
   "participantRemoved": "تمت إزالة {name} من الغرفة.",
+  "loadMoreRooms": "عرض المزيد من الغرف",
   "micOn": "الميكروفون يعمل",
   "micOff": "الميكروفون مغلق",
   "leave": "مغادرة",

@@ -52,6 +52,7 @@ void main() {
             'roomId': 'first',
             'live': {'participantCount': 4},
           })!
+          .rooms
           .single
           .count,
       4,
@@ -62,12 +63,13 @@ void main() {
             'type': 'SNAPSHOT',
             'rooms': [room('second')],
           })!
+          .rooms
           .single
           .id,
       'second',
     );
     expect(
-      directory.apply({'type': 'ROOM_CLOSED', 'roomId': 'second'}),
+      directory.apply({'type': 'ROOM_CLOSED', 'roomId': 'second'})!.rooms,
       isEmpty,
     );
   });

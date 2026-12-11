@@ -7,7 +7,7 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 
-final liveDirectoryProvider = StreamProvider.autoDispose<List<ListedRoom>>(
+final liveDirectoryProvider = StreamProvider.autoDispose<LiveDirectoryUpdate>(
   (ref) async* {
     final api = ref.watch(roomClientProvider);
     final transport = http.Client();
@@ -18,10 +18,10 @@ final liveDirectoryProvider = StreamProvider.autoDispose<List<ListedRoom>>(
       'feed',
     ])) {
       if (event.name == 'ping' || event.data.isEmpty) continue;
-      final rooms = directory.apply(
+      final update = directory.apply(
         jsonDecode(event.data) as Map<String, dynamic>,
       );
-      if (rooms != null) yield rooms;
+      if (update != null) yield update;
     }
     throw http.ClientException('Room feed ended');
   },
