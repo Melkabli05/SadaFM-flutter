@@ -52,3 +52,9 @@ The stage displays host and moderator roles. Hosts and moderators can manage a s
 Room entry leaves audio capture off. A speaker can mute locally from the room or the minimized session, including during network recovery. If the mute request fails, capture stays off and the next snapshot retries the server write. An operating-system denial and unavailable capture show distinct feedback. A revoked permission or host mute stops local capture. Restoring permission requires a fresh tap to speak.
 
 `./scripts/verify.sh` passed static analysis and 31 tests. Five new tests drive the room controller with controlled LiveKit and HTTP transports, including withdrawing consent before an unmute response and retrying an unsuccessful mute write. These tests do not exercise native audio hardware.
+
+## 2026-12-11 · Native Forest & Sand identity
+
+Replaced the Flutter template launch icons and splash screens with the existing SadaFM three-bar mark. Android adaptive launch and app icons and the iOS app icons use Forest & Sand colors. Light and dark assets are supplied for the native launch mark. The signed-out screen selects the matching mark with the active theme. The brand files rasterize and the Dart formatting, analysis and 31 tests passed before the Android rebuild. Full Xcode is unavailable here, so iOS asset catalog compilation remains unverified.
+
+The native Android debug APK rebuilt successfully after the launch and adaptive icon changes using `flutter build apk --no-pub --debug`. The build completed on its first retry after a transient GitHub release download error.

@@ -27,22 +27,13 @@ class AccountGate extends ConsumerWidget {
                 children: [
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: Material(
-                      color: context.colors.primaryContainer,
-                      borderRadius: const BorderRadiusDirectional.only(
-                        topStart: Radius.circular(30),
-                        topEnd: Radius.circular(30),
-                        bottomEnd: Radius.circular(30),
-                        bottomStart: Radius.circular(8),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(18),
-                        child: Icon(
-                          Icons.spatial_audio_off_rounded,
-                          size: 44,
-                          color: context.colors.onPrimaryContainer,
-                        ),
-                      ),
+                    child: Image.asset(
+                      Theme.of(context).brightness == Brightness.dark
+                          ? 'assets/brand/mark_dark.png'
+                          : 'assets/brand/mark.png',
+                      width: 72,
+                      height: 60,
+                      excludeFromSemantics: true,
                     ),
                   ),
                   const SizedBox(height: 28),
