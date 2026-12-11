@@ -261,6 +261,11 @@
   "alertPreferences": "Notifications",
   "restorePreferences": "Rétablir les réglages par défaut",
   "preferencesRestored": "Les réglages par défaut sont rétablis.",
+  "liveNotifications": "Alertes de direct",
+  "liveNotificationsDescription": "Recevoir une alerte lorsque {name} ouvre un salon.",
+  "@liveNotificationsDescription": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "roomWentLiveAlerts": "Les salons suivis démarrent",
   "roomInvitationAlerts": "Invitations à une salle",
   "mentionAlerts": "Mentions",

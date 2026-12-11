@@ -331,6 +331,11 @@
   "alertPreferences": "Notifications",
   "restorePreferences": "Restore default settings",
   "preferencesRestored": "Default settings restored.",
+  "liveNotifications": "Live alerts",
+  "liveNotificationsDescription": "Get notified when {name} starts a room.",
+  "@liveNotificationsDescription": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "roomWentLiveAlerts": "Rooms you follow go live",
   "roomInvitationAlerts": "Room invitations",
   "mentionAlerts": "Mentions",

@@ -137,18 +137,39 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
                             subtitle: Text(
                               '@${member.username} · ${languageLabel(c, member.language)}',
                             ),
-                            trailing: IconButton.filledTonal(
-                              tooltip: member.following
-                                  ? c.l.unfollow
-                                  : c.l.follow,
-                              onPressed: busy.contains(member.id)
-                                  ? null
-                                  : () => follow(member),
-                              icon: Icon(
-                                member.following
-                                    ? Icons.person_remove_outlined
-                                    : Icons.person_add_alt,
-                              ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (widget.list == 'following' &&
+                                    member.following)
+                                  IconButton(
+                                    tooltip: c.l.liveNotifications,
+                                    onPressed: () => showModalBottomSheet<void>(
+                                      context: c,
+                                      useSafeArea: true,
+                                      isScrollControlled: true,
+                                      builder: (_) => _LiveNotificationsSheet(
+                                        member: member,
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.notifications_active_outlined,
+                                    ),
+                                  ),
+                                IconButton.filledTonal(
+                                  tooltip: member.following
+                                      ? c.l.unfollow
+                                      : c.l.follow,
+                                  onPressed: busy.contains(member.id)
+                                      ? null
+                                      : () => follow(member),
+                                  icon: Icon(
+                                    member.following
+                                        ? Icons.person_remove_outlined
+                                        : Icons.person_add_alt,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         if (key == pages.last && p.next != null)
@@ -164,4 +185,115 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
       ),
     );
   }
+}
+
+class _LiveNotificationsSheet extends ConsumerStatefulWidget {
+  const _LiveNotificationsSheet({required this.member});
+  final MemberSummary member;
+
+  @override
+  ConsumerState<_LiveNotificationsSheet> createState() =>
+      _LiveNotificationsSheetState();
+}
+
+class _LiveNotificationsSheetState
+    extends ConsumerState<_LiveNotificationsSheet> {
+  bool loading = true;
+  bool saving = false;
+  bool? muted;
+  Object? error;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.microtask(load);
+  }
+
+  Future<bool> _readMuted() async {
+    final response = await ConnectionsApi(ref.read(userClientProvider))
+        .liveNotifications(widget.member.id);
+    final data = response.data;
+    if (data is! Map<String, dynamic> || data['muted'] is! bool) {
+      throw const FormatException('Invalid live notification preference');
+    }
+    return data['muted'] as bool;
+  }
+
+  Future<void> load() async {
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      final value = await _readMuted();
+      if (mounted) setState(() => muted = value);
+    } catch (e) {
+      if (mounted) setState(() => error = e);
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> setMuted(bool value) async {
+    if (saving || loading) return;
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    try {
+      await ConnectionsApi(ref.read(userClientProvider))
+          .updateLiveNotifications(widget.member.id, muted: value);
+      if (mounted) setState(() => muted = value);
+    } catch (e) {
+      try {
+        final current = await _readMuted();
+        if (current == value) {
+          if (mounted) setState(() => muted = current);
+          return;
+        }
+      } catch (_) {
+        // Keep the original write error if reconciliation also fails.
+      }
+      if (mounted) setState(() => error = e);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: EdgeInsets.fromLTRB(
+      20,
+      16,
+      20,
+      MediaQuery.viewInsetsOf(context).bottom + 40,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (loading)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(context.l.liveNotifications, style: context.text.titleLarge),
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+            ],
+          )
+        else if (error != null)
+          RequestFeedback(error!, load)
+        else if (muted != null)
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l.liveNotifications),
+            subtitle: Text(
+              context.l.liveNotificationsDescription(widget.member.name),
+            ),
+            value: !muted!,
+            onChanged: saving ? null : (enabled) => setMuted(!enabled),
+          ),
+      ],
+    ),
+  );
 }

@@ -261,6 +261,11 @@
   "alertPreferences": "الإشعارات",
   "restorePreferences": "استعادة الإعدادات الافتراضية",
   "preferencesRestored": "تمت استعادة الإعدادات الافتراضية.",
+  "liveNotifications": "تنبيهات البث المباشر",
+  "liveNotificationsDescription": "تلقي تنبيه عندما يبدأ {name} غرفة.",
+  "@liveNotificationsDescription": {
+    "placeholders": { "name": { "type": "String" } }
+  },
   "roomWentLiveAlerts": "بدء الغرف التي تتابعها",
   "roomInvitationAlerts": "دعوات الغرف",
   "mentionAlerts": "الإشارات إليك",

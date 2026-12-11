@@ -55,6 +55,8 @@ Future<void> accountJourney(WidgetTester tester) async {
   var preferenceResetCount = 0;
   var profilePatchResponseLost = false;
   var failUsernameAvailabilityOnce = true;
+  var followingLiveNotificationsMuted = false;
+  var loseLiveNotificationPatchResponse = true;
   final usernameChecks = <String>[];
   final inboxRequests = <String>[];
   final preferences = <String, dynamic>{
@@ -96,6 +98,43 @@ Future<void> accountJourney(WidgetTester tester) async {
         jsonEncode({'username': candidate, 'available': true}),
         200,
       );
+    }
+    if (path == '/api/v1/users/member/following' && r.method == 'GET') {
+      return http.Response(
+        jsonEncode({
+          'content': [
+            {
+              'id': 'hana',
+              'username': 'hana',
+              'displayName': 'Hana',
+              'avatarUrl': null,
+              'countryCode': 'MA',
+              'nativeLanguage': 'ar',
+              'followedByMe': true,
+              'followsMe': false,
+            },
+          ],
+          'page': 0,
+          'size': 20,
+          'total': 1,
+        }),
+        200,
+      );
+    }
+    if (path == '/api/v1/users/hana/follow/live-notifications') {
+      if (r.method == 'GET') {
+        return http.Response(
+          jsonEncode({'muted': followingLiveNotificationsMuted}),
+          200,
+        );
+      }
+      followingLiveNotificationsMuted =
+          (jsonDecode(r.body) as Map<String, dynamic>)['muted'] as bool;
+      if (loseLiveNotificationPatchResponse) {
+        loseLiveNotificationPatchResponse = false;
+        throw http.ClientException('response lost after live alert update');
+      }
+      return http.Response('', 204);
     }
     if (path == '/api/v1/users/me/languages' && r.method == 'POST') {
       final input = jsonDecode(r.body) as Map<String, dynamic>;
@@ -351,6 +390,31 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.pumpAndSettle();
   expect(find.text('Salma'), findsOneWidget);
   expect(find.byTooltip('Manage learning language'), findsNothing);
+  await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+  await tester.pumpAndSettle();
+  await tapText('Following');
+  await waitFor(find.text('Hana'));
+  await tester.tap(find.byTooltip('Live alerts').last);
+  await waitFor(find.text('Get notified when Hana starts a room.'));
+  await waitFor(find.byType(SwitchListTile));
+  await tester.ensureVisible(find.byType(SwitchListTile));
+  expect(
+    tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+    true,
+  );
+  await tester.tap(find.byType(SwitchListTile));
+  await tester.pumpAndSettle();
+  expect(followingLiveNotificationsMuted, true);
+  expect(
+    tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+    false,
+  );
+  await tester.tapAt(const Offset(400, 100));
+  await tester.pumpAndSettle();
+  await tester.pageBack();
+  await tester.pumpAndSettle();
+  await tester.drag(find.byType(ListView).last, const Offset(0, 900));
+  await tester.pumpAndSettle();
   await tapText('Edit profile');
   final usernameField = find.byKey(const ValueKey('profile-username'));
   await tester.enterText(usernameField, 'ab');

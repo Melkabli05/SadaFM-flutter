@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/connections/data/connections_api.dart';
 import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/settings/data/preferences_api.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
@@ -75,6 +76,36 @@ void main() {
       expect((response.data as Map<String, dynamic>)['theme'], 'SYSTEM');
     },
   );
+  test('per-follow live alerts read mute state and patch it', () async {
+    final requests = <http.Request>[];
+    final client = MockClient((r) async {
+      requests.add(r);
+      if (r.method == 'GET') return http.Response('{"muted":false}', 200);
+      return http.Response('', 204);
+    });
+    addTearDown(client.close);
+    final connections = ConnectionsApi(api(client));
+
+    expect(
+      ((await connections.liveNotifications('hana')).data
+          as Map<String, dynamic>)['muted'],
+      isFalse,
+    );
+    final update = await connections.updateLiveNotifications(
+      'hana',
+      muted: true,
+    );
+
+    expect(requests[0].method, 'GET');
+    expect(
+      requests[0].url.path,
+      '/api/v1/users/hana/follow/live-notifications',
+    );
+    expect(requests[1].method, 'PATCH');
+    expect(requests[1].headers['authorization'], 'Bearer test-token');
+    expect(requests[1].body, '{"muted":true}');
+    expect(update.status, 204);
+  });
   test(
     'avatar uploads raw image bytes to the authenticated user route',
     () async {

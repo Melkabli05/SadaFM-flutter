@@ -16,6 +16,16 @@ class ConnectionsApi {
   );
   Future<ApiResponse> follow(String id, bool enabled) =>
       http.request(enabled ? 'POST' : 'DELETE', ['users', id, 'follow']);
+  Future<ApiResponse> liveNotifications(String id) =>
+      http.request('GET', ['users', id, 'follow', 'live-notifications']);
+  Future<ApiResponse> updateLiveNotifications(
+    String id, {
+    required bool muted,
+  }) => http.request(
+    'PATCH',
+    ['users', id, 'follow', 'live-notifications'],
+    body: {'muted': muted},
+  );
   Future<ApiResponse> block(String id, bool enabled) =>
       http.request(enabled ? 'POST' : 'DELETE', ['users', id, 'block']);
   Future<ApiResponse> blocks() =>

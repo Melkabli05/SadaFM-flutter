@@ -7,7 +7,7 @@ The supplied controller route map is authoritative for method/path, described li
 | Auth | Demo only | Auth0 native PKCE flow, refresh, verified principal, logout and account switching; configuration and token lifecycle |
 | Profiles | Native onboarding, avatar, language matrix, username availability and edits, and confirmed account deletion | Verify identity privacy, username policy and matrix constraints on staging |
 | People | Demo | Search and reciprocal matchmaking, real pagination, batch lookup, presence privacy, relationship state |
-| Connections | Partial demo | Both paginated lists, follow notification mute, block list and actions |
+| Connections | Authenticated follower/following lists, follow/unfollow, block management, and per-follow live alerts | Verify relationship privacy, notification delivery and pagination on staging |
 | Rooms | Demo | Create, list, patch, close, invites, host transfer, keepalive, presence and feed |
 | Session | Demo | Real LiveKit tokens, joined snapshot, leave, host succession, audience cursor, kick/ban, audio lifecycle |
 | Stage | Demo microphone | All queue, seat, moderator, invitation, network mode and Micro-Mic controls |

@@ -23,8 +23,8 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 ## Social
 | Method | Path | Contract |
 |---|---|---|
-| GET | `/api/v1/users/{userId}/follow/live-notifications` | Read/update per-follow mute |
-| PATCH | `/api/v1/users/{userId}/follow/live-notifications` | Read/update per-follow mute |
+| GET | `/api/v1/users/{userId}/follow/live-notifications` | Read caller-specific `muted` state for a followed member |
+| PATCH | `/api/v1/users/{userId}/follow/live-notifications` | Body `{"muted": boolean}`; update is 204 |
 | POST | `/api/v1/users/{userId}/follow` | Follow/unfollow; no self follow |
 | DELETE | `/api/v1/users/{userId}/follow` | Follow/unfollow; no self follow |
 | GET | `/api/v1/users/{userId}/followers` | Zero-based offset page, newest first |

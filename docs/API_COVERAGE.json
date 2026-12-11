@@ -139,7 +139,8 @@
     "method": "GET",
     "path": "/api/v1/users/{userId}/follow/live-notifications",
     "requirement": "Read/update per-follow mute",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/connections/data/connections_api.dart; lib/features/people/presentation/screens/member_directory_screen.dart; test/api_client_test.dart; test/support/account_journey.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -147,7 +148,8 @@
     "method": "PATCH",
     "path": "/api/v1/users/{userId}/follow/live-notifications",
     "requirement": "Read/update per-follow mute",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/connections/data/connections_api.dart; lib/features/people/presentation/screens/member_directory_screen.dart; test/api_client_test.dart; test/support/account_journey.dart; harness/build-log.md"
   },
   {
     "service": "user",
