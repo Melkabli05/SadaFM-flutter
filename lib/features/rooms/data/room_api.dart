@@ -74,6 +74,25 @@ class RoomApi {
         _room(id, ['comments', commentId, 'reaction']),
         body: reaction == null ? null : {'reaction': reaction},
       );
+  Future<ApiResponse> deleteComment(String id, String commentId) =>
+      http.request('DELETE', _room(id, ['comments', commentId]));
+  Future<ApiResponse> muteCommenter(String id, String userId, bool muted) =>
+      http.request(
+        muted ? 'POST' : 'DELETE',
+        _room(id, ['comments', 'mute', userId]),
+      );
+  Future<ApiResponse> pinChatTopic(String id, String text) => http.request(
+    'PUT',
+    _room(id, ['comments', 'topic']),
+    body: {'text': text},
+  );
+  Future<ApiResponse> clearChatTopic(String id) =>
+      http.request('DELETE', _room(id, ['comments', 'topic']));
+  Future<ApiResponse> pinComment(String id, String commentId, bool pinned) =>
+      http.request(
+        pinned ? 'PUT' : 'DELETE',
+        _room(id, ['comments', commentId, 'pin']),
+      );
   Future<ApiResponse> acceptInvite(String id) =>
       http.request('POST', _room(id, ['stage', 'invite', 'accept']));
   Future<ApiResponse> microMic(String id, bool enabled) => http.request(

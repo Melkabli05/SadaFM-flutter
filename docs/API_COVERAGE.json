@@ -686,56 +686,63 @@
     "feature": "room_chat",
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}/comments/{commentId}",
-    "requirement": "Host/mod; moderator cannot delete host comment",
-    "status": "not integrated"
+    "requirement": "Host-only comment removal; updates the live room chat",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/models/joined_room.dart; lib/features/rooms/presentation/widgets/live_conversation.dart; test/room_chat_moderation_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
     "feature": "room_chat",
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/comments/mute/{targetUserId}",
-    "requirement": "Host/mod chat mute",
-    "status": "not integrated"
+    "requirement": "Host-only; prevent a room member from commenting until the room ends",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/models/joined_room.dart; lib/features/rooms/presentation/widgets/live_conversation.dart; test/room_chat_moderation_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
     "feature": "room_chat",
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}/comments/mute/{targetUserId}",
-    "requirement": "Host/mod chat mute",
-    "status": "not integrated"
+    "requirement": "Host-only; allow a room member to comment again",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/models/joined_room.dart; lib/features/rooms/presentation/widgets/live_conversation.dart; test/room_chat_moderation_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
     "feature": "room_chat",
     "method": "PUT",
     "path": "/api/v1/voice-rooms/{roomId}/comments/topic",
-    "requirement": "Host/mod pinned topic",
-    "status": "not integrated"
+    "requirement": "Host-only pinned chat topic; nonblank text, max 200 characters",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/models/joined_room.dart; lib/features/rooms/presentation/widgets/live_conversation.dart; test/room_chat_moderation_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
     "feature": "room_chat",
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}/comments/topic",
-    "requirement": "Host/mod pinned topic",
-    "status": "not integrated"
+    "requirement": "Host-only clear pinned chat topic",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/models/joined_room.dart; lib/features/rooms/presentation/widgets/live_conversation.dart; test/room_chat_moderation_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
     "feature": "room_chat",
     "method": "PUT",
     "path": "/api/v1/voice-rooms/{roomId}/comments/{commentId}/pin",
-    "requirement": "Host/mod pinned comment",
-    "status": "not integrated"
+    "requirement": "Host-only pin comment with server timestamp",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/models/joined_room.dart; lib/features/rooms/presentation/widgets/live_conversation.dart; test/room_chat_moderation_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
     "feature": "room_chat",
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}/comments/{commentId}/pin",
-    "requirement": "Host/mod pinned comment",
-    "status": "not integrated"
+    "requirement": "Host-only unpin comment",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/models/joined_room.dart; lib/features/rooms/presentation/widgets/live_conversation.dart; test/room_chat_moderation_test.dart; harness/build-log.md"
   },
   {
     "service": "live",

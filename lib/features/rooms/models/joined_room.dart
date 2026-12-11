@@ -9,8 +9,9 @@ class RoomSpeaker {
 }
 
 class RoomMessage {
-  const RoomMessage(this.id, this.author, this.content, this.type);
+  const RoomMessage(this.id, this.author, this.content, this.type, this.pinned);
   final String id, author, content, type;
+  final bool pinned;
 }
 
 class JoinedRoom {
@@ -65,6 +66,10 @@ class JoinedRoom {
         m['authorId'] as String,
         m['content'] as String,
         m['type'] as String,
+        m['pinnedAt'] != null,
       ),
   ];
+  String? get chatTopic => snapshot['chat']['topic'] as String?;
+  List<String> get mutedCommenters =>
+      (snapshot['chat']['mutedUsers'] as List? ?? const []).cast<String>();
 }
