@@ -125,6 +125,52 @@ void main() {
   tearDown(() => voice.dispose());
 
   test(
+    'only validated reactions for the active room render as temporary bursts',
+    () async {
+      void emit(
+        String roomId,
+        List<Map<String, String>> bursts, {
+        String sender = '',
+      }) {
+        media.events.streamCtrl.add(
+          lk.DataReceivedEvent(
+            participant: null,
+            participantIdentity: sender,
+            topic: 'room-events',
+            data: utf8.encode(
+              jsonEncode({
+                'type': 'REACTIONS',
+                'roomId': roomId,
+                'reactions': bursts,
+              }),
+            ),
+          ),
+        );
+      }
+
+      emit('another-room', [
+        {'userId': 'host', 'reaction': 'HEART'},
+      ]);
+      emit('r', [
+        {'userId': 'attacker', 'reaction': 'HEART'},
+      ], sender: 'untrusted-participant');
+      emit('r', [
+        {'userId': 'host', 'reaction': 'CLAP'},
+        {'userId': 'speaker', 'reaction': 'FIRE'},
+        {'userId': 'guest', 'reaction': 'NOT_SUPPORTED'},
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      expect(
+        voice.reactionBursts
+            .map((burst) => (burst.userId, burst.emoji))
+            .toList(),
+        [('host', '👏'), ('speaker', '🔥')],
+      );
+    },
+  );
+
+  test(
     'joins muted and can stop local capture immediately while offline',
     () async {
       expect(media.localParticipant.capture, isEmpty);

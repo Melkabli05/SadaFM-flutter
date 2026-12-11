@@ -235,5 +235,16 @@
   "roomWentLiveAlerts": "بدء الغرف التي تتابعها",
   "roomInvitationAlerts": "دعوات الغرف",
   "mentionAlerts": "الإشارات إليك",
-  "followerAlerts": "المتابعون الجدد"
+  "followerAlerts": "المتابعون الجدد",
+  "reactToRoom": "تفاعل مع الغرفة",
+  "reactionThumbsUp": "إعجاب",
+  "reactionHeart": "قلب",
+  "reactionLaugh": "ضحك",
+  "reactionClap": "تصفيق",
+  "reactionFire": "نار",
+  "reactionParty": "احتفال",
+  "reactionSmile": "ابتسامة",
+  "reactionSparkles": "بريق",
+  "reactionWow": "اندهاش",
+  "reactionThanks": "شكرًا"
 }

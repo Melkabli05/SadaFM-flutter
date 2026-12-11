@@ -235,5 +235,16 @@
   "roomWentLiveAlerts": "Les salons suivis démarrent",
   "roomInvitationAlerts": "Invitations à une salle",
   "mentionAlerts": "Mentions",
-  "followerAlerts": "Nouveaux abonnés"
+  "followerAlerts": "Nouveaux abonnés",
+  "reactToRoom": "Réagir à la salle",
+  "reactionThumbsUp": "Pouce levé",
+  "reactionHeart": "Cœur",
+  "reactionLaugh": "Rire",
+  "reactionClap": "Applaudissements",
+  "reactionFire": "Feu",
+  "reactionParty": "Fête",
+  "reactionSmile": "Sourire",
+  "reactionSparkles": "Étincelles",
+  "reactionWow": "Étonnement",
+  "reactionThanks": "Merci"
 }

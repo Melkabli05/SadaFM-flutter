@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,6 +17,12 @@ final liveVoiceProvider = Provider.autoDispose((ref) {
 
 enum MicrophoneFailure { permissionDenied, unavailable }
 
+class RoomReactionBurst {
+  const RoomReactionBurst(this.id, this.userId, this.reaction, this.emoji);
+  final int id;
+  final String userId, reaction, emoji;
+}
+
 class LiveVoice extends ChangeNotifier {
   LiveVoice(this.api, {lk.Room Function()? createMedia})
     : _createMedia = createMedia ?? lk.Room.new;
@@ -23,7 +30,8 @@ class LiveVoice extends ChangeNotifier {
   final RoomApi api;
   lk.Room? _media;
   lk.EventsListener<lk.RoomEvent>? _events;
-  Timer? _timer;
+  Timer? _timer, _reactionExpiry;
+  int _nextReactionId = 0;
   bool _closed = false, _fetching = false, _refreshAgain = false;
   bool busy = false, fresh = false;
   int _micIntent = 0;
@@ -31,6 +39,7 @@ class LiveVoice extends ChangeNotifier {
   Object? error;
   String? roomId;
   JoinedRoom? joined;
+  List<RoomReactionBurst> reactionBursts = [];
   String draft = '';
   bool get connected => _media?.connectionState == lk.ConnectionState.connected;
   bool get micOn => _media?.localParticipant?.isMicrophoneEnabled() ?? false;
@@ -124,13 +133,74 @@ class LiveVoice extends ChangeNotifier {
         if (!mayPublish && micOn) unawaited(microphone(false));
         _scheduleRefresh();
       })
-      ..on<lk.DataReceivedEvent>((e) {
-        if (e.topic == 'room-events' || e.topic == 'room-chat') {
+      ..on<lk.DataReceivedEvent>((event) {
+        if (event.participantIdentity.isNotEmpty) return;
+        if (event.topic == 'room-events') {
+          _handleRoomEvent(event.data);
+        } else if (event.topic == 'room-chat') {
           _scheduleRefresh();
         }
       });
     await media.connect(uri.toString(), response['mediaToken'] as String);
     await refresh();
+  }
+
+  void _handleRoomEvent(List<int> data) {
+    Object? decoded;
+    try {
+      decoded = jsonDecode(utf8.decode(data));
+    } on FormatException {
+      _scheduleRefresh();
+      return;
+    }
+    if (decoded is! Map<String, dynamic>) {
+      _scheduleRefresh();
+      return;
+    }
+    if (decoded['type'] != 'REACTIONS') {
+      _scheduleRefresh();
+      return;
+    }
+    if (decoded['roomId'] != roomId || decoded['reactions'] is! List) return;
+    const emojis = {
+      'THUMBS_UP': '👍',
+      'HEART': '❤️',
+      'LAUGH': '😂',
+      'CLAP': '👏',
+      'FIRE': '🔥',
+      'PARTY': '🎉',
+      'SMILE': '😊',
+      'SPARKLES': '✨',
+      'WOW': '😮',
+      'THANKS': '🙏',
+    };
+    final next = <RoomReactionBurst>[];
+    for (final item in (decoded['reactions'] as List)) {
+      if (item is! Map<String, dynamic>) continue;
+      final userId = item['userId'], reaction = item['reaction'];
+      final emoji = emojis[reaction];
+      if (userId is String && emoji != null) {
+        next.add(
+          RoomReactionBurst(
+            _nextReactionId++,
+            userId,
+            reaction as String,
+            emoji,
+          ),
+        );
+      }
+    }
+    if (next.isEmpty) return;
+    final combined = [...reactionBursts, ...next];
+    reactionBursts = combined.length > 24
+        ? combined.sublist(combined.length - 24)
+        : combined;
+    _reactionExpiry?.cancel();
+    _reactionExpiry = Timer(const Duration(milliseconds: 2800), () {
+      reactionBursts = [];
+      notifyListeners();
+    });
+    notifyListeners();
   }
 
   void _scheduleRefresh() {
@@ -191,6 +261,23 @@ class LiveVoice extends ChangeNotifier {
         _scheduleRefresh();
       }
     }
+  }
+
+  Future<bool> sendReaction(String reaction) {
+    const allowed = {
+      'THUMBS_UP',
+      'HEART',
+      'LAUGH',
+      'CLAP',
+      'FIRE',
+      'PARTY',
+      'SMILE',
+      'SPARKLES',
+      'WOW',
+      'THANKS',
+    };
+    if (!allowed.contains(reaction)) return Future.value(false);
+    return perform((id) => api.reactToRoom(id, reaction));
   }
 
   Future<bool> perform(Future<void> Function(String) action) async {
@@ -295,6 +382,8 @@ class LiveVoice extends ChangeNotifier {
   Future<void> _releaseMedia() async {
     _micIntent++;
     _timer?.cancel();
+    _reactionExpiry?.cancel();
+    reactionBursts = [];
     final events = _events, media = _media;
     _events = null;
     _media = null;

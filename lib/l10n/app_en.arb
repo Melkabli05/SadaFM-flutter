@@ -305,5 +305,16 @@
   "roomWentLiveAlerts": "Rooms you follow go live",
   "roomInvitationAlerts": "Room invitations",
   "mentionAlerts": "Mentions",
-  "followerAlerts": "New followers"
+  "followerAlerts": "New followers",
+  "reactToRoom": "React to the room",
+  "reactionThumbsUp": "Thumbs up",
+  "reactionHeart": "Heart",
+  "reactionLaugh": "Laugh",
+  "reactionClap": "Applause",
+  "reactionFire": "Fire",
+  "reactionParty": "Celebration",
+  "reactionSmile": "Smile",
+  "reactionSparkles": "Sparkles",
+  "reactionWow": "Wow",
+  "reactionThanks": "Thanks"
 }

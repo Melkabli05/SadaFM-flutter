@@ -743,7 +743,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/reactions",
     "requirement": "Joined ephemeral reaction burst; 202",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/presentation/providers/live_voice_provider.dart; lib/features/rooms/presentation/widgets/room_reactions.dart; test/room_reactions_test.dart; test/live_microphone_test.dart; harness/build-log.md"
   },
   {
     "service": "live",

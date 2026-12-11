@@ -13,6 +13,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversat
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 
 final roomDetailsProvider = FutureProvider.autoDispose
@@ -165,6 +166,7 @@ class LiveRoomScreen extends ConsumerWidget {
                   StageSpeakers(voice, joined, myId),
                   const SizedBox(height: 16),
                   _StageActions(voice, joined, myId),
+                  RoomReactions(voice),
                   StagePeople(voice, joined, myId),
                   LiveActivityPanel(voice, joined, myId),
                   LiveConversation(

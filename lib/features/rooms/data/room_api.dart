@@ -58,6 +58,11 @@ class RoomApi {
     _room(id, ['stage', 'self-mute']),
     body: {'muted': muted},
   );
+  Future<ApiResponse> reactToRoom(String id, String reaction) => http.request(
+    'POST',
+    _room(id, ['reactions']),
+    body: {'reaction': reaction},
+  );
   Future<ApiResponse> comment(String id, String text) => http.request(
     'POST',
     _room(id, ['comments']),
