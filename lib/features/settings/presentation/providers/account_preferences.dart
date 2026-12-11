@@ -93,4 +93,25 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
       _saving = false;
     }
   }
+
+  Future<void> resetPreferences() async {
+    if (_saving) return;
+    _saving = true;
+    try {
+      final result = await api.reset();
+      if (ref.mounted) {
+        state = AsyncData(
+          AccountPreferences.fromJson(
+            result.data as Map<String, dynamic>,
+            result.etag,
+          ),
+        );
+      }
+    } catch (_) {
+      if (ref.mounted) ref.invalidateSelf();
+      rethrow;
+    } finally {
+      _saving = false;
+    }
+  }
 }

@@ -259,6 +259,8 @@
   "nobody": "لا أحد",
   "showOnlineStatus": "إظهار حالة اتصالك",
   "alertPreferences": "الإشعارات",
+  "restorePreferences": "استعادة الإعدادات الافتراضية",
+  "preferencesRestored": "تمت استعادة الإعدادات الافتراضية.",
   "roomWentLiveAlerts": "بدء الغرف التي تتابعها",
   "roomInvitationAlerts": "دعوات الغرف",
   "mentionAlerts": "الإشارات إليك",

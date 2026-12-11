@@ -14,7 +14,7 @@ The supplied controller route map is authoritative for method/path, described li
 | Room chat | Demo text | TEXT/CORRECTION/GIF, mention limits, reactions, topic/pin, moderation and mute; event reconciliation |
 | Engagements | Demo selector | All mode-specific DTOs, permissions, timers, revisions, polls, guesses, story lines, reveal restrictions |
 | Achievements | Demo | Read gamification aggregate from live service; no local earning calculation |
-| Preferences | Demo | Real preference schema, ETag handling and account-scoped state |
+| Preferences | Server-backed theme, language, privacy, notification settings and reset | Verify default DTO and ETag behavior on staging |
 | Notifications | Demo | Inbox, unread count, read/delete semantics, SSE replay, FCM registration and revocation |
 | Private chat | Local prototype only | **No private chat routes in supplied contract.** Separate approved backend specification, safety, message requests, authorization, persistence, real-time delivery and tests required |
 

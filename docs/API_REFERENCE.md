@@ -39,7 +39,7 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 |---|---|---|
 | GET | `/api/v1/users/me/preferences` | ETag; If-None-Match; 304; private cache keyed by principal |
 | PATCH | `/api/v1/users/me/preferences` | Merge Patch or application/json |
-| DELETE | `/api/v1/users/me/preferences` | Reset defaults |
+| DELETE | `/api/v1/users/me/preferences` | Reset defaults; returns the reset preference DTO and fresh ETag |
 
 ## Notifications
 | Method | Path | Contract |

@@ -11,4 +11,6 @@ class PreferencesApi {
   );
   Future<ApiResponse> preferences({String? etag}) =>
       http.request('GET', ['users', 'me', 'preferences'], etag: etag);
+  Future<ApiResponse> reset() =>
+      http.request('DELETE', ['users', 'me', 'preferences']);
 }

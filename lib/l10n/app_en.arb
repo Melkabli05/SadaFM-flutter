@@ -329,6 +329,8 @@
   "nobody": "Nobody",
   "showOnlineStatus": "Show your online status",
   "alertPreferences": "Notifications",
+  "restorePreferences": "Restore default settings",
+  "preferencesRestored": "Default settings restored.",
   "roomWentLiveAlerts": "Rooms you follow go live",
   "roomInvitationAlerts": "Room invitations",
   "mentionAlerts": "Mentions",

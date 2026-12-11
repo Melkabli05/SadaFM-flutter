@@ -52,6 +52,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   ];
   final deleted = <String>[];
   var accountDeletes = 0;
+  var preferenceResetCount = 0;
   var profilePatchResponseLost = false;
   var failUsernameAvailabilityOnce = true;
   final usernameChecks = <String>[];
@@ -189,6 +190,19 @@ Future<void> accountJourney(WidgetTester tester) async {
         for (final key in ['theme', 'uiLanguage']) {
           if (update.containsKey(key)) preferences[key] = update[key];
         }
+      } else if (r.method == 'DELETE') {
+        preferenceResetCount++;
+        preferences.addAll({
+          'theme': 'SYSTEM',
+          'uiLanguage': 'en',
+          'privacy': {'allowRoomInvites': 'EVERYONE', 'showOnlineStatus': true},
+          'notifications': {
+            'hostWentLive': true,
+            'roomDirectInvite': true,
+            'commentMentions': true,
+            'newFollower': true,
+          },
+        });
       }
       return http.Response(jsonEncode(preferences), 200);
     }
@@ -415,6 +429,21 @@ Future<void> accountJourney(WidgetTester tester) async {
   expect(preferenceWrites[2]['privacy'], {'allowRoomInvites': 'NOBODY'});
   expect(preferenceWrites[3]['privacy'], {'allowRoomInvites': 'EVERYONE'});
   expect(preferenceWrites[4]['notifications'], {'commentMentions': false});
+  await tester.drag(find.byType(ListView).last, const Offset(0, -1100));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Restore default settings'));
+  await tester.tap(find.text('Restore default settings'));
+  await tester.pumpAndSettle();
+  expect(preferenceResetCount, 1);
+  expect(preferences['theme'], 'SYSTEM');
+  expect(preferences['privacy'], {
+    'allowRoomInvites': 'EVERYONE',
+    'showOnlineStatus': true,
+  });
+  expect(preferences['notifications']['commentMentions'], true);
+  expect(find.text('Default settings restored.'), findsOneWidget);
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
   await tester.drag(find.byType(ListView).last, const Offset(0, -1100));
   await tester.pumpAndSettle();
   final deleteButton = find.text('Delete account').last;

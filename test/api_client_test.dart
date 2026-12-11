@@ -53,6 +53,29 @@ void main() {
     expect(response.data, isNull);
   });
   test(
+    'reset preferences uses authenticated DELETE and reads defaults',
+    () async {
+      final client = MockClient((r) async {
+        expect(r.method, 'DELETE');
+        expect(r.url.path, '/api/v1/users/me/preferences');
+        expect(r.headers['authorization'], 'Bearer test-token');
+        expect(r.bodyBytes, isEmpty);
+        return http.Response(
+          '{"theme":"SYSTEM","uiLanguage":"en","privacy":{"allowRoomInvites":"EVERYONE","showOnlineStatus":true},"notifications":{"hostWentLive":true,"roomDirectInvite":true,"commentMentions":true,"newFollower":true}}',
+          200,
+          headers: {'etag': '"defaults"'},
+        );
+      });
+      addTearDown(client.close);
+
+      final response = await PreferencesApi(api(client)).reset();
+
+      expect(response.status, 200);
+      expect(response.etag, '"defaults"');
+      expect((response.data as Map<String, dynamic>)['theme'], 'SYSTEM');
+    },
+  );
+  test(
     'avatar uploads raw image bytes to the authenticated user route',
     () async {
       final image = [0xff, 0xd8, 0xff, 0xd9];

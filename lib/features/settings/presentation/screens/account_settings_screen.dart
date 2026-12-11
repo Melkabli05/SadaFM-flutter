@@ -48,6 +48,26 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
     }
   }
 
+  Future<void> restorePreferences() async {
+    if (saving) return;
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    try {
+      await ref.read(accountPreferencesProvider.notifier).resetPreferences();
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l.preferencesRestored)));
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = e);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
   Future<bool> _accountWasDeleted(ProfileApi api) async {
     try {
       await api.me();
@@ -244,6 +264,15 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                               : (enabled) =>
                                     update(notification: key, enabled: enabled),
                         ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          onPressed: saving ? null : restorePreferences,
+                          icon: const Icon(Icons.settings_backup_restore),
+                          label: Text(context.l.restorePreferences),
+                        ),
+                      ),
                     ],
                   ),
                 ),

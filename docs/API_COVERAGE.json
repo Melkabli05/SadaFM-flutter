@@ -244,7 +244,8 @@
     "method": "DELETE",
     "path": "/api/v1/users/me/preferences",
     "requirement": "Reset defaults",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/settings/data/preferences_api.dart; lib/features/settings/presentation/providers/account_preferences.dart; lib/features/settings/presentation/screens/account_settings_screen.dart; test/api_client_test.dart; test/support/account_journey.dart; harness/build-log.md"
   },
   {
     "service": "user",

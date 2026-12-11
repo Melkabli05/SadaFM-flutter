@@ -259,6 +259,8 @@
   "nobody": "Personne",
   "showOnlineStatus": "Afficher votre présence en ligne",
   "alertPreferences": "Notifications",
+  "restorePreferences": "Rétablir les réglages par défaut",
+  "preferencesRestored": "Les réglages par défaut sont rétablis.",
   "roomWentLiveAlerts": "Les salons suivis démarrent",
   "roomInvitationAlerts": "Invitations à une salle",
   "mentionAlerts": "Mentions",
