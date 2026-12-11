@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/settings/data/preferences_api.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
+import 'package:sadafm_mobile/features/profile/data/profile_api.dart';
 
 void main() {
   ApiClient api(http.Client client) => ApiClient(
@@ -50,6 +51,30 @@ void main() {
     expect(response.etag, '"v1"');
     expect(response.data, isNull);
   });
+  test(
+    'avatar uploads raw image bytes to the authenticated user route',
+    () async {
+      final image = [0xff, 0xd8, 0xff, 0xd9];
+      final client = MockClient((r) async {
+        expect(r.method, 'PUT');
+        expect(r.url.path, '/api/v1/users/me/avatar');
+        expect(r.headers['authorization'], 'Bearer test-token');
+        expect(r.headers['content-type'], 'image/jpeg');
+        expect(r.bodyBytes, image);
+        return http.Response('{"avatarUrl":"/api/v1/users/me/avatar/2"}', 200);
+      });
+      addTearDown(client.close);
+
+      final response = await ProfileApi(api(client))
+          .uploadAvatar(image, 'image/jpeg');
+
+      expect(response.status, 200);
+      expect(
+        (response.data as Map<String, dynamic>)['avatarUrl'],
+        isA<String>(),
+      );
+    },
+  );
   test('no retry or false success for denied mutations', () async {
     var count = 0;
     final client = MockClient((r) async {

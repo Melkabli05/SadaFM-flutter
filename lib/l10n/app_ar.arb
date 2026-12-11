@@ -261,5 +261,10 @@
   "reactionSmile": "ابتسامة",
   "reactionSparkles": "بريق",
   "reactionWow": "اندهاش",
-  "reactionThanks": "شكرًا"
+  "reactionThanks": "شكرًا",
+  "changeAvatar": "تغيير الصورة الشخصية",
+  "uploadingAvatar": "جارٍ حفظ الصورة…",
+  "avatarUpdated": "تم تحديث الصورة الشخصية",
+  "avatarUnsupported": "اختر صورة بصيغة JPEG أو PNG.",
+  "avatarTooLarge": "يجب ألا يتجاوز حجم الصورة 5 ميغابايت."
 }

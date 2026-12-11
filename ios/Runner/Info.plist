@@ -6,6 +6,8 @@
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Use the microphone when you choose to speak in a room.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Select a picture to use as your SadaFM profile photo.</string>
 	<key>UIBackgroundModes</key>
 	<array><string>audio</string></array>
 	<key>CFBundleURLTypes</key>

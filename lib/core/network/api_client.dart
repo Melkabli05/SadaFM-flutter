@@ -31,9 +31,17 @@ class ApiClient {
     List<String> segments, {
     Map<String, String>? query,
     Object? body,
+    List<int>? bodyBytes,
+    String? contentType,
     String? etag,
     bool mergePatch = false,
   }) async {
+    if (body != null && bodyBytes != null) {
+      throw ArgumentError('Provide a JSON body or raw bytes, not both.');
+    }
+    if (bodyBytes != null && (contentType == null || contentType.isEmpty)) {
+      throw ArgumentError('Raw request bytes require a content type.');
+    }
     if (segments.any((s) => s.isEmpty || s == '.' || s == '..')) {
       throw ArgumentError('Invalid API path segment');
     }
@@ -54,6 +62,9 @@ class ApiClient {
           ? 'application/merge-patch+json'
           : 'application/json';
       request.bodyBytes = utf8.encode(jsonEncode(body));
+    } else if (bodyBytes != null) {
+      request.headers['Content-Type'] = contentType!;
+      request.bodyBytes = bodyBytes;
     }
     final response = await (() async => http.Response.fromStream(
       await client.send(request),

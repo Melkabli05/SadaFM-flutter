@@ -9,9 +9,28 @@ extension LocalizedContext on BuildContext {
 }
 
 class PersonAvatar extends StatelessWidget {
-  const PersonAvatar(this.name, {super.key, this.radius = 24});
+  const PersonAvatar(
+    this.name, {
+    super.key,
+    this.radius = 24,
+    this.imageUrl,
+    this.imageOrigin,
+  });
   final String name;
   final double radius;
+  final String? imageUrl;
+  final Uri? imageOrigin;
+
+  Uri? get resolvedImage {
+    final value = imageUrl;
+    if (value == null || value.isEmpty) return null;
+    final uri = Uri.tryParse(value);
+    if (uri == null) return null;
+    if (uri.hasScheme) return uri.scheme == 'https' ? uri : null;
+    if (uri.hasAuthority || imageOrigin == null) return null;
+    return imageOrigin!.resolveUri(uri);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
@@ -22,11 +41,28 @@ class PersonAvatar extends StatelessWidget {
     ];
     final (bg, fg) =
         tones[name.codeUnits.fold<int>(0, (sum, n) => sum + n) % tones.length];
+    final initials = Text(
+      name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+    );
+    final uri = resolvedImage;
     return CircleAvatar(
       radius: radius,
       backgroundColor: bg,
       foregroundColor: fg,
-      child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase()),
+      child: uri == null
+          ? initials
+          : ClipOval(
+              child: Image.network(
+                uri.toString(),
+                width: radius * 2,
+                height: radius * 2,
+                fit: BoxFit.cover,
+                semanticLabel: name,
+                loadingBuilder: (context, child, progress) =>
+                    progress == null ? child : initials,
+                errorBuilder: (context, error, stackTrace) => initials,
+              ),
+            ),
     );
   }
 }

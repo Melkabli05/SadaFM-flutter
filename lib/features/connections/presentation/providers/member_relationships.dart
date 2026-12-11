@@ -21,6 +21,10 @@ final blockedMembersProvider = FutureProvider.autoDispose((ref) async {
   final response = await ConnectionsApi(ref.watch(userClientProvider)).blocks();
   return [
     for (final m in response.data as List)
-      (id: m['id'] as String, name: m['displayName'] as String),
+      (
+        id: m['id'] as String,
+        name: m['displayName'] as String,
+        avatarUrl: m['avatarUrl'] as String?,
+      ),
   ];
 }, retry: (_, _) => null);

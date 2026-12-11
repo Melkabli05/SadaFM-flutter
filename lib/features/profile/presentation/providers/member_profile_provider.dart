@@ -58,6 +58,25 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
     if (ref.mounted) state = AsyncData(MemberProfile.fromJson(response.data));
   }
 
+  Future<void> uploadAvatar(List<int> image, String contentType) async {
+    final before = state.asData?.value?.avatarUrl;
+    try {
+      final response = await _api.uploadAvatar(image, contentType);
+      if (ref.mounted) state = AsyncData(MemberProfile.fromJson(response.data));
+    } catch (error) {
+      try {
+        final saved = await _load();
+        if (saved?.avatarUrl != before) {
+          if (ref.mounted) state = AsyncData(saved);
+          return;
+        }
+      } catch (_) {
+        // Preserve the upload error when reconciliation also fails.
+      }
+      rethrow;
+    }
+  }
+
   Future<void> addLearning(String code) async {
     await _api.addLearning(code);
     final profile = await _load();

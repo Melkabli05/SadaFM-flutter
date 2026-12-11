@@ -5,8 +5,9 @@ class ListedRoom {
     this.topic,
     this.language,
     this.host,
-    this.count,
-  );
+    this.count, [
+    this.hostAvatarUrl,
+  ]);
   factory ListedRoom.fromJson(Map<String, dynamic> data) => ListedRoom(
     data['id'] as String,
     data['title'] as String,
@@ -14,12 +15,14 @@ class ListedRoom {
     data['targetLanguage'] as String,
     data['host']?['displayName'] as String?,
     data['participantCount'] as int,
+    data['host']?['avatarUrl'] as String?,
   );
   final String id, title, topic, language;
   final String? host;
+  final String? hostAvatarUrl;
   final int count;
   ListedRoom withCount(int value) =>
-      ListedRoom(id, title, topic, language, host, value);
+      ListedRoom(id, title, topic, language, host, value, hostAvatarUrl);
 }
 
 class RoomDirectory {

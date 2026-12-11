@@ -261,5 +261,10 @@
   "reactionSmile": "Sourire",
   "reactionSparkles": "Étincelles",
   "reactionWow": "Étonnement",
-  "reactionThanks": "Merci"
+  "reactionThanks": "Merci",
+  "changeAvatar": "Changer la photo de profil",
+  "uploadingAvatar": "Enregistrement de la photo…",
+  "avatarUpdated": "Photo de profil mise à jour",
+  "avatarUnsupported": "Choisissez une image JPEG ou PNG.",
+  "avatarTooLarge": "L’image doit faire 5 Mo maximum."
 }

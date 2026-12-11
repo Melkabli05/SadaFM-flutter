@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_upload_control.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
@@ -15,6 +16,7 @@ class AccountProfileScreen extends ConsumerWidget {
   Widget build(BuildContext c, WidgetRef ref) {
     final member = ref.watch(memberProfileProvider).requireValue!;
     final voice = ref.watch(liveVoiceProvider);
+    final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
     return Scaffold(
       appBar: AppBar(
         title: Text(c.l.profile),
@@ -31,7 +33,23 @@ class AccountProfileScreen extends ConsumerWidget {
           children: [
             Align(
               alignment: AlignmentDirectional.centerStart,
-              child: PersonAvatar(member.name, radius: 36),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PersonAvatar(
+                    member.name,
+                    radius: 36,
+                    imageUrl: member.avatarUrl,
+                    imageOrigin: imageOrigin,
+                  ),
+                  const SizedBox(height: 8),
+                  AvatarUploadControl(
+                    upload: (bytes, type) => ref
+                        .read(memberProfileProvider.notifier)
+                        .uploadAvatar(bytes, type),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             Text(member.name, style: c.text.headlineMedium),

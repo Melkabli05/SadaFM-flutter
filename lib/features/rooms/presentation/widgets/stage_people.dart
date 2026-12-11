@@ -4,10 +4,17 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class StageSpeakers extends StatelessWidget {
-  const StageSpeakers(this.voice, this.room, this.me, {super.key});
+  const StageSpeakers(
+    this.voice,
+    this.room,
+    this.me, {
+    this.imageOrigin,
+    super.key,
+  });
   final LiveVoice voice;
   final JoinedRoom room;
   final String me;
+  final Uri? imageOrigin;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -15,7 +22,11 @@ class StageSpeakers extends StatelessWidget {
       for (final speaker in room.speakers)
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: PersonAvatar(speaker.name ?? context.l.participant),
+          leading: PersonAvatar(
+            speaker.name ?? context.l.participant,
+            imageUrl: speaker.avatarUrl,
+            imageOrigin: imageOrigin,
+          ),
           title: Text(speaker.name ?? context.l.participant),
           subtitle: speaker.id == room.hostId
               ? Text(context.l.host)
@@ -109,10 +120,17 @@ class _MemberActions extends StatelessWidget {
 }
 
 class StagePeople extends StatelessWidget {
-  const StagePeople(this.voice, this.room, this.me, {super.key});
+  const StagePeople(
+    this.voice,
+    this.room,
+    this.me, {
+    this.imageOrigin,
+    super.key,
+  });
   final LiveVoice voice;
   final JoinedRoom room;
   final String me;
+  final Uri? imageOrigin;
   @override
   Widget build(BuildContext context) {
     final queued = room.queue;
@@ -127,7 +145,11 @@ class StagePeople extends StatelessWidget {
             children: [
               for (final member in queued)
                 ListTile(
-                  leading: PersonAvatar(member.name ?? context.l.participant),
+                  leading: PersonAvatar(
+                    member.name ?? context.l.participant,
+                    imageUrl: member.avatarUrl,
+                    imageOrigin: imageOrigin,
+                  ),
                   title: Text(member.name ?? context.l.participant),
                   subtitle: Wrap(
                     children: [
@@ -158,7 +180,11 @@ class StagePeople extends StatelessWidget {
             children: [
               for (final member in room.audience)
                 ListTile(
-                  leading: PersonAvatar(member.name ?? context.l.participant),
+                  leading: PersonAvatar(
+                    member.name ?? context.l.participant,
+                    imageUrl: member.avatarUrl,
+                    imageOrigin: imageOrigin,
+                  ),
                   title: Text(member.name ?? context.l.participant),
                   trailing: _MemberActions(
                     voice,

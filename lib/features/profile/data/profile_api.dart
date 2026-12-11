@@ -29,6 +29,13 @@ class ProfileApi {
     ['users', 'me'],
     body: {'displayName': name, 'bio': bio},
   );
+  Future<ApiResponse> uploadAvatar(List<int> bytes, String contentType) =>
+      http.request(
+        'PUT',
+        ['users', 'me', 'avatar'],
+        bodyBytes: bytes,
+        contentType: contentType,
+      );
   Future<ApiResponse> addLearning(String code) => http.request(
     'POST',
     ['users', 'me', 'languages'],

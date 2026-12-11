@@ -6,6 +6,7 @@ class MemberProfile {
     this.nativeLanguage,
     this.learning,
     this.bio,
+    this.avatarUrl,
   );
   factory MemberProfile.fromJson(Object? value) {
     final data = value as Map<String, dynamic>;
@@ -19,8 +20,10 @@ class MemberProfile {
           entry['languageCode'] as String,
       ],
       data['bio'] as String? ?? '',
+      data['avatarUrl'] as String?,
     );
   }
   final String id, name, username, nativeLanguage, bio;
+  final String? avatarUrl;
   final List<String> learning;
 }

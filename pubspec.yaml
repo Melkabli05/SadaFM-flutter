@@ -13,6 +13,7 @@ dependencies:
   intl: any
   http: ^1.5.0
   auth0_flutter: ^3.2.0
+  image_picker: ^1.2.4
   livekit_client: ^2.15.0
   material_ui: ^1.13.0
   flutter_riverpod: ^3.0.0

@@ -82,6 +82,9 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                   () => ref.invalidate(publicMemberProvider(widget.id)),
                 ),
                 data: (value) {
+                  final imageOrigin = Uri.parse(
+                    ref.watch(configurationProvider).userOrigin,
+                  );
                   final m = value.member,
                       own =
                           ref.watch(memberProfileProvider).requireValue!.id ==
@@ -89,7 +92,12 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      PersonAvatar(m.name, radius: 36),
+                      PersonAvatar(
+                        m.name,
+                        radius: 36,
+                        imageUrl: m.avatarUrl,
+                        imageOrigin: imageOrigin,
+                      ),
                       const SizedBox(height: 12),
                       Text(m.name, style: c.text.headlineMedium),
                       Text('@${m.username}'),

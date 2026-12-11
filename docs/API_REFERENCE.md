@@ -1,5 +1,5 @@
 # Audited API route inventory
-Source: user-provided HTTP and realtime route map (10 December 2026). Paths normalized to full /api/v1 paths. Each method is counted separately. This is a route inventory, not an OpenAPI definition. All entries remain unintegrated in the demo starter.
+Source: user-provided HTTP and realtime route map (10 December 2026). Paths normalized to full /api/v1 paths. Each method is counted separately. This is a route inventory, not an OpenAPI definition. Client wiring and verification evidence are tracked in API_COVERAGE.csv.
 
 ## Identity
 | Method | Path | Contract |
@@ -17,7 +17,7 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | GET | `/api/v1/users/{userId}/languages` | Public matrix |
 | POST | `/api/v1/users/me/languages` | Add/change entry; list write limit 20; configurable total |
 | DELETE | `/api/v1/users/me/languages/{languageCode}` | Remove language |
-| PUT | `/api/v1/users/me/avatar` | Multipart JPEG/PNG owner upload |
+| PUT | `/api/v1/users/me/avatar` | Authenticated raw JPEG/PNG owner upload |
 | GET | `/api/v1/users/{userId}/avatar/{version}` | Anonymous versioned avatar; current immutable; older resolves current short cache |
 
 ## Social

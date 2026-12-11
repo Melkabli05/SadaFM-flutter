@@ -77,6 +77,7 @@ class LiveRoomScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final voice = ref.watch(liveVoiceProvider);
     final myId = ref.watch(memberProfileProvider).requireValue!.id;
+    final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
     final details = ref.watch(roomDetailsProvider(id));
     return ListenableBuilder(
       listenable: voice,
@@ -163,11 +164,11 @@ class LiveRoomScreen extends ConsumerWidget {
                       style: context.text.titleLarge,
                     ),
                   ),
-                  StageSpeakers(voice, joined, myId),
+                  StageSpeakers(voice, joined, myId, imageOrigin: imageOrigin),
                   const SizedBox(height: 16),
                   _StageActions(voice, joined, myId),
                   RoomReactions(voice),
-                  StagePeople(voice, joined, myId),
+                  StagePeople(voice, joined, myId, imageOrigin: imageOrigin),
                   LiveActivityPanel(voice, joined, myId),
                   LiveConversation(
                     key: ValueKey(id),

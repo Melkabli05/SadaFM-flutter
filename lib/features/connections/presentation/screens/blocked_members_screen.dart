@@ -35,39 +35,46 @@ class _BlocksState extends ConsumerState<BlockedMembersScreen> {
   }
 
   @override
-  Widget build(BuildContext c) => Scaffold(
-    appBar: AppBar(title: Text(c.l.blockedPeople)),
-    body: SafeArea(
-      child: PageBody(
-        children: [
-          ref
-              .watch(blockedMembersProvider)
-              .when(
-                loading: () => const LinearProgressIndicator(),
-                error: (e, _) => RequestFeedback(
-                  e,
-                  () => ref.invalidate(blockedMembersProvider),
-                ),
-                data: (members) => Column(
-                  children: [
-                    if (members.isEmpty)
-                      EmptyContent(icon: Icons.block, text: c.l.noBlocks),
-                    for (final member in members)
-                      ListTile(
-                        leading: PersonAvatar(member.name),
-                        title: Text(member.name),
-                        trailing: TextButton(
-                          onPressed: busy.contains(member.id)
-                              ? null
-                              : () => unblock(member.id),
-                          child: Text(c.l.unblock),
+  Widget build(BuildContext c) {
+    final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
+    return Scaffold(
+      appBar: AppBar(title: Text(c.l.blockedPeople)),
+      body: SafeArea(
+        child: PageBody(
+          children: [
+            ref
+                .watch(blockedMembersProvider)
+                .when(
+                  loading: () => const LinearProgressIndicator(),
+                  error: (e, _) => RequestFeedback(
+                    e,
+                    () => ref.invalidate(blockedMembersProvider),
+                  ),
+                  data: (members) => Column(
+                    children: [
+                      if (members.isEmpty)
+                        EmptyContent(icon: Icons.block, text: c.l.noBlocks),
+                      for (final member in members)
+                        ListTile(
+                          leading: PersonAvatar(
+                            member.name,
+                            imageUrl: member.avatarUrl,
+                            imageOrigin: imageOrigin,
+                          ),
+                          title: Text(member.name),
+                          trailing: TextButton(
+                            onPressed: busy.contains(member.id)
+                                ? null
+                                : () => unblock(member.id),
+                            child: Text(c.l.unblock),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

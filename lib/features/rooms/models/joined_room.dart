@@ -1,11 +1,15 @@
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 
 class RoomSpeaker {
-  const RoomSpeaker(this.id, this.name);
-  factory RoomSpeaker.fromJson(Map<String, dynamic> data) =>
-      RoomSpeaker(data['userId'] as String, data['displayName'] as String?);
+  const RoomSpeaker(this.id, this.name, this.avatarUrl);
+  factory RoomSpeaker.fromJson(Map<String, dynamic> data) => RoomSpeaker(
+    data['userId'] as String,
+    data['displayName'] as String?,
+    data['avatarUrl'] as String?,
+  );
   final String id;
   final String? name;
+  final String? avatarUrl;
 }
 
 class RoomMessage {

@@ -3,9 +3,11 @@ class MemberSummary {
     : id = data['id'] as String,
       name = data['displayName'] as String,
       username = data['username'] as String,
+      avatarUrl = data['avatarUrl'] as String?,
       language = data['nativeLanguage'] as String,
       following = data['followedByMe'] as bool;
   final String id, name, username, language;
+  final String? avatarUrl;
   final bool following;
 }
 

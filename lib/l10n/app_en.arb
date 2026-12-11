@@ -331,5 +331,10 @@
   "reactionSmile": "Smile",
   "reactionSparkles": "Sparkles",
   "reactionWow": "Wow",
-  "reactionThanks": "Thanks"
+  "reactionThanks": "Thanks",
+  "changeAvatar": "Change profile picture",
+  "uploadingAvatar": "Saving picture…",
+  "avatarUpdated": "Profile picture updated",
+  "avatarUnsupported": "Choose a JPEG or PNG image.",
+  "avatarTooLarge": "Image must be 5 MB or less."
 }

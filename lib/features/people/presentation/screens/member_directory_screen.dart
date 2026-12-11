@@ -55,6 +55,7 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
 
   @override
   Widget build(BuildContext c) {
+    final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
     final root = (
       term: term,
       list: widget.list,
@@ -127,7 +128,11 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
                               '/people/${Uri.encodeComponent(member.id)}',
                             ),
                             contentPadding: EdgeInsets.zero,
-                            leading: PersonAvatar(member.name),
+                            leading: PersonAvatar(
+                              member.name,
+                              imageUrl: member.avatarUrl,
+                              imageOrigin: imageOrigin,
+                            ),
                             title: Text(member.name),
                             subtitle: Text(
                               '@${member.username} · ${languageLabel(c, member.language)}',
