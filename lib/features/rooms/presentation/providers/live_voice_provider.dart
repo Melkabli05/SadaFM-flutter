@@ -23,6 +23,20 @@ class RoomReactionBurst {
   final String userId, reaction, emoji;
 }
 
+class MicroMicInvite {
+  const MicroMicInvite({
+    required this.id,
+    required this.inviterId,
+    required this.expiresAt,
+    this.note,
+  });
+
+  final String id;
+  final String inviterId;
+  final DateTime expiresAt;
+  final String? note;
+}
+
 class LiveVoice extends ChangeNotifier {
   LiveVoice(this.api, {lk.Room Function()? createMedia})
     : _createMedia = createMedia ?? lk.Room.new;
@@ -30,7 +44,7 @@ class LiveVoice extends ChangeNotifier {
   final RoomApi api;
   lk.Room? _media;
   lk.EventsListener<lk.RoomEvent>? _events;
-  Timer? _timer, _reactionExpiry;
+  Timer? _timer, _reactionExpiry, _microMicInviteExpiry;
   int _nextReactionId = 0;
   bool _closed = false, _fetching = false, _refreshAgain = false;
   bool busy = false, fresh = false;
@@ -39,6 +53,7 @@ class LiveVoice extends ChangeNotifier {
   Object? error;
   String? roomId;
   String? soloRoomIdleWarningTargetUserId;
+  MicroMicInvite? microMicInvite;
   JoinedRoom? joined;
   List<RoomReactionBurst> reactionBursts = [];
   String draft = '';
@@ -160,6 +175,42 @@ class LiveVoice extends ChangeNotifier {
       return;
     }
     if (decoded['roomId'] != roomId) return;
+    if (decoded['type'] == 'MIC_INVITE') {
+      final inviteTarget = decoded['targetUserId'];
+      final participant = _media?.localParticipant;
+      final engagement = decoded['engagement'];
+      final invite = engagement is Map<String, dynamic>
+          ? engagement['invite']
+          : null;
+      if (inviteTarget != participant?.identity ||
+          (joined != null && joined!.role != 'LISTENER') ||
+          invite is! Map<String, dynamic>) {
+        return;
+      }
+      final inviteId = invite['id'], inviterId = invite['inviterId'];
+      final expiresAtValue = invite['expiresAt'];
+      if (inviteId is! String ||
+          inviterId is! String ||
+          expiresAtValue is! String) {
+        return;
+      }
+      final expiresAt = DateTime.tryParse(expiresAtValue);
+      if (expiresAt == null || !expiresAt.isAfter(DateTime.now())) return;
+      final note = invite['note'];
+      _microMicInviteExpiry?.cancel();
+      microMicInvite = MicroMicInvite(
+        id: inviteId,
+        inviterId: inviterId,
+        expiresAt: expiresAt,
+        note: note is String && note.trim().isNotEmpty ? note.trim() : null,
+      );
+      _microMicInviteExpiry = Timer(expiresAt.difference(DateTime.now()), () {
+        microMicInvite = null;
+        notifyListeners();
+      });
+      notifyListeners();
+      return;
+    }
     if (decoded['type'] == 'ROOM_IDLE_WARNING') {
       final targetUserId = decoded['targetUserId'];
       if (targetUserId is String &&
@@ -235,6 +286,7 @@ class LiveVoice extends ChangeNotifier {
       );
       if (_closed || roomId != id || media != _media || !connected) return;
       joined = result;
+      if (result.role != 'LISTENER') _clearMicroMicInvite();
       if (result.room.count > 1 || result.role != 'HOST') {
         soloRoomIdleWarningTargetUserId = null;
       }
@@ -314,6 +366,37 @@ class LiveVoice extends ChangeNotifier {
       notifyListeners();
     }
     return keptAlive;
+  }
+
+  Future<bool> respondToMicroMicInvite(bool accept) async {
+    final id = roomId, invite = microMicInvite;
+    if (_closed ||
+        busy ||
+        id == null ||
+        !connected ||
+        !fresh ||
+        joined?.role != 'LISTENER' ||
+        invite == null ||
+        !invite.expiresAt.isAfter(DateTime.now())) {
+      return false;
+    }
+    final accepted = await perform(
+      (roomId) => api.respondToMicroMicInvite(roomId, invite.id, accept),
+    );
+    if (accepted && microMicInvite?.id == invite.id) {
+      _clearMicroMicInvite();
+      notifyListeners();
+    } else if (error is ApiFailure && (error as ApiFailure).status == 404) {
+      _clearMicroMicInvite();
+      notifyListeners();
+    }
+    return accepted;
+  }
+
+  void _clearMicroMicInvite() {
+    _microMicInviteExpiry?.cancel();
+    _microMicInviteExpiry = null;
+    microMicInvite = null;
   }
 
   Future<bool> perform(Future<void> Function(String) action) async {
@@ -638,6 +721,7 @@ class LiveVoice extends ChangeNotifier {
     _micIntent++;
     _timer?.cancel();
     _reactionExpiry?.cancel();
+    _clearMicroMicInvite();
     reactionBursts = [];
     final events = _events, media = _media;
     _events = null;

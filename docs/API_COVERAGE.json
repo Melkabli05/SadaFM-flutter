@@ -663,7 +663,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/stage/invite/respond",
     "requirement": "Invited listener accept/pass targeted mic invite",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/presentation/providers/live_voice_provider.dart; lib/features/rooms/presentation/widgets/micro_mic_invite.dart; lib/features/rooms/presentation/screens/live_room_screen.dart; test/live_microphone_test.dart; harness/build-log.md"
   },
   {
     "service": "live",

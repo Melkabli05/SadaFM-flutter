@@ -5,9 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
+import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 class _Publication extends Fake
     implements lk.LocalTrackPublication<lk.LocalAudioTrack> {}
@@ -70,6 +73,8 @@ void main() {
   late String role;
   late bool rejectKeepalive;
   late int keepaliveCalls;
+  late bool rejectMicroInviteResponse;
+  late int microInviteResponseAttempts;
   Completer<void>? unmuteResponse;
   setUp(() async {
     media = _Media();
@@ -79,6 +84,8 @@ void main() {
     role = 'SPEAKER';
     rejectKeepalive = false;
     keepaliveCalls = 0;
+    rejectMicroInviteResponse = false;
+    microInviteResponseAttempts = 0;
     unmuteResponse = null;
     final client = MockClient((r) async {
       if (r.url.path.endsWith('/join')) {
@@ -100,6 +107,15 @@ void main() {
         expect(r.headers['authorization'], 'Bearer token');
         expect(r.bodyBytes, isEmpty);
         if (rejectKeepalive) return http.Response('', 503);
+        return http.Response('', 204);
+      }
+      if (r.url.path.endsWith('/stage/invite/respond')) {
+        microInviteResponseAttempts++;
+        expect(r.method, 'POST');
+        expect(r.headers['authorization'], 'Bearer token');
+        expect(jsonDecode(r.body), {'id': 'micro-invite', 'accept': true});
+        if (rejectMicroInviteResponse) return http.Response('', 503);
+        role = 'SPEAKER';
         return http.Response('', 204);
       }
       if (r.url.path.endsWith('/snapshot')) {
@@ -228,6 +244,102 @@ void main() {
       expect(await voice.keepSoloRoomAlive('speaker'), isFalse);
     },
   );
+
+  test('targeted Micro-Mic invitation is validated and its response can be retried', () async {
+    role = 'LISTENER';
+    await voice.refresh();
+
+    void emit(
+      String roomId,
+      String targetUserId, {
+      String sender = '',
+      String inviteId = 'micro-invite',
+    }) {
+      media.events.streamCtrl.add(
+        lk.DataReceivedEvent(
+          participant: null,
+          participantIdentity: sender,
+          topic: 'room-events',
+          data: utf8.encode(
+            jsonEncode({
+              'type': 'MIC_INVITE',
+              'roomId': roomId,
+              'targetUserId': targetUserId,
+              'engagement': {
+                'invite': {
+                  'id': inviteId,
+                  'inviterId': 'host',
+                  'expiresAt': DateTime.now()
+                      .add(const Duration(minutes: 1))
+                      .toIso8601String(),
+                  'note': 'Your turn',
+                },
+              },
+            }),
+          ),
+        ),
+      );
+    }
+
+    emit('other-room', 'speaker');
+    emit('r', 'guest');
+    emit('r', 'speaker', sender: 'untrusted-participant');
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(voice.microMicInvite, isNull);
+
+    emit('r', 'speaker');
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    expect(voice.microMicInvite?.id, 'micro-invite');
+    expect(voice.microMicInvite?.note, 'Your turn');
+
+    rejectMicroInviteResponse = true;
+    expect(await voice.respondToMicroMicInvite(true), isFalse);
+    expect(voice.microMicInvite?.id, 'micro-invite');
+
+    rejectMicroInviteResponse = false;
+    expect(await voice.respondToMicroMicInvite(true), isTrue);
+    expect(microInviteResponseAttempts, 2);
+    expect(voice.microMicInvite, isNull);
+    expect(voice.joined?.role, 'SPEAKER');
+  });
+
+  testWidgets('Micro-Mic invitation actions fit an Arabic RTL phone', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 720);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    role = 'LISTENER';
+    await voice.refresh();
+    voice.microMicInvite = MicroMicInvite(
+      id: 'micro-invite',
+      inviterId: 'host',
+      expiresAt: DateTime.now().add(const Duration(minutes: 1)),
+      note: 'Your turn',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: ThemeData.dark(useMaterial3: true),
+        home: Scaffold(body: MicroMicInvitePrompt(voice: voice)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('تمت دعوتك للتحدث لفترة قصيرة.'), findsOneWidget);
+    expect(find.text('قبول'), findsOneWidget);
+    expect(find.text('اعتذار'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('قبول'));
+    await tester.pumpAndSettle();
+    expect(microInviteResponseAttempts, 1);
+    expect(voice.microMicInvite, isNull);
+    expect(tester.takeException(), isNull);
+  });
 
   test(
     'joins muted and can stop local capture immediately while offline',

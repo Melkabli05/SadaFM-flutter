@@ -417,5 +417,8 @@
   "uploadingAvatar": "Saving picture…",
   "avatarUpdated": "Profile picture updated",
   "avatarUnsupported": "Choose a JPEG or PNG image.",
-  "avatarTooLarge": "Image must be 5 MB or less."
+  "avatarTooLarge": "Image must be 5 MB or less.",
+  "microMicInviteTitle": "You’ve been invited to speak briefly.",
+  "acceptMicroMicInvite": "Accept",
+  "passMicroMicInvite": "Pass"
 }

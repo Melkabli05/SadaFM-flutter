@@ -112,6 +112,15 @@ class RoomApi {
   );
   Future<ApiResponse> joinMicroMic(String id) =>
       http.request('POST', _room(id, ['stage', 'micro-mic', 'join']));
+  Future<ApiResponse> respondToMicroMicInvite(
+    String id,
+    String inviteId,
+    bool accept,
+  ) => http.request(
+    'POST',
+    _room(id, ['stage', 'invite', 'respond']),
+    body: {'id': inviteId, 'accept': accept},
+  );
   Future<ApiResponse> vote(String id, String pollId, String choice) =>
       http.request(
         'POST',

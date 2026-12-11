@@ -322,5 +322,8 @@
   "uploadingAvatar": "جارٍ حفظ الصورة…",
   "avatarUpdated": "تم تحديث الصورة الشخصية",
   "avatarUnsupported": "اختر صورة بصيغة JPEG أو PNG.",
-  "avatarTooLarge": "يجب ألا يتجاوز حجم الصورة 5 ميغابايت."
+  "avatarTooLarge": "يجب ألا يتجاوز حجم الصورة 5 ميغابايت.",
+  "microMicInviteTitle": "تمت دعوتك للتحدث لفترة قصيرة.",
+  "acceptMicroMicInvite": "قبول",
+  "passMicroMicInvite": "اعتذار"
 }

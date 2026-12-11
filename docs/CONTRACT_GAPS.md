@@ -10,7 +10,7 @@ The supplied controller route map is authoritative for method/path, described li
 | Connections | Authenticated follower/following lists, follow/unfollow, block management, and per-follow live alerts | Verify relationship privacy, notification delivery and pagination on staging |
 | Rooms | Native discovery uses keyset HTTP pages merged with realtime updates; creation, durable invitations, host settings, handoff, end-room and host idle keepalive use the live services | Presence and staging; the local service filters personal bans after cursor generation, which can misalign `content` and `cursors` |
 | Session | Muted LiveKit join, app-scoped media, joined snapshot reconciliation, leave, host handoff, cursor-paged audience and host/moderator kick/ban | Staging and physical-device lifecycle verification |
-| Stage | Role-aware queue, seat, invitation, moderator, mute and Micro-Mic actions | Network mode and Micro-Mic timer/respond paths; staging and device permission verification |
+| Stage | Role-aware queue, seat, invitation, moderator, mute, Micro-Mic control and targeted invite responses | Network mode and Micro-Mic soft-pass extension; staging and device permission verification |
 | Room chat | Server-backed text, reactions, topic/pin and host/moderator moderation | Comment history route and staging/realtime verification; correction/GIF authoring is not exposed |
 | Engagements | Server-backed activities, guesses, story lines and polls | Word-chain advance/stop and Two Truths statement submission; staging/realtime verification |
 | Achievements | Reads progress and badges from the live service; no local earning calculation | Staging verification |
@@ -19,3 +19,5 @@ The supplied controller route map is authoritative for method/path, described li
 | Private chat | Local prototype only | **No private chat routes in supplied contract.** Separate approved backend specification, safety, message requests, authorization, persistence, real-time delivery and tests required |
 
 Additional UI not backed by the supplied map: private audio calls, translation, ready-made content APIs, standalone report endpoints, and cross-user badge progress. Verify elsewhere or explicitly defer; do not make unsupported buttons appear operational. Room comment reply semantics need DTO verification (not explicitly described). The desktop screenshot is a visual reference, not evidence that every displayed action has a backend route. A production release requires a signed-off gap list; unsupported features must be disabled or absent rather than silently simulated.
+
+The live service delivers a targeted Micro-Mic invitation as a realtime event and exposes no read or replay route for pending invites. The mobile app can respond when it observes the event before it expires; recovery after an offline or reconnect gap needs a service contract.
