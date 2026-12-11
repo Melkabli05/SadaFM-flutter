@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -83,10 +84,21 @@ class LiveRoomScreen extends ConsumerWidget {
         final joined = isHere ? voice.joined : null;
         final room = joined?.room ?? details.asData?.value;
         if (room == null) {
+          final failure = details.error;
+          final ended =
+              failure is ApiFailure &&
+              failure.status == 404 &&
+              failure.problemType ==
+                  'urn:SadaFM:live-communication:problem:voice-room-not-found';
           return Scaffold(
             appBar: AppBar(),
             body: Center(
-              child: details.hasError
+              child: ended
+                  ? EmptyContent(
+                      icon: Icons.headset_off_outlined,
+                      text: context.l.roomEnded,
+                    )
+                  : details.hasError
                   ? RequestFeedback(
                       details.error!,
                       () => ref.invalidate(roomDetailsProvider(id)),

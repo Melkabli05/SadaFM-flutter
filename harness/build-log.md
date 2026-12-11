@@ -34,3 +34,9 @@ Contract inspection used user-service revision `efa952b` and live-communication-
 - The baseline `flutter test` ran 18 tests successfully. The expanded `./scripts/verify.sh` on Flutter 3.50.3 passed structure, formatting, analysis and 24 tests. Those include a controlled sign-in, profile creation, discovery, profile and sign-out journey, Arabic RTL on a 320-pixel layout with 200% text, split UTF-8 SSE, room snapshot replacement and reconciliation after a lost profile write.
 - Service responses and credentials in the new account journey test are controlled fixtures. No production service or Auth0 tenant was contacted. The release audit remains blocked pending staging verification.
 - No physical Android or iOS device was connected. Full Xcode is unavailable. On an Android API 35 ARM64 emulator configured as a Pixel 8a, `flutter test --no-pub -d emulator-5592 integration_test/account_journey_test.dart` built and installed the native runner and passed the onboarding and sign-out test with controlled services. A separate serial `flutter build apk --no-pub --debug` built the application APK.
+
+## 2026-12-11 · Notification actions
+
+Opening an alert takes the reader to the referenced room or follower profile. The room details screen recognizes the service’s ended-room response. Read state, individual deletion and clearing history use the inbox API. Removing history requires confirmation. The inventory records both deletion operations as wired on the client.
+
+The 24 unit and widget tests and static analysis passed via `./scripts/verify.sh`. The expanded account journey exercised opening an invitation, marking it read, returning from an ended room, cancelling and confirming deletion, then clearing the inbox. `flutter test --no-pub -d emulator-5592 integration_test/account_journey_test.dart` passed on the Android API 35 emulator using controlled service responses. The test records the request filter and asserts it after the interaction.

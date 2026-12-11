@@ -264,7 +264,7 @@
     "path": "/api/v1/notifications/{id}/read",
     "requirement": "Mark one read",
     "status": "client wired; staging unverified",
-    "evidence": "lib/features/notifications/presentation/screens/live_alerts_screen.dart; harness/build-log.md"
+    "evidence": "lib/features/notifications/presentation/screens/live_alerts_screen.dart; test/support/account_journey.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -281,7 +281,8 @@
     "method": "DELETE",
     "path": "/api/v1/notifications/{id}",
     "requirement": "Delete one",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/notifications/presentation/screens/live_alerts_screen.dart; test/support/account_journey.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -289,7 +290,8 @@
     "method": "DELETE",
     "path": "/api/v1/notifications",
     "requirement": "filter all/unread/live/social",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/notifications/presentation/screens/live_alerts_screen.dart; test/support/account_journey.dart; harness/build-log.md"
   },
   {
     "service": "user",

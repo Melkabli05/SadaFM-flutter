@@ -206,5 +206,12 @@
   "revealAnswer": "اكشف الإجابة",
   "endActivity": "إنهاء النشاط",
   "closePoll": "إغلاق التصويت",
-  "blockEffect": "سيؤدي هذا إلى إزالة المتابعة والحدّ من التواصل. يمكنك إلغاء الحظر من الإعدادات."
+  "blockEffect": "سيؤدي هذا إلى إزالة المتابعة والحدّ من التواصل. يمكنك إلغاء الحظر من الإعدادات.",
+  "removeAlertConfirm": "هل تريد حذف هذا الإشعار؟",
+  "someone": "أحد الأعضاء",
+  "alertFollower": "بدأ {name} بمتابعتك",
+  "alertWentLive": "فتح {name} غرفة صوتية",
+  "alertRoomInvite": "دعاك {name} إلى غرفة",
+  "alertMention": "أشار إليك {name} في غرفة",
+  "alertReply": "ردّ {name} على تعليقك"
 }

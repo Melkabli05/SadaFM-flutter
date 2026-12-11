@@ -35,8 +35,28 @@ class TestLogin implements NativeAuth {
 Future<void> accountJourney(WidgetTester tester) async {
   final login = TestLogin();
   Map<String, dynamic>? profile;
+  final notices = [
+    for (final (id, type) in [
+      ('invite', 'ROOM_DIRECT_INVITE'),
+      ('follower', 'NEW_FOLLOWER'),
+    ])
+      <String, dynamic>{
+        'id': id,
+        'type': type,
+        'actorName': 'Hana',
+        'actorId': 'hana',
+        'referenceId': 'ended',
+        'read': false,
+        'createdAt': '2026-12-10T12:00:00Z',
+      },
+  ];
+  final deleted = <String>[];
+  final inboxRequests = <String>[];
   final client = MockClient((r) async {
     final path = r.url.path;
+    if (path.contains('/notifications')) {
+      inboxRequests.add('${r.method} ${r.url.path} ${r.url.query}');
+    }
     if (path == '/api/v1/users/me') {
       if (r.method == 'POST') {
         final input = jsonDecode(r.body);
@@ -60,7 +80,33 @@ Future<void> accountJourney(WidgetTester tester) async {
       return http.Response('{"theme":"SYSTEM","uiLanguage":"en"}', 200);
     }
     if (path.endsWith('/unread-count')) {
-      return http.Response('{"count":0}', 200);
+      return http.Response(
+        jsonEncode({'count': notices.where((n) => n['read'] == false).length}),
+        200,
+      );
+    }
+    if (path == '/api/v1/notifications') {
+      if (r.method == 'DELETE') {
+        deleted.add(r.url.queryParameters['filter'] ?? 'missing filter');
+        notices.clear();
+        return http.Response('', 204);
+      }
+      return http.Response(jsonEncode({'content': notices}), 200);
+    }
+    if (r.method == 'PATCH' && path.endsWith('/invite/read')) {
+      notices.first['read'] = true;
+      return http.Response('', 204);
+    }
+    if (r.method == 'DELETE' && path.endsWith('/invite')) {
+      deleted.add('invite');
+      notices.removeAt(0);
+      return http.Response('', 204);
+    }
+    if (path == '/api/v1/voice-rooms/ended' && r.method == 'GET') {
+      return http.Response(
+        '{"type":"urn:SadaFM:live-communication:problem:voice-room-not-found"}',
+        404,
+      );
     }
     fail('Unexpected HTTP request: ${r.method} $path');
   });
@@ -110,6 +156,63 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.tap(submit);
   await tester.pumpAndSettle();
   expect(find.text('A real conversation'), findsOneWidget);
+  await tester.tap(find.text('Alerts').last);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Hana invited you to a room'));
+  await tester.pumpAndSettle();
+  expect(find.text('Room ended'), findsOneWidget);
+  expect(notices.first['read'], true);
+  await tester.pageBack();
+  await tester.pumpAndSettle();
+  Future<void> waitFor(Finder target) async {
+    for (var frame = 0; frame < 60 && target.evaluate().isEmpty; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(
+      target,
+      findsOneWidget,
+      reason:
+          'Inbox requests: $inboxRequests. '
+          'Visible text: ${tester.widgetList<Text>(find.byType(Text)).map((w) => w.data).join(", ")}',
+    );
+  }
+
+  Future<void> tapText(String value) async {
+    await tester.tap(find.text(value).last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openAlertActions() async {
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Hana invited you to a room'),
+        matching: find.byType(PopupMenuButton<String>),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapText('Remove');
+  }
+
+  await openAlertActions();
+  await tapText('Cancel');
+  expect(deleted, isEmpty);
+  await openAlertActions();
+  await tapText('Remove');
+  expect(deleted, ['invite']);
+  expect(find.text('Hana invited you to a room'), findsNothing);
+  await tester.tap(
+    find.descendant(
+      of: find.byType(AppBar).last,
+      matching: find.byType(PopupMenuButton<String>),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tapText('Clear notification history');
+  await waitFor(find.text('Remove all notifications?'));
+  await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+  await waitFor(find.text('No notifications in this category'));
+  expect(deleted, ['invite', 'all']);
+  expect(find.text('No notifications in this category'), findsOneWidget);
   await tester.tap(find.text('Profile').last);
   await tester.pumpAndSettle();
   expect(find.text('Salma'), findsOneWidget);

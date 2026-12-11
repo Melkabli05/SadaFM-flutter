@@ -227,5 +227,47 @@
   "revealAnswer": "Reveal the answer",
   "endActivity": "End activity",
   "closePoll": "Close voting",
-  "blockEffect": "This removes the follow relationship and limits contact. You can unblock this person in Settings."
+  "blockEffect": "This removes the follow relationship and limits contact. You can unblock this person in Settings.",
+  "removeAlertConfirm": "Remove this notification?",
+  "someone": "Someone",
+  "alertFollower": "{name} followed you",
+  "alertWentLive": "{name} started a live room",
+  "alertRoomInvite": "{name} invited you to a room",
+  "alertMention": "{name} mentioned you in a room",
+  "alertReply": "{name} replied to your comment",
+  "@alertFollower": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@alertWentLive": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@alertRoomInvite": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@alertMention": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "@alertReply": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

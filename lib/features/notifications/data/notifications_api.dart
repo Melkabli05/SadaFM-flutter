@@ -1,7 +1,6 @@
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/core/network/cursor_query.dart';
 
-/// Route adapter; response DTOs remain unverified.
 class NotificationsApi {
   const NotificationsApi(this.http);
   final ApiClient http;

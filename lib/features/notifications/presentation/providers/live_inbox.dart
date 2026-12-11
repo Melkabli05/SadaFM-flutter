@@ -14,10 +14,25 @@ class InboxItem {
       title = data['title'] as String?,
       body = data['body'] as String?,
       actor = data['actorName'] as String?,
+      actorId = data['actorId'] as String?,
+      referenceId = data['referenceId'] as String?,
       type = data['type'] as String,
       read = data['read'] as bool;
   final String id, createdAt, type;
-  final String? title, body, actor;
+  final String? title, body, actor, actorId, referenceId;
+  String? get destination {
+    final (base, target) = switch (type) {
+      'NEW_FOLLOWER' => ('people', actorId),
+      'HOST_WENT_LIVE' ||
+      'ROOM_DIRECT_INVITE' ||
+      'COMMENT_MENTION' ||
+      'COMMENT_REPLY' => ('room', referenceId),
+      _ => ('', null),
+    };
+    if (target == null || target.isEmpty) return null;
+    return '/$base/${Uri.encodeComponent(target)}';
+  }
+
   final bool read;
 }
 

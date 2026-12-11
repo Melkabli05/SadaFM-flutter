@@ -29,10 +29,10 @@ user,preferences,PATCH,/api/v1/users/me/preferences,Merge Patch or application/j
 user,preferences,DELETE,/api/v1/users/me/preferences,Reset defaults,not integrated,
 user,notifications,GET,/api/v1/notifications,Paired cursor; size 1–50 default 20,client wired; staging unverified,lib/features/notifications/presentation/providers/live_inbox.dart; harness/build-log.md
 user,notifications,GET,/api/v1/notifications/unread-count,Authoritative unread count,client wired; staging unverified,lib/features/notifications/presentation/providers/live_inbox.dart; harness/build-log.md
-user,notifications,PATCH,/api/v1/notifications/{id}/read,Mark one read,client wired; staging unverified,lib/features/notifications/presentation/screens/live_alerts_screen.dart; harness/build-log.md
+user,notifications,PATCH,/api/v1/notifications/{id}/read,Mark one read,client wired; staging unverified,lib/features/notifications/presentation/screens/live_alerts_screen.dart; test/support/account_journey.dart; harness/build-log.md
 user,notifications,POST,/api/v1/notifications/mark-all-read,Mark all read; preserve history,client wired; staging unverified,lib/features/notifications/presentation/screens/live_alerts_screen.dart; harness/build-log.md
-user,notifications,DELETE,/api/v1/notifications/{id},Delete one,not integrated,
-user,notifications,DELETE,/api/v1/notifications,filter all/unread/live/social,not integrated,
+user,notifications,DELETE,/api/v1/notifications/{id},Delete one,client wired; staging unverified,lib/features/notifications/presentation/screens/live_alerts_screen.dart; test/support/account_journey.dart; harness/build-log.md
+user,notifications,DELETE,/api/v1/notifications,filter all/unread/live/social,client wired; staging unverified,lib/features/notifications/presentation/screens/live_alerts_screen.dart; test/support/account_journey.dart; harness/build-log.md
 user,notifications,GET,/api/v1/notifications/stream,Authenticated SSE; Last-Event-ID replay up to 100 missed inbox rows,client wired; staging unverified,lib/features/notifications/presentation/providers/live_inbox.dart; harness/build-log.md
 user,notifications,POST,/api/v1/notifications/push-subscriptions,Register/revoke FCM token; removal body or query,not integrated,
 user,notifications,DELETE,/api/v1/notifications/push-subscriptions,Register/revoke FCM token; removal body or query,not integrated,
