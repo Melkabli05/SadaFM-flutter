@@ -397,7 +397,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/invites",
     "requirement": "Participant sends durable invite; no self or banned target",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/presentation/screens/live_room_screen.dart; lib/features/rooms/presentation/widgets/room_invite_sheet.dart; lib/features/people/presentation/providers/member_directory.dart; test/room_invite_test.dart; harness/build-log.md"
   },
   {
     "service": "live",

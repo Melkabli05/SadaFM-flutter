@@ -139,6 +139,12 @@ class RoomApi {
       http.request('DELETE', _room(id, []));
   Future<ApiResponse> keepalive(String id) =>
       http.request('POST', _room(id, ['keepalive']));
+  Future<ApiResponse> inviteToRoom(String id, String targetUserId) =>
+      http.request(
+        'POST',
+        _room(id, ['invites']),
+        body: {'targetUserId': targetUserId},
+      );
   Future<ApiResponse> transferHost(String id, String member) => http.request(
     'POST',
     _room(id, ['transfer-host']),

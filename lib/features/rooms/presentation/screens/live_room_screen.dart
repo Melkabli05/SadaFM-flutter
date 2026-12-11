@@ -16,6 +16,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.d
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/solo_room_keepalive.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_invite_sheet.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 
 final roomDetailsProvider = FutureProvider.autoDispose
@@ -143,6 +144,20 @@ class LiveRoomScreen extends ConsumerWidget {
           appBar: AppBar(
             title: Text(languageLabel(context, room.language)),
             actions: [
+              if (isHere && joined != null)
+                IconButton(
+                  tooltip: context.l.inviteSomeone,
+                  onPressed: voice.busy || !voice.connected || !voice.fresh
+                      ? null
+                      : () => showModalBottomSheet<void>(
+                          context: context,
+                          useSafeArea: true,
+                          isScrollControlled: true,
+                          builder: (context) =>
+                              RoomInviteSheet(roomId: id, myId: myId),
+                        ),
+                  icon: const Icon(Icons.person_add_alt_1_outlined),
+                ),
               if (isHere && joined?.role == 'HOST')
                 IconButton(
                   tooltip: context.l.roomSettings,
