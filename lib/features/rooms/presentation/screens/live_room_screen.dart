@@ -14,6 +14,7 @@ import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 
 final roomDetailsProvider = FutureProvider.autoDispose
@@ -73,6 +74,34 @@ class LiveRoomScreen extends ConsumerWidget {
     await session.leave(successor: successor);
   }
 
+  Future<void> showHostSettings(
+    BuildContext context,
+    WidgetRef ref,
+    LiveVoice voice,
+    JoinedRoom joined,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (context) => RoomHostSettingsSheet(
+        room: joined,
+        onSave: (title, topic, seats) async {
+          await voice.updateRoomSettings(
+            title: title,
+            topic: topic,
+            maxStageSeats: seats,
+          );
+          ref.invalidate(roomDetailsProvider(id));
+        },
+        onClose: () async {
+          await voice.closeRoom();
+          ref.invalidate(roomDetailsProvider(id));
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final voice = ref.watch(liveVoiceProvider);
@@ -110,7 +139,19 @@ class LiveRoomScreen extends ConsumerWidget {
           );
         }
         return Scaffold(
-          appBar: AppBar(title: Text(languageLabel(context, room.language))),
+          appBar: AppBar(
+            title: Text(languageLabel(context, room.language)),
+            actions: [
+              if (isHere && joined?.role == 'HOST')
+                IconButton(
+                  tooltip: context.l.roomSettings,
+                  onPressed: voice.busy || !voice.connected || !voice.fresh
+                      ? null
+                      : () => showHostSettings(context, ref, voice, joined!),
+                  icon: const Icon(Icons.tune),
+                ),
+            ],
+          ),
           body: SafeArea(
             top: false,
             child: PageBody(

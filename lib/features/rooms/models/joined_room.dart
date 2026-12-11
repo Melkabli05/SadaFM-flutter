@@ -26,6 +26,14 @@ class JoinedRoom {
       maxStageSeats = data['room']['maxStageSeats'] as int,
       canManage = data['role'] == 'HOST' || data['isModerator'] == true,
       snapshot = data['snapshot'] as Map<String, dynamic>;
+  JoinedRoom._({
+    required this.room,
+    required this.role,
+    required this.hostId,
+    required this.maxStageSeats,
+    required this.canManage,
+    required this.snapshot,
+  });
   final ListedRoom room;
   final String role, hostId;
   final int maxStageSeats;
@@ -44,6 +52,14 @@ class JoinedRoom {
       .map(RoomSpeaker.fromJson)
       .toList();
   final Map<String, dynamic> snapshot;
+  JoinedRoom withRoomMetadata(Map<String, dynamic> data) => JoinedRoom._(
+    room: ListedRoom.fromJson(data),
+    role: role,
+    hostId: hostId,
+    maxStageSeats: data['maxStageSeats'] as int,
+    canManage: canManage,
+    snapshot: snapshot,
+  );
   List<RoomSpeaker> get speakers => (snapshot['speakers'] as List)
       .cast<Map<String, dynamic>>()
       .map(RoomSpeaker.fromJson)

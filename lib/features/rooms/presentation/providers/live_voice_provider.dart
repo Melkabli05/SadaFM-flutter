@@ -379,6 +379,139 @@ class LiveVoice extends ChangeNotifier {
     }
   }
 
+  Future<void> updateRoomSettings({
+    required String title,
+    required String topic,
+    required int maxStageSeats,
+  }) async {
+    final id = roomId;
+    final current = joined;
+    if (_closed ||
+        busy ||
+        id == null ||
+        !connected ||
+        !fresh ||
+        current?.role != 'HOST') {
+      throw const ApiFailure(403);
+    }
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      try {
+        final response = await api.updateSettings(
+          id,
+          title: title,
+          topic: topic,
+          maxStageSeats: maxStageSeats,
+        );
+        final data = response.data as Map<String, dynamic>;
+        if (roomId == id && joined != null) {
+          joined = joined!.withRoomMetadata(data);
+          notifyListeners();
+        }
+      } catch (mutationError) {
+        var reconciled = false;
+        try {
+          final response = await api.room(id);
+          final data = response.data as Map<String, dynamic>;
+          if (data['title'] == title &&
+              (data['topic'] as String? ?? '') == topic &&
+              data['maxStageSeats'] == maxStageSeats) {
+            reconciled = true;
+            if (roomId == id && joined != null) {
+              joined = joined!.withRoomMetadata(data);
+              notifyListeners();
+            }
+          }
+        } catch (_) {}
+        if (!reconciled) {
+          await refresh();
+          rethrow;
+        }
+      }
+      await refresh();
+    } catch (e) {
+      error = e;
+      rethrow;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> closeRoom() async {
+    final id = roomId;
+    if (_closed ||
+        busy ||
+        id == null ||
+        !connected ||
+        !fresh ||
+        joined?.role != 'HOST') {
+      throw const ApiFailure(403);
+    }
+    busy = true;
+    error = null;
+    fresh = false;
+    notifyListeners();
+    var closed = false;
+    Object? mutationError;
+    try {
+      if (micOn) {
+        try {
+          await _media?.localParticipant?.setMicrophoneEnabled(false);
+        } catch (_) {
+          try {
+            await _releaseMedia();
+          } catch (_) {}
+        }
+      }
+      try {
+        await api.closeRoom(id);
+        closed = true;
+      } catch (e) {
+        mutationError = e;
+        if (_isClosedRoom(e)) {
+          closed = true;
+        } else {
+          try {
+            await api.room(id);
+          } on ApiFailure catch (readError) {
+            if (_isClosedRoom(readError)) closed = true;
+          } catch (_) {
+            // A failed read leaves the close result ambiguous; keep the session.
+          }
+        }
+      }
+      if (!closed) {
+        await refresh();
+        error = mutationError ?? const ApiFailure(500);
+        throw error!;
+      }
+      try {
+        await _releaseMedia();
+      } catch (_) {
+      } finally {
+        roomId = null;
+        joined = null;
+        _pendingMute = false;
+        draft = '';
+      }
+    } catch (e) {
+      error = e;
+      rethrow;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  bool _isClosedRoom(Object error) =>
+      error is ApiFailure &&
+      error.status == 404 &&
+      error.problemType ==
+          'urn:SadaFM:live-communication:problem:voice-room-not-found';
+
   Future<void> _releaseMedia() async {
     _micIntent++;
     _timer?.cancel();
@@ -387,12 +520,15 @@ class LiveVoice extends ChangeNotifier {
     final events = _events, media = _media;
     _events = null;
     _media = null;
-    await events?.dispose();
-    if (media != null) {
-      try {
-        await media.disconnect();
-      } finally {
-        await media.dispose();
+    try {
+      await events?.dispose();
+    } finally {
+      if (media != null) {
+        try {
+          await media.disconnect();
+        } finally {
+          await media.dispose();
+        }
       }
     }
   }

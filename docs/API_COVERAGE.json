@@ -360,7 +360,8 @@
     "method": "PATCH",
     "path": "/api/v1/voice-rooms/{roomId}",
     "requirement": "Host title/topic/stage-seat update",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/presentation/providers/live_voice_provider.dart; lib/features/rooms/presentation/screens/live_room_screen.dart; lib/features/rooms/presentation/widgets/room_host_settings_sheet.dart; test/room_host_settings_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -368,7 +369,8 @@
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}",
     "requirement": "Host closes; 204 before asynchronous cleanup",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/presentation/providers/live_voice_provider.dart; lib/features/rooms/presentation/screens/live_room_screen.dart; lib/features/rooms/presentation/widgets/room_host_settings_sheet.dart; test/room_host_settings_test.dart; harness/build-log.md"
   },
   {
     "service": "live",

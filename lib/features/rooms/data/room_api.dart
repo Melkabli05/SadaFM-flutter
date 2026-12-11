@@ -25,6 +25,16 @@ class RoomApi {
       'nativeLanguage': nativeLanguage,
     },
   );
+  Future<ApiResponse> updateSettings(
+    String id, {
+    required String title,
+    required String topic,
+    required int maxStageSeats,
+  }) => http.request(
+    'PATCH',
+    _room(id, []),
+    body: {'title': title, 'topic': topic, 'maxStageSeats': maxStageSeats},
+  );
   Future<ApiResponse> invite(String id, String member) =>
       http.request('POST', _room(id, ['stage', 'invite', member]));
   Future<ApiResponse> cancelInvite(String id, String member) =>
