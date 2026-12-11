@@ -70,11 +70,46 @@ Future<void> accountJourney(WidgetTester tester) async {
       inboxRequests.add('${r.method} ${r.url.path} ${r.url.query}');
     }
     if (path == '/api/v1/users/me/languages' && r.method == 'POST') {
-      final code = (jsonDecode(r.body) as Map<String, dynamic>)['languageCode'];
-      profile!['learningLanguages'].add({
+      final input = jsonDecode(r.body) as Map<String, dynamic>;
+      final code = input['languageCode'];
+      final learning = profile!['learningLanguages'] as List;
+      final index = learning.indexWhere(
+        (entry) => entry['languageCode'] == code,
+      );
+      final entry = {
         'languageCode': code,
-        'proficiencyLevel': 'BEGINNER',
-      });
+        'proficiencyLevel': input['proficiencyLevel'],
+      };
+      if (index == -1) {
+        learning.add(entry);
+      } else {
+        learning[index] = entry;
+      }
+      return http.Response(
+        jsonEncode({
+          'userId': 'member',
+          'nativeLanguages': [profile!['nativeLanguage']],
+          'learningLanguages': profile!['learningLanguages'],
+        }),
+        200,
+      );
+    }
+    if (path == '/api/v1/users/me/languages' && r.method == 'GET') {
+      return http.Response(
+        jsonEncode({
+          'userId': 'member',
+          'nativeLanguages': [profile!['nativeLanguage']],
+          'learningLanguages': profile!['learningLanguages'],
+        }),
+        200,
+      );
+    }
+    if (path.startsWith('/api/v1/users/me/languages/') &&
+        r.method == 'DELETE') {
+      final code = path.split('/').last;
+      (profile!['learningLanguages'] as List).removeWhere(
+        (entry) => entry['languageCode'] == code,
+      );
       return http.Response(
         jsonEncode({
           'userId': 'member',
@@ -226,6 +261,13 @@ Future<void> accountJourney(WidgetTester tester) async {
     await tester.pumpAndSettle();
   }
 
+  Future<void> tapLanguageAction(String value) async {
+    await tester.tap(find.text(value).last);
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
   Future<void> openAlertActions() async {
     await tester.tap(
       find.descendant(
@@ -260,12 +302,24 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.tap(find.text('Profile').last);
   await tester.pumpAndSettle();
   expect(find.text('Salma'), findsOneWidget);
+  expect(find.byTooltip('Manage learning language'), findsNothing);
   await tapText('Add language');
   await tester.drag(find.byType(ListView).last, const Offset(0, -350));
   await tester.pumpAndSettle();
-  await tapText('Deutsch');
+  await tapLanguageAction('Deutsch');
   await waitFor(find.text('Deutsch'));
   expect(profile!['learningLanguages'].single['languageCode'], 'de');
+  final languageMenu = find.byTooltip('Manage learning language');
+  await tester.ensureVisible(languageMenu);
+  await tester.tap(languageMenu);
+  await tester.pumpAndSettle();
+  await tapLanguageAction('Fluent');
+  expect(profile!['learningLanguages'].single['proficiencyLevel'], 'FLUENT');
+  await tester.ensureVisible(languageMenu);
+  await tester.tap(languageMenu);
+  await tester.pumpAndSettle();
+  await tapLanguageAction('Remove from my languages');
+  expect(profile!['learningLanguages'], isEmpty);
   await tester.tap(find.byTooltip('Settings'));
   await tester.pumpAndSettle();
   await waitFor(find.text('Who can invite you'));

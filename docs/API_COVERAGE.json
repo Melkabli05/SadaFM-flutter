@@ -82,33 +82,36 @@
     "feature": "identity",
     "method": "GET",
     "path": "/api/v1/users/me/languages",
-    "requirement": "Own matrix",
-    "status": "not integrated"
+    "requirement": "Owner language matrix with proficiency levels",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/presentation/providers/profile_languages.dart; lib/features/profile/presentation/widgets/language_matrix_section.dart; lib/features/profile/presentation/screens/account_profile_screen.dart; test/api_client_test.dart; test/support/account_journey.dart; harness/build-log.md"
   },
   {
     "service": "user",
     "feature": "identity",
     "method": "GET",
     "path": "/api/v1/users/{userId}/languages",
-    "requirement": "Public matrix",
-    "status": "not integrated"
+    "requirement": "Public language matrix with proficiency levels",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/presentation/providers/profile_languages.dart; lib/features/profile/presentation/widgets/language_matrix_section.dart; lib/features/profile/presentation/screens/public_member_screen.dart; test/api_client_test.dart; harness/build-log.md"
   },
   {
     "service": "user",
     "feature": "identity",
     "method": "POST",
     "path": "/api/v1/users/me/languages",
-    "requirement": "Add/change entry; list write limit 20; configurable total",
+    "requirement": "Add/update learning entry and proficiency; list write limit 20; configurable total",
     "status": "client wired; staging unverified",
-    "evidence": "lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md"
+    "evidence": "lib/features/profile/presentation/providers/member_profile_provider.dart; lib/features/profile/presentation/widgets/language_matrix_section.dart; test/api_client_test.dart; test/support/account_journey.dart; harness/build-log.md"
   },
   {
     "service": "user",
     "feature": "identity",
     "method": "DELETE",
     "path": "/api/v1/users/me/languages/{languageCode}",
-    "requirement": "Remove language",
-    "status": "not integrated"
+    "requirement": "Remove listed learning language; primary native language is protected by service",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/data/profile_api.dart; lib/features/profile/presentation/providers/member_profile_provider.dart; lib/features/profile/presentation/widgets/language_matrix_section.dart; test/api_client_test.dart; test/support/account_journey.dart; harness/build-log.md"
   },
   {
     "service": "user",

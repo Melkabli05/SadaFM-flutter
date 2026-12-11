@@ -36,11 +36,20 @@ class ProfileApi {
         bodyBytes: bytes,
         contentType: contentType,
       );
-  Future<ApiResponse> addLearning(String code) => http.request(
+  Future<ApiResponse> addLearning(
+    String code, {
+    String proficiencyLevel = 'BEGINNER',
+  }) => http.request(
     'POST',
     ['users', 'me', 'languages'],
-    body: {'languageCode': code, 'languageType': 'LEARNING'},
+    body: {
+      'languageCode': code,
+      'languageType': 'LEARNING',
+      'proficiencyLevel': proficiencyLevel,
+    },
   );
+  Future<ApiResponse> removeLearning(String code) =>
+      http.request('DELETE', ['users', 'me', 'languages', code]);
   Future<ApiResponse> profile(String id) =>
       http.request('GET', ['users', id], query: {'expand': 'socialStats'});
   Future<ApiResponse> usernameAvailable(String username) {

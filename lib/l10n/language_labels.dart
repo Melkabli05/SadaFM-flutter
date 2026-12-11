@@ -43,8 +43,11 @@ String languageLabel(BuildContext c, String code) => switch (code) {
   _ => languageNativeNames[code] ?? code,
 };
 
-String levelLabel(BuildContext c, String level) => switch (level) {
-  'beginner' => c.l.beginner,
-  'advanced' => c.l.advanced,
-  _ => c.l.intermediate,
-};
+String levelLabel(BuildContext c, String level) =>
+    switch (level.toUpperCase()) {
+      'BEGINNER' => c.l.beginner,
+      'INTERMEDIATE' => c.l.intermediate,
+      'ADVANCED' => c.l.advanced,
+      'FLUENT' => c.l.fluent,
+      _ => level,
+    };

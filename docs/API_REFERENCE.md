@@ -13,10 +13,10 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | POST | `/api/v1/users/batch` | Up to 500 IDs |
 | GET | `/api/v1/users/search` | Prefix q max 50; size 1–50 default 20 |
 | GET | `/api/v1/users/matchmaking` | nativeLang, learningLang, size 1–100 default 20; paired afterCreatedAt and afterId |
-| GET | `/api/v1/users/me/languages` | Own matrix |
-| GET | `/api/v1/users/{userId}/languages` | Public matrix |
-| POST | `/api/v1/users/me/languages` | Add/change entry; list write limit 20; configurable total |
-| DELETE | `/api/v1/users/me/languages/{languageCode}` | Remove language |
+| GET | `/api/v1/users/me/languages` | Owner language matrix with native languages and learning proficiency |
+| GET | `/api/v1/users/{userId}/languages` | Public language matrix with native languages and learning proficiency |
+| POST | `/api/v1/users/me/languages` | Add/update learning entry; proficiency defaults to BEGINNER; list write limit 20; configurable total |
+| DELETE | `/api/v1/users/me/languages/{languageCode}` | Remove listed language; primary native language is protected by the service |
 | PUT | `/api/v1/users/me/avatar` | Authenticated raw JPEG/PNG owner upload |
 | GET | `/api/v1/users/{userId}/avatar/{version}` | Anonymous versioned avatar; current immutable; older resolves current short cache |
 

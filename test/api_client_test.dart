@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/settings/data/preferences_api.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
 import 'package:sadafm_mobile/features/profile/data/profile_api.dart';
+import 'package:sadafm_mobile/features/profile/models/language_matrix.dart';
 
 void main() {
   ApiClient api(http.Client client) => ApiClient(
@@ -73,6 +74,69 @@ void main() {
         (response.data as Map<String, dynamic>)['avatarUrl'],
         isA<String>(),
       );
+    },
+  );
+  test('owner and public language reads parse proficiency levels', () async {
+    final paths = <String>[];
+    final client = MockClient((r) async {
+      paths.add(r.url.path);
+      return http.Response(
+        '{"userId":"member","nativeLanguages":["en"],"learningLanguages":[{"languageCode":"fr","proficiencyLevel":"FLUENT"}]}',
+        200,
+      );
+    });
+    addTearDown(client.close);
+    final profile = ProfileApi(api(client));
+
+    final owner = LanguageMatrix.fromJson(
+      (await profile.languages()).data as Map<String, dynamic>,
+    );
+    final public = LanguageMatrix.fromJson(
+      (await profile.languages(id: 'member')).data as Map<String, dynamic>,
+    );
+
+    expect(paths, [
+      '/api/v1/users/me/languages',
+      '/api/v1/users/member/languages',
+    ]);
+    expect(owner.nativeLanguages, ['en']);
+    expect(owner.learningLanguages.single.languageCode, 'fr');
+    expect(owner.learningLanguages.single.proficiencyLevel, 'FLUENT');
+    expect(public.learningLanguages.single.proficiencyLevel, 'FLUENT');
+  });
+  test(
+    'language changes set a server level and delete only a listed code',
+    () async {
+      final client = MockClient((r) async {
+        if (r.method == 'POST') {
+          expect(r.url.path, '/api/v1/users/me/languages');
+          expect(
+            r.body,
+            '{"languageCode":"fr","languageType":"LEARNING","proficiencyLevel":"FLUENT"}',
+          );
+          return http.Response(
+            '{"userId":"member","nativeLanguages":["en"],"learningLanguages":[{"languageCode":"fr","proficiencyLevel":"FLUENT"}]}',
+            200,
+          );
+        }
+        expect(r.method, 'DELETE');
+        expect(r.url.path, '/api/v1/users/me/languages/fr');
+        expect(r.bodyBytes, isEmpty);
+        return http.Response(
+          '{"userId":"member","nativeLanguages":["en"],"learningLanguages":[]}',
+          200,
+        );
+      });
+      addTearDown(client.close);
+      final profile = ProfileApi(api(client));
+
+      await profile.addLearning('fr', proficiencyLevel: 'FLUENT');
+      final removed = LanguageMatrix.fromJson(
+        (await profile.removeLearning('fr')).data as Map<String, dynamic>,
+      );
+
+      expect(removed.learningLanguages, isEmpty);
+      expect(removed.nativeLanguages, ['en']);
     },
   );
   test('no retry or false success for denied mutations', () async {

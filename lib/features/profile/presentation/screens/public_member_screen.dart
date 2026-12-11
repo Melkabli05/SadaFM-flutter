@@ -8,7 +8,7 @@ import 'package:sadafm_mobile/features/people/presentation/providers/member_dire
 import 'package:sadafm_mobile/features/connections/data/connections_api.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
-import 'package:sadafm_mobile/l10n/language_labels.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
 
 class PublicMemberScreen extends ConsumerStatefulWidget {
   const PublicMemberScreen(this.id, {super.key});
@@ -107,21 +107,7 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                           child: Text(m.bio),
                         ),
                       Text('${c.l.followers} · ${value.followers}'),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(languageLabel(c, m.nativeLanguage)),
-                        subtitle: Text(c.l.native),
-                      ),
-                      if (m.learning.isNotEmpty)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            m.learning
-                                .map((lang) => languageLabel(c, lang))
-                                .join(' · '),
-                          ),
-                          subtitle: Text(c.l.learning),
-                        ),
+                      LanguageMatrixSection(userId: m.id, editable: own),
                       if (!own)
                         Wrap(
                           spacing: 8,

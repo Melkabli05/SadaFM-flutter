@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/data/profile_api.dart';
+import 'package:sadafm_mobile/features/profile/models/language_matrix.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 
 final memberProfileProvider =
@@ -77,8 +78,53 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
     }
   }
 
-  Future<void> addLearning(String code) async {
-    await _api.addLearning(code);
+  Future<void> addLearning(
+    String code, {
+    String proficiencyLevel = 'BEGINNER',
+  }) async {
+    try {
+      await _api.addLearning(code, proficiencyLevel: proficiencyLevel);
+    } catch (error) {
+      try {
+        final matrix = await _languageMatrix();
+        if (matrix.learningLanguages.any(
+          (entry) =>
+              entry.languageCode == code &&
+              entry.proficiencyLevel == proficiencyLevel,
+        )) {
+          await _refresh();
+          return;
+        }
+      } catch (_) {}
+      rethrow;
+    }
+    await _refresh();
+  }
+
+  Future<void> removeLearning(String code) async {
+    try {
+      await _api.removeLearning(code);
+    } catch (error) {
+      try {
+        final matrix = await _languageMatrix();
+        if (!matrix.nativeLanguages.contains(code) &&
+            !matrix.learningLanguages.any(
+              (entry) => entry.languageCode == code,
+            )) {
+          await _refresh();
+          return;
+        }
+      } catch (_) {}
+      rethrow;
+    }
+    await _refresh();
+  }
+
+  Future<LanguageMatrix> _languageMatrix() async => LanguageMatrix.fromJson(
+    (await _api.languages()).data as Map<String, dynamic>,
+  );
+
+  Future<void> _refresh() async {
     final profile = await _load();
     if (ref.mounted) state = AsyncData(profile);
   }

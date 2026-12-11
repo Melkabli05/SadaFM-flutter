@@ -7,8 +7,8 @@ import 'package:sadafm_mobile/features/auth/presentation/providers/session_provi
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_upload_control.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
-import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class AccountProfileScreen extends ConsumerWidget {
   const AccountProfileScreen({super.key});
@@ -72,57 +72,7 @@ class AccountProfileScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            Text(c.l.languages, style: c.text.titleLarge),
-            ListTile(
-              leading: const Icon(Icons.record_voice_over_outlined),
-              title: Text(languageLabel(c, member.nativeLanguage)),
-              subtitle: Text(c.l.native),
-            ),
-            for (final lang in member.learning)
-              ListTile(
-                leading: const Icon(Icons.translate),
-                title: Text(languageLabel(c, lang)),
-                subtitle: Text(c.l.learning),
-              ),
-            if (languageCodes.any(
-              (v) => v != member.nativeLanguage && !member.learning.contains(v),
-            ))
-              TextButton(
-                onPressed: () async {
-                  final code = await showModalBottomSheet<String>(
-                    context: c,
-                    useSafeArea: true,
-                    builder: (ctx) => ListView(
-                      shrinkWrap: true,
-                      children: [
-                        for (final lang in languageCodes.where(
-                          (v) =>
-                              v != member.nativeLanguage &&
-                              !member.learning.contains(v),
-                        ))
-                          ListTile(
-                            title: Text(languageLabel(ctx, lang)),
-                            onTap: () => Navigator.pop(ctx, lang),
-                          ),
-                      ],
-                    ),
-                  );
-                  if (code != null && c.mounted) {
-                    try {
-                      await ref
-                          .read(memberProfileProvider.notifier)
-                          .addLearning(code);
-                    } catch (e) {
-                      if (c.mounted) {
-                        ScaffoldMessenger.of(c).showSnackBar(
-                          SnackBar(content: Text(requestMessage(c, e))),
-                        );
-                      }
-                    }
-                  }
-                },
-                child: Text(c.l.addLanguage),
-              ),
+            const LanguageMatrixSection(userId: 'me', editable: true),
             for (final (icon, label, path) in [
               (Icons.people_outline, c.l.followers, '/followers'),
               (Icons.person_add_alt, c.l.following, '/following'),
