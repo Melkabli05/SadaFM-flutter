@@ -13,6 +13,8 @@
   "english": "Anglais",
   "arabic": "Arabe",
   "french": "Français",
+  "memberNativeLanguage": "Langue maternelle : {language}",
+  "@memberNativeLanguage": {"placeholders": {"language": {"type": "String"}}},
   "join": "Rejoindre",
   "live": "En direct",
   "stage": "Sur scène",

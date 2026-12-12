@@ -13,6 +13,8 @@
   "english": "الإنجليزية",
   "arabic": "العربية",
   "french": "الفرنسية",
+  "memberNativeLanguage": "اللغة الأم: {language}",
+  "@memberNativeLanguage": {"placeholders": {"language": {"type": "String"}}},
   "join": "انضم إلى الغرفة",
   "live": "مباشر",
   "stage": "المتحدثون",

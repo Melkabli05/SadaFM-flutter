@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class StageSpeakers extends StatelessWidget {
   const StageSpeakers(
@@ -51,7 +52,9 @@ Widget? _speakerSubtitle(
       ? context.l.moderatorRole
       : null;
   final isMicroMic = voice.isMicroMicSeat(speaker.id);
-  if (role == null && !isMicroMic) return null;
+  if (role == null && !isMicroMic && speaker.nativeLanguage == null) {
+    return null;
+  }
   final seconds = voice.microMicSecondsRemaining(speaker.id);
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,8 +66,15 @@ Widget? _speakerSubtitle(
               ? context.l.microMicSpeaker
               : context.l.microMicSecondsLeft(seconds),
         ),
+      ?_nativeLanguageSubtitle(context, speaker),
     ],
   );
+}
+
+Text? _nativeLanguageSubtitle(BuildContext context, RoomSpeaker member) {
+  final language = member.nativeLanguage;
+  if (language == null) return null;
+  return Text(context.l.memberNativeLanguage(languageLabel(context, language)));
 }
 
 enum _StageAction {
@@ -250,23 +260,29 @@ class StagePeople extends StatelessWidget {
                     imageOrigin: imageOrigin,
                   ),
                   title: Text(member.name ?? context.l.participant),
-                  subtitle: Wrap(
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      TextButton(
-                        onPressed: available && room.hasSeat
-                            ? () => voice.perform(
-                                (id) => voice.api.approve(id, member.id),
-                              )
-                            : null,
-                        child: Text(context.l.bringToStage),
-                      ),
-                      TextButton(
-                        onPressed: available
-                            ? () => voice.perform(
-                                (id) => voice.api.lowerHand(id, member.id),
-                              )
-                            : null,
-                        child: Text(context.l.decline),
+                      ?_nativeLanguageSubtitle(context, member),
+                      Wrap(
+                        children: [
+                          TextButton(
+                            onPressed: available && room.hasSeat
+                                ? () => voice.perform(
+                                    (id) => voice.api.approve(id, member.id),
+                                  )
+                                : null,
+                            child: Text(context.l.bringToStage),
+                          ),
+                          TextButton(
+                            onPressed: available
+                                ? () => voice.perform(
+                                    (id) => voice.api.lowerHand(id, member.id),
+                                  )
+                                : null,
+                            child: Text(context.l.decline),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -287,6 +303,7 @@ class StagePeople extends StatelessWidget {
                     imageOrigin: imageOrigin,
                   ),
                   title: Text(member.name ?? context.l.participant),
+                  subtitle: _nativeLanguageSubtitle(context, member),
                   trailing: _MemberActions(
                     voice,
                     room,
@@ -429,6 +446,7 @@ class _RoomAudienceSheetState extends State<_RoomAudienceSheet> {
                               imageOrigin: widget.imageOrigin,
                             ),
                             title: Text(member.name ?? context.l.participant),
+                            subtitle: _nativeLanguageSubtitle(context, member),
                             trailing: _MemberActions(
                               widget.voice,
                               widget.room,
