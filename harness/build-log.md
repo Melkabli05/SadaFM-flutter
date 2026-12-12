@@ -222,3 +222,9 @@ Extracted settings submission, server comparison after ambiguous updates, and jo
 Moved microphone shutdown, server close confirmation and local session cleanup into focused provider methods while preserving server-authoritative close recovery.
 
 `./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. The suite includes host close success, denial and lost-response recovery. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 participant action recovery readability
+
+Extracted host-transfer role reconciliation and participant-list checks after a failed kick into named helpers, preserving the existing server checks for ambiguous responses.
+
+`./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. This includes host-transfer authorization/recovery and participant removal tests. No emulator, physical-device or staging run was performed for this source-only refactor.

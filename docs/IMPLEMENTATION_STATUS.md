@@ -163,3 +163,9 @@ Separated room settings submission, matching a committed change after an ambiguo
 Separated the local microphone stop, authoritative room-close request and response reconciliation, and local session cleanup into named provider methods. A close is still treated as successful only after the service accepts it or a room read confirms it is already closed; ambiguous outcomes retain the session.
 
 `./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests, including host close success, denial and lost-response recovery. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 participant action recovery readability
+
+Moved host-transfer confirmation after an ambiguous response and participant-presence checks after a failed removal request into named provider helpers. The same authoritative refresh and participant-list checks continue to decide whether each action succeeded.
+
+`./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests, including successful and denied host transfers and participant removal recovery. No emulator, physical-device or staging run was performed for this source-only refactor.

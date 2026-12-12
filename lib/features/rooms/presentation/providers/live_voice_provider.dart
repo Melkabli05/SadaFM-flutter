@@ -886,10 +886,7 @@ class LiveVoice extends ChangeNotifier {
       try {
         await api.transferHost(id, member);
       } catch (mutationError) {
-        await refresh();
-        if (roomId != id ||
-            joined?.hostId != member ||
-            joined?.role == 'HOST') {
+        if (!await _hostTransferWasApplied(id, member)) {
           error = mutationError;
           return false;
         }
@@ -926,14 +923,7 @@ class LiveVoice extends ChangeNotifier {
       try {
         await api.kickParticipant(id, target);
       } catch (mutationError) {
-        var remains = true;
-        try {
-          final participants = (await api.participants(id)).data as List;
-          remains = participants.cast<Map<String, dynamic>>().any(
-            (participant) => participant['userId'] == target,
-          );
-        } catch (_) {}
-        if (remains) {
+        if (await _participantRemainsAfterKickError(id, target)) {
           await refresh();
           error = mutationError;
           return false;
@@ -947,6 +937,27 @@ class LiveVoice extends ChangeNotifier {
     } finally {
       busy = false;
       notifyListeners();
+    }
+  }
+
+  Future<bool> _hostTransferWasApplied(String id, String targetUserId) async {
+    await refresh();
+    return roomId == id &&
+        joined?.hostId == targetUserId &&
+        joined?.role != 'HOST';
+  }
+
+  Future<bool> _participantRemainsAfterKickError(
+    String id,
+    String targetUserId,
+  ) async {
+    try {
+      final participants = (await api.participants(id)).data as List;
+      return participants.cast<Map<String, dynamic>>().any(
+        (participant) => participant['userId'] == targetUserId,
+      );
+    } catch (_) {
+      return true;
     }
   }
 
