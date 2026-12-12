@@ -216,3 +216,9 @@ Extracted Micro-Mic invite, solo-room idle-warning and reaction parsing from the
 Extracted settings submission, server comparison after ambiguous updates, and joined-room metadata replacement into named provider helpers. Authorization and retry behavior remain unchanged.
 
 `./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests, including host settings success, lost-response recovery and rejection coverage. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 room closure recovery readability
+
+Moved microphone shutdown, server close confirmation and local session cleanup into focused provider methods while preserving server-authoritative close recovery.
+
+`./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. The suite includes host close success, denial and lost-response recovery. No emulator, physical-device or staging run was performed for this source-only refactor.

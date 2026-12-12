@@ -157,3 +157,9 @@ Separated room event decoding for Micro-Mic invites, solo-room idle warnings and
 Separated room settings submission, matching a committed change after an ambiguous response, and applying returned room metadata into named helpers. The host authorization gate, retry/error behavior, and server-authoritative metadata remain unchanged.
 
 `./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. This includes the host settings tests for success, a lost response and a rejected update. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 room closure recovery readability
+
+Separated the local microphone stop, authoritative room-close request and response reconciliation, and local session cleanup into named provider methods. A close is still treated as successful only after the service accepts it or a room read confirms it is already closed; ambiguous outcomes retain the session.
+
+`./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests, including host close success, denial and lost-response recovery. No emulator, physical-device or staging run was performed for this source-only refactor.

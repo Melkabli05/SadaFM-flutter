@@ -811,50 +811,15 @@ class LiveVoice extends ChangeNotifier {
     error = null;
     fresh = false;
     notifyListeners();
-    var closed = false;
-    Object? mutationError;
     try {
-      if (micOn) {
-        try {
-          await _media?.localParticipant?.setMicrophoneEnabled(false);
-        } catch (_) {
-          try {
-            await _releaseMedia();
-          } catch (_) {}
-        }
-      }
-      try {
-        await api.closeRoom(id);
-        closed = true;
-      } catch (e) {
-        mutationError = e;
-        if (_isClosedRoom(e)) {
-          closed = true;
-        } else {
-          try {
-            await api.room(id);
-          } on ApiFailure catch (readError) {
-            if (_isClosedRoom(readError)) closed = true;
-          } catch (_) {
-            // A failed read leaves the close result ambiguous; keep the session.
-          }
-        }
-      }
-      if (!closed) {
+      await _stopMicrophoneBeforeRoomClose();
+      final closeError = await _closeRoomRemotely(id);
+      if (closeError != null) {
         await refresh();
-        error = mutationError ?? const ApiFailure(500);
-        throw error!;
+        error = closeError;
+        throw closeError;
       }
-      try {
-        await _releaseMedia();
-      } catch (_) {
-      } finally {
-        roomId = null;
-        joined = null;
-        soloRoomIdleWarningTargetUserId = null;
-        _pendingMute = false;
-        draft = '';
-      }
+      await _releaseClosedRoomSession();
     } catch (e) {
       error = e;
       rethrow;
@@ -862,6 +827,43 @@ class LiveVoice extends ChangeNotifier {
       busy = false;
       notifyListeners();
     }
+  }
+
+  Future<void> _stopMicrophoneBeforeRoomClose() async {
+    if (!micOn) return;
+    try {
+      await _media?.localParticipant?.setMicrophoneEnabled(false);
+    } catch (_) {
+      try {
+        await _releaseMedia();
+      } catch (_) {}
+    }
+  }
+
+  Future<Object?> _closeRoomRemotely(String id) async {
+    try {
+      await api.closeRoom(id);
+      return null;
+    } catch (mutationError) {
+      if (_isClosedRoom(mutationError)) return null;
+      try {
+        await api.room(id);
+      } on ApiFailure catch (readError) {
+        if (_isClosedRoom(readError)) return null;
+      } catch (_) {}
+      return mutationError;
+    }
+  }
+
+  Future<void> _releaseClosedRoomSession() async {
+    try {
+      await _releaseMedia();
+    } catch (_) {}
+    roomId = null;
+    joined = null;
+    soloRoomIdleWarningTargetUserId = null;
+    _pendingMute = false;
+    draft = '';
   }
 
   Future<bool> transferHost(String member) async {
