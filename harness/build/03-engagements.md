@@ -1,6 +1,6 @@
 # Phase 03 — engagements
 
-Status: Not started (see build log for actual evidence).
+Status: Supported server-backed activities are implemented and locally tested; staging and two-device realtime verification remain.
 
 ## Objective
 Integrate server-authoritative game state, ready-made packs and contextual controls.

@@ -1,6 +1,6 @@
 # Phase 06 — notifications
 
-Status: Not started (see build log for actual evidence).
+Status: Server-backed inbox, SSE replay, deep links and preferences are implemented and locally tested. FCM token lifecycle and delivery remain blocked on native Firebase app configuration and staging verification.
 
 ## Objective
 Integrate alert state, native push and preferences, deep links and privacy.

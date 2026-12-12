@@ -1,6 +1,6 @@
 # Phase 04 — social
 
-Status: Not started (see build log for actual evidence).
+Status: Server-backed profiles, relationships, presence and achievements are implemented and locally tested; staging verification remains.
 
 ## Objective
 Integrate profiles, relationships, blocking and achievements; retain cohesive shared UI.

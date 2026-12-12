@@ -1,6 +1,6 @@
 # Phase 02 — rooms
 
-Status: Not started (see build log for actual evidence).
+Status: Live service and LiveKit flows are implemented with local regression coverage; staging, real room audio, background and physical-device verification remain.
 
 ## Objective
 Integrate existing room API and LiveKit; preserve one app-scoped session, microphone and reconnect.

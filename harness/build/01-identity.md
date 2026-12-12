@@ -1,6 +1,6 @@
 # Phase 01 — identity
 
-Status: Not started (see build log for actual evidence).
+Status: Native Auth0 session and account journeys are implemented and locally tested; deployed tenant and staging verification remain.
 
 ## Objective
 Inspect existing auth and API contracts; implement secure session restoration and onboarding.

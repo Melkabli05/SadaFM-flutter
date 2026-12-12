@@ -1,6 +1,6 @@
 # Phase 00 — foundation
 
-Status: Not started (see build log for actual evidence).
+Status: Local implementation and regression checks pass; broader accessibility, large-text and device sign-off remains.
 
 ## Objective
 Resolve dependencies, format and validate starter; verify narrow/wide layouts, all locales and theme modes.

@@ -3,7 +3,7 @@ Select one phase from harness/build, inspect existing implementation, propose sc
 
 00 foundation verification → 01 identity and backend → 02 voice rooms → 03 engagements → 04 social and profile → 05 messaging → 06 notifications and settings → 07 release hardening.
 
-The local demo exists across all these feature areas, but production integration is not complete. See harness/build-log.md for observed evidence rather than interpreting this plan as progress.
+The default native app now integrates most supplied contracts locally. The phase files and harness/build-log.md record the actual implementation, verification and remaining staging/device evidence; a locally wired feature is not automatically release-ready.
 
 Mandatory contract audit: harness/build/08-contract-audit.md. Begin each integration phase by reading the supplied route inventory and resolving contract gaps.
 

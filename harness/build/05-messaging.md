@@ -1,6 +1,6 @@
 # Phase 05 — messaging
 
-Status: Not started (see build log for actual evidence).
+Status: Blocked — no approved private-messaging backend contract exists. The local chat prototype is reachable only from the explicit preview app; production navigation does not expose it.
 
 ## Objective
 Integrate verified chat APIs, requests, history, idempotency, events and unread state.
