@@ -198,3 +198,9 @@ The room chat composer has regression coverage for retaining an unsent draft aft
 Separated speaker rows, raised hands, audience preview, paged audience, participant actions and native-language subtitle rendering into focused widgets. Updated widget construction to use named arguments and simplified the moderator action flow without changing server calls or authorization rules.
 
 `./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. The full suite includes the roster language, audience moderation, host transfer, stage management and microphone coverage. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 room conversation readability
+
+Split the conversation build into explicit poll, topic, muted-member, comment, reaction and composer sections. Replaced untyped action strings with `_CommentAction` and kept confirmation before deleting a comment or muting a member.
+
+`./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. No emulator, physical-device or staging run was performed for this source-only refactor.

@@ -3,6 +3,8 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
+enum _CommentAction { pin, unpin, mute, unmute, delete }
+
 class LiveConversation extends StatefulWidget {
   const LiveConversation({
     required this.voice,
@@ -18,21 +20,26 @@ class LiveConversation extends StatefulWidget {
 }
 
 class _ConversationState extends State<LiveConversation> {
-  late final text = TextEditingController(text: widget.voice.draft);
+  late final _composerController = TextEditingController(
+    text: widget.voice.draft,
+  );
+
+  JoinedRoom get room => widget.room;
+  LiveVoice get voice => widget.voice;
+
   @override
   void dispose() {
-    text.dispose();
+    _composerController.dispose();
     super.dispose();
   }
 
   Future<void> send() async {
-    final draft = text.text;
+    final draft = _composerController.text;
     if (draft.trim().isEmpty || draft.trim().length > 500) return;
-    final voice = widget.voice;
     final ok = await voice.perform((id) => voice.api.comment(id, draft.trim()));
     if (ok && voice.draft == draft) {
       voice.draft = '';
-      if (mounted) setState(text.clear);
+      if (mounted) setState(_composerController.clear);
     }
   }
 
@@ -44,7 +51,6 @@ class _ConversationState extends State<LiveConversation> {
       builder: (_) => _ChatTopicSheet(current: current),
     );
     if (topic == null || !mounted) return;
-    final voice = widget.voice;
     await voice.perform(
       (id) => topic.isEmpty
           ? voice.api.clearChatTopic(id)
@@ -55,258 +61,318 @@ class _ConversationState extends State<LiveConversation> {
   Future<void> commentAction(
     BuildContext context,
     RoomMessage message,
-    String action,
+    _CommentAction action,
   ) async {
-    final voice = widget.voice;
-    if (action == 'delete') {
-      final remove = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(dialogContext.l.deleteChatComment),
-          content: Text(dialogContext.l.deleteChatCommentPrompt),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(dialogContext.l.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(dialogContext.l.remove),
-            ),
-          ],
-        ),
-      );
-      if (remove != true || !mounted) return;
-      await voice.perform((id) => voice.api.deleteComment(id, message.id));
-      return;
+    switch (action) {
+      case _CommentAction.delete:
+        if (!await _confirmAction(
+          context,
+          title: context.l.deleteChatComment,
+          prompt: context.l.deleteChatCommentPrompt,
+          action: context.l.remove,
+        )) {
+          return;
+        }
+        await voice.perform((id) => voice.api.deleteComment(id, message.id));
+      case _CommentAction.mute:
+        if (!await _confirmAction(
+          context,
+          title: context.l.muteInRoomChat,
+          prompt: context.l.muteChatMemberPrompt,
+          action: context.l.mute,
+        )) {
+          return;
+        }
+        await voice.perform(
+          (id) => voice.api.muteCommenter(id, message.author, true),
+        );
+      case _CommentAction.pin:
+        await voice.perform((id) => voice.api.pinComment(id, message.id, true));
+      case _CommentAction.unpin:
+        await voice.perform(
+          (id) => voice.api.pinComment(id, message.id, false),
+        );
+      case _CommentAction.unmute:
+        await voice.perform(
+          (id) => voice.api.muteCommenter(id, message.author, false),
+        );
     }
-    if (action == 'mute') {
-      final mute = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: Text(dialogContext.l.muteInRoomChat),
-          content: Text(dialogContext.l.muteChatMemberPrompt),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(dialogContext.l.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: Text(dialogContext.l.mute),
-            ),
-          ],
-        ),
-      );
-      if (mute != true || !mounted) return;
-    }
-    await voice.perform((id) async {
-      switch (action) {
-        case 'pin':
-          await voice.api.pinComment(id, message.id, true);
-        case 'unpin':
-          await voice.api.pinComment(id, message.id, false);
-        case 'mute':
-          await voice.api.muteCommenter(id, message.author, true);
-        case 'unmute':
-          await voice.api.muteCommenter(id, message.author, false);
-      }
-    });
+  }
+
+  Future<bool> _confirmAction(
+    BuildContext context, {
+    required String title,
+    required String prompt,
+    required String action,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(prompt),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(dialogContext.l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true && context.mounted;
   }
 
   @override
-  Widget build(BuildContext c) {
-    final room = widget.room, voice = widget.voice;
-    final enabled = voice.fresh && !voice.busy;
-    final host = room.role == 'HOST';
-    final names = {
-      for (final p in [...room.speakers, ...room.audience]) p.id: p.name,
+  Widget build(BuildContext context) {
+    final canSendRoomActions = voice.fresh && !voice.busy;
+    final isHost = room.role == 'HOST';
+    final participantNames = {
+      for (final participant in [...room.speakers, ...room.audience])
+        participant.id: participant.name,
     };
-    final reactions = {
-      for (final item in room.snapshot['chat']['reactions'] as List)
-        item['commentId'] as String: item,
+    final reactionsByComment = {
+      for (final reaction in room.snapshot['chat']['reactions'] as List)
+        reaction['commentId'] as String: reaction,
     };
-    final poll = room.poll;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (poll != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(poll['question'] as String, style: c.text.titleLarge),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final choice in ['A', 'B'])
-                      ChoiceChip(
-                        selected:
-                            room.snapshot['engagement']['myPollVote'] == choice,
-                        label: Text(
-                          '${poll['option$choice']} · ${poll['count$choice']}',
-                        ),
-                        onSelected: enabled && poll['status'] == 'OPEN'
-                            ? (v) => voice.perform(
-                                (id) => voice.api.vote(
-                                  id,
-                                  poll['id'] as String,
-                                  choice,
-                                ),
-                              )
-                            : null,
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+        if (room.poll case final poll?)
+          _buildPoll(context, poll, canSendRoomActions),
         const SizedBox(height: 20),
-        Text(c.l.roomComments, style: c.text.titleLarge),
-        if (room.chatTopic != null || host)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.push_pin_outlined),
-            title: Text(
-              room.chatTopic ?? c.l.setChatTopic,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: room.chatTopic == null ? null : Text(c.l.pinnedChatTopic),
-            trailing: host
-                ? IconButton(
-                    tooltip: room.chatTopic == null
-                        ? c.l.setChatTopic
-                        : c.l.editChatTopic,
-                    onPressed: enabled
-                        ? () => editTopic(c, room.chatTopic)
-                        : null,
-                    icon: const Icon(Icons.edit_outlined),
-                  )
-                : null,
+        Text(context.l.roomComments, style: context.text.titleLarge),
+        if (room.chatTopic != null || isHost)
+          _buildTopic(context, canSendRoomActions, isHost),
+        ..._buildMutedCommenters(
+          context,
+          participantNames,
+          canSendRoomActions,
+          isHost,
+        ),
+        if (room.messages.isEmpty) _buildEmptyState(context),
+        for (final message in room.messages)
+          _buildComment(
+            context,
+            message,
+            participantNames,
+            reactionsByComment,
+            canSendRoomActions,
+            isHost,
           ),
-        if (host && room.mutedCommenters.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(c.l.mutedChatMembers, style: c.text.titleMedium),
-          ),
-          for (final member in room.mutedCommenters)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(names[member] ?? c.l.participant),
-              trailing: TextButton(
-                onPressed: enabled
-                    ? () => voice.perform(
-                        (id) => voice.api.muteCommenter(id, member, false),
-                      )
-                    : null,
-                child: Text(c.l.unmuteInRoomChat),
-              ),
-            ),
-        ],
-        if (room.messages.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(c.l.noComments),
-          ),
-        for (final m in room.messages)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              m.author == widget.myId
-                  ? c.l.you
-                  : names[m.author] ?? c.l.participant,
-              style: c.text.labelLarge,
-            ),
-            subtitle: Text(m.type == 'GIF' ? 'GIF' : m.content),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: c.l.reaction,
-                  onPressed: enabled && !room.chatMuted
-                      ? () => voice.perform(
-                          (id) => voice.api.react(
-                            id,
-                            m.id,
-                            reactions[m.id]?['mine'] == 'HEART'
-                                ? null
-                                : 'HEART',
-                          ),
-                        )
-                      : null,
-                  icon: Icon(
-                    reactions[m.id]?['mine'] == 'HEART'
-                        ? Icons.favorite
-                        : Icons.favorite_border,
-                  ),
-                ),
-                if (host)
-                  PopupMenuButton<String>(
-                    tooltip: c.l.commentActions,
-                    enabled: enabled,
-                    onSelected: (action) => commentAction(c, m, action),
-                    itemBuilder: (_) => [
-                      PopupMenuItem(
-                        value: m.pinned ? 'unpin' : 'pin',
-                        child: Text(
-                          m.pinned ? c.l.unpinChatComment : c.l.pinChatComment,
-                        ),
-                      ),
-                      if (m.author != room.hostId)
-                        PopupMenuItem(
-                          value: room.mutedCommenters.contains(m.author)
-                              ? 'unmute'
-                              : 'mute',
-                          child: Text(
-                            room.mutedCommenters.contains(m.author)
-                                ? c.l.unmuteInRoomChat
-                                : c.l.muteInRoomChat,
-                          ),
-                        ),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Text(c.l.deleteChatComment),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-            leading: m.pinned
-                ? const Icon(Icons.push_pin_outlined, size: 18)
-                : null,
-          ),
-        if (room.chatMuted)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text(c.l.chatPostingMuted),
-          ),
-        if (!room.chatMuted)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: TextField(
-              controller: text,
-              maxLength: 500,
-              minLines: 1,
-              maxLines: 4,
-              onChanged: (v) => setState(() => voice.draft = v),
-              decoration: InputDecoration(
-                labelText: c.l.write,
-                suffixIcon: IconButton(
-                  tooltip: c.l.send,
-                  onPressed: enabled && text.text.trim().isNotEmpty
-                      ? send
-                      : null,
-                  icon: const Icon(Icons.send),
-                ),
-              ),
-            ),
-          ),
+        if (room.chatMuted) _buildMutedNotice(context),
+        if (!room.chatMuted) _buildComposer(context, canSendRoomActions),
       ],
     );
   }
+
+  Widget _buildPoll(
+    BuildContext context,
+    Map<String, dynamic> poll,
+    bool canSendRoomActions,
+  ) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(poll['question'] as String, style: context.text.titleLarge),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final choice in ['A', 'B'])
+              ChoiceChip(
+                selected: room.snapshot['engagement']['myPollVote'] == choice,
+                label: Text(
+                  '${poll['option$choice']} · ${poll['count$choice']}',
+                ),
+                onSelected: canSendRoomActions && poll['status'] == 'OPEN'
+                    ? (_) => voice.perform(
+                        (id) =>
+                            voice.api.vote(id, poll['id'] as String, choice),
+                      )
+                    : null,
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildTopic(
+    BuildContext context,
+    bool canSendRoomActions,
+    bool isHost,
+  ) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: const Icon(Icons.push_pin_outlined),
+    title: Text(
+      room.chatTopic ?? context.l.setChatTopic,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+    ),
+    subtitle: room.chatTopic == null ? null : Text(context.l.pinnedChatTopic),
+    trailing: isHost
+        ? IconButton(
+            tooltip: room.chatTopic == null
+                ? context.l.setChatTopic
+                : context.l.editChatTopic,
+            onPressed: canSendRoomActions
+                ? () => editTopic(context, room.chatTopic)
+                : null,
+            icon: const Icon(Icons.edit_outlined),
+          )
+        : null,
+  );
+
+  List<Widget> _buildMutedCommenters(
+    BuildContext context,
+    Map<String, String?> participantNames,
+    bool canSendRoomActions,
+    bool isHost,
+  ) {
+    if (!isHost || room.mutedCommenters.isEmpty) return const [];
+
+    return [
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Text(
+          context.l.mutedChatMembers,
+          style: context.text.titleMedium,
+        ),
+      ),
+      for (final memberId in room.mutedCommenters)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(participantNames[memberId] ?? context.l.participant),
+          trailing: TextButton(
+            onPressed: canSendRoomActions
+                ? () => voice.perform(
+                    (roomId) =>
+                        voice.api.muteCommenter(roomId, memberId, false),
+                  )
+                : null,
+            child: Text(context.l.unmuteInRoomChat),
+          ),
+        ),
+    ];
+  }
+
+  Widget _buildEmptyState(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Text(context.l.noComments),
+  );
+
+  Widget _buildComment(
+    BuildContext context,
+    RoomMessage message,
+    Map<String, String?> participantNames,
+    Map<String, dynamic> reactionsByComment,
+    bool canSendRoomActions,
+    bool isHost,
+  ) {
+    final reaction = reactionsByComment[message.id];
+    final hasReacted = reaction?['mine'] == 'HEART';
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(
+        message.author == widget.myId
+            ? context.l.you
+            : participantNames[message.author] ?? context.l.participant,
+        style: context.text.labelLarge,
+      ),
+      subtitle: Text(message.type == 'GIF' ? 'GIF' : message.content),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: context.l.reaction,
+            onPressed: canSendRoomActions && !room.chatMuted
+                ? () => voice.perform(
+                    (roomId) => voice.api.react(
+                      roomId,
+                      message.id,
+                      hasReacted ? null : 'HEART',
+                    ),
+                  )
+                : null,
+            icon: Icon(hasReacted ? Icons.favorite : Icons.favorite_border),
+          ),
+          if (isHost) _buildCommentMenu(context, message, canSendRoomActions),
+        ],
+      ),
+      leading: message.pinned
+          ? const Icon(Icons.push_pin_outlined, size: 18)
+          : null,
+    );
+  }
+
+  Widget _buildCommentMenu(
+    BuildContext context,
+    RoomMessage message,
+    bool canSendRoomActions,
+  ) => PopupMenuButton<_CommentAction>(
+    tooltip: context.l.commentActions,
+    enabled: canSendRoomActions,
+    onSelected: (action) => commentAction(context, message, action),
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        value: message.pinned ? _CommentAction.unpin : _CommentAction.pin,
+        child: Text(
+          message.pinned
+              ? context.l.unpinChatComment
+              : context.l.pinChatComment,
+        ),
+      ),
+      if (message.author != room.hostId)
+        PopupMenuItem(
+          value: room.mutedCommenters.contains(message.author)
+              ? _CommentAction.unmute
+              : _CommentAction.mute,
+          child: Text(
+            room.mutedCommenters.contains(message.author)
+                ? context.l.unmuteInRoomChat
+                : context.l.muteInRoomChat,
+          ),
+        ),
+      PopupMenuItem(
+        value: _CommentAction.delete,
+        child: Text(context.l.deleteChatComment),
+      ),
+    ],
+  );
+
+  Widget _buildMutedNotice(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 12),
+    child: Text(context.l.chatPostingMuted),
+  );
+
+  Widget _buildComposer(BuildContext context, bool canSendRoomActions) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: TextField(
+          controller: _composerController,
+          maxLength: 500,
+          minLines: 1,
+          maxLines: 4,
+          onChanged: (draft) => setState(() => voice.draft = draft),
+          decoration: InputDecoration(
+            labelText: context.l.write,
+            suffixIcon: IconButton(
+              tooltip: context.l.send,
+              onPressed:
+                  canSendRoomActions &&
+                      _composerController.text.trim().isNotEmpty
+                  ? send
+                  : null,
+              icon: const Icon(Icons.send),
+            ),
+          ),
+        ),
+      );
 }
 
 class _ChatTopicSheet extends StatefulWidget {

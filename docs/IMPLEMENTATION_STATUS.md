@@ -139,3 +139,9 @@ Verified the `ParticipantPreview.nativeLanguage` response used by joined-room sp
 Split the dense room roster implementation into focused widgets for speakers, raised hands, audience preview, the paged audience sheet, participant actions and native-language labels. Replaced positional widget constructors with named parameters and expanded nested action handling into small methods. This was a readability refactor; the existing roster and moderation flows were retained.
 
 `./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. The roster language, audience moderation, host transfer, stage management and microphone test suites all ran as part of the full suite. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 room conversation readability
+
+Restructured the room conversation widget into named sections for poll voting, chat topic, muted members, comments, reactions and the composer. Comment actions now use a typed enum, with their confirmation and server calls handled in explicit branches. Existing user-visible behavior and service routes were retained.
+
+`./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. No emulator, physical-device or staging run was performed for this source-only refactor.
