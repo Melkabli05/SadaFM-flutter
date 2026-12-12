@@ -18,19 +18,57 @@ class LiveDiscoveryScreen extends ConsumerStatefulWidget {
   ConsumerState<LiveDiscoveryScreen> createState() => _DiscoveryState();
 }
 
-class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen> {
-  String query = '';
-  final _searchController = TextEditingController();
+class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
+    with RestorationMixin {
+  final RestorableTextEditingController _searchController =
+      RestorableTextEditingController();
+  final RestorableString _query = RestorableString('');
+  final RestorableDouble _scrollOffset = RestorableDouble(0);
+  final ScrollController _scrollController = ScrollController();
   final Map<String, ListedRoom> _pageRooms = {};
   final Set<String> _closedRoomIds = {};
   String? _afterCreatedAt, _afterId;
   bool _hasNext = false, _loadingPage = false, _loadingMore = false;
+  bool _restoreScrollAfterLoad = false;
   Object? _pageError;
+
+  @override
+  String? get restorationId => 'live_discovery';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_searchController, 'search_controller');
+    registerForRestoration(_query, 'search_query');
+    registerForRestoration(_scrollOffset, 'scroll_offset');
+    _query.value = _searchController.value.text.trim().toLowerCase();
+    _restoreScrollAfterLoad = _scrollOffset.value > 0;
+  }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _query.dispose();
+    _scrollOffset.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _captureScrollOffset() {
+    if (_restoreScrollAfterLoad || !_scrollController.hasClients) return;
+    _scrollOffset.value = _scrollController.position.pixels;
+  }
+
+  void _restoreScrollOffsetAfterLoad() {
+    if (!_restoreScrollAfterLoad) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      final offset = _scrollOffset.value
+          .clamp(position.minScrollExtent, position.maxScrollExtent)
+          .toDouble();
+      _scrollController.jumpTo(offset);
+      _restoreScrollAfterLoad = false;
+    });
   }
 
   Future<void> _createRoom(BuildContext context) async {
@@ -48,6 +86,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_captureScrollOffset);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _loadFirstPage();
     });
@@ -74,6 +113,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen> {
       if (mounted) setState(() => _pageError = error);
     } finally {
       if (mounted) setState(() => _loadingPage = false);
+      _restoreScrollOffsetAfterLoad();
     }
   }
 
@@ -136,7 +176,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen> {
             r.title,
             r.host ?? '',
             languageLabel(context, r.language),
-          ].any((v) => v.toLowerCase().contains(query)),
+          ].any((v) => v.toLowerCase().contains(_query.value)),
         )
         .toList();
     Widget roomTile(ListedRoom room) => ListTile(
@@ -165,24 +205,26 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen> {
       body: SafeArea(
         top: false,
         child: PageBody(
+          scrollController: _scrollController,
           children: [
             SearchBar(
-              controller: _searchController,
+              controller: _searchController.value,
               hintText: context.l.searchRooms,
               leading: const Icon(Icons.search),
               trailing: [
-                if (_searchController.text.isNotEmpty)
+                if (_searchController.value.text.isNotEmpty)
                   IconButton(
                     tooltip: context.l.clearSearch,
                     onPressed: () {
-                      _searchController.clear();
-                      setState(() => query = '');
+                      _searchController.value.clear();
+                      setState(() => _query.value = '');
                     },
                     icon: const Icon(Icons.clear),
                   ),
               ],
               elevation: const WidgetStatePropertyAll(0),
-              onChanged: (v) => setState(() => query = v.trim().toLowerCase()),
+              onChanged: (v) =>
+                  setState(() => _query.value = v.trim().toLowerCase()),
             ),
             ListenableBuilder(
               listenable: ref.watch(liveVoiceProvider),
@@ -215,7 +257,9 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen> {
                 _pageError == null)
               EmptyContent(
                 icon: Icons.forum_outlined,
-                text: query.isEmpty ? context.l.noOpenRooms : context.l.noRooms,
+                text: _query.value.isEmpty
+                    ? context.l.noOpenRooms
+                    : context.l.noRooms,
               )
             else if (visible.isEmpty && rooms.isNotEmpty)
               EmptyContent(icon: Icons.search_off, text: context.l.noRooms)

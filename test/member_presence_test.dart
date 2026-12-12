@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
@@ -40,6 +41,7 @@ Widget _app({
   String initialLocation = '/people',
 }) {
   final router = GoRouter(
+    restorationScopeId: 'router',
     initialLocation: initialLocation,
     routes: [
       GoRoute(
@@ -96,6 +98,7 @@ Widget _app({
       ),
     ],
     child: MaterialApp.router(
+      restorationScopeId: 'app',
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -125,6 +128,95 @@ class _ProfileGate extends ConsumerWidget {
 }
 
 void main() {
+  testWidgets('people search is restored and queried again after restart', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final members = [
+      for (var index = 0; index < 24; index++)
+        {
+          ..._member,
+          'id': 'member-$index',
+          'displayName': 'Hana $index',
+          'username': 'hana_$index',
+        },
+    ];
+    final requests = <http.Request>[];
+    final userTransport = MockClient((request) async {
+      requests.add(request);
+      final response = request.url.path.endsWith('/search')
+          ? members
+          : {'content': members, 'hasNext': false};
+      return http.Response(jsonEncode(response), 200);
+    });
+    final roomTransport = MockClient((request) async {
+      requests.add(request);
+      return http.Response(jsonEncode([]), 200);
+    });
+    addTearDown(userTransport.close);
+    addTearDown(roomTransport.close);
+
+    await tester.pumpWidget(
+      _app(userApi: _api(userTransport), roomApi: _api(roomTransport)),
+    );
+    await tester.pumpAndSettle();
+
+    final search = find.descendant(
+      of: find.byType(SearchBar),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(search, 'Hana');
+    await tester.pump(const Duration(milliseconds: 301));
+    await tester.pumpAndSettle();
+    expect(
+      requests.where(
+        (request) =>
+            request.url.path == '/api/v1/users/search' &&
+            request.url.queryParameters['q'] == 'Hana',
+      ),
+      hasLength(1),
+    );
+
+    final scrollable = find
+        .descendant(
+          of: find.byType(PageBody),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.drag(scrollable, const Offset(0, -700));
+    await tester.pumpAndSettle();
+    final offset = tester.state<ScrollableState>(scrollable).position.pixels;
+    expect(offset, greaterThan(0));
+
+    await tester.restartAndRestore();
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.state<ScrollableState>(scrollable).position.pixels,
+      closeTo(offset, 1),
+    );
+
+    await tester.drag(scrollable, const Offset(0, 900));
+    await tester.pumpAndSettle();
+    final restoredSearch = find.descendant(
+      of: find.byType(SearchBar),
+      matching: find.byType(TextField),
+    );
+    expect(tester.widget<TextField>(restoredSearch).controller!.text, 'Hana');
+    expect(
+      requests.where(
+        (request) =>
+            request.url.path == '/api/v1/users/search' &&
+            request.url.queryParameters['q'] == 'Hana',
+      ),
+      hasLength(2),
+    );
+  });
+
   testWidgets('a visible live room can be joined from the people list', (
     tester,
   ) async {

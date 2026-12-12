@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
@@ -51,21 +52,93 @@ ApiClient _api(http.Client client) => ApiClient(
   accessToken: () async => 'token',
 );
 
-Widget _app(ApiClient api, Stream<LiveDirectoryUpdate> updates) =>
-    ProviderScope(
-      overrides: [
-        roomClientProvider.overrideWith((ref) => api),
-        liveDirectoryProvider.overrideWith((ref) => updates),
-      ],
-      child: MaterialApp(
-        theme: SadaTheme.light,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: const LiveDiscoveryScreen(),
-      ),
-    );
+Widget _app(
+  ApiClient api,
+  Stream<LiveDirectoryUpdate> updates, {
+  String? restorationScopeId,
+}) => ProviderScope(
+  overrides: [
+    roomClientProvider.overrideWith((ref) => api),
+    liveDirectoryProvider.overrideWith((ref) => updates),
+  ],
+  child: MaterialApp(
+    restorationScopeId: restorationScopeId,
+    theme: SadaTheme.light,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: const LiveDiscoveryScreen(),
+  ),
+);
 
 void main() {
+  testWidgets('room search and scroll position survive app restoration', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final api = _api(
+      MockClient((_) async {
+        final rooms = [
+          for (var index = 0; index < 20; index++)
+            _room('room-$index', title: 'French Room $index'),
+          _room('english-room', title: 'English Room'),
+        ];
+        return http.Response(jsonEncode(_page(rooms, hasNext: false)), 200);
+      }),
+    );
+    addTearDown(api.client.close);
+
+    await tester.pumpWidget(
+      _app(
+        api,
+        Stream.value(const LiveDirectoryUpdate([], {})),
+        restorationScopeId: 'app',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final search = find.descendant(
+      of: find.byType(SearchBar),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(search, 'French');
+    await tester.pumpAndSettle();
+    expect(find.text('English Room'), findsNothing);
+
+    final scrollable = find
+        .descendant(
+          of: find.byType(PageBody),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.drag(scrollable, const Offset(0, -900));
+    await tester.pumpAndSettle();
+    final offset = tester.state<ScrollableState>(scrollable).position.pixels;
+    expect(offset, greaterThan(0));
+
+    await tester.restartAndRestore();
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LiveDiscoveryScreen), findsOneWidget);
+    expect(
+      tester.state<ScrollableState>(scrollable).position.pixels,
+      closeTo(offset, 1),
+    );
+
+    await tester.drag(scrollable, const Offset(0, 900));
+    await tester.pumpAndSettle();
+    final restoredSearch = find.descendant(
+      of: find.byType(SearchBar),
+      matching: find.byType(TextField),
+    );
+    expect(tester.widget<TextField>(restoredSearch).controller!.text, 'French');
+    expect(find.text('English Room'), findsNothing);
+  });
+
   test(
     'room page decodes the service cursor and sends both cursor fields',
     () async {

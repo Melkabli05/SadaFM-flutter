@@ -57,6 +57,12 @@ The focused tests cover permission request scope, permanent denial, non-Android 
 
 ## Follow-up — process restoration for navigation
 
-Both app routers now enable state restoration at the app, router, shell-page and per-branch levels. Restored room routes do not restore the app-scoped LiveKit connection or microphone state; a room still presents Join and obtains current membership from the backend. Search, scroll offsets, unfinished forms and OS-driven process termination remain to be implemented and tested separately.
+Both app routers now enable state restoration at the app, router, shell-page and per-branch levels. Room discovery restores its search query and scroll offset after its first page loads. People restores its search text and scroll offset after the matching result page loads, and reissues the search request. Restored room routes do not restore the app-scoped LiveKit connection or microphone state; a room still presents Join and obtains current membership from the backend. Unfinished forms and OS-driven process termination remain to be implemented and tested separately.
 
 `flutter test --no-pub test/router_restoration_test.dart` passed; `tester.restartAndRestore()` verifies that the People tab remains selected after widget-tree recreation. `PATH=/Users/m.el-kabli/Library/Caches/sadafm/flutter-3.50.3/bin:$PATH GRADLE_USER_HOME=/Users/m.el-kabli/Library/Caches/sadafm/gradle ./scripts/verify.sh` passed structure checks across 152 Dart files, formatting for 153 files (zero changes), analysis with no findings, and all 131 tests. No Android/iOS process-kill, physical-device or staging test was run.
+
+## Follow-up — discovery and People context restoration
+
+Room discovery now restores its query and scroll offset after reloading the first page. The People directory restores its search text, sends the corresponding server query again, and restores the list offset after results arrive. Scroll restoration waits for loaded content before applying the saved offset, avoiding the loading-state clamp. Restored context remains local UI state; room membership, presence and directory results are fetched from their existing services.
+
+`flutter test --no-pub --reporter compact test/discovery_pagination_test.dart test/member_presence_test.dart` passed all 13 focused tests. Targeted `flutter analyze --no-pub` reported no issues. `PATH=/Users/m.el-kabli/Library/Caches/sadafm/flutter-3.50.3/bin:$PATH GRADLE_USER_HOME=/Users/m.el-kabli/Library/Caches/sadafm/gradle ./scripts/verify.sh` passed structure checks across 152 Dart files, formatting for 153 files (zero changes), static analysis, and all 134 unit/widget tests. No OS process-kill, physical-device or staging test was run.

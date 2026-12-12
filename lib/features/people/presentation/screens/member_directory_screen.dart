@@ -22,18 +22,62 @@ class MemberDirectoryScreen extends ConsumerStatefulWidget {
   ConsumerState<MemberDirectoryScreen> createState() => _DirectoryState();
 }
 
-class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
+class _DirectoryState extends ConsumerState<MemberDirectoryScreen>
+    with RestorationMixin {
   Timer? _searchDebounce;
-  String _searchTerm = '';
-  final _searchController = TextEditingController();
+  final RestorableString _searchTerm = RestorableString('');
+  final RestorableTextEditingController _searchController =
+      RestorableTextEditingController();
+  final RestorableDouble _scrollOffset = RestorableDouble(0);
+  final ScrollController _scrollController = ScrollController();
   final _nextPages = <MemberQuery>[];
   final _membersBeingUpdated = <String>{};
+  bool _restoreScrollAfterData = false;
+
+  @override
+  String? get restorationId => 'member_directory_${widget.list}';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_searchTerm, 'search_term');
+    registerForRestoration(_searchController, 'search_controller');
+    registerForRestoration(_scrollOffset, 'scroll_offset');
+    _searchTerm.value = _searchController.value.text.trim();
+    _restoreScrollAfterData = _scrollOffset.value > 0;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_captureScrollOffset);
+  }
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
     _searchController.dispose();
+    _searchTerm.dispose();
+    _scrollOffset.dispose();
+    _scrollController.dispose();
     super.dispose();
+  }
+
+  void _captureScrollOffset() {
+    if (_restoreScrollAfterData || !_scrollController.hasClients) return;
+    _scrollOffset.value = _scrollController.position.pixels;
+  }
+
+  void _restoreScrollOffsetAfterData() {
+    if (!_restoreScrollAfterData) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      final offset = _scrollOffset.value
+          .clamp(position.minScrollExtent, position.maxScrollExtent)
+          .toDouble();
+      _scrollController.jumpTo(offset);
+      _restoreScrollAfterData = false;
+    });
   }
 
   Future<void> _toggleFollow(MemberSummary member) async {
@@ -63,7 +107,7 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
   Widget build(BuildContext context) {
     final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
     final rootQuery = (
-      term: _searchTerm,
+      term: _searchTerm.value,
       list: widget.list,
       afterTime: null as String?,
       afterId: null as String?,
@@ -75,6 +119,7 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
       appBar: AppBar(title: Text(_pageTitle(context))),
       body: SafeArea(
         child: PageBody(
+          scrollController: _scrollController,
           children: [
             if (widget.list == 'matches') _buildSearchSection(context),
             for (final query in pageQueries)
@@ -103,15 +148,15 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
       SectionHeading(context.l.findPartner),
       const SizedBox(height: Space.md),
       SearchBar(
-        controller: _searchController,
+        controller: _searchController.value,
         hintText: context.l.search,
         leading: const Icon(Icons.search),
         trailing: [
-          if (_searchController.text.isNotEmpty)
+          if (_searchController.value.text.isNotEmpty)
             IconButton(
               tooltip: context.l.clearSearch,
               onPressed: () {
-                _searchController.clear();
+                _searchController.value.clear();
                 _searchMembers('');
               },
               icon: const Icon(Icons.clear),
@@ -125,7 +170,7 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
   void _searchMembers(String value) {
     final bounded = value.characters.take(50).toString();
     if (bounded != value) {
-      _searchController.value = TextEditingValue(
+      _searchController.value.value = TextEditingValue(
         text: bounded,
         selection: TextSelection.collapsed(offset: bounded.length),
       );
@@ -134,7 +179,7 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
     _searchDebounce = Timer(const Duration(milliseconds: 300), () {
       if (!mounted) return;
       setState(() {
-        _searchTerm = bounded.trim();
+        _searchTerm.value = bounded.trim();
         _nextPages.clear();
       });
     });
@@ -159,16 +204,19 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
                 error,
                 () => ref.invalidate(memberPageProvider(query)),
               ),
-        data: (page) => Column(
-          children: [
-            if (query == rootQuery && page.members.isEmpty)
-              _buildEmptyState(context),
-            for (final member in page.members)
-              _buildMemberRow(context, member, imageOrigin),
-            if (query == pageQueries.last && page.next != null)
-              _buildShowMoreButton(context, page.next!),
-          ],
-        ),
+        data: (page) {
+          _restoreScrollOffsetAfterData();
+          return Column(
+            children: [
+              if (query == rootQuery && page.members.isEmpty)
+                _buildEmptyState(context),
+              for (final member in page.members)
+                _buildMemberRow(context, member, imageOrigin),
+              if (query == pageQueries.last && page.next != null)
+                _buildShowMoreButton(context, page.next!),
+            ],
+          );
+        },
       );
 
   Widget _buildEmptyState(BuildContext context) => EmptyContent(

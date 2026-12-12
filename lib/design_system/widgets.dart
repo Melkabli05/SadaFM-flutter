@@ -70,11 +70,13 @@ class PersonAvatar extends StatelessWidget {
 }
 
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.children});
+  const PageBody({super.key, required this.children, this.scrollController});
   final List<Widget> children;
+  final ScrollController? scrollController;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) => ListView(
+      controller: scrollController,
       padding: EdgeInsets.symmetric(
         horizontal: bounds.maxWidth > 840
             ? (bounds.maxWidth - 840) / 2 + Space.page
