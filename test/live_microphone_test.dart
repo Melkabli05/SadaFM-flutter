@@ -11,7 +11,7 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 class _Publication extends Fake
@@ -529,7 +529,13 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData.dark(useMaterial3: true),
-          home: Scaffold(body: StageSpeakers(voice, voice.joined!, 'speaker')),
+          home: Scaffold(
+            body: StageSpeakers(
+              voice: voice,
+              room: voice.joined!,
+              currentUserId: 'speaker',
+            ),
+          ),
         ),
       );
       await tester.pumpAndSettle();

@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 Map<String, dynamic> _member(String id, String name, String language) => {
@@ -77,8 +78,16 @@ void main() {
           body: SingleChildScrollView(
             child: Column(
               children: [
-                StageSpeakers(voice, voice.joined!, 'host'),
-                StagePeople(voice, voice.joined!, 'host'),
+                StageSpeakers(
+                  voice: voice,
+                  room: voice.joined!,
+                  currentUserId: 'host',
+                ),
+                StagePeople(
+                  voice: voice,
+                  room: voice.joined!,
+                  currentUserId: 'host',
+                ),
               ],
             ),
           ),
@@ -109,8 +118,16 @@ void main() {
           body: SingleChildScrollView(
             child: Column(
               children: [
-                StageSpeakers(voice, voice.joined!, 'host'),
-                StagePeople(voice, voice.joined!, 'host'),
+                StageSpeakers(
+                  voice: voice,
+                  room: voice.joined!,
+                  currentUserId: 'host',
+                ),
+                StagePeople(
+                  voice: voice,
+                  room: voice.joined!,
+                  currentUserId: 'host',
+                ),
               ],
             ),
           ),

@@ -192,3 +192,9 @@ Verified the `ParticipantPreview.nativeLanguage` response used by joined-room sp
 The room chat composer has regression coverage for retaining an unsent draft after a service error and clearing it only after the retry is accepted. The test verifies that the retry sends the trimmed text and then uses the refreshed room snapshot as the displayed message.
 
 `flutter test --no-pub test/room_chat_moderation_test.dart --plain-name 'a failed room comment keeps its draft until retry succeeds'` passed. The subsequent `./scripts/verify.sh` passed structure checks across 118 Dart files, formatting for 119 files, static analysis and all 92 unit/widget tests. This was a test-only change; no new Android emulator, physical-device or staging run was performed.
+
+## 2026-12-12 room roster readability
+
+Separated speaker rows, raised hands, audience preview, paged audience, participant actions and native-language subtitle rendering into focused widgets. Updated widget construction to use named arguments and simplified the moderator action flow without changing server calls or authorization rules.
+
+`./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. The full suite includes the roster language, audience moderation, host transfer, stage management and microphone coverage. No emulator, physical-device or staging run was performed for this source-only refactor.

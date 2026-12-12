@@ -133,3 +133,9 @@ Audited `EngagementController`, `EngagementRequests.WordChain`, `QuizChainAction
 Active speakers, raised hands and listeners now show each visible participant's native language in the live room roster. Labels follow the selected app language, and the compact roster remains readable in Arabic RTL. The value comes directly from the live participant snapshot, so this adds no extra network request or local profile cache.
 
 Verified the `ParticipantPreview.nativeLanguage` response used by joined-room speakers, hand-raise profiles and audience pages against live-communication-service revision `93c3f2f`. Widget tests verify English labels, Arabic RTL labels at 320 px and room roster rendering. `./scripts/verify.sh` passed structure checks across 118 Dart files, formatting for 119 Dart files, static analysis and all 91 unit/widget tests. The account onboarding/sign-out integration passed on the Android API 35 ARM64 emulator. `flutter build apk --no-pub --debug` succeeded; the existing `flutter_webrtc` Kotlin Gradle Plugin warning remains. No deployed service or physical phone was used.
+
+## 2026-12-12 room roster readability
+
+Split the dense room roster implementation into focused widgets for speakers, raised hands, audience preview, the paged audience sheet, participant actions and native-language labels. Replaced positional widget constructors with named parameters and expanded nested action handling into small methods. This was a readability refactor; the existing roster and moderation flows were retained.
+
+`./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. The roster language, audience moderation, host transfer, stage management and microphone test suites all ran as part of the full suite. No emulator, physical-device or staging run was performed for this source-only refactor.

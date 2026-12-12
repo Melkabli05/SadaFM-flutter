@@ -1,0 +1,182 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_actions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_details.dart';
+
+class RoomAudienceSheet extends StatefulWidget {
+  const RoomAudienceSheet({
+    required this.voice,
+    required this.room,
+    required this.currentUserId,
+    required this.imageOrigin,
+    super.key,
+  });
+
+  final LiveVoice voice;
+  final JoinedRoom room;
+  final String currentUserId;
+  final Uri? imageOrigin;
+
+  @override
+  State<RoomAudienceSheet> createState() => _RoomAudienceSheetState();
+}
+
+class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
+  late final List<RoomSpeaker> _audienceMembers;
+  late bool _hasMoreMembers;
+  String? _nextCursor;
+  String? _failedCursor;
+  Object? _loadError;
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _audienceMembers = [...widget.room.audience];
+    _hasMoreMembers = widget.room.hasMoreAudience;
+    _nextCursor = widget.room.nextAudienceCursor;
+    if (_audienceMembers.isEmpty && widget.room.audienceCount > 0) {
+      unawaited(_loadPage(null));
+    }
+  }
+
+  Future<void> _loadPage(String? cursor) async {
+    if (_isLoading) return;
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+      _failedCursor = cursor;
+    });
+
+    try {
+      final response = await widget.voice.api.audience(
+        widget.room.room.id,
+        cursor: cursor,
+      );
+      final page = RoomAudiencePage.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+      if (!mounted) return;
+
+      setState(() {
+        final knownMemberIds = _audienceMembers
+            .map((member) => member.id)
+            .toSet();
+        _audienceMembers.addAll(
+          page.audiencePreview.where((member) => knownMemberIds.add(member.id)),
+        );
+        _hasMoreMembers = page.hasMoreAudience && page.nextCursor != null;
+        _nextCursor = page.nextCursor;
+        _failedCursor = null;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _loadError = error);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * .8,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+                child: Text(
+                  context.l.listeners,
+                  style: context.text.headlineSmall,
+                ),
+              ),
+              Expanded(child: _buildAudienceList(context)),
+              if (_loadError != null) _buildLoadError(context),
+              if (_loadError != null || _hasMoreMembers)
+                _buildPaginationControl(context),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildAudienceList(BuildContext context) {
+    if (_audienceMembers.isEmpty && _isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_audienceMembers.isEmpty && _loadError == null) {
+      return EmptyContent(
+        icon: Icons.groups_outlined,
+        text: context.l.noListeners,
+      );
+    }
+
+    return ListView.builder(
+      itemCount: _audienceMembers.length,
+      itemBuilder: (context, index) {
+        final member = _audienceMembers[index];
+        return ListTile(
+          key: ValueKey('room-audience-member-${member.id}'),
+          leading: PersonAvatar(
+            member.name ?? context.l.participant,
+            imageUrl: member.avatarUrl,
+            imageOrigin: widget.imageOrigin,
+          ),
+          title: Text(member.name ?? context.l.participant),
+          subtitle: roomMemberNativeLanguageSubtitle(context, member),
+          trailing: RoomMemberActions(
+            voice: widget.voice,
+            room: widget.room,
+            currentUserId: widget.currentUserId,
+            member: member,
+            onStage: false,
+            onKicked: _removeMember,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLoadError(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+    child: Semantics(
+      liveRegion: true,
+      child: Text(context.l.audienceLoadFailed),
+    ),
+  );
+
+  Widget _buildPaginationControl(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+    child: Center(
+      child: TextButton.icon(
+        onPressed: _isLoading
+            ? null
+            : () => _loadPage(_loadError == null ? _nextCursor : _failedCursor),
+        icon: _isLoading
+            ? const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Icon(_loadError == null ? Icons.expand_more : Icons.refresh),
+        label: Text(
+          _loadError == null ? context.l.loadMoreListeners : context.l.tryAgain,
+        ),
+      ),
+    ),
+  );
+
+  void _removeMember(String userId) {
+    setState(
+      () => _audienceMembers.removeWhere((member) => member.id == userId),
+    );
+  }
+}

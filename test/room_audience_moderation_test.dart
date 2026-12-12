@@ -174,7 +174,11 @@ void main() {
             body: ListenableBuilder(
               listenable: voice,
               builder: (context, _) => SingleChildScrollView(
-                child: StagePeople(voice, voice.joined!, 'host'),
+                child: StagePeople(
+                  voice: voice,
+                  room: voice.joined!,
+                  currentUserId: 'host',
+                ),
               ),
             ),
           ),
@@ -265,7 +269,11 @@ void main() {
           body: ListenableBuilder(
             listenable: voice,
             builder: (context, _) => SingleChildScrollView(
-              child: StagePeople(voice, voice.joined!, 'host'),
+              child: StagePeople(
+                voice: voice,
+                room: voice.joined!,
+                currentUserId: 'host',
+              ),
             ),
           ),
         ),
@@ -347,7 +355,11 @@ void main() {
           body: ListenableBuilder(
             listenable: voice,
             builder: (context, _) => SingleChildScrollView(
-              child: StagePeople(voice, voice.joined!, 'host'),
+              child: StagePeople(
+                voice: voice,
+                room: voice.joined!,
+                currentUserId: 'host',
+              ),
             ),
           ),
         ),

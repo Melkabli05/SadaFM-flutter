@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 Map<String, dynamic> _snapshot({
@@ -181,8 +181,11 @@ void main() {
         home: Scaffold(
           body: ListenableBuilder(
             listenable: voice,
-            builder: (context, _) =>
-                StageSpeakers(voice, voice.joined!, 'host'),
+            builder: (context, _) => StageSpeakers(
+              voice: voice,
+              room: voice.joined!,
+              currentUserId: 'host',
+            ),
           ),
         ),
       ),
