@@ -234,3 +234,9 @@ Extracted host-transfer role reconciliation and participant-list checks after a 
 Moved the independently stateful live-notification preference sheet out of the directory screen and named the search, page, empty-state, member-row and row-action builders. Renamed the directory debounce, pagination and in-flight follow state for clarity.
 
 `./scripts/verify.sh` passed structure checks across 123 Dart files, formatting for 124 files, static analysis and all 92 unit/widget tests. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 feature UI boundaries and shared components
+
+Moved profile API actions and ambiguous account deletion recovery into the profile provider. Added feature action providers for social relationships, notification mutations and room activities; moved room details and discovery page loading behind feature providers; and injected room invitations into the sheet as a callback. Split the profile editor into a smart local-state sheet and a callback-driven form. Split account preferences into a callback-driven form, made stage actions callback-driven, extracted the host departure sheet and shared a participant tile between room rosters. Rewrote `docs/ARCHITECTURE.md` to document the implemented feature-first layout and component responsibilities.
+
+Executed `PATH=/Users/m.el-kabli/Library/Caches/sadafm/flutter-3.50.3/bin:$PATH GRADLE_USER_HOME=/Users/m.el-kabli/Library/Caches/sadafm/gradle ./scripts/verify.sh`: structure check passed across 132 Dart files; formatting check passed across 133 Dart files; `flutter analyze` reported no issues; `flutter test` passed all 92 tests. The word-chain widget-test wrapper now includes the `ProviderScope` used by the app. No emulator, physical-device or staging run was performed for this source-only refactor.

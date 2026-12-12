@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_invite_sheet.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
@@ -87,8 +88,13 @@ void main() {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           theme: ThemeData.dark(useMaterial3: true),
-          home: const Scaffold(
-            body: RoomInviteSheet(roomId: 'room', myId: 'me'),
+          home: Scaffold(
+            body: RoomInviteSheet(
+              myId: 'me',
+              onInvite: (memberId) async {
+                await RoomApi(api).inviteToRoom('room', memberId);
+              },
+            ),
           ),
         ),
       ),

@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
-import 'package:sadafm_mobile/features/engagements/data/engagement_api.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 enum RoomActivity {
@@ -24,15 +25,15 @@ enum RoomActivity {
   };
 }
 
-class ActivityEditor extends StatefulWidget {
+class ActivityEditor extends ConsumerStatefulWidget {
   const ActivityEditor(this.voice, this.modes, {super.key});
   final LiveVoice voice;
   final List<RoomActivity> modes;
   @override
-  State<ActivityEditor> createState() => _EditState();
+  ConsumerState<ActivityEditor> createState() => _EditState();
 }
 
-class _EditState extends State<ActivityEditor> {
+class _EditState extends ConsumerState<ActivityEditor> {
   late RoomActivity mode = widget.modes.first;
   final fields = List.generate(4, (_) => TextEditingController());
   final queuedWordClues = <_WordClueDraft>[];
@@ -57,44 +58,41 @@ class _EditState extends State<ActivityEditor> {
       busy = true;
       error = null;
     });
-    final api = EngagementApi(widget.voice.api.http);
+    final actions = ref.read(liveActivityActionsProvider(widget.voice));
     final values = [for (final f in fields) f.text.trim()];
-    final success = await widget.voice.perform((id) {
-      if (mode == RoomActivity.poll) {
-        return api.openPoll(id, values[0], values[1], values[2]);
-      }
-      return api.start(id, {
-        'type': mode.code,
-        ...switch (mode) {
-          RoomActivity.truths => {
-            'statements': values.take(3).toList(),
-            'oddIndex': answer!,
-          },
-          RoomActivity.quiz => {
-            'prompt': values[0],
-            'options': values.sublist(1, 3),
-            'answerIndex': answer!,
-          },
-          RoomActivity.word => {
-            'prompt': values[0],
-            'answerText': values[1],
-            if (wordChainEnabled)
-              'wordChain': {
-                'categoryLabel': context.l.wordChain,
-                'items': [
-                  for (final clue in queuedWordClues)
-                    {
-                      'prompt': clue.prompt.text.trim(),
-                      'answerText': clue.answer.text.trim(),
-                    },
-                ],
+    final success = mode == RoomActivity.poll
+        ? await actions.openPoll(values[0], values[1], values[2])
+        : await actions.start({
+            'type': mode.code,
+            ...switch (mode) {
+              RoomActivity.truths => {
+                'statements': values.take(3).toList(),
+                'oddIndex': answer!,
               },
-          },
-          RoomActivity.story => {'stem': values[0]},
-          _ => {'prompt': values[0]},
-        },
-      });
-    });
+              RoomActivity.quiz => {
+                'prompt': values[0],
+                'options': values.sublist(1, 3),
+                'answerIndex': answer!,
+              },
+              RoomActivity.word => {
+                'prompt': values[0],
+                'answerText': values[1],
+                if (wordChainEnabled)
+                  'wordChain': {
+                    'categoryLabel': context.l.wordChain,
+                    'items': [
+                      for (final clue in queuedWordClues)
+                        {
+                          'prompt': clue.prompt.text.trim(),
+                          'answerText': clue.answer.text.trim(),
+                        },
+                    ],
+                  },
+              },
+              RoomActivity.story => {'stem': values[0]},
+              _ => {'prompt': values[0]},
+            },
+          });
     if (!mounted) return;
     if (success) {
       Navigator.pop(context);

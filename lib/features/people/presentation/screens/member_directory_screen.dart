@@ -7,7 +7,7 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
-import 'package:sadafm_mobile/features/connections/data/connections_api.dart';
+import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/live_notifications_sheet.dart';
@@ -36,8 +36,9 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
     if (!_membersBeingUpdated.add(member.id)) return;
     setState(() {});
     try {
-      await ConnectionsApi(ref.read(userClientProvider))
-          .follow(member.id, !member.following);
+      await ref
+          .read(memberRelationshipActionsProvider)
+          .setFollowing(member.id, !member.following);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)

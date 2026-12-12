@@ -5,8 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
-import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
-import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 
 class LiveAlertsScreen extends ConsumerStatefulWidget {
@@ -19,13 +17,13 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen> {
   final cursors = <InboxCursor?>[null];
   bool busy = false;
   Future<void> change(
-    Future<void> Function(NotificationsApi) operation, {
+    Future<void> Function(LiveInboxActions) operation, {
     bool cleared = false,
   }) async {
     if (busy) return;
     setState(() => busy = true);
     try {
-      await operation(NotificationsApi(ref.read(userClientProvider)));
+      await operation(ref.read(liveInboxActionsProvider));
       if (cleared && mounted) {
         setState(() => cursors.removeRange(1, cursors.length));
       }
@@ -52,9 +50,7 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen> {
     );
     if (!approved || !mounted) return;
     await change(
-      (api) => item == null
-          ? api.clearNotifications(NotificationFilter.all)
-          : api.removeNotification(item.id),
+      (actions) => item == null ? actions.clearAll() : actions.remove(item.id),
       cleared: item == null,
     );
   }
@@ -93,7 +89,7 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen> {
               enabled: !busy,
               onSelected: (action) {
                 if (action == 'read') {
-                  unawaited(change((api) => api.readAll()));
+                  unawaited(change((actions) => actions.readAll()));
                 } else {
                   unawaited(remove());
                 }
@@ -150,7 +146,9 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen> {
                                 : () {
                                     if (!item.read) {
                                       unawaited(
-                                        change((api) => api.read(item.id)),
+                                        change(
+                                          (actions) => actions.read(item.id),
+                                        ),
                                       );
                                     }
                                     final location = item.destination;
@@ -163,7 +161,9 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen> {
                               enabled: !busy,
                               onSelected: (action) {
                                 if (action == 'read') {
-                                  unawaited(change((api) => api.read(item.id)));
+                                  unawaited(
+                                    change((actions) => actions.read(item.id)),
+                                  );
                                 } else {
                                   unawaited(remove(item));
                                 }

@@ -5,7 +5,6 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
-import 'package:sadafm_mobile/features/connections/data/connections_api.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
@@ -43,11 +42,14 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
     }
     setState(() => busy = true);
     try {
-      final api = ConnectionsApi(ref.read(userClientProvider));
       if (block) {
-        await api.block(widget.id, true);
+        await ref
+            .read(memberRelationshipActionsProvider)
+            .setBlocked(widget.id, true);
       } else {
-        await api.follow(widget.id, follow);
+        await ref
+            .read(memberRelationshipActionsProvider)
+            .setFollowing(widget.id, follow);
       }
       if (mounted && block) {
         context.go('/people');

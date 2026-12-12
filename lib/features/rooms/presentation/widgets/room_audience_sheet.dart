@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_details.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_tile.dart';
 
 class RoomAudienceSheet extends StatefulWidget {
   const RoomAudienceSheet({
@@ -124,14 +125,10 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
       itemCount: _audienceMembers.length,
       itemBuilder: (context, index) {
         final member = _audienceMembers[index];
-        return ListTile(
+        return RoomParticipantTile(
           key: ValueKey('room-audience-member-${member.id}'),
-          leading: PersonAvatar(
-            member.name ?? context.l.participant,
-            imageUrl: member.avatarUrl,
-            imageOrigin: widget.imageOrigin,
-          ),
-          title: Text(member.name ?? context.l.participant),
+          participant: member,
+          imageOrigin: widget.imageOrigin,
           subtitle: roomMemberNativeLanguageSubtitle(context, member),
           trailing: RoomMemberActions(
             voice: widget.voice,

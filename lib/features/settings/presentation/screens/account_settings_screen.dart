@@ -1,13 +1,13 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
-import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
-import 'package:sadafm_mobile/features/profile/data/profile_api.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
   const AccountSettingsScreen({super.key});
@@ -68,18 +68,6 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
     }
   }
 
-  Future<bool> _accountWasDeleted(ProfileApi api) async {
-    try {
-      await api.me();
-      return false;
-    } on ApiFailure catch (failure) {
-      return failure.status == 404 &&
-          failure.problemType == 'urn:SadaFM:user:problem:user-not-found';
-    } catch (_) {
-      return false;
-    }
-  }
-
   Future<void> deleteAccount() async {
     if (saving) return;
     final confirmed = await showDialog<bool>(
@@ -110,12 +98,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
       error = null;
     });
     try {
-      final api = ProfileApi(ref.read(userClientProvider));
-      try {
-        await api.deleteMe();
-      } catch (failure) {
-        if (!await _accountWasDeleted(api)) rethrow;
-      }
+      await ref.read(memberProfileProvider.notifier).deleteAccount();
       if (!mounted) return;
       context.go('/rooms');
       await session.signOut();
@@ -142,138 +125,11 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                     e,
                     () => ref.invalidate(accountPreferencesProvider),
                   ),
-                  data: (p) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.l.appearance,
-                        style: context.text.titleLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          for (final (mode, label) in [
-                            (ThemeMode.system, context.l.system),
-                            (ThemeMode.light, context.l.light),
-                            (ThemeMode.dark, context.l.dark),
-                          ])
-                            ChoiceChip(
-                              label: Text(label),
-                              selected: p.theme == mode,
-                              onSelected: saving
-                                  ? null
-                                  : (v) {
-                                      if (v) update(theme: mode);
-                                    },
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      Text(context.l.language, style: context.text.titleLarge),
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          for (final (code, label) in [
-                            ('en', 'English'),
-                            ('fr', 'Français'),
-                            ('ar', 'العربية'),
-                          ])
-                            ChoiceChip(
-                              label: Text(label),
-                              selected: p.locale.languageCode == code,
-                              onSelected: saving
-                                  ? null
-                                  : (v) {
-                                      if (v) update(language: code);
-                                    },
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      Text(context.l.privacy, style: context.text.titleLarge),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(context.l.roomInviteAccess),
-                        trailing: DropdownButton<RoomInvitePolicy>(
-                          value: p.invitePolicy,
-                          onChanged: saving
-                              ? null
-                              : (value) {
-                                  if (value != null) {
-                                    update(invitePolicy: value);
-                                  }
-                                },
-                          items: [
-                            for (final (policy, label) in [
-                              (RoomInvitePolicy.everyone, context.l.everyone),
-                              (
-                                RoomInvitePolicy.following,
-                                context.l.peopleIFollow,
-                              ),
-                              (RoomInvitePolicy.nobody, context.l.nobody),
-                            ])
-                              DropdownMenuItem(
-                                value: policy,
-                                child: Text(label),
-                              ),
-                          ],
-                        ),
-                      ),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(context.l.showOnlineStatus),
-                        value: p.showOnlineStatus,
-                        onChanged: saving
-                            ? null
-                            : (value) => update(showOnlineStatus: value),
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        context.l.alertPreferences,
-                        style: context.text.titleLarge,
-                      ),
-                      for (final (key, label, value) in [
-                        (
-                          'hostWentLive',
-                          context.l.roomWentLiveAlerts,
-                          p.hostWentLive,
-                        ),
-                        (
-                          'roomDirectInvite',
-                          context.l.roomInvitationAlerts,
-                          p.roomDirectInvite,
-                        ),
-                        (
-                          'commentMentions',
-                          context.l.mentionAlerts,
-                          p.commentMentions,
-                        ),
-                        (
-                          'newFollower',
-                          context.l.followerAlerts,
-                          p.newFollower,
-                        ),
-                      ])
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(label),
-                          value: value,
-                          onChanged: saving
-                              ? null
-                              : (enabled) =>
-                                    update(notification: key, enabled: enabled),
-                        ),
-                      const SizedBox(height: 8),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          onPressed: saving ? null : restorePreferences,
-                          icon: const Icon(Icons.settings_backup_restore),
-                          label: Text(context.l.restorePreferences),
-                        ),
-                      ),
-                    ],
+                  data: (preferences) => AccountPreferencesForm(
+                    preferences: preferences,
+                    isSaving: saving,
+                    onUpdate: update,
+                    onRestore: restorePreferences,
                   ),
                 ),
             ListTile(

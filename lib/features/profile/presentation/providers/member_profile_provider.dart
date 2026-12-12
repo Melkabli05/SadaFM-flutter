@@ -77,6 +77,26 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
     }
   }
 
+  Future<bool> isUsernameAvailable(String username) =>
+      _api.isUsernameAvailable(username);
+
+  Future<void> deleteAccount() async {
+    try {
+      await _api.deleteMe();
+    } catch (error) {
+      try {
+        if (await _load() == null) {
+          if (ref.mounted) state = const AsyncData(null);
+          return;
+        }
+      } catch (_) {
+        // Preserve the delete error if the verification read also fails.
+      }
+      rethrow;
+    }
+    if (ref.mounted) state = const AsyncData(null);
+  }
+
   Future<void> uploadAvatar(List<int> image, String contentType) async {
     final before = state.asData?.value?.avatarUrl;
     try {

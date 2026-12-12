@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
-import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
@@ -41,10 +40,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen> {
       _pageError = null;
     });
     try {
-      final response = await DiscoveryApi(ref.read(roomClientProvider)).rooms();
-      final page = RoomDirectoryPage.fromJson(
-        response.data as Map<String, dynamic>,
-      );
+      final page = await ref.read(roomDirectoryPageLoaderProvider).load();
       if (!mounted) return;
       setState(() {
         _pageRooms
@@ -73,11 +69,9 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen> {
       _pageError = null;
     });
     try {
-      final response = await DiscoveryApi(ref.read(roomClientProvider))
-          .rooms(afterCreatedAt: _afterCreatedAt, afterId: _afterId);
-      final page = RoomDirectoryPage.fromJson(
-        response.data as Map<String, dynamic>,
-      );
+      final page = await ref
+          .read(roomDirectoryPageLoaderProvider)
+          .load(afterCreatedAt: _afterCreatedAt, afterId: _afterId);
       if (!mounted) return;
       setState(() {
         for (final room in page.rooms) {

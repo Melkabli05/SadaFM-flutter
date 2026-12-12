@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,12 +94,15 @@ class _ConnectedVoice extends LiveVoice {
   bool get connected => true;
 }
 
-Widget _app(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
-  locale: locale,
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: Scaffold(body: SafeArea(child: child)),
-);
+Widget _app(Widget child, {Locale locale = const Locale('en')}) =>
+    ProviderScope(
+      child: MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: SafeArea(child: child)),
+      ),
+    );
 
 void main() {
   testWidgets('the editor can start a bounded multi-clue word chain', (

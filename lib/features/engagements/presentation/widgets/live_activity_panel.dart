@@ -1,20 +1,21 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/features/engagements/data/engagement_api.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
-class LiveActivityPanel extends StatefulWidget {
+class LiveActivityPanel extends ConsumerStatefulWidget {
   const LiveActivityPanel(this.voice, this.room, this.me, {super.key});
   final LiveVoice voice;
   final JoinedRoom room;
   final String me;
   @override
-  State<LiveActivityPanel> createState() => _PanelState();
+  ConsumerState<LiveActivityPanel> createState() => _PanelState();
 }
 
-class _PanelState extends State<LiveActivityPanel> {
+class _PanelState extends ConsumerState<LiveActivityPanel> {
   final text = TextEditingController();
   @override
   void didUpdateWidget(LiveActivityPanel old) {
@@ -30,8 +31,7 @@ class _PanelState extends State<LiveActivityPanel> {
 
   Future<void> stopWordChain(
     BuildContext context,
-    LiveVoice voice,
-    EngagementApi api,
+    LiveActivityActions actions,
     String activityId,
   ) async {
     final confirm = await showDialog<bool>(
@@ -52,13 +52,13 @@ class _PanelState extends State<LiveActivityPanel> {
       ),
     );
     if (confirm != true || !context.mounted) return;
-    await voice.perform((id) => api.stopWordChain(id, activityId));
+    await actions.stopWordChain(activityId);
   }
 
   @override
   Widget build(BuildContext c) {
     final voice = widget.voice, room = widget.room, me = widget.me;
-    final api = EngagementApi(voice.api.http),
+    final actions = ref.read(liveActivityActionsProvider(voice)),
         a = room.activity,
         poll = room.poll;
     final enabled = voice.fresh && !voice.busy;
@@ -128,9 +128,7 @@ class _PanelState extends State<LiveActivityPanel> {
                                     !hasAnswer &&
                                     (type != 'TWO_TRUTHS' ||
                                         a['authorId'] != me)
-                                ? (_) => voice.perform(
-                                    (id) => api.guess(id, a['id'] as String, i),
-                                  )
+                                ? (_) => actions.guess(a['id'] as String, i)
                                 : null,
                           ),
                       ],
@@ -153,11 +151,9 @@ class _PanelState extends State<LiveActivityPanel> {
                               ? null
                               : () async {
                                   final value = text.text.trim();
-                                  final ok = await voice.perform(
-                                    (id) => storyTurn
-                                        ? api.storyLine(id, value)
-                                        : api.wordGuess(id, value),
-                                  );
+                                  final ok = storyTurn
+                                      ? await actions.storyLine(value)
+                                      : await actions.wordGuess(value);
                                   if (ok &&
                                       mounted &&
                                       text.text.trim() == value) {
@@ -171,9 +167,7 @@ class _PanelState extends State<LiveActivityPanel> {
                       (room.canManage || turn))
                     TextButton(
                       onPressed: enabled
-                          ? () => voice.perform(
-                              (id) => api.nextTurn(id, a['id'] as String),
-                            )
+                          ? () => actions.nextTurn(a['id'] as String)
                           : null,
                       child: Text(c.l.nextTurn),
                     ),
@@ -182,9 +176,7 @@ class _PanelState extends State<LiveActivityPanel> {
                       a['canRevealWordHint'] == true)
                     TextButton(
                       onPressed: enabled
-                          ? () => voice.perform(
-                              (id) => api.hint(id, a['id'] as String),
-                            )
+                          ? () => actions.hint(a['id'] as String)
                           : null,
                       child: Text(c.l.wordHint),
                     ),
@@ -197,23 +189,16 @@ class _PanelState extends State<LiveActivityPanel> {
                         if (hasAnswer)
                           TextButton(
                             onPressed: enabled
-                                ? () => voice.perform(
-                                    (id) => api.advanceWordChain(
-                                      id,
-                                      a['id'] as String,
-                                    ),
+                                ? () => actions.advanceWordChain(
+                                    a['id'] as String,
                                   )
                                 : null,
                             child: Text(c.l.nextWordInChain),
                           ),
                         TextButton(
                           onPressed: enabled
-                              ? () => stopWordChain(
-                                  c,
-                                  voice,
-                                  api,
-                                  a['id'] as String,
-                                )
+                              ? () =>
+                                    stopWordChain(c, actions, a['id'] as String)
                               : null,
                           child: Text(c.l.stopWordChain),
                         ),
@@ -225,17 +210,13 @@ class _PanelState extends State<LiveActivityPanel> {
                       (room.canManage || a['authorId'] == me))
                     TextButton(
                       onPressed: enabled
-                          ? () => voice.perform(
-                              (id) => api.reveal(id, a['id'] as String),
-                            )
+                          ? () => actions.reveal(a['id'] as String)
                           : null,
                       child: Text(c.l.revealAnswer),
                     ),
                   if (room.canManage)
                     TextButton(
-                      onPressed: enabled
-                          ? () => voice.perform(api.clearActivity)
-                          : null,
+                      onPressed: enabled ? actions.clearActivity : null,
                       child: Text(c.l.endActivity),
                     ),
                 ],
@@ -245,9 +226,7 @@ class _PanelState extends State<LiveActivityPanel> {
         if (poll?['status'] == 'OPEN' && room.canManage)
           TextButton(
             onPressed: enabled
-                ? () => voice.perform(
-                    (id) => api.closeCurrentPoll(id, poll!['id'] as String),
-                  )
+                ? () => actions.closePoll(poll!['id'] as String)
                 : null,
             child: Text(c.l.closePoll),
           ),

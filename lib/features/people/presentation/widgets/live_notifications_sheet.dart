@@ -2,8 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
-import 'package:sadafm_mobile/features/connections/data/connections_api.dart';
+import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 
 class LiveNotificationsSheet extends ConsumerStatefulWidget {
@@ -30,13 +29,9 @@ class _LiveNotificationsSheetState
   }
 
   Future<bool> _readMutedPreference() async {
-    final response = await ConnectionsApi(ref.read(userClientProvider))
-        .liveNotifications(widget.member.id);
-    final data = response.data;
-    if (data is! Map<String, dynamic> || data['muted'] is! bool) {
-      throw const FormatException('Invalid live notification preference');
-    }
-    return data['muted'] as bool;
+    return ref
+        .read(memberRelationshipActionsProvider)
+        .liveNotificationsMuted(widget.member.id);
   }
 
   Future<void> _loadPreference() async {
@@ -61,8 +56,9 @@ class _LiveNotificationsSheetState
       _loadError = null;
     });
     try {
-      await ConnectionsApi(ref.read(userClientProvider))
-          .updateLiveNotifications(widget.member.id, muted: muted);
+      await ref
+          .read(memberRelationshipActionsProvider)
+          .setLiveNotificationsMuted(widget.member.id, muted: muted);
       if (mounted) setState(() => _muted = muted);
     } catch (error) {
       try {

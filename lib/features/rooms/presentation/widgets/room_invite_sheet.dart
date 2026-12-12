@@ -7,14 +7,17 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
-import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class RoomInviteSheet extends ConsumerStatefulWidget {
-  const RoomInviteSheet({required this.roomId, required this.myId, super.key});
+  const RoomInviteSheet({
+    required this.myId,
+    required this.onInvite,
+    super.key,
+  });
 
-  final String roomId;
   final String myId;
+  final Future<void> Function(String memberId) onInvite;
 
   @override
   ConsumerState<RoomInviteSheet> createState() => _RoomInviteSheetState();
@@ -58,8 +61,7 @@ class _RoomInviteSheetState extends ConsumerState<RoomInviteSheet> {
       _failedPerson = person;
     });
     try {
-      await RoomApi(ref.read(roomClientProvider))
-          .inviteToRoom(widget.roomId, person.id);
+      await widget.onInvite(person.id);
       if (!mounted) return;
       setState(() {
         _sentIds.add(person.id);

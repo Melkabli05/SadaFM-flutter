@@ -175,3 +175,9 @@ Moved host-transfer confirmation after an ambiguous response and participant-pre
 Moved the live-notification preference sheet into its own people widget and split the directory screen into search, paged results, empty state, member row and row-action builders. Renamed the debounce timer, extra page list and in-flight follow set to describe their roles. Directory behavior and service calls were retained.
 
 `./scripts/verify.sh` passed structure checks across 123 Dart files, formatting for 124 files, static analysis and all 92 unit/widget tests. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 feature UI boundaries and shared components
+
+Moved profile load/save/delete recovery and username availability calls into the profile provider. Moved relationship, notification, activity and discovery page operations behind feature providers/controllers, and passed room invitation actions into the sheet. Split the profile editor into a stateful flow and callback-driven form. Split account preferences into a callback-driven form, made stage actions callback-driven, moved room host departure into its own sheet, and reused a room participant tile across speaker and audience lists. Updated the architecture guide with current feature ownership, smart-container/view responsibilities and shared UI boundaries.
+
+`./scripts/verify.sh` passed local import and feature-boundary checks across 132 Dart files, formatting checks across 133 Dart files, static analysis and all 92 unit/widget tests. The full suite includes account deletion recovery, username availability, discovery pagination, room invitations and word-chain activity flows. No emulator, physical-device or staging run was performed for this source-only refactor.

@@ -4,7 +4,6 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
-import 'package:sadafm_mobile/features/connections/data/connections_api.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 
 class BlockedMembersScreen extends ConsumerStatefulWidget {
@@ -19,7 +18,7 @@ class _BlocksState extends ConsumerState<BlockedMembersScreen> {
     if (!busy.add(id)) return;
     setState(() {});
     try {
-      await ConnectionsApi(ref.read(userClientProvider)).block(id, false);
+      await ref.read(memberRelationshipActionsProvider).setBlocked(id, false);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)

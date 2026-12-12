@@ -4,6 +4,7 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_details.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_tile.dart';
 
 class StageSpeakers extends StatelessWidget {
   const StageSpeakers({
@@ -23,14 +24,10 @@ class StageSpeakers extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       for (final speaker in room.speakers)
-        ListTile(
+        RoomParticipantTile(
+          participant: speaker,
+          imageOrigin: imageOrigin,
           contentPadding: EdgeInsets.zero,
-          leading: PersonAvatar(
-            speaker.name ?? context.l.participant,
-            imageUrl: speaker.avatarUrl,
-            imageOrigin: imageOrigin,
-          ),
-          title: Text(speaker.name ?? context.l.participant),
           subtitle: _speakerSubtitle(context, speaker),
           trailing: RoomMemberActions(
             voice: voice,

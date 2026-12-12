@@ -5,7 +5,29 @@ import 'package:http/http.dart' as http;
 import 'package:sadafm_mobile/core/network/server_events.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+
+final roomDirectoryPageLoaderProvider = Provider((ref) {
+  return RoomDirectoryPageLoader(DiscoveryApi(ref.watch(roomClientProvider)));
+});
+
+class RoomDirectoryPageLoader {
+  const RoomDirectoryPageLoader(this._api);
+
+  final DiscoveryApi _api;
+
+  Future<RoomDirectoryPage> load({
+    String? afterCreatedAt,
+    String? afterId,
+  }) async {
+    final response = await _api.rooms(
+      afterCreatedAt: afterCreatedAt,
+      afterId: afterId,
+    );
+    return RoomDirectoryPage.fromJson(response.data as Map<String, dynamic>);
+  }
+}
 
 final liveDirectoryProvider = StreamProvider.autoDispose<LiveDirectoryUpdate>(
   (ref) async* {

@@ -57,6 +57,32 @@ final unreadCountProvider = FutureProvider.autoDispose<int>((ref) async {
   return (result.data as Map<String, dynamic>)['count'] as int;
 }, retry: (_, _) => null);
 
+final liveInboxActionsProvider = Provider((ref) {
+  return LiveInboxActions(NotificationsApi(ref.watch(userClientProvider)));
+});
+
+class LiveInboxActions {
+  const LiveInboxActions(this._api);
+
+  final NotificationsApi _api;
+
+  Future<void> read(String notificationId) async {
+    await _api.read(notificationId);
+  }
+
+  Future<void> readAll() async {
+    await _api.readAll();
+  }
+
+  Future<void> remove(String notificationId) async {
+    await _api.removeNotification(notificationId);
+  }
+
+  Future<void> clearAll() async {
+    await _api.clearNotifications(NotificationFilter.all);
+  }
+}
+
 final inboxEventsProvider = StreamProvider.autoDispose<String>((ref) async* {
   final api = ref.watch(userClientProvider);
   final transport = http.Client();

@@ -4,11 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
-import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
-import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_room_details.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
@@ -18,17 +17,10 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/solo_room_keepalive.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_invite_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_leave_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
-
-final roomDetailsProvider = FutureProvider.autoDispose
-    .family<ListedRoom, String>(
-      (ref, id) async => ListedRoom.fromJson(
-        (await RoomApi(ref.watch(roomClientProvider)).room(id)).data
-            as Map<String, dynamic>,
-      ),
-      retry: (_, _) => null,
-    );
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
 
 class LiveRoomScreen extends ConsumerWidget {
   const LiveRoomScreen(this.id, {super.key});
@@ -53,23 +45,9 @@ class LiveRoomScreen extends ConsumerWidget {
       final result = await showModalBottomSheet<String>(
         context: context,
         useSafeArea: true,
-        builder: (c) => ListView(
-          shrinkWrap: true,
-          children: [
-            ListTile(
-              title: Text(guests.isEmpty ? c.l.leaveConfirm : c.l.chooseHost),
-            ),
-            for (final guest in guests.values)
-              ListTile(
-                title: Text(guest.name ?? c.l.participant),
-                onTap: () => Navigator.pop(c, guest.id),
-              ),
-            if (guests.isEmpty)
-              ListTile(
-                title: Text(c.l.leave),
-                onTap: () => Navigator.pop(c, ''),
-              ),
-          ],
+        builder: (sheetContext) => RoomHostLeaveSheet(
+          successors: guests.values.toList(),
+          onSelect: (userId) => Navigator.pop(sheetContext, userId),
         ),
       );
       if (result == null) return;
@@ -104,6 +82,18 @@ class LiveRoomScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  Future<void> _extendMicroMic(
+    BuildContext context,
+    LiveVoice voice,
+    String userId,
+  ) async {
+    final extended = await voice.extendMicroMic(userId);
+    if (extended && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l.microMicExtended)));
+    }
   }
 
   @override
@@ -155,8 +145,20 @@ class LiveRoomScreen extends ConsumerWidget {
                           context: context,
                           useSafeArea: true,
                           isScrollControlled: true,
-                          builder: (context) =>
-                              RoomInviteSheet(roomId: id, myId: myId),
+                          builder: (context) => RoomInviteSheet(
+                            myId: myId,
+                            onInvite: (memberId) async {
+                              final invited = await voice.perform((
+                                roomId,
+                              ) async {
+                                await voice.api.inviteToRoom(roomId, memberId);
+                              });
+                              if (!invited) {
+                                throw voice.error ??
+                                    StateError('Room invitation failed');
+                              }
+                            },
+                          ),
                         ),
                   icon: const Icon(Icons.person_add_alt_1_outlined),
                 ),
@@ -234,7 +236,39 @@ class LiveRoomScreen extends ConsumerWidget {
                     imageOrigin: imageOrigin,
                   ),
                   const SizedBox(height: 16),
-                  _StageActions(voice, joined, myId),
+                  StageActions(
+                    room: joined,
+                    currentUserId: myId,
+                    canAct: voice.fresh && !voice.busy,
+                    microphoneOn: voice.micOn,
+                    canPublish: voice.mayPublish,
+                    isMicroMicSeat: voice.isMicroMicSeat(myId),
+                    microMicSecondsRemaining: voice.microMicSecondsRemaining(
+                      myId,
+                    ),
+                    onJoinStage: () => voice.perform(voice.api.joinStage),
+                    onToggleRaisedHand: () => voice.perform(
+                      (roomId) =>
+                          voice.api.raiseHand(roomId, !joined.raised(myId)),
+                    ),
+                    onAcceptInvite: () => voice.perform(
+                      (roomId) => voice.api.acceptInvite(roomId),
+                    ),
+                    onToggleMicrophone: () => voice.microphone(!voice.micOn),
+                    onDeclineInvite: () => voice.perform(
+                      (roomId) => voice.api.declineInvite(roomId),
+                    ),
+                    onLeaveStage: () =>
+                        voice.perform((roomId) => voice.api.leaveStage(roomId)),
+                    onExtendMicroMic: () =>
+                        _extendMicroMic(context, voice, myId),
+                    onJoinMicroMic: () => voice.perform(
+                      (roomId) => voice.api.joinMicroMic(roomId),
+                    ),
+                    onToggleMicroMic: (enabled) => voice.perform(
+                      (roomId) => voice.api.microMic(roomId, enabled),
+                    ),
+                  ),
                   RoomReactions(voice),
                   StagePeople(
                     voice: voice,
@@ -262,109 +296,6 @@ class LiveRoomScreen extends ConsumerWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _StageActions extends StatelessWidget {
-  const _StageActions(this.voice, this.room, this.me);
-  final LiveVoice voice;
-  final JoinedRoom room;
-  final String me;
-  @override
-  Widget build(BuildContext c) {
-    final listener = room.role == 'LISTENER',
-        enabled = voice.fresh && !voice.busy;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        if (listener && room.canManage && room.hasSeat)
-          FilledButton.tonalIcon(
-            onPressed: enabled
-                ? () => voice.perform(voice.api.joinStage)
-                : null,
-            icon: const Icon(Icons.record_voice_over),
-            label: Text(c.l.joinStage),
-          ),
-        if (listener && !room.canManage && !room.invited(me))
-          FilledButton.tonalIcon(
-            onPressed: enabled
-                ? () => voice.perform(
-                    (id) => voice.api.raiseHand(id, !room.raised(me)),
-                  )
-                : null,
-            icon: const Icon(Icons.back_hand_outlined),
-            label: Text(room.raised(me) ? c.l.cancelHand : c.l.raiseHand),
-          ),
-        if (listener && room.invited(me))
-          FilledButton(
-            onPressed: enabled
-                ? () => voice.perform((id) => voice.api.acceptInvite(id))
-                : null,
-            child: Text(c.l.acceptInvite),
-          ),
-        if (voice.micOn ||
-            (!listener && voice.mayPublish && !room.hostMuted(me)))
-          FilledButton.icon(
-            onPressed: voice.micOn || enabled
-                ? () => voice.microphone(!voice.micOn)
-                : null,
-            icon: Icon(voice.micOn ? Icons.mic : Icons.mic_off),
-            label: Text(voice.micOn ? c.l.mute : c.l.unmute),
-          ),
-        if (listener && room.invited(me))
-          TextButton(
-            onPressed: enabled
-                ? () => voice.perform((id) => voice.api.declineInvite(id))
-                : null,
-            child: Text(c.l.decline),
-          ),
-        if (room.role == 'SPEAKER')
-          TextButton(
-            onPressed: enabled
-                ? () => voice.perform((id) => voice.api.leaveStage(id))
-                : null,
-            child: Text(c.l.leaveStage),
-          ),
-        if (voice.isMicroMicSeat(me)) ...[
-          Text(switch (voice.microMicSecondsRemaining(me)) {
-            0 => c.l.microMicTimeUp,
-            final seconds? => c.l.microMicTimeLeft(seconds),
-            _ => c.l.microMicSpeaker,
-          }),
-          if (voice.microMicSecondsRemaining(me) == 0)
-            FilledButton.tonalIcon(
-              onPressed: enabled
-                  ? () async {
-                      final extended = await voice.extendMicroMic(me);
-                      if (extended && c.mounted) {
-                        ScaffoldMessenger.of(c).showSnackBar(
-                          SnackBar(content: Text(c.l.microMicExtended)),
-                        );
-                      }
-                    }
-                  : null,
-              icon: const Icon(Icons.more_time),
-              label: Text(c.l.addMicroMicTime),
-            ),
-        ],
-        if (listener && room.microMic && room.hasSeat)
-          OutlinedButton(
-            onPressed: enabled
-                ? () => voice.perform((id) => voice.api.joinMicroMic(id))
-                : null,
-            child: Text(c.l.joinMicroMic),
-          ),
-        if (room.role == 'HOST')
-          FilterChip(
-            selected: room.microMic,
-            label: const Text('Micro-Mic'),
-            onSelected: enabled
-                ? (v) => voice.perform((id) => voice.api.microMic(id, v))
-                : null,
-          ),
-      ],
     );
   }
 }
