@@ -139,6 +139,27 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen> {
           ].any((v) => v.toLowerCase().contains(query)),
         )
         .toList();
+    Widget roomTile(ListedRoom room) => ListTile(
+      key: ValueKey('live-discovery-room-${room.id}'),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(4, 8, 8, 8),
+      leading: PersonAvatar(
+        room.host ?? context.l.host,
+        radius: 27,
+        imageUrl: room.hostAvatarUrl,
+        imageOrigin: imageOrigin,
+      ),
+      title: Text(room.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(
+        [
+          languageLabel(context, room.language),
+          if (room.host != null) room.host!,
+        ].join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      trailing: _RoomAttendance(count: room.count),
+      onTap: () => context.push('/room/${Uri.encodeComponent(room.id)}'),
+    );
     return Scaffold(
       appBar: AppBar(title: Text(context.l.discover)),
       body: SafeArea(
@@ -203,47 +224,43 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen> {
                 children: [
                   SectionHeading(context.l.liveConversations),
                   const SizedBox(height: Space.md),
-                  for (final room in visible)
-                    Column(
-                      key: ValueKey('live-discovery-room-${room.id}'),
-                      children: [
-                        ListTile(
-                          contentPadding: const EdgeInsetsDirectional.fromSTEB(
-                            4,
-                            8,
-                            8,
-                            8,
-                          ),
-                          leading: PersonAvatar(
-                            room.host ?? context.l.host,
-                            radius: 27,
-                            imageUrl: room.hostAvatarUrl,
-                            imageOrigin: imageOrigin,
-                          ),
-                          title: Text(
-                            room.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            [
-                              languageLabel(context, room.language),
-                              if (room.host != null) room.host!,
-                            ].join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          trailing: _RoomAttendance(count: room.count),
-                          onTap: () => context.push(
-                            '/room/${Uri.encodeComponent(room.id)}',
-                          ),
-                        ),
-                        Divider(
-                          indent: 68,
-                          color: context.colors.outlineVariant,
-                        ),
-                      ],
-                    ),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      if (constraints.maxWidth >= 600) {
+                        final itemWidth = (constraints.maxWidth - Space.md) / 2;
+                        return Wrap(
+                          spacing: Space.md,
+                          runSpacing: Space.md,
+                          children: [
+                            for (final room in visible)
+                              SizedBox(
+                                width: itemWidth,
+                                child: Material(
+                                  color: context.colors.surfaceContainerLow,
+                                  shape: SadaShapes.large,
+                                  clipBehavior: Clip.antiAlias,
+                                  child: roomTile(room),
+                                ),
+                              ),
+                          ],
+                        );
+                      }
+                      return Column(
+                        children: [
+                          for (final room in visible)
+                            Column(
+                              children: [
+                                roomTile(room),
+                                Divider(
+                                  indent: 68,
+                                  color: context.colors.outlineVariant,
+                                ),
+                              ],
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ],
               ),
             if (_pageError != null)

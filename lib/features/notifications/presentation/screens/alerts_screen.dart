@@ -38,6 +38,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                     context,
                     context.l.clearConfirm,
                     action: context.l.remove,
+                    isDestructive: true,
                   ) &&
                   context.mounted) {
                 ref.read(visibleAlertsProvider.notifier).clear();

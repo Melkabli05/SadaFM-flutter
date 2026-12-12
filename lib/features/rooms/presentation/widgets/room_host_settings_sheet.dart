@@ -67,29 +67,15 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
 
   Future<void> _confirmClose() async {
     if (_busy) return;
-    final close = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: const Icon(Icons.meeting_room_outlined),
-        title: Text(context.l.endRoomConfirmationTitle),
-        content: Text(context.l.endRoomConfirmationMessage),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: context.colors.error,
-              foregroundColor: context.colors.onError,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l.endRoom),
-          ),
-        ],
-      ),
+    final close = await confirmAction(
+      context,
+      context.l.endRoomConfirmationTitle,
+      description: context.l.endRoomConfirmationMessage,
+      action: context.l.endRoom,
+      isDestructive: true,
+      icon: Icons.meeting_room_outlined,
     );
-    if (close != true || !mounted) return;
+    if (!close || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;

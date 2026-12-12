@@ -165,6 +165,7 @@ class RoomMemberActions extends StatelessWidget {
       context.l.kickConfirmTitle(name),
       description: context.l.kickConfirmMessage(name),
       action: context.l.removeAndBan,
+      isDestructive: true,
     );
     if (!approved || !context.mounted) return;
 

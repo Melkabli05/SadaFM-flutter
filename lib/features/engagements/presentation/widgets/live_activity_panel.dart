@@ -35,24 +35,14 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     LiveActivityActions actions,
     String activityId,
   ) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.l.stopWordChain),
-        content: Text(dialogContext.l.stopWordChainPrompt),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(dialogContext.l.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(dialogContext.l.stopWordChain),
-          ),
-        ],
-      ),
+    final confirm = await confirmAction(
+      context,
+      context.l.stopWordChain,
+      description: context.l.stopWordChainPrompt,
+      action: context.l.stopWordChain,
+      isDestructive: true,
     );
-    if (confirm != true || !context.mounted) return;
+    if (!confirm || !context.mounted) return;
     await actions.stopWordChain(activityId);
   }
 

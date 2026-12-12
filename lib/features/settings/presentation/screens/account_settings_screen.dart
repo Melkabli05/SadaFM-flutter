@@ -70,28 +70,14 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
 
   Future<void> deleteAccount() async {
     if (saving) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l.deleteAccount),
-        content: Text(context.l.deleteAccountPrompt),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l.cancel),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: context.colors.error,
-              foregroundColor: context.colors.onError,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l.deleteAccount),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      context.l.deleteAccount,
+      description: context.l.deleteAccountPrompt,
+      action: context.l.deleteAccount,
+      isDestructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     final session = ref.read(sessionProvider.notifier);
     setState(() {
       saving = true;

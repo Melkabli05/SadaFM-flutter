@@ -78,6 +78,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                 c,
                                 c.l.blockConfirm,
                                 action: c.l.block,
+                                isDestructive: true,
                               ) &&
                               c.mounted) {
                             ref.read(blocksProvider.notifier).block(p.id);

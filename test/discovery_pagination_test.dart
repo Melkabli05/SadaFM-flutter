@@ -120,6 +120,49 @@ void main() {
     expect(update!.participantCounts['paged-room'], 9);
   });
 
+  testWidgets('room discovery uses two columns at medium window widths', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 900);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final api = _api(
+      MockClient((_) async {
+        return http.Response(
+          jsonEncode(
+            _page([
+              _room('room-1', title: 'Room 1'),
+              _room('room-2', title: 'Room 2'),
+              _room('room-3', title: 'Room 3'),
+            ], hasNext: false),
+          ),
+          200,
+        );
+      }),
+    );
+    await tester.pumpWidget(
+      _app(api, Stream.value(const LiveDirectoryUpdate([], {}))),
+    );
+    await tester.pumpAndSettle();
+
+    final first = tester.getTopLeft(
+      find.byKey(const ValueKey('live-discovery-room-room-1')),
+    );
+    final second = tester.getTopLeft(
+      find.byKey(const ValueKey('live-discovery-room-room-2')),
+    );
+    final third = tester.getTopLeft(
+      find.byKey(const ValueKey('live-discovery-room-room-3')),
+    );
+
+    expect(second.dy, closeTo(first.dy, 1));
+    expect(second.dx, greaterThan(first.dx));
+    expect(third.dy, greaterThan(first.dy));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('discovery retains rooms and retries a failed next page', (
     tester,
   ) async {
@@ -160,6 +203,14 @@ void main() {
       find.byKey(const ValueKey('live-discovery-room-room-1')),
       findsOneWidget,
     );
+    final firstRoom = tester.getTopLeft(
+      find.byKey(const ValueKey('live-discovery-room-room-1')),
+    );
+    final secondRoom = tester.getTopLeft(
+      find.byKey(const ValueKey('live-discovery-room-room-2')),
+    );
+    expect(secondRoom.dx, closeTo(firstRoom.dx, 1));
+    expect(secondRoom.dy, greaterThan(firstRoom.dy));
 
     await tester.drag(find.byType(ListView), const Offset(0, -2400));
     await tester.pumpAndSettle();

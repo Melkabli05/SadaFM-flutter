@@ -263,12 +263,8 @@ class _LiveTabs extends ConsumerWidget {
           ),
           bottomNavigationBar: wide
               ? null
-              : NavigationBar(
+              : SadaBottomNavigationBar(
                   selectedIndex: shell.currentIndex,
-                  animationDuration: SadaMotion.duration(
-                    c,
-                    SadaMotion.standard,
-                  ),
                   onDestinationSelected: select,
                   destinations: [
                     for (var i = 0; i < items.length; i++)

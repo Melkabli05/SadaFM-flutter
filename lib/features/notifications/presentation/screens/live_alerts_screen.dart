@@ -47,6 +47,7 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen> {
       context,
       item == null ? context.l.clearConfirm : context.l.removeAlertConfirm,
       action: context.l.remove,
+      isDestructive: true,
     );
     if (!approved || !mounted) return;
     await change(

@@ -2,6 +2,7 @@
 Read GOALS.md and PLANS.md, then the selected harness/build phase. Inspect relevant live code and existing tests before edits. Read docs/INTEGRATION.md for backend boundaries. Do not treat demo data as a real contract.
 
 ## Implementation rules
+- Read `docs/PLATFORM_READINESS.md` before changing native hooks. Keep one shared feature tree; use the Flutter-team `cupertino_ui` components and localization pair only where iOS interaction conventions add value. Prefer adaptive Flutter constructors for dialogs and controls, and base responsive behavior on available window width.
 - Flutter stable, modern Dart, Material 3 first; use built-in widgets, component themes, semantics, forms and animation before custom code. Read `DESIGN.md` before UI changes and check its compatibility table. Use Flutter-team `material_ui` Expressive support already in the project; do not introduce a third-party Expressive library without approval. Expressive means hierarchy, tonal grouping and purposeful motion, not gratuitous decoration.
 - Keep existing Riverpod and go_router; no competing state framework. Widget-local state for ephemeral inputs, shared providers for cross-feature state. Repositories only when real data access warrants them. No speculative interfaces, use cases, service locators or generated wrappers.
 - Centralize semantic color, shape and typography. Never add feature-specific raw palette values. Support English, French, Arabic, RTL, text scaling, light/dark, keyboard and safe areas.

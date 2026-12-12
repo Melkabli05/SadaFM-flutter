@@ -70,6 +70,7 @@ class _ConversationState extends State<LiveConversation> {
           title: context.l.deleteChatComment,
           prompt: context.l.deleteChatCommentPrompt,
           action: context.l.remove,
+          isDestructive: true,
         )) {
           return;
         }
@@ -104,25 +105,16 @@ class _ConversationState extends State<LiveConversation> {
     required String title,
     required String prompt,
     required String action,
+    bool isDestructive = false,
   }) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(prompt),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(dialogContext.l.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(action),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title,
+      description: prompt,
+      action: action,
+      isDestructive: isDestructive,
     );
-    return confirmed == true && context.mounted;
+    return confirmed && context.mounted;
   }
 
   @override

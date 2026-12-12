@@ -1,0 +1,61 @@
+# Android and iOS readiness audit
+
+Audit date: 2026-12-12. This is a source and local-tool audit, not a store-compliance or production-readiness claim.
+
+## Shared design and navigation
+
+- The app remains one Flutter project with feature-first screens, Riverpod state and `go_router` navigation. Room, people, settings and server state are not duplicated by platform.
+- Compact Android windows use Material 3 `NavigationBar`; compact iOS windows use Flutter-team `CupertinoTabBar`. The same destinations keep the existing indexed branch stacks. Widths of 700 dp and above use the existing `NavigationRail`.
+- Confirmation prompts use `showAdaptiveDialog` and `AlertDialog.adaptive`. Account deletion, ending a live room, blocking a member, stopping an activity and deleting a room comment use the platform's destructive action styling.
+- Discovery switches to two columns at 600 dp of available content width. Narrow windows keep a single list. Both layouts call the same room-entry action and render the same service data.
+- The root router uses `StatefulShellRoute.indexedStack`. The live router owns its voice provider outside nested destinations and reconciles the server snapshot on app resume. No `WillPopScope` or custom back-gesture handler was found; native GoRouter/Flutter route defaults remain in use.
+- App themes supply light, dark and high-contrast variants, English/French/Arabic localizations, directional layout, reduced-motion-aware local transitions and 48 dp Material button targets. These source-level provisions do not replace VoiceOver/TalkBack or large-text device testing.
+
+## Android project state
+
+- The app manifest declares `INTERNET`, `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS`. Flutter 3.50.3 resolves `flutter.targetSdkVersion` to API 36; the built debug APK and merged manifest confirm target 36 and min SDK 26. The merged manifest also adds network-state, biometric and legacy Bluetooth (max API 30) permissions.
+- The app manifest does not declare a microphone foreground service, notification permission or notification channel. The current notification feature is authenticated server-sent events rendered inside the app; no APNs/FCM delivery implementation was found. Do not request notification permission until there is an actual OS notification feature and a user-facing reason.
+- The merged manifest contains no microphone foreground-service declaration, `POST_NOTIFICATIONS` permission or notification service. On Android 15 and later, edge-to-edge is enforced when the app targets API 35 or newer. The Flutter screens use `Scaffold`, safe areas and keyboard resizing, but system-bar contrast, cutouts, gesture navigation and three-button navigation still require device verification against the release APK.
+- A Pixel 8a running Android 17 (API 37) is connected and visible to Flutter. Its current secure navigation mode is `2` (gesture navigation); three-button navigation was not tested. Build and interaction checks on that device are recorded in `harness/build-log.md` for this change.
+
+## iOS project state
+
+- The Xcode project sets an iOS 15.0 deployment target and allows portrait and landscape orientations. `Info.plist` declares microphone and photo-library usage descriptions and the `audio` background mode.
+- The iOS `AppDelegate` currently installs only the timezone method channel. No app-specific AVAudioSession interruption or route-change observer was found. LiveKit Flutter 2.15.0 is the existing audio engine; its official platform audio management should be preferred before adding another audio package.
+- The current Mac has only Command Line Tools selected (`xcode-select -p` returned `/Library/Developer/CommandLineTools`). `xcodebuild` and `simctl` are unavailable, and Flutter does not see an iPhone. iOS build, simulator, VoiceOver, audio-interruption and physical-device behavior are therefore unverified.
+
+## Audio and permission boundaries
+
+- The room session survives navigation; joining is muted and microphone activation remains explicit and permission-aware. Do not auto-unmute after resume, reconnect or route changes.
+- iOS declares background audio, but background listening, background microphone capture, audio focus/interruption behavior, lock-screen behavior and Bluetooth/wired route changes have not been verified on an iPhone.
+- Android requests the microphone only for speaking. The app does not currently have an Android foreground service, so continuous background microphone behavior must not be claimed. Android foreground-service permissions and notifications should be introduced only with an implemented service that meets current while-in-use microphone restrictions and has a clear user-visible purpose.
+- The existing LiveKit SDK exposes speaker-output preference APIs. A user-facing output choice and end-to-end route test are still outstanding; do not force speaker mode over an attached headset or Bluetooth route.
+
+## Store and backend gates
+
+- Member blocking exists in the app and service contract. The source audit found no user/content report action and no report operation in the supplied API inventory. Room moderation controls are not a substitute for user reports, response operations and an abuse policy.
+- No published community-guidelines link, developer support contact, privacy-policy URL or external account-deletion request URL was found in the mobile client. The in-app account-deletion path exists, but its deployed behavior is not staging-verified; Google Play also requires an external web resource and the corresponding Play Console declaration.
+- The app currently offers Auth0 authentication with Google and username/password connections. Before App Store submission, review the exact flow against guideline 4.8 and decide whether Sign in with Apple or another qualifying equivalent option is required.
+- Age rating, child-safety scope, moderation staffing and response times, privacy disclosures, Apple privacy details, Google Play Data safety/deletion declarations, third-party SDK disclosures and store listing URLs are operational/store-owner work and are not verifiable from this Flutter repository.
+- The live notification feature is SSE while the app is running; notification preferences are not evidence of APNs/FCM delivery or notification deep links.
+
+## Required follow-up evidence
+
+1. Build the Android release target and inspect its merged manifest and effective target SDK; verify edge-to-edge and insets in gesture and three-button navigation on a Pixel and a tablet/foldable window.
+2. Install full Xcode, build the iOS app, and test compact/expanded layouts, swipe-back, safe areas, large text, RTL, VoiceOver, reduced motion/transparency and dark/high-contrast appearance on a simulator and physical iPhone.
+3. Verify LiveKit audio on both platforms: background listening, screen lock, explicit microphone permission, call/assistant interruptions, audio focus, wired/Bluetooth connect/disconnect, network changes, resume and server reconciliation.
+4. Obtain real report/moderation contracts and operational ownership; publish support, privacy, community-guideline and external deletion resources; complete store declarations and sign-in policy review before release.
+
+## Official references
+
+- [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)
+- [Apple Liquid Glass adoption](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)
+- [Android mobile design](https://developer.android.com/design/ui/mobile)
+- [Android edge-to-edge](https://developer.android.com/develop/ui/views/layout/edge-to-edge)
+- [Android window size classes](https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes)
+- [Flutter adaptive and responsive design](https://docs.flutter.dev/ui/adaptive-responsive)
+- [Flutter platform adaptations](https://docs.flutter.dev/ui/adaptive-responsive/platform-adaptations)
+- [Flutter accessibility](https://docs.flutter.dev/ui/accessibility)
+- [LiveKit Flutter SDK](https://docs.livekit.io/transport/sdk-platforms/flutter/)
+- [Apple App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
+- [Google Play account-deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)

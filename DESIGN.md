@@ -116,6 +116,18 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 
 Use `go_router`, `NavigationBar` for compact windows and `NavigationRail` at 700 dp and wider. Keep screens scrollable, content width constrained and native sheets keyboard-aware. Respect safe areas, orientation changes, text scaling and the platform reduced-motion preference.
 
+## Android and iOS adaptations
+
+Keep one Forest & Sand identity, one feature tree and one source of truth for room, people and account state. Use Material 3 navigation on Android. On iOS, use the Flutter team's `CupertinoTabBar` for compact global navigation, with the same destinations and shared `StatefulShellRoute.indexedStack` branches. At 700 dp and wider, use the existing navigation rail so five primary destinations remain reachable beside the content. Discovery changes from one column to two columns at 600 dp of available content width; the room model, tile action and provider remain shared.
+
+Use `showAdaptiveDialog` with `AlertDialog.adaptive` for confirmations. Render destructive actions with the platform's destructive treatment and require confirmation only for irreversible or privacy-sensitive operations. Keep platform transitions and interactive back gestures on Flutter/go_router defaults; don't add a custom horizontal gesture that competes with iOS back. The in-app Cupertino widgets are Flutter-rendered controls and must not be described as UIKit views or as guaranteed Liquid Glass. Do not paint glass effects onto the SadaFM content layer.
+
+Flutter's bundled `material_ui` implementation uses the Flutter team's `cupertino_ui` package for adaptive Material controls. Keep the matching Cupertino localization delegate in `AppLocalizations.localizationsDelegates`; adding a Flutter SDK Cupertino widget without its matching delegate can crash when it builds. The two packages are pinned by the lockfile and documented as a compatible pair.
+
+For adaptive content, make layout decisions from current available width, not device names or orientation. Use 600 dp as the compact-to-medium reference for room discovery, keep the 700 dp rail threshold as an app-specific fit decision, and retain the 840 dp content cap. Keep background content edge-to-edge only where platform system insets protect touch targets and text. Confirm status and navigation bar contrast under gesture and three-button navigation on a built Android target before release.
+
+`docs/PLATFORM_READINESS.md` records the code audit, actual device/tool availability, policy dependencies and verification still outstanding. Its audit is not a store-compliance declaration. In particular, in-app account deletion does not supply Google Play's required external request resource; the client currently has no user-report flow or report API; and server-sent in-app alerts are not APNs/FCM delivery. Keep these blocked on the real backend and store-owner inputs instead of adding simulated controls.
+
 Use `EdgeInsetsDirectional`, directional alignment and localized `MaterialApp` labels. Support English, French and Arabic, including RTL layout and mixed-direction message content. Do not reverse the text direction of a message just because the surrounding interface is RTL. Do not use flags as language identifiers.
 
 Keep native widget semantics. Give icon-only actions a localized tooltip, retain readable status labels, avoid color-only state and keep touch targets at least 48 dp. Test high contrast, screen-reader focus, 320 dp width, 1.5× text, keyboard and reduced motion. Do not claim accessibility certification from source inspection alone.
@@ -137,6 +149,13 @@ For UI changes, read this file, inspect the existing feature and tests, then imp
 - [Flutter Material component catalog](https://docs.flutter.dev/ui/widgets/material)
 - [Flutter adaptive and responsive design](https://docs.flutter.dev/ui/adaptive-responsive)
 - [Flutter accessibility](https://docs.flutter.dev/ui/accessibility)
+- [Flutter automatic platform adaptations](https://docs.flutter.dev/ui/adaptive-responsive/platform-adaptations)
+- [Android window size classes](https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes)
+- [Android edge-to-edge](https://developer.android.com/design/ui/mobile/guides/layout-and-content/edge-to-edge)
+- [Apple Liquid Glass guidance](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)
+- [LiveKit Flutter audio](https://docs.livekit.io/transport/sdk-platforms/flutter/)
+- [Apple App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
+- [Google Play account deletion policy](https://support.google.com/googleplay/android-developer/answer/13327111)
 - [Flutter app architecture recommendations](https://docs.flutter.dev/app-architecture/recommendations)
 - [Flutter team's `material_ui` package](https://pub.dev/packages/material_ui)
 - [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/)

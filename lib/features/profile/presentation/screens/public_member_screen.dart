@@ -24,24 +24,14 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
   Future<void> change({required bool block, required bool follow}) async {
     if (busy) return;
     if (block) {
-      final consent = await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(c.l.blockConfirm),
-          content: Text(c.l.blockEffect),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: Text(c.l.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: Text(c.l.block),
-            ),
-          ],
-        ),
+      final consent = await confirmAction(
+        context,
+        context.l.blockConfirm,
+        description: context.l.blockEffect,
+        action: context.l.block,
+        isDestructive: true,
       );
-      if (consent != true || !mounted) return;
+      if (!consent || !mounted) return;
     }
     setState(() => busy = true);
     try {

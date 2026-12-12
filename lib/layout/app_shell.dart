@@ -59,7 +59,7 @@ class AppShell extends ConsumerWidget {
           ),
           bottomNavigationBar: wide
               ? null
-              : NavigationBar(
+              : SadaBottomNavigationBar(
                   selectedIndex: shell.currentIndex,
                   onDestinationSelected: select,
                   destinations: [

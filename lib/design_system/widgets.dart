@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoDialogAction, CupertinoTabBar;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -84,6 +86,51 @@ class PageBody extends StatelessWidget {
       children: children,
     ),
   );
+}
+
+class SadaBottomNavigationBar extends StatelessWidget {
+  const SadaBottomNavigationBar({
+    super.key,
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    this.animationDuration,
+  });
+
+  final List<NavigationDestination> destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final Duration? animationDuration;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Theme.of(context).platform == TargetPlatform.iOS) {
+      return CupertinoTabBar(
+        currentIndex: selectedIndex,
+        onTap: onDestinationSelected,
+        activeColor: context.colors.primary,
+        inactiveColor: context.colors.onSurfaceVariant,
+        items: [
+          for (final destination in destinations)
+            BottomNavigationBarItem(
+              icon: destination.icon,
+              activeIcon: destination.selectedIcon,
+              label: destination.label,
+              tooltip: destination.tooltip,
+            ),
+        ],
+      );
+    }
+
+    return NavigationBar(
+      selectedIndex: selectedIndex,
+      animationDuration:
+          animationDuration ??
+          SadaMotion.duration(context, SadaMotion.standard),
+      onDestinationSelected: onDestinationSelected,
+      destinations: destinations,
+    );
+  }
 }
 
 class SectionHeading extends StatelessWidget {
@@ -177,22 +224,47 @@ Future<bool> confirmAction(
   String title, {
   String? description,
   required String action,
+  bool isDestructive = false,
+  IconData? icon,
 }) async =>
-    await showDialog<bool>(
+    await showAdaptiveDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text(title),
-        content: description == null ? null : Text(description),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: Text(c.l.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(action),
-          ),
-        ],
-      ),
+      builder: (c) {
+        final platform = Theme.of(c).platform;
+        final isCupertino =
+            platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
+        final cancel = isCupertino
+            ? CupertinoDialogAction(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(c.l.cancel),
+              )
+            : TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(c.l.cancel),
+              );
+        final confirm = isCupertino
+            ? CupertinoDialogAction(
+                isDestructiveAction: isDestructive,
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(action),
+              )
+            : FilledButton(
+                style: isDestructive
+                    ? FilledButton.styleFrom(
+                        backgroundColor: c.colors.error,
+                        foregroundColor: c.colors.onError,
+                      )
+                    : null,
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(action),
+              );
+
+        return AlertDialog.adaptive(
+          icon: icon == null ? null : Icon(icon),
+          title: Text(title),
+          content: description == null ? null : Text(description),
+          actions: [cancel, confirm],
+        );
+      },
     ) ??
     false;
