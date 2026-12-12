@@ -169,3 +169,9 @@ Separated the local microphone stop, authoritative room-close request and respon
 Moved host-transfer confirmation after an ambiguous response and participant-presence checks after a failed removal request into named provider helpers. The same authoritative refresh and participant-list checks continue to decide whether each action succeeded.
 
 `./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests, including successful and denied host transfers and participant removal recovery. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 member directory readability
+
+Moved the live-notification preference sheet into its own people widget and split the directory screen into search, paged results, empty state, member row and row-action builders. Renamed the debounce timer, extra page list and in-flight follow set to describe their roles. Directory behavior and service calls were retained.
+
+`./scripts/verify.sh` passed structure checks across 123 Dart files, formatting for 124 files, static analysis and all 92 unit/widget tests. No emulator, physical-device or staging run was performed for this source-only refactor.

@@ -228,3 +228,9 @@ Moved microphone shutdown, server close confirmation and local session cleanup i
 Extracted host-transfer role reconciliation and participant-list checks after a failed kick into named helpers, preserving the existing server checks for ambiguous responses.
 
 `./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. This includes host-transfer authorization/recovery and participant removal tests. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 member directory readability
+
+Moved the independently stateful live-notification preference sheet out of the directory screen and named the search, page, empty-state, member-row and row-action builders. Renamed the directory debounce, pagination and in-flight follow state for clarity.
+
+`./scripts/verify.sh` passed structure checks across 123 Dart files, formatting for 124 files, static analysis and all 92 unit/widget tests. No emulator, physical-device or staging run was performed for this source-only refactor.
