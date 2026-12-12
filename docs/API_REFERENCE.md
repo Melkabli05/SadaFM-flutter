@@ -5,14 +5,14 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | Method | Path | Contract |
 |---|---|---|
 | POST | `/api/v1/users/me` | Create profile; displayName, nativeLanguage, gender required; username optional; 201 |
-| GET | `/api/v1/users/me` | Owner profile, including the caller's username |
-| PATCH | `/api/v1/users/me` | Partial profile edit; username uses the 3–30 lowercase handle rule and the server change interval; `learningLanguages` replaces the supplied list |
+| GET | `/api/v1/users/me` | Owner profile, including username, interests, learning objectives, availability and timezone |
+| PATCH | `/api/v1/users/me` | Partial profile edit; username uses the 3–30 lowercase handle rule and server change interval; supplied `learningLanguages`, `interests`, `learningObjectives` and `availability` lists replace their stored values. Interests cap at 8, objectives at 4 and availability at 28 ISO weekday/slot entries. Omitted fields are preserved; empty lists clear a field. An empty timezone clears it. |
 | DELETE | `/api/v1/users/me` | Idempotently delete the owner profile and related data; Auth0 identity deletion is best-effort and server-configured; 204 |
 | GET | `/api/v1/users/username-available` | Authenticated username query; returns `username` and caller-specific `available`; 3–30 lowercase letters, digits, underscore or dot |
-| GET | `/api/v1/users/{userId}` | Public profile; expand=socialStats; omit gender |
+| GET | `/api/v1/users/{userId}` | Public profile; expand=socialStats; omit gender; returns public interests, learning objectives, availability and timezone. A signed-in viewer may receive their own match explanation. |
 | POST | `/api/v1/users/batch` | Up to 500 IDs |
 | GET | `/api/v1/users/search` | Prefix q max 50; size 1–50 default 20 |
-| GET | `/api/v1/users/matchmaking` | nativeLang, learningLang, size 1–100 default 20; paired afterCreatedAt and afterId |
+| GET | `/api/v1/users/matchmaking` | nativeLang, learningLang, size 1–100 default 20; paired afterCreatedAt and afterId; includes server-scored `matchExplanation` reason codes and values |
 | GET | `/api/v1/users/me/languages` | Owner language matrix with native languages and learning proficiency |
 | GET | `/api/v1/users/{userId}/languages` | Public language matrix with native languages and learning proficiency |
 | POST | `/api/v1/users/me/languages` | Add/update learning entry; proficiency defaults to BEGINNER; list write limit 20; configurable total |

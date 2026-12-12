@@ -4,6 +4,7 @@ import 'package:sadafm_mobile/features/auth/presentation/providers/session_provi
 import 'package:sadafm_mobile/features/profile/data/profile_api.dart';
 import 'package:sadafm_mobile/features/profile/models/language_matrix.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
 
 final memberProfileProvider =
     AsyncNotifierProvider.autoDispose<MemberProfileController, MemberProfile?>(
@@ -54,9 +55,19 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
     }
   }
 
-  Future<void> edit(String name, String bio, {String? username}) async {
+  Future<void> edit(
+    String name,
+    String bio, {
+    String? username,
+    ProfileDetails? details,
+  }) async {
     try {
-      final response = await _api.edit(name, bio, username: username);
+      final response = await _api.edit(
+        name,
+        bio,
+        username: username,
+        details: details,
+      );
       if (ref.mounted) {
         state = AsyncData(MemberProfile.fromJson(response.data));
       }
@@ -66,7 +77,8 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
         if (saved != null &&
             saved.name == name &&
             saved.bio == bio &&
-            (username == null || saved.username == username)) {
+            (username == null || saved.username == username) &&
+            (details == null || saved.details.matches(details))) {
           if (ref.mounted) state = AsyncData(saved);
           return;
         }

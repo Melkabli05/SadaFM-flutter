@@ -28,7 +28,7 @@ Keep the distinction useful rather than absolute:
 - Put server calls, authorization-sensitive reconciliation and cross-screen state in the feature provider. Keep server-owned permissions and persistent business rules on the server.
 - Extract a product component when the same concept repeats or a UI section has a clear job. Keep domain components in their feature; do not make a generic wrapper for a single Material control.
 
-Examples in the current code include `AccountPreferencesForm` and `ProfileEditorForm` as callback-driven views, `StageActions` as a room action view, and `RoomParticipantTile` as a room-specific shared row. `AccountSettingsScreen`, `ProfileEditorSheet` and `LiveRoomScreen` coordinate providers and user flows.
+Examples in the current code include `AccountPreferencesForm`, `ProfileEditorForm` and `ProfileDetailsEditor` as callback-driven views, `ProfileDetailsSummary` as a reusable profile section, `StageActions` as a room action view, and `RoomParticipantTile` as a room-specific shared row. `AccountSettingsScreen`, `ProfileEditorSheet` and `LiveRoomScreen` coordinate providers and user flows. Native platform details with an app-level purpose, such as IANA time zone lookup, live in `core/platform` and expose only the value the feature needs.
 
 ## Shared UI and state
 

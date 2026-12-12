@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
+
 class MemberSummary {
   MemberSummary.fromJson(Map<String, dynamic> data)
     : id = data['id'] as String,
@@ -6,6 +8,9 @@ class MemberSummary {
       avatarUrl = data['avatarUrl'] as String?,
       language = data['nativeLanguage'] as String,
       following = data['followedByMe'] as bool,
+      matchExplanation = data['matchExplanation'] is Map<String, dynamic>
+          ? MatchExplanation.fromJson(data['matchExplanation'])
+          : null,
       liveRoomId = null;
 
   const MemberSummary._({
@@ -15,6 +20,7 @@ class MemberSummary {
     required this.avatarUrl,
     required this.language,
     required this.following,
+    required this.matchExplanation,
     required this.liveRoomId,
   });
 
@@ -25,12 +31,14 @@ class MemberSummary {
     avatarUrl: avatarUrl,
     language: language,
     following: following,
+    matchExplanation: matchExplanation,
     liveRoomId: roomId,
   );
 
   final String id, name, username, language;
   final String? avatarUrl;
   final bool following;
+  final MatchExplanation? matchExplanation;
   final String? liveRoomId;
 }
 

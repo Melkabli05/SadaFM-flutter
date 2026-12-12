@@ -8,6 +8,8 @@ import 'package:sadafm_mobile/features/people/presentation/providers/member_dire
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/match_reason_label.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
 
 class PublicMemberScreen extends ConsumerStatefulWidget {
   const PublicMemberScreen(this.id, {super.key});
@@ -108,6 +110,12 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           child: Text(m.bio),
                         ),
+                      if (!own && m.matchExplanation != null)
+                        for (final reason in m.matchExplanation!.reasons.take(
+                          3,
+                        ))
+                          MatchReasonLabel(reason),
+                      ProfileDetailsSummary(m.details),
                       if (!own && value.liveRoomId != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 12),

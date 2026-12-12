@@ -11,6 +11,7 @@ import 'package:sadafm_mobile/features/connections/presentation/providers/member
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/live_notifications_sheet.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/match_reason_label.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class MemberDirectoryScreen extends ConsumerStatefulWidget {
@@ -166,7 +167,9 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
     Uri imageOrigin,
   ) => ListTile(
     onTap: () => context.push('/people/${Uri.encodeComponent(member.id)}'),
-    isThreeLine: member.liveRoomId != null,
+    isThreeLine:
+        member.liveRoomId != null ||
+        (member.matchExplanation?.reasons.isNotEmpty ?? false),
     contentPadding: EdgeInsets.zero,
     leading: PersonAvatar(
       member.name,
@@ -182,26 +185,30 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
     final identity =
         '@${member.username} · ${languageLabel(context, member.language)}';
     final liveRoomId = member.liveRoomId;
-    if (liveRoomId == null) return Text(identity);
+    final reasons = member.matchExplanation?.reasons ?? const [];
+    final matchReason = reasons.isEmpty ? null : reasons.first;
+    if (liveRoomId == null && matchReason == null) return Text(identity);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(identity, maxLines: 1, overflow: TextOverflow.ellipsis),
-        TextButton.icon(
-          style: TextButton.styleFrom(
-            alignment: Alignment.centerLeft,
-            padding: EdgeInsets.zero,
-            minimumSize: const Size(0, 48),
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            visualDensity: VisualDensity.compact,
+        if (matchReason != null) MatchReasonLabel(matchReason),
+        if (liveRoomId != null)
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              alignment: Alignment.centerLeft,
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(0, 48),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+            ),
+            onPressed: () =>
+                context.push('/room/${Uri.encodeComponent(liveRoomId)}'),
+            icon: const Icon(Icons.headphones, size: 18),
+            label: Text(context.l.joinLiveRoom),
           ),
-          onPressed: () =>
-              context.push('/room/${Uri.encodeComponent(liveRoomId)}'),
-          icon: const Icon(Icons.headphones, size: 18),
-          label: Text(context.l.joinLiveRoom),
-        ),
       ],
     );
   }

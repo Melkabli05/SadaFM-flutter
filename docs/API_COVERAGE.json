@@ -13,18 +13,18 @@
     "feature": "identity",
     "method": "GET",
     "path": "/api/v1/users/me",
-    "requirement": "Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion",
+    "requirement": "Owner profile including profile details; lists serialize as arrays and timezone is nullable",
     "status": "client wired; staging unverified",
-    "evidence": "lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md"
+    "evidence": "lib/features/profile/models/member_profile.dart; lib/features/profile/models/profile_details.dart; lib/features/profile/presentation/providers/member_profile_provider.dart; test/profile_details_test.dart; harness/build-log.md"
   },
   {
     "service": "user",
     "feature": "identity",
     "method": "PATCH",
     "path": "/api/v1/users/me",
-    "requirement": "Owner profile; patch learningLanguages replaces list; deletion 204 and optional Auth0 identity deletion",
+    "requirement": "Partial profile edit; supplied interests (max 8), learningObjectives (max 4), and availability (max 28 ISO weekday/slot entries) replace stored values; empty lists clear; empty timezone clears",
     "status": "client wired; staging unverified",
-    "evidence": "lib/features/profile/presentation/providers/member_profile_provider.dart; harness/build-log.md; lib/features/profile/presentation/screens/account_profile_screen.dart; test/support/account_journey.dart"
+    "evidence": "lib/features/profile/data/profile_api.dart; lib/features/profile/models/profile_details.dart; lib/features/profile/presentation/providers/member_profile_provider.dart; lib/features/profile/presentation/widgets/profile_details_editor.dart; lib/features/profile/presentation/widgets/profile_editor_sheet.dart; test/profile_details_test.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -49,9 +49,9 @@
     "feature": "identity",
     "method": "GET",
     "path": "/api/v1/users/{userId}",
-    "requirement": "Public profile; expand=socialStats; omit gender",
+    "requirement": "Public profile includes interests, learning objectives, availability and timezone; omits gender; may include viewer-specific match explanation",
     "status": "client wired; staging unverified",
-    "evidence": "lib/features/connections/presentation/providers/member_relationships.dart; harness/build-log.md"
+    "evidence": "lib/features/connections/presentation/providers/member_relationships.dart; lib/features/profile/presentation/screens/public_member_screen.dart; lib/features/profile/presentation/widgets/profile_details_summary.dart; lib/features/profile/presentation/widgets/match_reason_label.dart; test/profile_details_test.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -75,9 +75,9 @@
     "feature": "identity",
     "method": "GET",
     "path": "/api/v1/users/matchmaking",
-    "requirement": "nativeLang, learningLang, size 1–100 default 20; paired afterCreatedAt and afterId",
+    "requirement": "nativeLang, learningLang, size 1–100 default 20; paired cursor; server match explanations contain reason codes and values; client does not calculate or display score",
     "status": "client wired; staging unverified",
-    "evidence": "lib/features/people/presentation/providers/member_directory.dart; harness/build-log.md"
+    "evidence": "lib/features/people/presentation/providers/member_directory.dart; lib/features/people/models/member_page.dart; lib/features/people/presentation/screens/member_directory_screen.dart; lib/features/profile/presentation/widgets/match_reason_label.dart; test/profile_details_test.dart; harness/build-log.md"
   },
   {
     "service": "user",

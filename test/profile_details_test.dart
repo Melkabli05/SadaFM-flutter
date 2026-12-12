@@ -1,0 +1,325 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/profile/data/profile_api.dart';
+import 'package:sadafm_mobile/features/people/models/member_page.dart';
+import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/match_reason_label.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_editor_sheet.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
+
+const _deviceTimezoneChannel = MethodChannel('sadafm/device_timezone');
+
+const _profile = MemberProfile(
+  'me',
+  'Me',
+  'me',
+  'en',
+  [],
+  '',
+  null,
+  details: ProfileDetails(
+    interests: [
+      'MUSIC',
+      'FILM_TV',
+      'BOOKS',
+      'SPORT',
+      'FOOTBALL',
+      'RUNNING',
+      'COOKING',
+      'TRAVEL',
+    ],
+  ),
+);
+
+void main() {
+  test(
+    'profile detail response preserves matching fields and reason values',
+    () {
+      final profile = MemberProfile.fromJson({
+        'id': 'member',
+        'displayName': 'Hana',
+        'username': 'hana',
+        'nativeLanguage': 'fr',
+        'learningLanguages': [],
+        'interests': ['MUSIC', 'BOOKS'],
+        'learningObjectives': ['TRAVEL'],
+        'availability': [
+          {'dayOfWeek': 6, 'slot': 'EVENING'},
+        ],
+        'timezone': 'Africa/Casablanca',
+        'matchExplanation': {
+          'score': 95,
+          'reasons': [
+            {
+              'code': 'SHARED_INTERESTS',
+              'values': ['MUSIC', 'BOOKS'],
+            },
+          ],
+        },
+      });
+
+      expect(profile.details.interests, ['MUSIC', 'BOOKS']);
+      expect(profile.details.learningObjectives, ['TRAVEL']);
+      expect(profile.details.availability.single, (
+        dayOfWeek: 6,
+        slot: 'EVENING',
+      ));
+      expect(profile.details.timezone, 'Africa/Casablanca');
+      expect(profile.matchExplanation?.reasons.single.values, [
+        'MUSIC',
+        'BOOKS',
+      ]);
+    },
+  );
+
+  test('older profile responses safely omit optional profile details', () {
+    final profile = MemberProfile.fromJson({
+      'id': 'member',
+      'displayName': 'Hana',
+      'username': 'hana',
+      'nativeLanguage': 'fr',
+      'learningLanguages': [],
+    });
+
+    expect(profile.details.interests, isEmpty);
+    expect(profile.details.learningObjectives, isEmpty);
+    expect(profile.details.availability, isEmpty);
+    expect(profile.details.timezone, isNull);
+  });
+
+  test('people summaries preserve server match explanation codes', () {
+    final summary = MemberSummary.fromJson({
+      'id': 'member',
+      'displayName': 'Hana',
+      'username': 'hana',
+      'nativeLanguage': 'fr',
+      'followedByMe': false,
+      'matchExplanation': {
+        'score': 95,
+        'reasons': [
+          {
+            'code': 'NATIVE_TARGET_MATCH',
+            'values': ['fr'],
+          },
+        ],
+      },
+    });
+
+    expect(
+      summary.matchExplanation?.reasons.single.code,
+      'NATIVE_TARGET_MATCH',
+    );
+  });
+
+  testWidgets('match reasons are localized without exposing the score', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('fr'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: MatchReasonLabel(
+            MatchReason('SHARED_INTERESTS', ['MUSIC', 'BOOKS']),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.text('Vous aimez tous les deux musique et livres'),
+      findsOneWidget,
+    );
+    expect(find.text('95'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('profile summary renders public details and their timezone', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(
+          body: ProfileDetailsSummary(
+            ProfileDetails(
+              interests: ['MUSIC'],
+              learningObjectives: ['TRAVEL'],
+              availability: [(dayOfWeek: 1, slot: 'EVENING')],
+              timezone: 'Africa/Casablanca',
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Interests'), findsOneWidget);
+    expect(find.text('Music'), findsOneWidget);
+    expect(find.text('Travel'), findsOneWidget);
+    expect(find.text('Mon: Evening'), findsOneWidget);
+    expect(
+      find.text('Availability times use Africa/Casablanca'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
+    'profile edit writes replacement details and can clear timezone',
+    () async {
+      late http.Request request;
+      final client = MockClient((value) async {
+        request = value;
+        return http.Response('{}', 200);
+      });
+      addTearDown(client.close);
+      final api = ApiClient(
+        origin: Uri.https('service.test'),
+        client: client,
+        accessToken: () async => 'token',
+      );
+
+      await ProfileApi(api).edit(
+        'Hana',
+        'Hello',
+        details: const ProfileDetails(
+          interests: ['MUSIC'],
+          learningObjectives: [],
+          availability: [(dayOfWeek: 1, slot: 'EVENING')],
+        ),
+      );
+
+      expect(request.method, 'PATCH');
+      expect(request.url.path, '/api/v1/users/me');
+      expect(jsonDecode(request.body), {
+        'displayName': 'Hana',
+        'bio': 'Hello',
+        'interests': ['MUSIC'],
+        'learningObjectives': [],
+        'availability': [
+          {'dayOfWeek': 1, 'slot': 'EVENING'},
+        ],
+        'timezone': '',
+      });
+    },
+  );
+
+  testWidgets(
+    'profile details editor respects limits and saves in Arabic RTL',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 760);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            _deviceTimezoneChannel,
+            (call) async => 'Africa/Casablanca',
+          );
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(_deviceTimezoneChannel, null),
+      );
+      _TestMemberProfileController.savedDetails = null;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            memberProfileProvider.overrideWith(
+              _TestMemberProfileController.new,
+            ),
+          ],
+          child: MaterialApp(
+            theme: ThemeData.dark(useMaterial3: true),
+            locale: const Locale('ar'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      useSafeArea: true,
+                      builder: (_) => ProfileEditorSheet(member: _profile),
+                    ),
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تفضيلات المحادثة'));
+      await tester.pumpAndSettle();
+
+      final technology = find.widgetWithText(FilterChip, 'التقنية');
+      await tester.ensureVisible(technology);
+      expect(tester.widget<FilterChip>(technology).onSelected, isNull);
+      final music = find.widgetWithText(FilterChip, 'الموسيقى');
+      await tester.ensureVisible(music);
+      await tester.tap(music);
+      await tester.pump();
+      await tester.ensureVisible(technology);
+      expect(tester.widget<FilterChip>(technology).onSelected, isNotNull);
+      await tester.tap(technology);
+      await tester.pump();
+
+      final work = find.widgetWithText(FilterChip, 'العمل');
+      await tester.ensureVisible(work);
+      await tester.tap(work);
+      await tester.pump();
+      final weekdays = find.widgetWithText(FilterChip, 'أمسيات أيام الأسبوع');
+      await tester.ensureVisible(weekdays);
+      await tester.tap(weekdays);
+      await tester.pump();
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'حفظ'));
+      await tester.tap(find.widgetWithText(FilledButton, 'حفظ'));
+      await tester.pumpAndSettle();
+
+      final saved = _TestMemberProfileController.savedDetails!;
+      expect(saved.interests, contains('TECHNOLOGY'));
+      expect(saved.interests, isNot(contains('MUSIC')));
+      expect(saved.learningObjectives, ['WORK']);
+      expect(saved.availability, hasLength(5));
+      expect(saved.availability, contains((dayOfWeek: 5, slot: 'EVENING')));
+      expect(saved.timezone, 'Africa/Casablanca');
+      expect(tester.takeException(), isNull);
+    },
+  );
+}
+
+class _TestMemberProfileController extends MemberProfileController {
+  static ProfileDetails? savedDetails;
+
+  @override
+  Future<MemberProfile?> build() async => _profile;
+
+  @override
+  Future<void> edit(
+    String name,
+    String bio, {
+    String? username,
+    ProfileDetails? details,
+  }) async {
+    savedDetails = details;
+  }
+}

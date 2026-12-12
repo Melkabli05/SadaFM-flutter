@@ -1,6 +1,6 @@
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
 
-/// Route adapter; response DTOs remain unverified.
 class ProfileApi {
   const ProfileApi(this.http);
   final ApiClient http;
@@ -25,12 +25,21 @@ class ProfileApi {
     },
   );
 
-  Future<ApiResponse> edit(String name, String bio, {String? username}) =>
-      http.request(
-        'PATCH',
-        ['users', 'me'],
-        body: {'displayName': name, 'bio': bio, 'username': ?username},
-      );
+  Future<ApiResponse> edit(
+    String name,
+    String bio, {
+    String? username,
+    ProfileDetails? details,
+  }) => http.request(
+    'PATCH',
+    ['users', 'me'],
+    body: {
+      'displayName': name,
+      'bio': bio,
+      'username': ?username,
+      if (details != null) ...details.toJson(),
+    },
+  );
   Future<ApiResponse> uploadAvatar(List<int> bytes, String contentType) =>
       http.request(
         'PUT',

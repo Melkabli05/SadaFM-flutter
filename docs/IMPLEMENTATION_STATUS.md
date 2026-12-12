@@ -5,18 +5,25 @@ The default Android and iOS targets are the native Flutter app. The earlier v0.4
 ## Current implementation
 
 - Native Auth0 session flow and account onboarding; server-backed profile editing, language matrix, avatar, connections, privacy/preferences and account deletion.
+- Profiles also store and display server interests, learning goals and weekly availability. Native Android/iOS timezone lookup supplies IANA zones, and people/profile views explain matches with localized server reason codes without presenting the score.
 - Authenticated room discovery, an app-scoped LiveKit session, stage and audience management, room chat and moderation, activities, Micro-Mic, achievements, presence and notifications.
 - English, French and Arabic interface localization; room exchange languages include the supported sixteen-language selection list. Room participant rows use server-provided native-language context.
-- The user and live-communication service contracts are checked against local revisions `efa952b` and `93c3f2f` respectively. Calls have not been verified against deployed staging.
+- The user and live-communication service contracts are checked against local revisions `30ec68f` and `381da7f` respectively. Calls have not been verified against deployed staging.
 - Private messaging has no approved backend contract and is not production-ready. Native remote notification delivery is not integrated because this repository has no Firebase Android/iOS app configuration or FCM client dependency.
 
 ## Latest verification
 
-On 2026-12-12, `./scripts/verify.sh` passed source-boundary checks across 118 Dart files, formatting for 119 files, static analysis and all 92 unit/widget tests. The controlled account onboarding/sign-out journey passed on the Android API 35 ARM64 emulator. `flutter build apk --no-pub --debug` succeeded; Flutter reports the existing `flutter_webrtc` Kotlin Gradle Plugin compatibility warning. `flutter devices` found no physical iPhone or Pixel. `xcodebuild -version` could not run because only Command Line Tools are selected, so no iOS build or device test was possible.
+On 2026-12-12, `./scripts/verify.sh` passed source-boundary checks across 139 Dart files, formatting for 140 files, static analysis and all 99 unit/widget tests. `flutter build apk --no-pub --debug` succeeded; Flutter reports the existing `flutter_webrtc` Kotlin Gradle Plugin compatibility warning. `flutter devices` found only macOS and Chrome, with no phone or emulator. `xcodebuild` and `simctl` are unavailable because only Command Line Tools are selected, so no iOS build or device test was possible.
 
 The API inventory lists 96 of 102 operations as client-wired. Six remain unintegrated: optional batch-profile lookup, profile social-count lookup, comment-history lookup, Two Truths statement submission, and FCM token registration/removal. Existing profile/list/snapshot/start responses cover the first four current mobile journeys. The release audit correctly remains fail-closed at 0/102 staging-verified; it has no deployed service and Auth0 evidence. Tests and emulator traffic use controlled responses and do not count as staging proof.
 
 The dated entries below preserve the implementation and verification evidence for each completed slice. Keep them current when code changes; do not describe mock tests, local service inspection, or emulator control-service runs as deployed verification.
+
+## 2026-12-12 profile matching details
+
+The callback-driven profile editor now progressively expands interests, learning goals and an editable weekly availability grid. Quick presets reduce schedule setup; selection limits match the user-service contract. The native Android/iOS bridge reads the device's IANA timezone only when availability needs it, with a bounded timeout and retry state. Profile detail lists and the viewer-specific match reasons render in account, public profile and people views. Match scores remain server-owned and are not displayed.
+
+Audited `UpdateProfileRequest`, `UserProfileResponse`, `DiscoveredUserResponse`, `ProfileDetailsServiceImpl` and `MatchScorer` against user-service revision `30ec68f`. `test/profile_details_test.dart` verifies optional DTO parsing, replacement and clear semantics, localized reason rendering without score display, selection caps, timezone submission, and a 320 px Arabic RTL editor with dark theme and 1.5× text. `./scripts/verify.sh` passed structure checks across 139 Dart files, formatting for 140 files, static analysis and all 99 unit/widget tests. `flutter build apk --no-pub --debug` succeeded with the existing `flutter_webrtc` Kotlin Gradle Plugin warning. Flutter detected only macOS and Chrome; no physical iPhone, Pixel or emulator was available. iOS build and simulator checks were unavailable because full Xcode and `simctl` are not installed. `python3 scripts/check_release.py` remains fail-closed at 0/102 staging-verified; six inventory routes remain unintegrated and no deployed services/Auth0 evidence were available.
 
 ## 2026-12-11 native application follow-up
 

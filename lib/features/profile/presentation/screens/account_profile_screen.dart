@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_upload_control.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_editor_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
@@ -48,6 +49,7 @@ class AccountProfileScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: 12),
                 child: Text(member.bio),
               ),
+            ProfileDetailsSummary(member.details),
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(

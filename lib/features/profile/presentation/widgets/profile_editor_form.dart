@@ -21,6 +21,7 @@ class ProfileEditorForm extends StatelessWidget {
     required this.isSaving,
     required this.canSave,
     required this.error,
+    required this.detailsEditor,
     required this.onUsernameChanged,
     required this.onNameChanged,
     required this.onRetryUsernameCheck,
@@ -35,6 +36,7 @@ class ProfileEditorForm extends StatelessWidget {
   final bool isSaving;
   final bool canSave;
   final Object? error;
+  final Widget detailsEditor;
   final ValueChanged<String> onUsernameChanged;
   final ValueChanged<String> onNameChanged;
   final VoidCallback onRetryUsernameCheck;
@@ -104,6 +106,7 @@ class ProfileEditorForm extends StatelessWidget {
         enabled: !isSaving,
         decoration: InputDecoration(labelText: context.l.bio),
       ),
+      detailsEditor,
       if (error != null)
         Semantics(
           liveRegion: true,
