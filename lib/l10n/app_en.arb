@@ -175,6 +175,43 @@
   "roomTitleRequired": "Enter a room title",
   "twoTruths": "Two Truths",
   "storyChain": "Story Chain",
+  "wordChain": "Word chain",
+  "addMoreWordClues": "Continue with more clues",
+  "addAnotherClue": "Add another clue",
+  "wordChainClue": "Clue {number}",
+  "@wordChainClue": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "wordChainPrompt": "Clue",
+  "wordChainAnswer": "Answer {number}",
+  "@wordChainAnswer": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "wordChainProgress": "Clue {current} of {total} · {remaining} remaining",
+  "@wordChainProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "remaining": {
+        "type": "int"
+      }
+    }
+  },
+  "nextWordInChain": "Next clue",
+  "stopWordChain": "Stop chain",
+  "stopWordChainPrompt": "The remaining clues will be removed from this activity.",
   "blockedPeople": "Blocked people",
   "block": "Block",
   "unblock": "Unblock",

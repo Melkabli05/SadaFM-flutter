@@ -42,6 +42,18 @@ class EngagementApi {
     _room(id, ['activity', 'next-turn']),
     body: {'id': round},
   );
+  Future<ApiResponse> advanceWordChain(String id, String activityId) =>
+      http.request(
+        'POST',
+        _room(id, ['activity', 'word-chain', 'next']),
+        body: {'id': activityId},
+      );
+  Future<ApiResponse> stopWordChain(String id, String activityId) =>
+      http.request(
+        'POST',
+        _room(id, ['activity', 'word-chain', 'stop']),
+        body: {'id': activityId},
+      );
   Future<ApiResponse> hint(String id, String round) => http.request(
     'POST',
     _room(id, ['activity', 'word-hint']),

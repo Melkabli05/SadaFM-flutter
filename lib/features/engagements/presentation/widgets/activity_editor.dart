@@ -35,14 +35,18 @@ class ActivityEditor extends StatefulWidget {
 class _EditState extends State<ActivityEditor> {
   late RoomActivity mode = widget.modes.first;
   final fields = List.generate(4, (_) => TextEditingController());
+  final queuedWordClues = <_WordClueDraft>[];
   final form = GlobalKey<FormState>();
   int? answer;
   Object? error;
-  bool busy = false;
+  bool busy = false, wordChainEnabled = false;
   @override
   void dispose() {
     for (final f in fields) {
       f.dispose();
+    }
+    for (final clue in queuedWordClues) {
+      clue.dispose();
     }
     super.dispose();
   }
@@ -71,7 +75,21 @@ class _EditState extends State<ActivityEditor> {
             'options': values.sublist(1, 3),
             'answerIndex': answer!,
           },
-          RoomActivity.word => {'prompt': values[0], 'answerText': values[1]},
+          RoomActivity.word => {
+            'prompt': values[0],
+            'answerText': values[1],
+            if (wordChainEnabled)
+              'wordChain': {
+                'categoryLabel': context.l.wordChain,
+                'items': [
+                  for (final clue in queuedWordClues)
+                    {
+                      'prompt': clue.prompt.text.trim(),
+                      'answerText': clue.answer.text.trim(),
+                    },
+                ],
+              },
+          },
           RoomActivity.story => {'stem': values[0]},
           _ => {'prompt': values[0]},
         },
@@ -147,6 +165,38 @@ class _EditState extends State<ActivityEditor> {
                   validator: (v) =>
                       (v ?? '').trim().isEmpty ? c.l.requiredField : null,
                 ),
+              if (mode == RoomActivity.word) ...[
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: wordChainEnabled,
+                  onChanged: busy
+                      ? null
+                      : (enabled) => setState(() {
+                          wordChainEnabled = enabled;
+                          if (enabled && queuedWordClues.isEmpty) {
+                            queuedWordClues.add(_WordClueDraft());
+                          }
+                        }),
+                  title: Text(c.l.addMoreWordClues),
+                ),
+                if (wordChainEnabled) ...[
+                  for (var i = 0; i < queuedWordClues.length; i++)
+                    _queuedClueFields(c, queuedWordClues[i], i),
+                  if (queuedWordClues.length < 9)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () => setState(
+                                () => queuedWordClues.add(_WordClueDraft()),
+                              ),
+                        icon: const Icon(Icons.add),
+                        label: Text(c.l.addAnotherClue),
+                      ),
+                    ),
+                ],
+              ],
               if (truths || mode == RoomActivity.quiz)
                 DropdownButtonFormField<int>(
                   key: ValueKey(mode),
@@ -178,5 +228,63 @@ class _EditState extends State<ActivityEditor> {
         ),
       ),
     );
+  }
+
+  Widget _queuedClueFields(BuildContext c, _WordClueDraft clue, int index) =>
+      KeyedSubtree(
+        key: ObjectKey(clue),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    c.l.wordChainClue(index + 2),
+                    style: c.text.titleMedium,
+                  ),
+                ),
+                if (queuedWordClues.length > 1)
+                  IconButton(
+                    tooltip: c.l.remove,
+                    onPressed: busy
+                        ? null
+                        : () => setState(() {
+                            queuedWordClues.removeAt(index).dispose();
+                          }),
+                    icon: const Icon(Icons.close),
+                  ),
+              ],
+            ),
+            TextFormField(
+              controller: clue.prompt,
+              enabled: !busy,
+              maxLength: 200,
+              decoration: InputDecoration(labelText: c.l.wordChainPrompt),
+              validator: (value) =>
+                  (value ?? '').trim().isEmpty ? c.l.requiredField : null,
+            ),
+            TextFormField(
+              controller: clue.answer,
+              enabled: !busy,
+              maxLength: 120,
+              decoration: InputDecoration(
+                labelText: c.l.wordChainAnswer(index + 2),
+              ),
+              validator: (value) =>
+                  (value ?? '').trim().isEmpty ? c.l.requiredField : null,
+            ),
+          ],
+        ),
+      );
+}
+
+class _WordClueDraft {
+  final prompt = TextEditingController();
+  final answer = TextEditingController();
+
+  void dispose() {
+    prompt.dispose();
+    answer.dispose();
   }
 }

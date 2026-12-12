@@ -12,7 +12,7 @@ The supplied controller route map is authoritative for method/path, described li
 | Session | Muted LiveKit join, app-scoped media, joined snapshot reconciliation, leave, host handoff, cursor-paged audience and host/moderator kick/ban | Staging and physical-device lifecycle verification |
 | Stage | Role-aware queue, seat, invitation, moderator, mute, Micro-Mic timing/extension and targeted invite responses, and adaptive network mode | Staging and device permission verification |
 | Room chat | Server-backed text, reactions, topic/pin and host/moderator moderation | Comment history route and staging/realtime verification; correction/GIF authoring is not exposed |
-| Engagements | Server-backed activities, guesses, story lines and polls | Word-chain advance/stop and Two Truths statement submission; staging/realtime verification |
+| Engagements | Server-backed activities, guesses, story lines, polls, and authorable word chains with host/moderator advance and stop controls | The separate Two Truths submission route remains unused; activity start accepts all three statements together; staging/realtime verification |
 | Achievements | Reads progress and badges from the live service; no local earning calculation | Staging verification |
 | Preferences | Server-backed theme, language, privacy, notification settings and reset | Verify default DTO and ETag behavior on staging |
 | Notifications | Server-backed inbox, unread count, read/delete and SSE replay | FCM registration/revocation and staging delivery verification |

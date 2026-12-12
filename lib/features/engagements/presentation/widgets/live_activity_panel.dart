@@ -28,6 +28,33 @@ class _PanelState extends State<LiveActivityPanel> {
     super.dispose();
   }
 
+  Future<void> stopWordChain(
+    BuildContext context,
+    LiveVoice voice,
+    EngagementApi api,
+    String activityId,
+  ) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(dialogContext.l.stopWordChain),
+        content: Text(dialogContext.l.stopWordChainPrompt),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(dialogContext.l.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(dialogContext.l.stopWordChain),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !context.mounted) return;
+    await voice.perform((id) => api.stopWordChain(id, activityId));
+  }
+
   @override
   Widget build(BuildContext c) {
     final voice = widget.voice, room = widget.room, me = widget.me;
@@ -43,6 +70,7 @@ class _PanelState extends State<LiveActivityPanel> {
       if (room.canManage && poll?['status'] != 'OPEN') RoomActivity.poll,
     ];
     final type = a?['type'], turn = a?['speakerUserId'] == me;
+    final wordChain = a?['wordChain'] as Map<String, dynamic>?;
     final hasAnswer =
         a?['oddIndex'] != null ||
         a?['answerIndex'] != null ||
@@ -78,6 +106,13 @@ class _PanelState extends State<LiveActivityPanel> {
                   if (a['prompt'] is String) Text(a['prompt'] as String),
                   if (a['wordMask'] is String)
                     Text(a['wordMask'] as String, style: c.text.headlineSmall),
+                  if (wordChain != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        '${wordChain['categoryLabel']} · ${c.l.wordChainProgress(wordChain['currentNumber'] as int, wordChain['totalCount'] as int, wordChain['remainingCount'] as int)}',
+                      ),
+                    ),
                   if (options != null)
                     Wrap(
                       spacing: 8,
@@ -152,6 +187,37 @@ class _PanelState extends State<LiveActivityPanel> {
                             )
                           : null,
                       child: Text(c.l.wordHint),
+                    ),
+                  if (wordChain != null &&
+                      room.canManage &&
+                      (wordChain['remainingCount'] as int) > 0)
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        if (hasAnswer)
+                          TextButton(
+                            onPressed: enabled
+                                ? () => voice.perform(
+                                    (id) => api.advanceWordChain(
+                                      id,
+                                      a['id'] as String,
+                                    ),
+                                  )
+                                : null,
+                            child: Text(c.l.nextWordInChain),
+                          ),
+                        TextButton(
+                          onPressed: enabled
+                              ? () => stopWordChain(
+                                  c,
+                                  voice,
+                                  api,
+                                  a['id'] as String,
+                                )
+                              : null,
+                          child: Text(c.l.stopWordChain),
+                        ),
+                      ],
                     ),
                   if (type != 'QUIZ_ROUND' &&
                       (type == 'TWO_TRUTHS' || type == 'WORD_CHALLENGE') &&

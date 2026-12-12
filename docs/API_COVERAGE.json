@@ -810,7 +810,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/activity/word-chain/next",
     "requirement": "Host/mod advances word clue chain",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/data/engagement_api.dart; lib/features/engagements/presentation/widgets/activity_editor.dart; lib/features/engagements/presentation/widgets/live_activity_panel.dart; test/word_chain_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -818,7 +819,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/activity/word-chain/stop",
     "requirement": "Host/mod stops chain",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/data/engagement_api.dart; lib/features/engagements/presentation/widgets/activity_editor.dart; lib/features/engagements/presentation/widgets/live_activity_panel.dart; test/word_chain_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
