@@ -151,3 +151,9 @@ Restructured the room conversation widget into named sections for poll voting, c
 Separated room event decoding for Micro-Mic invites, solo-room idle warnings and reactions into focused handlers. Centralized the supported room reaction codes and their emoji mapping so client validation and event display use the same list. Event filtering, invite expiry, reaction limits and refresh behavior were retained.
 
 `./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests, including the realtime invite, keepalive, reaction and microphone coverage. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 room settings reconciliation readability
+
+Separated room settings submission, matching a committed change after an ambiguous response, and applying returned room metadata into named helpers. The host authorization gate, retry/error behavior, and server-authoritative metadata remain unchanged.
+
+`./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. This includes the host settings tests for success, a lost response and a rejected update. No emulator, physical-device or staging run was performed for this source-only refactor.

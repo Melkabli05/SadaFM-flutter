@@ -710,51 +710,25 @@ class LiveVoice extends ChangeNotifier {
     required int maxStageSeats,
   }) async {
     final id = roomId;
-    final current = joined;
+    final currentRoom = joined;
     if (_closed ||
         busy ||
         id == null ||
         !connected ||
         !fresh ||
-        current?.role != 'HOST') {
+        currentRoom?.role != 'HOST') {
       throw const ApiFailure(403);
     }
     busy = true;
     error = null;
     notifyListeners();
     try {
-      try {
-        final response = await api.updateSettings(
-          id,
-          title: title,
-          topic: topic,
-          maxStageSeats: maxStageSeats,
-        );
-        final data = response.data as Map<String, dynamic>;
-        if (roomId == id && joined != null) {
-          joined = joined!.withRoomMetadata(data);
-          notifyListeners();
-        }
-      } catch (mutationError) {
-        var reconciled = false;
-        try {
-          final response = await api.room(id);
-          final data = response.data as Map<String, dynamic>;
-          if (data['title'] == title &&
-              (data['topic'] as String? ?? '') == topic &&
-              data['maxStageSeats'] == maxStageSeats) {
-            reconciled = true;
-            if (roomId == id && joined != null) {
-              joined = joined!.withRoomMetadata(data);
-              notifyListeners();
-            }
-          }
-        } catch (_) {}
-        if (!reconciled) {
-          await refresh();
-          rethrow;
-        }
-      }
+      await _saveRoomSettings(
+        id,
+        title: title,
+        topic: topic,
+        maxStageSeats: maxStageSeats,
+      );
       await refresh();
     } catch (e) {
       error = e;
@@ -763,6 +737,64 @@ class LiveVoice extends ChangeNotifier {
       busy = false;
       notifyListeners();
     }
+  }
+
+  Future<void> _saveRoomSettings(
+    String id, {
+    required String title,
+    required String topic,
+    required int maxStageSeats,
+  }) async {
+    try {
+      final response = await api.updateSettings(
+        id,
+        title: title,
+        topic: topic,
+        maxStageSeats: maxStageSeats,
+      );
+      _applyRoomMetadata(id, response.data as Map<String, dynamic>);
+    } catch (mutationError) {
+      final settingsApplied = await _roomSettingsMatchServer(
+        id,
+        title: title,
+        topic: topic,
+        maxStageSeats: maxStageSeats,
+      );
+      if (!settingsApplied) {
+        await refresh();
+        rethrow;
+      }
+    }
+  }
+
+  Future<bool> _roomSettingsMatchServer(
+    String id, {
+    required String title,
+    required String topic,
+    required int maxStageSeats,
+  }) async {
+    try {
+      final response = await api.room(id);
+      final data = response.data as Map<String, dynamic>;
+      final settingsMatch =
+          data['title'] == title &&
+          (data['topic'] as String? ?? '') == topic &&
+          data['maxStageSeats'] == maxStageSeats;
+      if (!settingsMatch) return false;
+
+      try {
+        _applyRoomMetadata(id, data);
+      } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _applyRoomMetadata(String id, Map<String, dynamic> data) {
+    if (roomId != id || joined == null) return;
+    joined = joined!.withRoomMetadata(data);
+    notifyListeners();
   }
 
   Future<void> closeRoom() async {
