@@ -112,6 +112,11 @@ class RoomApi {
   );
   Future<ApiResponse> joinMicroMic(String id) =>
       http.request('POST', _room(id, ['stage', 'micro-mic', 'join']));
+  Future<ApiResponse> extendMicroMic(String id, String targetUserId) =>
+      http.request(
+        'POST',
+        _room(id, ['stage', 'micro-mic', 'extend', targetUserId]),
+      );
   Future<ApiResponse> respondToMicroMicInvite(
     String id,
     String inviteId,

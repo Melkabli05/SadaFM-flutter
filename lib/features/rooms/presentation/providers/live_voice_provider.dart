@@ -44,8 +44,9 @@ class LiveVoice extends ChangeNotifier {
   final RoomApi api;
   lk.Room? _media;
   lk.EventsListener<lk.RoomEvent>? _events;
-  Timer? _timer, _reactionExpiry, _microMicInviteExpiry;
+  Timer? _timer, _reactionExpiry, _microMicInviteExpiry, _seatCountdown;
   int _nextReactionId = 0;
+  int _serverClockOffsetMillis = 0;
   bool _closed = false, _fetching = false, _refreshAgain = false;
   bool busy = false, fresh = false;
   int _micIntent = 0;
@@ -78,7 +79,10 @@ class LiveVoice extends ChangeNotifier {
     if (busy || (roomId != null && roomId != id) || connected) return;
     busy = true;
     error = null;
-    if (roomId != id) soloRoomIdleWarningTargetUserId = null;
+    if (roomId != id) {
+      soloRoomIdleWarningTargetUserId = null;
+      _serverClockOffsetMillis = 0;
+    }
     roomId = id;
     fresh = false;
     notifyListeners();
@@ -107,6 +111,7 @@ class LiveVoice extends ChangeNotifier {
     if (busy || roomId != null) return null;
     busy = true;
     error = null;
+    _serverClockOffsetMillis = 0;
     notifyListeners();
     try {
       final result = await api.create(title, targetLanguage, nativeLanguage);
@@ -149,6 +154,10 @@ class LiveVoice extends ChangeNotifier {
       ..on<lk.ParticipantPermissionsUpdatedEvent>((_) {
         if (!mayPublish && micOn) unawaited(microphone(false));
         _scheduleRefresh();
+      })
+      ..on<lk.ParticipantAttributesChanged>((_) {
+        _refreshSeatCountdown();
+        notifyListeners();
       })
       ..on<lk.DataReceivedEvent>((event) {
         if (event.participantIdentity.isNotEmpty) return;
@@ -286,6 +295,12 @@ class LiveVoice extends ChangeNotifier {
       );
       if (_closed || roomId != id || media != _media || !connected) return;
       joined = result;
+      final serverNow = result.snapshot['engagement']?['serverNow'];
+      if (serverNow is num) {
+        _serverClockOffsetMillis =
+            serverNow.toInt() - DateTime.now().millisecondsSinceEpoch;
+      }
+      _refreshSeatCountdown();
       if (result.role != 'LISTENER') _clearMicroMicInvite();
       if (result.room.count > 1 || result.role != 'HOST') {
         soloRoomIdleWarningTargetUserId = null;
@@ -391,6 +406,85 @@ class LiveVoice extends ChangeNotifier {
       notifyListeners();
     }
     return accepted;
+  }
+
+  bool isMicroMicSeat(String userId) {
+    final participant = _participant(userId);
+    return participant?.attributes['seatMode'] == 'MICRO_MIC';
+  }
+
+  int? microMicSecondsRemaining(String userId) {
+    final participant = _participant(userId);
+    if (participant?.attributes['seatMode'] != 'MICRO_MIC') return null;
+    final expiry = int.tryParse(participant?.attributes['softExpiresAt'] ?? '');
+    if (expiry == null || expiry <= 0) return null;
+    final now =
+        DateTime.now().millisecondsSinceEpoch + _serverClockOffsetMillis;
+    return ((expiry - now) / 1000).ceil().clamp(0, 3600);
+  }
+
+  lk.Participant? _participant(String userId) {
+    final media = _media;
+    if (media == null) return null;
+    final local = media.localParticipant;
+    if (local?.identity == userId) return local;
+    for (final remote in media.remoteParticipants.values) {
+      if (remote.identity == userId) return remote;
+    }
+    return null;
+  }
+
+  void _refreshSeatCountdown() {
+    final participants = _currentParticipants;
+    final hasLiveCountdown = participants.any((participant) {
+      final expiresAt = int.tryParse(
+        participant.attributes['softExpiresAt'] ?? '',
+      );
+      return participant.attributes['seatMode'] == 'MICRO_MIC' &&
+          expiresAt != null &&
+          expiresAt >
+              DateTime.now().millisecondsSinceEpoch + _serverClockOffsetMillis;
+    });
+    if (!hasLiveCountdown) {
+      _seatCountdown?.cancel();
+      _seatCountdown = null;
+      return;
+    }
+    _seatCountdown ??= Timer.periodic(const Duration(seconds: 1), (_) {
+      final hasTimeLeft = _currentParticipants.any(
+        (participant) =>
+            (microMicSecondsRemaining(participant.identity) ?? 0) > 0,
+      );
+      if (!hasTimeLeft) {
+        _seatCountdown?.cancel();
+        _seatCountdown = null;
+      }
+      notifyListeners();
+    });
+  }
+
+  List<lk.Participant> get _currentParticipants => [
+    ?_media?.localParticipant,
+    ...?_media?.remoteParticipants.values,
+  ];
+
+  Future<bool> extendMicroMic(String targetUserId) async {
+    final id = roomId,
+        current = joined,
+        localId = _media?.localParticipant?.identity;
+    final mayManageAnother = current?.canManage == true;
+    if (_closed ||
+        busy ||
+        id == null ||
+        !connected ||
+        !fresh ||
+        current == null ||
+        (!mayManageAnother && targetUserId != localId) ||
+        !current.speakers.any((speaker) => speaker.id == targetUserId) ||
+        !isMicroMicSeat(targetUserId)) {
+      return false;
+    }
+    return perform((id) => api.extendMicroMic(id, targetUserId));
   }
 
   void _clearMicroMicInvite() {
@@ -721,6 +815,8 @@ class LiveVoice extends ChangeNotifier {
     _micIntent++;
     _timer?.cancel();
     _reactionExpiry?.cancel();
+    _seatCountdown?.cancel();
+    _seatCountdown = null;
     _clearMicroMicInvite();
     reactionBursts = [];
     final events = _events, media = _media;

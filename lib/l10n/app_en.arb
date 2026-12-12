@@ -420,5 +420,18 @@
   "avatarTooLarge": "Image must be 5 MB or less.",
   "microMicInviteTitle": "You’ve been invited to speak briefly.",
   "acceptMicroMicInvite": "Accept",
-  "passMicroMicInvite": "Pass"
+  "passMicroMicInvite": "Pass",
+  "extendMicroMic": "Extend Micro-Mic by 30 seconds",
+  "microMicExtended": "Speaking time extended.",
+  "microMicSpeaker": "Micro-Mic speaker",
+  "microMicSecondsLeft": "Micro-Mic · {seconds}s left",
+  "@microMicSecondsLeft": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "microMicTimeLeft": "Your short turn · {seconds}s left",
+  "@microMicTimeLeft": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "microMicTimeUp": "Your short turn is up. Finish your thought or add 30 seconds.",
+  "addMicroMicTime": "Add 30 seconds"
 }

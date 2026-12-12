@@ -316,6 +316,28 @@ class _StageActions extends StatelessWidget {
                 : null,
             child: Text(c.l.leaveStage),
           ),
+        if (voice.isMicroMicSeat(me)) ...[
+          Text(switch (voice.microMicSecondsRemaining(me)) {
+            0 => c.l.microMicTimeUp,
+            final seconds? => c.l.microMicTimeLeft(seconds),
+            _ => c.l.microMicSpeaker,
+          }),
+          if (voice.microMicSecondsRemaining(me) == 0)
+            FilledButton.tonalIcon(
+              onPressed: enabled
+                  ? () async {
+                      final extended = await voice.extendMicroMic(me);
+                      if (extended && c.mounted) {
+                        ScaffoldMessenger.of(c).showSnackBar(
+                          SnackBar(content: Text(c.l.microMicExtended)),
+                        );
+                      }
+                    }
+                  : null,
+              icon: const Icon(Icons.more_time),
+              label: Text(c.l.addMicroMicTime),
+            ),
+        ],
         if (listener && room.microMic && room.hasSeat)
           OutlinedButton(
             onPressed: enabled

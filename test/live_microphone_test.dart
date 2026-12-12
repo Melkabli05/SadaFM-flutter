@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -10,14 +11,19 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 class _Publication extends Fake
     implements lk.LocalTrackPublication<lk.LocalAudioTrack> {}
 
 class _Participant extends Fake implements lk.LocalParticipant {
+  final _attributes = <String, String>{};
   @override
   String get identity => 'speaker';
+  @override
+  UnmodifiableMapView<String, String> get attributes =>
+      UnmodifiableMapView(_attributes);
   @override
   lk.ParticipantPermissions get permissions =>
       const lk.ParticipantPermissions(canPublish: true);
@@ -37,6 +43,18 @@ class _Participant extends Fake implements lk.LocalParticipant {
   }
 }
 
+class _RemoteParticipant extends Fake implements lk.RemoteParticipant {
+  _RemoteParticipant(this.identity, Map<String, String> attributes)
+    : _attributes = attributes;
+
+  @override
+  final String identity;
+  final Map<String, String> _attributes;
+  @override
+  UnmodifiableMapView<String, String> get attributes =>
+      UnmodifiableMapView(_attributes);
+}
+
 class _Media extends Fake
     with lk.EventsEmittable<lk.RoomEvent>
     implements lk.Room {
@@ -44,6 +62,10 @@ class _Media extends Fake
   lk.ConnectionState connectionState = lk.ConnectionState.disconnected;
   @override
   final _Participant localParticipant = _Participant();
+  final remoteMembers = <String, lk.RemoteParticipant>{};
+  @override
+  UnmodifiableMapView<String, lk.RemoteParticipant> get remoteParticipants =>
+      UnmodifiableMapView(remoteMembers);
   @override
   Future<void> connect(
     String url,
@@ -75,6 +97,8 @@ void main() {
   late int keepaliveCalls;
   late bool rejectMicroInviteResponse;
   late int microInviteResponseAttempts;
+  late bool rejectMicroMicExtend;
+  late int microMicExtendAttempts;
   Completer<void>? unmuteResponse;
   setUp(() async {
     media = _Media();
@@ -86,6 +110,8 @@ void main() {
     keepaliveCalls = 0;
     rejectMicroInviteResponse = false;
     microInviteResponseAttempts = 0;
+    rejectMicroMicExtend = false;
+    microMicExtendAttempts = 0;
     unmuteResponse = null;
     final client = MockClient((r) async {
       if (r.url.path.endsWith('/join')) {
@@ -118,6 +144,22 @@ void main() {
         role = 'SPEAKER';
         return http.Response('', 204);
       }
+      if (r.url.path.contains('/stage/micro-mic/extend/')) {
+        microMicExtendAttempts++;
+        expect(r.method, 'POST');
+        expect(r.headers['authorization'], 'Bearer token');
+        expect(r.bodyBytes, isEmpty);
+        if (rejectMicroMicExtend) return http.Response('', 503);
+        final target = r.url.path.split('/').last;
+        final expiresAt = DateTime.now()
+            .add(const Duration(seconds: 30))
+            .millisecondsSinceEpoch
+            .toString();
+        if (target == 'speaker') {
+          media.localParticipant._attributes['softExpiresAt'] = expiresAt;
+        }
+        return http.Response('', 204);
+      }
       if (r.url.path.endsWith('/snapshot')) {
         return http.Response(
           jsonEncode({
@@ -133,6 +175,17 @@ void main() {
             },
             'snapshot': {
               'hostMuted': [if (hostMuted) 'speaker'],
+              'speakers': [
+                if (role == 'HOST' || role == 'SPEAKER')
+                  {'userId': 'speaker', 'displayName': 'Sam'},
+                if (role == 'HOST') {'userId': 'guest', 'displayName': 'Guest'},
+              ],
+              'moderators': [],
+              'pendingInvites': [],
+              'handRaiseQueue': [],
+              'engagement': {
+                'serverNow': DateTime.now().millisecondsSinceEpoch,
+              },
             },
           }),
           200,
@@ -340,6 +393,70 @@ void main() {
     expect(voice.microMicInvite, isNull);
     expect(tester.takeException(), isNull);
   });
+
+  test('a Micro-Mic speaker can extend their server timed seat', () async {
+    role = 'SPEAKER';
+    media.localParticipant._attributes['seatMode'] = 'MICRO_MIC';
+    media.localParticipant._attributes['softExpiresAt'] = DateTime.now()
+        .add(const Duration(milliseconds: 500))
+        .millisecondsSinceEpoch
+        .toString();
+    await voice.refresh();
+    expect(voice.isMicroMicSeat('speaker'), isTrue);
+    expect(voice.microMicSecondsRemaining('speaker'), greaterThan(0));
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    expect(voice.microMicSecondsRemaining('speaker'), 0);
+
+    rejectMicroMicExtend = true;
+    expect(await voice.extendMicroMic('speaker'), isFalse);
+
+    rejectMicroMicExtend = false;
+    expect(await voice.extendMicroMic('speaker'), isTrue);
+    expect(microMicExtendAttempts, 2);
+    expect(voice.microMicSecondsRemaining('speaker'), greaterThan(20));
+  });
+
+  testWidgets(
+    'a host can extend a Micro-Mic speaker from a compact Arabic RTL menu',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 720);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      role = 'HOST';
+      media.remoteMembers['guest'] = _RemoteParticipant('guest', {
+        'seatMode': 'MICRO_MIC',
+      });
+      await voice.refresh();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          theme: ThemeData.dark(useMaterial3: true),
+          home: Scaffold(body: StageSpeakers(voice, voice.joined!, 'speaker')),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(voice.joined?.role, 'HOST');
+      expect(
+        voice.joined?.speakers.map((speaker) => speaker.id),
+        contains('guest'),
+      );
+      expect(voice.joined?.canModerate('speaker', 'guest'), isTrue);
+      expect(voice.isMicroMicSeat('guest'), isTrue);
+      expect(find.byTooltip('إدارة Guest'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('إدارة Guest'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تمديد الميكروفون المصغر 30 ثانية'));
+      await tester.pumpAndSettle();
+      expect(microMicExtendAttempts, 1);
+      expect(find.text('تم تمديد وقت التحدث.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test(
     'joins muted and can stop local capture immediately while offline',

@@ -325,5 +325,18 @@
   "avatarTooLarge": "يجب ألا يتجاوز حجم الصورة 5 ميغابايت.",
   "microMicInviteTitle": "تمت دعوتك للتحدث لفترة قصيرة.",
   "acceptMicroMicInvite": "قبول",
-  "passMicroMicInvite": "اعتذار"
+  "passMicroMicInvite": "اعتذار",
+  "extendMicroMic": "تمديد الميكروفون المصغر 30 ثانية",
+  "microMicExtended": "تم تمديد وقت التحدث.",
+  "microMicSpeaker": "متحدث الميكروفون المصغر",
+  "microMicSecondsLeft": "الميكروفون المصغر · متبقي {seconds} ث",
+  "@microMicSecondsLeft": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "microMicTimeLeft": "دورك القصير · متبقي {seconds} ث",
+  "@microMicTimeLeft": {
+    "placeholders": { "seconds": { "type": "int" } }
+  },
+  "microMicTimeUp": "انتهى دورك القصير. أنهِ فكرتك أو أضف 30 ثانية.",
+  "addMicroMicTime": "أضف 30 ثانية"
 }

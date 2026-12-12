@@ -32,12 +32,36 @@ class StageSpeakers extends StatelessWidget {
             imageOrigin: imageOrigin,
           ),
           title: Text(speaker.name ?? context.l.participant),
-          subtitle: speaker.id == room.hostId
-              ? Text(context.l.host)
-              : room.moderators.contains(speaker.id)
-              ? Text(context.l.moderatorRole)
-              : null,
+          subtitle: _speakerSubtitle(context, voice, room, speaker),
           trailing: _MemberActions(voice, room, me, speaker, onStage: true),
+        ),
+    ],
+  );
+}
+
+Widget? _speakerSubtitle(
+  BuildContext context,
+  LiveVoice voice,
+  JoinedRoom room,
+  RoomSpeaker speaker,
+) {
+  final role = speaker.id == room.hostId
+      ? context.l.host
+      : room.moderators.contains(speaker.id)
+      ? context.l.moderatorRole
+      : null;
+  final isMicroMic = voice.isMicroMicSeat(speaker.id);
+  if (role == null && !isMicroMic) return null;
+  final seconds = voice.microMicSecondsRemaining(speaker.id);
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      if (role != null) Text(role),
+      if (isMicroMic)
+        Text(
+          seconds == null
+              ? context.l.microMicSpeaker
+              : context.l.microMicSecondsLeft(seconds),
         ),
     ],
   );
@@ -49,6 +73,7 @@ enum _StageAction {
   mute,
   unmute,
   demote,
+  extendMicroMic,
   grant,
   revoke,
   transferHost,
@@ -79,6 +104,8 @@ class _MemberActions extends StatelessWidget {
       if (onStage && room.hostMuted(target))
         _StageAction.unmute: c.l.allowSpeaking,
       if (onStage && !room.hostMuted(target)) _StageAction.mute: c.l.mute,
+      if (onStage && room.canManage && voice.isMicroMicSeat(target))
+        _StageAction.extendMicroMic: c.l.extendMicroMic,
       if (onStage) _StageAction.demote: c.l.moveToAudience,
       if (!onStage && room.invited(target))
         _StageAction.cancelInvite: c.l.withdrawInvite,
@@ -105,6 +132,14 @@ class _MemberActions extends StatelessWidget {
           PopupMenuItem(value: entry.key, child: Text(entry.value)),
       ],
       onSelected: (action) async {
+        if (action == _StageAction.extendMicroMic) {
+          final extended = await voice.extendMicroMic(target);
+          if (extended && c.mounted) {
+            ScaffoldMessenger.of(c)
+                .showSnackBar(SnackBar(content: Text(c.l.microMicExtended)));
+          }
+          return;
+        }
         if (action == _StageAction.grant) {
           final approved = await confirmAction(
             c,
@@ -167,6 +202,7 @@ class _MemberActions extends StatelessWidget {
               target,
               action == _StageAction.mute,
             ),
+            _StageAction.extendMicroMic => api.extendMicroMic(id, target),
             _StageAction.demote => api.moveToAudience(id, target),
             _StageAction.grant || _StageAction.revoke => api.setModerator(
               id,

@@ -655,7 +655,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/stage/micro-mic/extend/{targetUserId}",
     "requirement": "Host/mod extends soft pass",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/presentation/providers/live_voice_provider.dart; lib/features/rooms/presentation/widgets/stage_people.dart; lib/features/rooms/presentation/screens/live_room_screen.dart; test/live_microphone_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
