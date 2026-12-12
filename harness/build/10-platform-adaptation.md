@@ -1,6 +1,6 @@
 # Phase 10 — Native platform adaptation
 
-Status: Active. This commit completes the first navigation, confirmation and adaptive-discovery slice. It does not complete the broader Android/iOS release requirements.
+Status: Active. The initial slice completed navigation, confirmation and adaptive discovery; a follow-up adds the explicit voice output preference. Broader Android/iOS release requirements remain open.
 
 ## Objective
 
@@ -13,6 +13,7 @@ Keep a single SadaFM Flutter feature tree while adapting navigation and confirma
 - Updated shared confirmations to use `showAdaptiveDialog` and `AlertDialog.adaptive`, with platform-specific destructive action styling.
 - Changed live discovery to a two-column room layout at 600 dp available width while preserving the compact single-column list.
 - Added platform-adaptation and medium-width discovery widget coverage.
+- Added a user-controlled LiveKit speaker/phone-earpiece preference in the active room. Platform routing is hidden where LiveKit reports it is unavailable; wired and Bluetooth outputs keep their default priority, and microphone consent remains independent.
 - Updated `DESIGN.md`, `AGENTS.md`, `PLANS.md` and `docs/PLATFORM_READINESS.md` with decisions and verified/unverified boundaries.
 
 ## Verification
@@ -37,3 +38,11 @@ Flutter lists the Pixel 8a, macOS and Chrome; no iPhone is connected. `xcode-sel
 - Verify real LiveKit interruption, routing, background and reconnection behavior on Android and iOS; do not add an unneeded call framework or foreground service.
 - Define reporting/moderation API and operating process; publish support, privacy, community-guideline and external account-deletion resources; complete store disclosures and Apple login-policy review.
 - Decide and implement APNs/FCM only with a real push backend contract.
+
+## Follow-up — explicit voice output preference
+
+Added a compact, localized speaker/phone-earpiece toggle to the active-room toolbar. `LiveVoice` owns the async operation and pending/error state; a small `RoomAudioOutputControl` renders the current choice and action. The default adapter uses the existing LiveKit `AudioManager` and explicitly sets `force: false`, so it never overrides wired or Bluetooth routing. Microphone state is not read or mutated by this control.
+
+The focused audio suite covers preference changes, unavailable platforms, concurrent taps, error isolation, a 320 dp Arabic RTL dark layout at 1.7× text, and a 900 dp layout. `./scripts/verify.sh` passed structure checks across 147 Dart files, formatting for 148 files (zero changes), analysis with no findings, and all 121 unit/widget tests. `flutter build apk --no-pub --debug` succeeded; the existing `flutter_webrtc` KGP warning remains.
+
+No live room or deployed service was used, so no physical audio route was switched. Speaker, receiver, wired/Bluetooth priority, interruptions and reconnection still need physical checks on Android and iOS. iOS build verification remains unavailable because this host has no full Xcode installation.

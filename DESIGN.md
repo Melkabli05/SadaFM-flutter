@@ -72,6 +72,8 @@ Use standard circles for people, neutral shapes for chat and settings, and expre
 
 The official Expressive button variants supply their Material interaction feedback. `SadaMotion` provides 150 ms fast, 240 ms standard and 380 ms emphasized durations for local state animations. Check `MediaQuery.disableAnimationsOf(context)` through `SadaMotion.duration` before adding animation. Navigation, sheets and dialogs use their native Material transitions. Do not animate audio, progress or game outcomes from guesses; render authoritative server state.
 
+Live-room listeners and speakers can explicitly switch between speaker and phone earpiece using LiveKit's audio manager. Never force the speaker over a wired or Bluetooth route, auto-change output after a route event, or connect output choice to microphone consent. A route change must not unmute the participant.
+
 ## Flutter compatibility
 
 The project uses Flutter 3.50.3 and Flutter team's `material_ui` 1.13.0, already present in `pubspec.yaml` and the lockfile. The package is the official Flutter Material library.
@@ -154,6 +156,7 @@ For UI changes, read this file, inspect the existing feature and tests, then imp
 - [Android edge-to-edge](https://developer.android.com/design/ui/mobile/guides/layout-and-content/edge-to-edge)
 - [Apple Liquid Glass guidance](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)
 - [LiveKit Flutter audio](https://docs.livekit.io/transport/sdk-platforms/flutter/)
+- [LiveKit speaker-output preference](https://docs.livekit.io/reference/client-sdk-flutter/livekit_client/AudioManager/setSpeakerOutputPreferred.html)
 - [Apple App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
 - [Google Play account deletion policy](https://support.google.com/googleplay/android-developer/answer/13327111)
 - [Flutter app architecture recommendations](https://docs.flutter.dev/app-architecture/recommendations)

@@ -29,7 +29,7 @@ Audit date: 2026-12-12. This is a source and local-tool audit, not a store-compl
 - The room session survives navigation; joining is muted and microphone activation remains explicit and permission-aware. Do not auto-unmute after resume, reconnect or route changes.
 - iOS declares background audio, but background listening, background microphone capture, audio focus/interruption behavior, lock-screen behavior and Bluetooth/wired route changes have not been verified on an iPhone.
 - Android requests the microphone only for speaking. The app does not currently have an Android foreground service, so continuous background microphone behavior must not be claimed. Android foreground-service permissions and notifications should be introduced only with an implemented service that meets current while-in-use microphone restrictions and has a clear user-visible purpose.
-- The existing LiveKit SDK exposes speaker-output preference APIs. A user-facing output choice and end-to-end route test are still outstanding; do not force speaker mode over an attached headset or Bluetooth route.
+- The active room now exposes an explicit speaker/phone-earpiece preference through LiveKit's `AudioManager`. It never forces speaker mode, preserving LiveKit's wired/Bluetooth priority. Physical route behavior, interruption recovery and Bluetooth connect/disconnect remain unverified on devices.
 
 ## Store and backend gates
 

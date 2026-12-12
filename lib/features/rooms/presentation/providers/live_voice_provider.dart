@@ -15,6 +15,28 @@ final liveVoiceProvider = Provider.autoDispose((ref) {
   return session;
 });
 
+abstract interface class AudioOutputPreference {
+  bool get canSwitch;
+  bool get speakerPreferred;
+  Future<void> setSpeakerPreferred(bool preferred);
+}
+
+class LiveKitAudioOutputPreference implements AudioOutputPreference {
+  const LiveKitAudioOutputPreference();
+
+  lk.AudioManager get _manager => lk.AudioManager.instance;
+
+  @override
+  bool get canSwitch => _manager.canSwitchSpeakerphone;
+
+  @override
+  bool get speakerPreferred => _manager.isSpeakerOutputPreferred;
+
+  @override
+  Future<void> setSpeakerPreferred(bool preferred) =>
+      _manager.setSpeakerOutputPreferred(preferred, force: false);
+}
+
 enum MicrophoneFailure { permissionDenied, unavailable }
 
 const _roomReactionEmojis = <String, String>{
@@ -51,9 +73,14 @@ class MicroMicInvite {
 }
 
 class LiveVoice extends ChangeNotifier {
-  LiveVoice(this.api, {lk.Room Function()? createMedia})
-    : _createMedia = createMedia ?? lk.Room.new;
+  LiveVoice(
+    this.api, {
+    lk.Room Function()? createMedia,
+    AudioOutputPreference? audioOutput,
+  }) : _createMedia = createMedia ?? lk.Room.new,
+       _audioOutput = audioOutput ?? const LiveKitAudioOutputPreference();
   final lk.Room Function() _createMedia;
+  final AudioOutputPreference _audioOutput;
   final RoomApi api;
   lk.Room? _media;
   lk.EventsListener<lk.RoomEvent>? _events;
@@ -67,6 +94,8 @@ class LiveVoice extends ChangeNotifier {
   bool _closed = false, _fetching = false, _refreshAgain = false;
   bool _sendingNetworkMode = false;
   bool busy = false, fresh = false;
+  bool audioOutputBusy = false;
+  Object? audioOutputError;
   DateTime? _lastNetworkModeAttempt;
   String _reportedNetworkMode = 'OPTIMAL';
   String? _pendingNetworkMode;
@@ -81,6 +110,8 @@ class LiveVoice extends ChangeNotifier {
   String draft = '';
   bool get connected => _media?.connectionState == lk.ConnectionState.connected;
   bool get micOn => _media?.localParticipant?.isMicrophoneEnabled() ?? false;
+  bool get canSwitchAudioOutput => _audioOutput.canSwitch;
+  bool get speakerOutputPreferred => _audioOutput.speakerPreferred;
   bool get mayPublish {
     final permission = _media?.localParticipant?.permissions;
     return permission != null &&
@@ -94,6 +125,25 @@ class LiveVoice extends ChangeNotifier {
   @override
   void notifyListeners() {
     if (!_closed) super.notifyListeners();
+  }
+
+  Future<bool> setSpeakerOutputPreferred(bool preferred) async {
+    if (!canSwitchAudioOutput || audioOutputBusy) return false;
+    if (speakerOutputPreferred == preferred) return true;
+
+    audioOutputBusy = true;
+    audioOutputError = null;
+    notifyListeners();
+    try {
+      await _audioOutput.setSpeakerPreferred(preferred);
+      return true;
+    } catch (error) {
+      audioOutputError = error;
+      return false;
+    } finally {
+      audioOutputBusy = false;
+      notifyListeners();
+    }
   }
 
   Future<void> connect(String id) async {

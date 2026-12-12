@@ -23,6 +23,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_leav
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_output_control.dart';
 
 class LiveRoomScreen extends ConsumerWidget {
   const LiveRoomScreen(this.id, {super.key});
@@ -125,6 +126,16 @@ class LiveRoomScreen extends ConsumerWidget {
     if (extended && context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.l.microMicExtended)));
+    }
+  }
+
+  Future<void> _toggleAudioOutput(BuildContext context, LiveVoice voice) async {
+    final changed = await voice.setSpeakerOutputPreferred(
+      !voice.speakerOutputPreferred,
+    );
+    if (!changed && voice.audioOutputError != null && context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l.audioOutputFailed)));
     }
   }
 
@@ -299,9 +310,21 @@ class LiveRoomScreen extends ConsumerWidget {
                         children: [
                           _buildStageActions(context, voice, joined, myId),
                           const SizedBox(height: Space.xs),
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: RoomReactions(voice),
+                          Row(
+                            children: [
+                              Expanded(child: RoomReactions(voice)),
+                              if (voice.canSwitchAudioOutput) ...[
+                                const SizedBox(width: Space.xs),
+                                RoomAudioOutputControl(
+                                  available: voice.canSwitchAudioOutput,
+                                  speakerPreferred:
+                                      voice.speakerOutputPreferred,
+                                  busy: voice.audioOutputBusy,
+                                  onPressed: () =>
+                                      _toggleAudioOutput(context, voice),
+                                ),
+                              ],
+                            ],
                           ),
                         ],
                       ),
