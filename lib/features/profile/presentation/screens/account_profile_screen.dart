@@ -2,13 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
-import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_upload_control.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_editor_sheet.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/member_identity_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class AccountProfileScreen extends ConsumerWidget {
@@ -34,35 +35,37 @@ class AccountProfileScreen extends ConsumerWidget {
       body: SafeArea(
         child: PageBody(
           children: [
-            _ProfileIdentity(
-              member: member,
+            MemberIdentityHeader(
+              name: member.name,
+              username: member.username,
+              bio: member.bio,
+              avatarUrl: member.avatarUrl,
               imageOrigin: imageOrigin,
-              onUploadAvatar: (bytes, type) => ref
-                  .read(memberProfileProvider.notifier)
-                  .uploadAvatar(bytes, type),
-            ),
-            const SizedBox(height: 12),
-            Text(member.name, style: context.text.headlineMedium),
-            Text('@${member.username}'),
-            if (member.bio.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Text(member.bio),
+              actions: Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.sm,
+                children: [
+                  AvatarUploadControl(
+                    upload: (bytes, type) => ref
+                        .read(memberProfileProvider.notifier)
+                        .uploadAvatar(bytes, type),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      useSafeArea: true,
+                      builder: (_) => ProfileEditorSheet(member: member),
+                    ),
+                    icon: const Icon(Icons.edit_outlined),
+                    label: Text(context.l.editProfile),
+                  ),
+                ],
               ),
+            ),
+            const SizedBox(height: Space.xl),
             ProfileDetailsSummary(member.details),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(context.l.editProfile),
-                onPressed: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  builder: (_) => ProfileEditorSheet(member: member),
-                ),
-              ),
-            ),
+            const SizedBox(height: Space.md),
             const LanguageMatrixSection(userId: 'me', editable: true),
             for (final (icon, label, path) in [
               (Icons.people_outline, context.l.followers, '/followers'),
@@ -95,37 +98,6 @@ class AccountProfileScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _ProfileIdentity extends StatelessWidget {
-  const _ProfileIdentity({
-    required this.member,
-    required this.imageOrigin,
-    required this.onUploadAvatar,
-  });
-
-  final MemberProfile member;
-  final Uri? imageOrigin;
-  final Future<void> Function(List<int> bytes, String contentType)
-  onUploadAvatar;
-
-  @override
-  Widget build(BuildContext context) => Align(
-    alignment: AlignmentDirectional.centerStart,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        PersonAvatar(
-          member.name,
-          radius: 36,
-          imageUrl: member.avatarUrl,
-          imageOrigin: imageOrigin,
-        ),
-        const SizedBox(height: 8),
-        AvatarUploadControl(upload: onUploadAvatar),
-      ],
-    ),
-  );
 }
 
 class _ProfileSessionAction extends StatelessWidget {

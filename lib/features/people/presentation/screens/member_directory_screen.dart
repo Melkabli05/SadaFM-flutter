@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
@@ -24,12 +25,14 @@ class MemberDirectoryScreen extends ConsumerStatefulWidget {
 class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
   Timer? _searchDebounce;
   String _searchTerm = '';
+  final _searchController = TextEditingController();
   final _nextPages = <MemberQuery>[];
   final _membersBeingUpdated = <String>{};
 
   @override
   void dispose() {
     _searchDebounce?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -97,25 +100,41 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
   Widget _buildSearchSection(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(context.l.findPartner, style: context.text.headlineMedium),
-      const SizedBox(height: 16),
-      TextField(
-        maxLength: 50,
-        decoration: InputDecoration(
-          labelText: context.l.search,
-          prefixIcon: const Icon(Icons.search),
-        ),
+      SectionHeading(context.l.findPartner),
+      const SizedBox(height: Space.md),
+      SearchBar(
+        controller: _searchController,
+        hintText: context.l.search,
+        leading: const Icon(Icons.search),
+        trailing: [
+          if (_searchController.text.isNotEmpty)
+            IconButton(
+              tooltip: context.l.clearSearch,
+              onPressed: () {
+                _searchController.clear();
+                _searchMembers('');
+              },
+              icon: const Icon(Icons.clear),
+            ),
+        ],
         onChanged: _searchMembers,
       ),
     ],
   );
 
   void _searchMembers(String value) {
+    final bounded = value.characters.take(50).toString();
+    if (bounded != value) {
+      _searchController.value = TextEditingValue(
+        text: bounded,
+        selection: TextSelection.collapsed(offset: bounded.length),
+      );
+    }
     _searchDebounce?.cancel();
     _searchDebounce = Timer(const Duration(milliseconds: 300), () {
       if (!mounted) return;
       setState(() {
-        _searchTerm = value.trim();
+        _searchTerm = bounded.trim();
         _nextPages.clear();
       });
     });

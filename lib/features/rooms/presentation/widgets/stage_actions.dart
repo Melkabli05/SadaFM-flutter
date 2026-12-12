@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 
 class StageActions extends StatelessWidget {
@@ -43,73 +44,101 @@ class StageActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isListener = room.role == 'LISTENER';
+    final invited = isListener && room.invited(currentUserId);
+    final canUseMicrophone =
+        microphoneOn ||
+        (!isListener && canPublish && !room.hostMuted(currentUserId));
+    final Widget? primaryAction;
+    if (invited) {
+      primaryAction = FilledButton(
+        onPressed: canAct ? onAcceptInvite : null,
+        child: Text(context.l.acceptInvite),
+      );
+    } else if (isListener && room.canManage && room.hasSeat) {
+      primaryAction = FilledButton.icon(
+        onPressed: canAct ? onJoinStage : null,
+        icon: const Icon(Icons.record_voice_over),
+        label: Text(context.l.joinStage),
+      );
+    } else if (isListener) {
+      primaryAction = FilledButton.tonalIcon(
+        onPressed: canAct ? onToggleRaisedHand : null,
+        icon: const Icon(Icons.back_hand_outlined),
+        label: Text(
+          room.raised(currentUserId)
+              ? context.l.cancelHand
+              : context.l.raiseHand,
+        ),
+      );
+    } else if (canUseMicrophone) {
+      primaryAction = FilledButton.icon(
+        style: const ButtonStyle(
+          minimumSize: WidgetStatePropertyAll(Size(48, 56)),
+        ),
+        onPressed: microphoneOn || canAct ? onToggleMicrophone : null,
+        icon: AnimatedSwitcher(
+          duration: SadaMotion.duration(context, SadaMotion.fast),
+          child: Icon(
+            microphoneOn ? Icons.mic : Icons.mic_off,
+            key: ValueKey(microphoneOn),
+          ),
+        ),
+        label: Text(microphoneOn ? context.l.mute : context.l.unmute),
+      );
+    } else {
+      primaryAction = null;
+    }
 
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (isListener && room.canManage && room.hasSeat)
-          FilledButton.tonalIcon(
-            onPressed: canAct ? onJoinStage : null,
-            icon: const Icon(Icons.record_voice_over),
-            label: Text(context.l.joinStage),
-          ),
-        if (isListener && !room.canManage && !room.invited(currentUserId))
-          FilledButton.tonalIcon(
-            onPressed: canAct ? onToggleRaisedHand : null,
-            icon: const Icon(Icons.back_hand_outlined),
-            label: Text(
-              room.raised(currentUserId)
-                  ? context.l.cancelHand
-                  : context.l.raiseHand,
-            ),
-          ),
-        if (isListener && room.invited(currentUserId))
-          FilledButton(
-            onPressed: canAct ? onAcceptInvite : null,
-            child: Text(context.l.acceptInvite),
-          ),
-        if (microphoneOn ||
-            (!isListener && canPublish && !room.hostMuted(currentUserId)))
-          FilledButton.icon(
-            onPressed: microphoneOn || canAct ? onToggleMicrophone : null,
-            icon: Icon(microphoneOn ? Icons.mic : Icons.mic_off),
-            label: Text(microphoneOn ? context.l.mute : context.l.unmute),
-          ),
-        if (isListener && room.invited(currentUserId))
-          TextButton(
-            onPressed: canAct ? onDeclineInvite : null,
-            child: Text(context.l.decline),
-          ),
-        if (room.role == 'SPEAKER')
-          TextButton(
-            onPressed: canAct ? onLeaveStage : null,
-            child: Text(context.l.leaveStage),
-          ),
-        if (isMicroMicSeat) ...[
-          Text(switch (microMicSecondsRemaining) {
-            0 => context.l.microMicTimeUp,
-            final seconds? => context.l.microMicTimeLeft(seconds),
-            _ => context.l.microMicSpeaker,
-          }),
-          if (microMicSecondsRemaining == 0)
-            FilledButton.tonalIcon(
-              onPressed: canAct ? onExtendMicroMic : null,
-              icon: const Icon(Icons.more_time),
-              label: Text(context.l.addMicroMicTime),
-            ),
+        if (primaryAction != null) ...[
+          SizedBox(width: double.infinity, child: primaryAction),
+          const SizedBox(height: Space.sm),
         ],
-        if (isListener && room.microMic && room.hasSeat)
-          OutlinedButton(
-            onPressed: canAct ? onJoinMicroMic : null,
-            child: Text(context.l.joinMicroMic),
+        if (isMicroMicSeat)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.xs),
+            child: Text(switch (microMicSecondsRemaining) {
+              0 => context.l.microMicTimeUp,
+              final seconds? => context.l.microMicTimeLeft(seconds),
+              _ => context.l.microMicSpeaker,
+            }),
           ),
-        if (room.role == 'HOST')
-          FilterChip(
-            selected: room.microMic,
-            label: const Text('Micro-Mic'),
-            onSelected: canAct ? onToggleMicroMic : null,
-          ),
+        Wrap(
+          spacing: Space.sm,
+          runSpacing: Space.sm,
+          children: [
+            if (invited)
+              TextButton(
+                onPressed: canAct ? onDeclineInvite : null,
+                child: Text(context.l.decline),
+              ),
+            if (isListener && !invited && room.microMic && room.hasSeat)
+              OutlinedButton.icon(
+                onPressed: canAct ? onJoinMicroMic : null,
+                icon: const Icon(Icons.mic_external_on),
+                label: Text(context.l.joinMicroMic),
+              ),
+            if (room.role == 'SPEAKER')
+              TextButton(
+                onPressed: canAct ? onLeaveStage : null,
+                child: Text(context.l.leaveStage),
+              ),
+            if (isMicroMicSeat && microMicSecondsRemaining == 0)
+              FilledButton.tonalIcon(
+                onPressed: canAct ? onExtendMicroMic : null,
+                icon: const Icon(Icons.more_time),
+                label: Text(context.l.addMicroMicTime),
+              ),
+            if (room.role == 'HOST')
+              FilterChip(
+                selected: room.microMic,
+                label: Text(context.l.microMicToggle),
+                onSelected: canAct ? onToggleMicroMic : null,
+              ),
+          ],
+        ),
       ],
     );
   }

@@ -27,6 +27,8 @@ class SadaApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: SadaTheme.light,
       darkTheme: SadaTheme.dark,
+      highContrastTheme: SadaTheme.highContrastLight,
+      highContrastDarkTheme: SadaTheme.highContrastDark,
       themeMode: preview
           ? ref.watch(themeProvider)
           : prefs?.theme ?? ThemeMode.system,

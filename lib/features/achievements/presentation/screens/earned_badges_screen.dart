@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/achievements/presentation/providers/earned_badges.dart';
 
@@ -29,29 +30,7 @@ class EarnedBadgesScreen extends ConsumerWidget {
                           icon: Icons.workspace_premium_outlined,
                           text: c.l.noBadges,
                         ),
-                      for (final badge in badges)
-                        ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            vertical: 6,
-                          ),
-                          leading: CircleAvatar(
-                            backgroundColor: badge['unlocked'] == true
-                                ? c.colors.tertiaryContainer
-                                : c.colors.surfaceContainer,
-                            child: Icon(
-                              badge['unlocked'] == true
-                                  ? Icons.workspace_premium
-                                  : Icons.lock_outline,
-                            ),
-                          ),
-                          title: Text(badge['title'] as String),
-                          subtitle: Text(
-                            [
-                              badge['description'],
-                              badge['progressLabel'],
-                            ].join('\n'),
-                          ),
-                        ),
+                      for (final badge in badges) _AchievementRow(badge: badge),
                     ],
                   ),
                 ),
@@ -60,4 +39,49 @@ class EarnedBadgesScreen extends ConsumerWidget {
       ),
     ),
   );
+}
+
+class _AchievementRow extends StatelessWidget {
+  const _AchievementRow({required this.badge});
+
+  final Map<String, dynamic> badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final unlocked = badge['unlocked'] == true;
+    final details = [
+      badge['description'],
+      badge['progressLabel'],
+    ].whereType<String>().where((value) => value.isNotEmpty).toList();
+    return ListTile(
+      contentPadding: const EdgeInsetsDirectional.symmetric(vertical: Space.xs),
+      minVerticalPadding: Space.sm,
+      leading: Container(
+        width: 56,
+        height: 56,
+        decoration: ShapeDecoration(
+          color: unlocked
+              ? context.colors.tertiaryContainer
+              : context.colors.surfaceContainerHigh,
+          shape: unlocked ? SadaShapes.badge : SadaShapes.extraExtraLarge,
+        ),
+        alignment: Alignment.center,
+        child: Icon(
+          unlocked ? Icons.workspace_premium : Icons.lock_outline,
+          color: unlocked
+              ? context.colors.onTertiaryContainer
+              : context.colors.onSurfaceVariant,
+        ),
+      ),
+      title: Text(
+        badge['title'] as String,
+        style: context.text.titleMedium?.copyWith(
+          color: unlocked
+              ? context.colors.onSurface
+              : context.colors.onSurfaceVariant,
+        ),
+      ),
+      subtitle: details.isEmpty ? null : Text(details.join('\n')),
+    );
+  }
 }

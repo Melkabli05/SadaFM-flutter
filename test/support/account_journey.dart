@@ -406,6 +406,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   await waitFor(find.text('Get notified when Hana starts a room.'));
   await waitFor(find.byType(SwitchListTile));
   await tester.ensureVisible(find.byType(SwitchListTile));
+  await tester.pumpAndSettle();
   expect(
     tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
     true,

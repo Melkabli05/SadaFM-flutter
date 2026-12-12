@@ -75,12 +75,45 @@ class PageBody extends StatelessWidget {
     builder: (context, bounds) => ListView(
       padding: EdgeInsets.symmetric(
         horizontal: bounds.maxWidth > 840
-            ? (bounds.maxWidth - 840) / 2 + Space.md
-            : Space.md,
-        vertical: Space.md,
+            ? (bounds.maxWidth - 840) / 2 + Space.page
+            : bounds.maxWidth < 360
+            ? Space.lg
+            : Space.page,
+        vertical: Space.xl,
       ),
       children: children,
     ),
+  );
+}
+
+class SectionHeading extends StatelessWidget {
+  const SectionHeading(this.title, {this.subtitle, this.trailing, super.key});
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(title, style: context.text.headlineSmall),
+            ),
+          ),
+          if (trailing != null) ...[const SizedBox(width: Space.sm), trailing!],
+        ],
+      ),
+      if (subtitle != null) ...[
+        const SizedBox(height: Space.xs),
+        Text(subtitle!, style: context.text.bodyMedium),
+      ],
+    ],
   );
 }
 
@@ -110,17 +143,24 @@ class EmptyContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.all(Space.xxl),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircleAvatar(
-            radius: 32,
-            backgroundColor: context.colors.primaryContainer,
-            foregroundColor: context.colors.onPrimaryContainer,
-            child: Icon(icon, size: 30),
+          Container(
+            width: 76,
+            height: 76,
+            decoration: ShapeDecoration(
+              color: context.colors.primaryContainer,
+              shape: SadaShapes.expressiveSurface,
+            ),
+            child: Icon(
+              icon,
+              size: 32,
+              color: context.colors.onPrimaryContainer,
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: Space.lg),
           Text(
             text,
             textAlign: TextAlign.center,

@@ -44,6 +44,7 @@
   "write": "اكتب رسالة…",
   "send": "إرسال",
   "search": "ابحث عن أشخاص",
+  "clearSearch": "مسح البحث",
   "follow": "متابعة",
   "following": "أتابع",
   "followers": "المتابعون",
@@ -342,6 +343,7 @@
   "extendMicroMic": "تمديد الميكروفون المصغر 30 ثانية",
   "microMicExtended": "تم تمديد وقت التحدث.",
   "microMicSpeaker": "متحدث الميكروفون المصغر",
+  "microMicToggle": "تفعيل الميكروفون المصغر",
   "microMicSecondsLeft": "الميكروفون المصغر · متبقي {seconds} ث",
   "@microMicSecondsLeft": {
     "placeholders": { "seconds": { "type": "int" } }

@@ -10,6 +10,7 @@ import 'package:sadafm_mobile/features/profile/presentation/providers/member_pro
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/match_reason_label.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/member_identity_header.dart';
 
 class PublicMemberScreen extends ConsumerStatefulWidget {
   const PublicMemberScreen(this.id, {super.key});
@@ -96,20 +97,13 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      PersonAvatar(
-                        m.name,
-                        radius: 36,
-                        imageUrl: m.avatarUrl,
+                      MemberIdentityHeader(
+                        name: m.name,
+                        username: m.username,
+                        bio: m.bio,
+                        avatarUrl: m.avatarUrl,
                         imageOrigin: imageOrigin,
                       ),
-                      const SizedBox(height: 12),
-                      Text(m.name, style: c.text.headlineMedium),
-                      Text('@${m.username}'),
-                      if (m.bio.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Text(m.bio),
-                        ),
                       if (!own && m.matchExplanation != null)
                         for (final reason in m.matchExplanation!.reasons.take(
                           3,

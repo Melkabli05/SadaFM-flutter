@@ -1,2 +1,5 @@
-# Material 3 Expressive direction
-Flutter's built-in Material 3 is the baseline. This project uses Expressive-inspired component themes, not a claim of full official Expressive parity. Use ColorScheme roles and ThemeData, with the web's warm neutral surfaces, blue primary and green tertiary. Use standard Card, FilledButton, ChoiceChip, SearchBar, NavigationBar, bottom sheets and dialogs. Reduce outlines, emphasize meaningful actions, use adaptive content rather than fixed heights. No custom component library. Use logical alignment and native text direction. Check large text and keyboard insets on real devices. Demo-only controls are explicitly labeled. Motion should be subtle and respect platform accessibility settings. Reference: https://docs.flutter.dev/ui/widgets/material and https://docs.flutter.dev/app-architecture/recommendations.
+# Design-system entry point
+
+Use the repository-root [DESIGN.md](../DESIGN.md) for the complete SadaFM mobile design system. It documents the implemented Forest & Sand Material 3 themes, Flutter Material 3 Expressive compatibility, component choices, feature direction and accessibility checks.
+
+Keep `lib/design_system/theme.dart` as the owner of the app theme, semantic roles, spacing, shapes, motion and Material component themes. Keep cross-feature view primitives in `lib/design_system/widgets.dart`; keep domain-specific components in their owning feature.

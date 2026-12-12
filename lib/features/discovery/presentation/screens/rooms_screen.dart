@@ -145,11 +145,6 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
     }
     return Scaffold(
       appBar: AppBar(title: const Text('SadaFM')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: createRoom,
-        icon: const Icon(Icons.add),
-        label: Text(context.l.createRoom),
-      ),
       body: PageBody(
         children: [
           const DemoNote(),
@@ -160,6 +155,14 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
             leading: const Icon(Icons.search),
             onChanged: (v) => setState(() => query = v),
             elevation: const WidgetStatePropertyAll(0),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: FilledButton.tonalIcon(
+              onPressed: createRoom,
+              icon: const Icon(Icons.add),
+              label: Text(context.l.createRoom),
+            ),
           ),
           const SizedBox(height: 12),
           Wrap(

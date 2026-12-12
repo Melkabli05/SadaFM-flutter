@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
@@ -57,6 +58,7 @@ Widget _app(ApiClient api, Stream<LiveDirectoryUpdate> updates) =>
         liveDirectoryProvider.overrideWith((ref) => updates),
       ],
       child: MaterialApp(
+        theme: SadaTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const LiveDiscoveryScreen(),
@@ -199,6 +201,50 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Closed room'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('room creation stays in flow at 320 dp and large text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 780);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final api = _api(
+      MockClient((_) async {
+        return http.Response(
+          jsonEncode(_page([_room('room-1')], hasNext: false)),
+          200,
+        );
+      }),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          roomClientProvider.overrideWith((ref) => api),
+          liveDirectoryProvider.overrideWith(
+            (ref) => Stream.value(const LiveDirectoryUpdate([], {})),
+          ),
+        ],
+        child: MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.7)),
+            child: child!,
+          ),
+          home: const LiveDiscoveryScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Create room'), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

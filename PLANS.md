@@ -8,4 +8,4 @@ The default native app now integrates most supplied contracts locally. The phase
 Mandatory contract audit: harness/build/08-contract-audit.md. Begin each integration phase by reading the supplied route inventory and resolving contract gaps.
 
 ## v0.6 follow-up
-Use docs/MOBILE_EXPERIENCE.md as the mobile UX baseline. Verify the source on Flutter first, then complete each existing contract-backed vertical slice. Keep release blocked until runtime, integration and device checks pass.
+Use `DESIGN.md` as the authoritative visual baseline and `docs/MOBILE_EXPERIENCE.md` for current implementation boundaries. Phase 09 records the completed user-authorized Material 3 Expressive pass. Preserve existing contract-backed state and tests in future changes. Keep release blocked until runtime, integration, staging and device checks pass.

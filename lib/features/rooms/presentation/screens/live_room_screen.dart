@@ -2,10 +2,12 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_room_details.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
@@ -83,6 +85,36 @@ class LiveRoomScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _buildStageActions(
+    BuildContext context,
+    LiveVoice voice,
+    JoinedRoom joined,
+    String myId,
+  ) => StageActions(
+    room: joined,
+    currentUserId: myId,
+    canAct: voice.fresh && !voice.busy,
+    microphoneOn: voice.micOn,
+    canPublish: voice.mayPublish,
+    isMicroMicSeat: voice.isMicroMicSeat(myId),
+    microMicSecondsRemaining: voice.microMicSecondsRemaining(myId),
+    onJoinStage: () => voice.perform(voice.api.joinStage),
+    onToggleRaisedHand: () => voice.perform(
+      (roomId) => voice.api.raiseHand(roomId, !joined.raised(myId)),
+    ),
+    onAcceptInvite: () =>
+        voice.perform((roomId) => voice.api.acceptInvite(roomId)),
+    onToggleMicrophone: () => voice.microphone(!voice.micOn),
+    onDeclineInvite: () =>
+        voice.perform((roomId) => voice.api.declineInvite(roomId)),
+    onLeaveStage: () => voice.perform((roomId) => voice.api.leaveStage(roomId)),
+    onExtendMicroMic: () => _extendMicroMic(context, voice, myId),
+    onJoinMicroMic: () =>
+        voice.perform((roomId) => voice.api.joinMicroMic(roomId)),
+    onToggleMicroMic: (enabled) =>
+        voice.perform((roomId) => voice.api.microMic(roomId, enabled)),
+  );
 
   Future<void> _extendMicroMic(
     BuildContext context,
@@ -176,11 +208,8 @@ class LiveRoomScreen extends ConsumerWidget {
             top: false,
             child: PageBody(
               children: [
-                Text(room.title, style: context.text.headlineMedium),
-                if (room.topic.isNotEmpty)
-                  Text(room.topic, style: context.text.bodyLarge),
-                const SizedBox(height: 12),
-                Text(context.l.roomAttendance(room.count)),
+                _RoomSummary(room: room),
+                const SizedBox(height: Space.xl),
                 if ((isHere || voice.roomId == null) && voice.error != null)
                   Semantics(
                     liveRegion: true,
@@ -221,55 +250,14 @@ class LiveRoomScreen extends ConsumerWidget {
                     child: Text(context.l.tryAgain),
                   ),
                 if (isHere && voice.connected && joined != null) ...[
-                  const SizedBox(height: 16),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      context.l.stage,
-                      style: context.text.titleLarge,
-                    ),
-                  ),
+                  SectionHeading(context.l.stage),
+                  const SizedBox(height: Space.md),
                   StageSpeakers(
                     voice: voice,
                     room: joined,
                     currentUserId: myId,
                     imageOrigin: imageOrigin,
                   ),
-                  const SizedBox(height: 16),
-                  StageActions(
-                    room: joined,
-                    currentUserId: myId,
-                    canAct: voice.fresh && !voice.busy,
-                    microphoneOn: voice.micOn,
-                    canPublish: voice.mayPublish,
-                    isMicroMicSeat: voice.isMicroMicSeat(myId),
-                    microMicSecondsRemaining: voice.microMicSecondsRemaining(
-                      myId,
-                    ),
-                    onJoinStage: () => voice.perform(voice.api.joinStage),
-                    onToggleRaisedHand: () => voice.perform(
-                      (roomId) =>
-                          voice.api.raiseHand(roomId, !joined.raised(myId)),
-                    ),
-                    onAcceptInvite: () => voice.perform(
-                      (roomId) => voice.api.acceptInvite(roomId),
-                    ),
-                    onToggleMicrophone: () => voice.microphone(!voice.micOn),
-                    onDeclineInvite: () => voice.perform(
-                      (roomId) => voice.api.declineInvite(roomId),
-                    ),
-                    onLeaveStage: () =>
-                        voice.perform((roomId) => voice.api.leaveStage(roomId)),
-                    onExtendMicroMic: () =>
-                        _extendMicroMic(context, voice, myId),
-                    onJoinMicroMic: () => voice.perform(
-                      (roomId) => voice.api.joinMicroMic(roomId),
-                    ),
-                    onToggleMicroMic: (enabled) => voice.perform(
-                      (roomId) => voice.api.microMic(roomId, enabled),
-                    ),
-                  ),
-                  RoomReactions(voice),
                   StagePeople(
                     voice: voice,
                     room: joined,
@@ -294,8 +282,121 @@ class LiveRoomScreen extends ConsumerWidget {
               ],
             ),
           ),
+          bottomNavigationBar: isHere && voice.connected && joined != null
+              ? SafeArea(
+                  top: false,
+                  child: Material(
+                    color: context.colors.surfaceContainerLow,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.fromSTEB(
+                        Space.lg,
+                        Space.sm,
+                        Space.lg,
+                        Space.sm,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildStageActions(context, voice, joined, myId),
+                          const SizedBox(height: Space.xs),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: RoomReactions(voice),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              : null,
         );
       },
     );
   }
+}
+
+class _RoomSummary extends StatelessWidget {
+  const _RoomSummary({required this.room});
+
+  final ListedRoom room;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.colors.primaryContainer,
+    shape: SadaShapes.expressiveSurface,
+    child: Padding(
+      padding: const EdgeInsets.all(Space.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: ShapeDecoration(
+                  color: context.colors.surfaceContainerLowest,
+                  shape: SadaShapes.voiceGlyph,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.graphic_eq,
+                  size: 28,
+                  color: context.colors.primary,
+                ),
+              ),
+              const SizedBox(width: Space.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      room.title,
+                      style: context.text.headlineSmall?.copyWith(
+                        color: context.colors.onPrimaryContainer,
+                      ),
+                    ),
+                    const SizedBox(height: Space.xs),
+                    Text(
+                      languageLabel(context, room.language),
+                      style: context.text.labelLarge?.copyWith(
+                        color: context.colors.onPrimaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (room.topic.isNotEmpty) ...[
+            const SizedBox(height: Space.md),
+            Text(
+              room.topic,
+              style: context.text.bodyLarge?.copyWith(
+                color: context.colors.onPrimaryContainer,
+              ),
+            ),
+          ],
+          const SizedBox(height: Space.md),
+          Row(
+            children: [
+              Icon(
+                Icons.headphones,
+                size: 18,
+                color: context.colors.onPrimaryContainer,
+              ),
+              const SizedBox(width: Space.sm),
+              Text(
+                context.l.roomAttendance(room.count),
+                style: context.text.labelLarge?.copyWith(
+                  color: context.colors.onPrimaryContainer,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }

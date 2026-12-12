@@ -1,31 +1,29 @@
-# v0.6 — Intelligent Expressive Experience
+# Mobile experience baseline
 
-This is a local-demo source redesign of v0.5, not a production integration. Native SDK Material 3 components are used with Expressive-inspired themes; no claim of official Expressive parity or migration to material_ui. No dependency added. Platform fonts remain in use. The prior route inventory and API implementations are retained unchanged.
+This Flutter repository contains the native Android and iOS app. The earlier v0.6 preview-only design description is superseded. The default route uses the account, discovery, voice, social, notification, profile, achievement and preference services described in `docs/IMPLEMENTATION_STATUS.md`; local fixture screens remain isolated in the preview entry.
 
-## Design decisions
+`DESIGN.md` is the authoritative visual system. It records the Forest & Sand roles, typography, spacing, shapes, motion, component compatibility, feature direction, accessibility and acceptance checks. `docs/ARCHITECTURE.md` remains authoritative for Riverpod, go_router, feature ownership and component boundaries.
 
-Forest & Sand replaces the blue web theme. Light background #F9F8F3, primary #38664F, primary container #D2EAD7, secondary container #F2DDB0, tertiary container #E5DFF5. Dark background #141813, primary #A3D2B0, primary container #254C37. Use the paired foreground roles from ColorScheme, not arbitrary colors. Native theme owns shapes, typography, inputs, buttons and navigation. Activities and achievements have tonal accents; chat and settings stay neutral. No new custom generic widget library. Minimum interaction sizes targeted at 48 logical pixels; actual target coverage and large text need device testing.
+## Current implementation boundaries
 
-## Implemented source changes
+- Material 3 is the baseline. The project already depends on Flutter team's `material_ui` 1.13.0; the app enables its Expressive button variants and uses its shape catalog. No design dependency was added for this pass.
+- Room discovery is authenticated and paginated; the room search filters rooms already loaded into the screen. Discovery SSE remains the live source for room updates and participant counts.
+- Voice controls and room activity state are server-authoritative. The app-scoped LiveKit session survives route changes; the native app joins muted and allows an explicit local mute while recovering.
+- Match reasons, languages, unread counts, achievements and preferences are displayed from their owning services. The client does not calculate matching or achievement progress.
+- Private messaging has no approved backend contract and remains absent from production navigation. Its preview is explicitly labeled demo-only. Remote notification delivery is also not integrated.
 
-| Feature | Behavior | Limit |
-|---|---|---|
-| Discovery | Active room first, then profile learning-language rooms, stable original order within groups; explicit filters override ordering. Tappable tonal cards with no nested join button. Keyboard-aware creation sheet defaults to first supported learning language, falls back to Arabic demo native language; uses profile display name. | Local fixtures, not a personalized server feed. |
-| Voice rooms | Adaptive stage sizing and columns; local mute indicators; role-aware hand action; draft retained in session and cleared only on successful local send; primary control shape and color changes. | Demo roles inferred from existing fixtures, no audio or server permission verification. |
-| Engagements | Native scrollable sheet, tonal activity identities, visible room language, host-context launcher and end-preview controls. | Selection previews only, not real activity initialization or scoring. |
-| Navigation | Persistent branch state; single shared mini-room widget accessible on root destinations and conversation routes; return, mute/hand, leave with confirmation and stale-room check. | Local room session only. |
-| Chats | Per-conversation in-memory drafts, inbox draft preview, pending request count, mute indicators, RTL bubble geometry and reduced-motion-aware scrolling. | No private messaging API or secure storage. |
-| People | Scrollable quick profile sheet and more comfortable row spacing. | Local fixtures; real matchmaking/presence pending. |
-| Connections | Filled Follow vs tonal Following, block guard, tab scroll restoration. | Local relationship state only. |
-| Profile | Native/learning language tonal distinction; repeated checkbox selection does not reset proficiency. | No actual avatar upload or profile server wiring. |
-| Achievements | Distinctive tonal badge previews with explicit demo label. | No awarded progress claimed. |
-| Notifications | Visible unread summary; existing read/remove/undo and filters retained. | No SSE/FCM. |
-| Settings | Simplified hierarchy, existing native theme and language controls. | In-memory preferences only. |
+## Expressive treatments now in the native UI
 
-## Next vertical slices
+- Shared light, dark and high-contrast Forest & Sand themes define the complete Material `ColorScheme`, semantic component styles and accessible button sizing.
+- Discovery and people use native `SearchBar` controls, preserved query text and a localized clear action. People search retains the service's 50-character limit and debounce.
+- Room summaries and the active-room return control use the SadaFM voice identity surface. Joined-room stage actions and reactions stay in a safe-area-aware bottom toolbar while room content scrolls.
+- Stage actions prioritize the current user's available task, including microphone, invitation, stage and raised-hand states. Microphone labels and icons change together, and local transition timing respects reduced motion.
+- Activity selection uses a compact native list with tonal activity marks. Active activities use tertiary containment.
+- Owner and public profiles share the same presentational identity header. Achievements use the Material gem shape and only display server-provided descriptions and progress.
+- Chats, alerts and settings retain calm list/form layouts through shared component themes. The demo messaging preview is not described as production messaging.
 
-1. Run bootstrap and verify scripts; fix build, analyzer and widget issues before claiming runtime success.
-2. Obtain pinned DTO/event schemas, activity catalog, service origins and Auth0 native configuration. Connect authentication and profile, then discovery SSE.
-3. Connect LiveKit and participant snapshot recovery, with real device audio/background/permissions. Integrate comments, stage, activities and poll operations without publishing client data packets or recreating server rules.
-4. Wire social, notification SSE and FCM, preferences, avatars, achievements. Implement private chat only when approved backend contract exists.
-5. Test 320/390/600+ logical pixel widths, large text, RTL, dark mode, keyboard, reduced motion, accessibility and two-device recovery. Verify all authorized roles. Capture actual running screenshots, not mockups, before visual sign-off.
+## Verification limits
+
+Widget tests cover the expressive theme variants, key semantic color contrast pairs, a 320 dp Arabic RTL layout at 1.7× text and reduced-motion behavior. Source and device verification for this revision is recorded in `harness/build-log.md` after execution.
+
+Local tests and controlled integration responses are not staging or production evidence. `scripts/check_release.py` remains the release gate. Private messaging, remote push delivery, deployed-service authorization, comparative usability results and complete iOS physical-device verification remain outside the evidence recorded for this visual pass.

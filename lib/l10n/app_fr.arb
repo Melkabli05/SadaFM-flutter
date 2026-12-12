@@ -44,6 +44,7 @@
   "write": "Écrire un message…",
   "send": "Envoyer",
   "search": "Rechercher des personnes",
+  "clearSearch": "Effacer la recherche",
   "follow": "Suivre",
   "following": "Abonnements",
   "followers": "Abonnés",
@@ -342,6 +343,7 @@
   "extendMicroMic": "Prolonger le Micro-Mic de 30 secondes",
   "microMicExtended": "Le temps de parole a été prolongé.",
   "microMicSpeaker": "Intervenant Micro-Mic",
+  "microMicToggle": "Activer Micro-Mic",
   "microMicSecondsLeft": "Micro-Mic · encore {seconds} s",
   "@microMicSecondsLeft": {
     "placeholders": { "seconds": { "type": "int" } }
