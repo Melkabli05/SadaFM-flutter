@@ -8,7 +8,7 @@ Audit date: 2026-12-12. This is a source and local-tool audit, not a store-compl
 - Compact Android windows use Material 3 `NavigationBar`; compact iOS windows use Flutter-team `CupertinoTabBar`. The same destinations keep the existing indexed branch stacks. Widths of 700 dp and above use the existing `NavigationRail`.
 - Confirmation prompts use `showAdaptiveDialog` and `AlertDialog.adaptive`. Account deletion, ending a live room, blocking a member, stopping an activity and deleting a room comment use the platform's destructive action styling.
 - Discovery switches to two columns at 600 dp of available content width. Narrow windows keep a single list. Both layouts call the same room-entry action and render the same service data.
-- The root router uses `StatefulShellRoute.indexedStack`. The live router owns its voice provider outside nested destinations and reconciles the server snapshot on app resume. No `WillPopScope` or custom back-gesture handler was found; native GoRouter/Flutter route defaults remain in use.
+- The root router uses `StatefulShellRoute.indexedStack`. `MaterialApp.router`, both GoRouter instances, the shell pages and each navigation branch now have restoration IDs. A Flutter restart-and-restore widget test confirms the selected tab is recovered. Search text, scroll position and forms are not yet restored; process-termination testing on Android/iOS remains outstanding. The live router owns its voice provider outside nested destinations and reconciles the server snapshot on app resume. No `WillPopScope` or custom back-gesture handler was found; native GoRouter/Flutter route defaults remain in use.
 - App themes supply light, dark and high-contrast variants, English/French/Arabic localizations, directional layout, reduced-motion-aware local transitions and 48 dp Material button targets. These source-level provisions do not replace VoiceOver/TalkBack or large-text device testing.
 
 ## Android project state
@@ -31,6 +31,7 @@ Audit date: 2026-12-12. This is a source and local-tool audit, not a store-compl
 - Android requests the microphone only for speaking. The app does not currently have an Android foreground service, so continuous background microphone behavior must not be claimed. Android foreground-service permissions and notifications should be introduced only with an implemented service that meets current while-in-use microphone restrictions and has a clear user-visible purpose.
 - Both app entrypoints call `LiveKitClient.initialize()` before rendering, as required by the SDK setup guide.
 - The active room exposes an explicit speaker/phone-earpiece preference through LiveKit's `AudioManager` and never forces speaker mode. If Android Bluetooth permission is denied, the room still connects muted and uses phone audio; a retry action and app-settings recovery are shown. Physical wired/Bluetooth routing, interruption recovery and headset connect/disconnect remain unverified on devices.
+- Restoring a room route does not restore the app-scoped LiveKit connection or microphone state. The room still requires its Join action; the server issues and validates any new membership and media token.
 
 ## Store and backend gates
 
@@ -57,6 +58,8 @@ Audit date: 2026-12-12. This is a source and local-tool audit, not a store-compl
 - [Flutter adaptive and responsive design](https://docs.flutter.dev/ui/adaptive-responsive)
 - [Flutter platform adaptations](https://docs.flutter.dev/ui/adaptive-responsive/platform-adaptations)
 - [Flutter accessibility](https://docs.flutter.dev/ui/accessibility)
+- [Flutter state restoration on Android](https://docs.flutter.dev/platform-integration/android/restore-state-android)
+- [go_router state restoration](https://pub.dev/documentation/go_router/latest/topics/State%20restoration-topic.html) (the implementation is checked against locked go_router 17.5.0 and its included restoration example)
 - [LiveKit Flutter SDK](https://docs.livekit.io/transport/sdk-platforms/flutter/)
 - [Apple App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
 - [Google Play account-deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)

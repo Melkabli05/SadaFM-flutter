@@ -113,6 +113,7 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 - Do not add AI infrastructure, local scoring, fake delivery, invented recommendations or confirmation for a reversible action.
 - Require consent for microphone capture and confirmation for destructive, privacy-sensitive or room-ending operations.
 - Distinguish loading, empty, offline, failure, permission-denied and success feedback where they apply; keep existing content visible during refresh.
+- Restore navigation and ephemeral screen context with Flutter and go_router restoration. Keep authentication in Auth0's credential manager, reconcile room membership with the server, and never restore microphone activation or serialize the Riverpod state tree.
 
 ## Layout, accessibility and localization
 

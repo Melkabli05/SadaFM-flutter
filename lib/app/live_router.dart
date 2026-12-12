@@ -24,23 +24,34 @@ import 'package:sadafm_mobile/features/profile/presentation/screens/public_membe
 
 final liveRouterProvider = Provider((ref) {
   final router = GoRouter(
+    restorationScopeId: 'sadafm_router',
     initialLocation: '/rooms',
     routes: [
       ShellRoute(
-        builder: (c, s, child) => AccountGate(
-          child: _LiveFrame(path: s.uri.path, child: child),
+        restorationScopeId: 'live_account_shell',
+        pageBuilder: (c, s, child) => MaterialPage<void>(
+          restorationId: 'live_account_shell_page',
+          child: AccountGate(
+            child: _LiveFrame(path: s.uri.path, child: child),
+          ),
         ),
         routes: [
           StatefulShellRoute.indexedStack(
-            builder: (c, s, shell) => _LiveTabs(shell),
+            restorationScopeId: 'live_navigation',
+            pageBuilder: (c, s, shell) => MaterialPage<void>(
+              restorationId: 'live_navigation_page',
+              child: _LiveTabs(shell),
+            ),
             branches: [
-              for (final (path, screen) in <(String, Widget)>[
-                ('/rooms', const LiveDiscoveryScreen()),
-                ('/people', const MemberDirectoryScreen()),
-                ('/alerts', const LiveAlertsScreen()),
-                ('/profile', const AccountProfileScreen()),
-              ])
+              for (final (path, screen, restorationScopeId)
+                  in <(String, Widget, String)>[
+                    ('/rooms', const LiveDiscoveryScreen(), 'rooms_tab'),
+                    ('/people', const MemberDirectoryScreen(), 'people_tab'),
+                    ('/alerts', const LiveAlertsScreen(), 'alerts_tab'),
+                    ('/profile', const AccountProfileScreen(), 'profile_tab'),
+                  ])
                 StatefulShellBranch(
+                  restorationScopeId: restorationScopeId,
                   routes: [GoRoute(path: path, builder: (c, s) => screen)],
                 ),
             ],

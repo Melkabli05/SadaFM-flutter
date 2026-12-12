@@ -15,6 +15,7 @@ Keep a single SadaFM Flutter feature tree while adapting navigation and confirma
 - Added platform-adaptation and medium-width discovery widget coverage.
 - Added a user-controlled LiveKit speaker/phone-earpiece preference in the active room. Platform routing is hidden where LiveKit reports it is unavailable; wired and Bluetooth outputs keep their default priority, and microphone consent remains independent.
 - Reviewed the pinned LiveKit 2.15.0 Flutter guide, initialized WebRTC before app startup, and added a contextual Android Bluetooth permission flow with a phone-audio fallback and settings recovery.
+- Added Flutter/go_router restoration scopes for the app router, shell pages and every tab in both production and preview navigation.
 - Updated `DESIGN.md`, `AGENTS.md`, `PLANS.md` and `docs/PLATFORM_READINESS.md` with decisions and verified/unverified boundaries.
 
 ## Verification
@@ -53,3 +54,9 @@ No live room or deployed service was used, so no physical audio route was switch
 Both production and preview app entrypoints now initialize LiveKit before `runApp`, enabling the SDK's default WARP and zero-playout-delay initialization. The Android manifest declares the SDK's network/audio permissions and Bluetooth connect permission. After the user taps Join, Android requests the SDK-documented Bluetooth permissions; denying them does not block the room or unmute the microphone. The room provides retry and app-settings recovery and checks permission state when the app resumes.
 
 The focused tests cover permission request scope, permanent denial, non-Android behavior, continued muted room entry after denial, retry, settings-return reconciliation and a 320 dp Arabic RTL dark recovery notice at 1.7× text. `./scripts/verify.sh` passed structure checks across 151 Dart files, formatting for 152 files with no changes, static analysis and all 130 unit/widget tests. A fresh Android debug build was attempted but could not finish: Gradle artifact downloads from Google's Android Maven repository repeatedly stalled and returned connection resets. The current APK and merged manifest therefore remain unverified. No live room or headset was available, so Bluetooth route selection was not physically checked; iOS build/device verification remains unavailable because this host has no full Xcode installation.
+
+## Follow-up — process restoration for navigation
+
+Both app routers now enable state restoration at the app, router, shell-page and per-branch levels. Restored room routes do not restore the app-scoped LiveKit connection or microphone state; a room still presents Join and obtains current membership from the backend. Search, scroll offsets, unfinished forms and OS-driven process termination remain to be implemented and tested separately.
+
+`flutter test --no-pub test/router_restoration_test.dart` passed; `tester.restartAndRestore()` verifies that the People tab remains selected after widget-tree recreation. `PATH=/Users/m.el-kabli/Library/Caches/sadafm/flutter-3.50.3/bin:$PATH GRADLE_USER_HOME=/Users/m.el-kabli/Library/Caches/sadafm/gradle ./scripts/verify.sh` passed structure checks across 152 Dart files, formatting for 153 files (zero changes), analysis with no findings, and all 131 tests. No Android/iOS process-kill, physical-device or staging test was run.

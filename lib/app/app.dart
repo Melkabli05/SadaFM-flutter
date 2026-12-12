@@ -24,6 +24,7 @@ class SadaApp extends ConsumerWidget {
         : null;
     return MaterialApp.router(
       title: 'SadaFM',
+      restorationScopeId: 'sadafm_app',
       debugShowCheckedModeBanner: false,
       theme: SadaTheme.light,
       darkTheme: SadaTheme.dark,

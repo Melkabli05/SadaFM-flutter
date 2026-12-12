@@ -15,19 +15,26 @@ import 'package:sadafm_mobile/features/settings/presentation/screens/settings_sc
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
+    restorationScopeId: 'sadafm_router',
     initialLocation: '/rooms',
     routes: [
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => AppShell(shell: shell),
+        restorationScopeId: 'main_navigation',
+        pageBuilder: (context, state, shell) => MaterialPage<void>(
+          restorationId: 'main_navigation_page',
+          child: AppShell(shell: shell),
+        ),
         branches: [
-          for (final (path, screen) in <(String, Widget)>[
-            ('/rooms', const RoomsScreen()),
-            ('/people', const PeopleScreen()),
-            ('/chats', const ChatsScreen()),
-            ('/alerts', const AlertsScreen()),
-            ('/profile', const ProfileScreen()),
-          ])
+          for (final (path, screen, restorationScopeId)
+              in <(String, Widget, String)>[
+                ('/rooms', const RoomsScreen(), 'rooms_tab'),
+                ('/people', const PeopleScreen(), 'people_tab'),
+                ('/chats', const ChatsScreen(), 'chats_tab'),
+                ('/alerts', const AlertsScreen(), 'alerts_tab'),
+                ('/profile', const ProfileScreen(), 'profile_tab'),
+              ])
             StatefulShellBranch(
+              restorationScopeId: restorationScopeId,
               routes: [
                 GoRoute(path: path, builder: (context, state) => screen),
               ],
