@@ -307,4 +307,108 @@ void main() {
     expect(find.byTooltip('Comment actions'), findsNothing);
     expect(find.byTooltip('Set topic'), findsNothing);
   });
+
+  testWidgets('a failed room comment keeps its draft until retry succeeds', (
+    tester,
+  ) async {
+    final comments = <Map<String, dynamic>>[];
+    final requests = <http.Request>[];
+    var attempts = 0;
+    final voice =
+        _ConnectedVoice(
+            RoomApi(
+              ApiClient(
+                origin: Uri.https('rooms.test'),
+                client: MockClient((request) async {
+                  requests.add(request);
+                  if (request.method == 'GET' &&
+                      request.url.path.endsWith('/participants/snapshot')) {
+                    return http.Response(
+                      jsonEncode(_snapshot(comments: comments, mutedUsers: [])),
+                      200,
+                    );
+                  }
+                  if (request.method == 'POST' &&
+                      request.url.path.endsWith('/comments')) {
+                    attempts++;
+                    if (attempts == 1) return http.Response('', 503);
+                    final body =
+                        jsonDecode(request.body) as Map<String, dynamic>;
+                    comments.add({
+                      'id': 'comment-$attempts',
+                      'authorId': 'host',
+                      'type': body['type'],
+                      'content': body['content'],
+                      'pinnedAt': null,
+                    });
+                    return http.Response('', 201);
+                  }
+                  return http.Response('', 404);
+                }),
+                accessToken: () async => 'token',
+              ),
+            ),
+          )
+          ..roomId = 'room'
+          ..fresh = true;
+    addTearDown(voice.dispose);
+    await voice.refresh();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: voice,
+            builder: (context, _) => SingleChildScrollView(
+              child: LiveConversation(
+                voice: voice,
+                room: voice.joined!,
+                myId: 'host',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    const draft = '  Practice the past tense  ';
+    await tester.enterText(find.byType(TextField), draft);
+    await tester.pump();
+    expect(voice.draft, draft);
+    expect(voice.fresh, isTrue);
+    expect(voice.busy, isFalse);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      draft,
+    );
+    final sendButton = find.ancestor(
+      of: find.byIcon(Icons.send),
+      matching: find.byType(IconButton),
+    );
+    expect(tester.widget<IconButton>(sendButton).onPressed, isNotNull);
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+    expect(attempts, 1);
+    expect(voice.draft, draft);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      draft,
+    );
+
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(voice.draft, isEmpty);
+    expect(voice.joined!.messages.single.content, draft.trim());
+    final successfulPost = requests.lastWhere(
+      (request) => request.method == 'POST',
+    );
+    expect(successfulPost.headers['authorization'], 'Bearer token');
+    expect(jsonDecode(successfulPost.body), {
+      'type': 'TEXT',
+      'content': draft.trim(),
+    });
+  });
 }

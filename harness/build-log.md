@@ -186,3 +186,9 @@ Audited `EngagementController`, `EngagementRequests.WordChain`, `QuizChainAction
 Active speakers, raised hands and listeners now show each visible participant's native language in the live room roster. Labels follow the selected app language, and the compact roster remains readable in Arabic RTL. The value comes directly from the live participant snapshot, so this adds no extra network request or local profile cache.
 
 Verified the `ParticipantPreview.nativeLanguage` response used by joined-room speakers, hand-raise profiles and audience pages against live-communication-service revision `93c3f2f`. Widget tests verify English labels, Arabic RTL labels at 320 px and room roster rendering. `./scripts/verify.sh` passed structure checks across 118 Dart files, formatting for 119 Dart files, static analysis and all 91 unit/widget tests. The account onboarding/sign-out integration passed on the Android API 35 ARM64 emulator. `flutter build apk --no-pub --debug` succeeded; the existing `flutter_webrtc` Kotlin Gradle Plugin warning remains. `flutter devices` found the emulator but no physical iPhone or Pixel. `xcodebuild -version` could not run because only Command Line Tools are selected; no deployed service or physical phone was used.
+
+## 2026-12-12 room comment draft recovery
+
+The room chat composer has regression coverage for retaining an unsent draft after a service error and clearing it only after the retry is accepted. The test verifies that the retry sends the trimmed text and then uses the refreshed room snapshot as the displayed message.
+
+`flutter test --no-pub test/room_chat_moderation_test.dart --plain-name 'a failed room comment keeps its draft until retry succeeds'` passed. The subsequent `./scripts/verify.sh` passed structure checks across 118 Dart files, formatting for 119 files, static analysis and all 92 unit/widget tests. This was a test-only change; no new Android emulator, physical-device or staging run was performed.
