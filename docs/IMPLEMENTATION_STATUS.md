@@ -1,52 +1,22 @@
-# v0.4 — Feature implementation audit
+# SadaFM mobile implementation status
 
-This revision improves the runnable **local demo source** and adds initial real HTTP transport adapters. It does not connect the UI to production. Do not confuse a route adapter, a widget, or a written test with a verified end-to-end feature.
+The default Android and iOS targets are the native Flutter app. The earlier v0.4–v0.6 demo notes have been superseded by the dated implementation records below. The app retains the feature-first architecture, Riverpod, go_router, and the existing Codex harness.
 
-| Feature | Source changes in v0.4 | Still required before production |
-|---|---|---|
-| Discovery | Room creation dialog, local active room in feed, existing language search | REST pages and SSE snapshot/reconnect, verified DTOs |
-| Rooms | Session-owned activity selection, up to 8 sample speakers, solo local room, stage/hand-raise preview, composer preservation on rejected send | Auth0, LiveKit, role/capability checks, join/leave/close/host transfer, keepalive and audience pages |
-| Engagements | All six selection previews, stable enum across locale changes and minimization | Actual activity catalog, all request DTOs, server timers, reveal/guess/vote, Micro-Mic, ready-made packs |
-| Room comments | Text limit and no clearing rejected draft | Real comments, GIFs, corrections, mentions, pin/topic/reaction/mute/moderation |
-| People | Shared follow/block state, blocked users hidden from discovery | Search, matchmaking, presence and public profile integration |
-| Connections | New follower/following tab screen and blocked people screen | Server pagination and follow-specific notification settings |
-| Profile | Editable local learning-language entries, accurate demo relationship counts | Auth0 onboarding, usernames, avatars, profile DTOs and authoritative achievements |
-| Private chat | Replies, mute preview, declined requests cannot reopen, blocked users cannot send, length guard | Separate private messaging contract and persistence; demo is not secure messaging |
-| Notifications | Mark/read, delete, clear confirmation, undo, filter empties, unread badge | REST/SSE/FCM and cross-device reconciliation |
-| Settings | Native theme/locale controls, block-list navigation | Persistence and backend preferences, ETag/merge patch, account actions |
-| HTTP | HTTPS origin restriction, bearer token injection, conditional GET, timeout, JSON, status errors, documented route adapters and tests | Wire to actual Auth0 token provider, typed response schemas, SSE/LiveKit, error contract, integration tests |
+## Current implementation
 
-Only `http` was added to dependencies. It is the Dart team's multi-platform HTTP client, and includes `MockClient` for request tests. See https://pub.dev/packages/http. The injected client and token callback are owned by the future authenticated session, not the feature UI. No retry is performed automatically; on timeout a mutation may have succeeded, so reconcile before retry. No live service origins or credentials are bundled. No internal service route or LiveKit webhook adapter is provided.
+- Native Auth0 session flow and account onboarding; server-backed profile editing, language matrix, avatar, connections, privacy/preferences and account deletion.
+- Authenticated room discovery, an app-scoped LiveKit session, stage and audience management, room chat and moderation, activities, Micro-Mic, achievements, presence and notifications.
+- English, French and Arabic interface localization; room exchange languages include the supported sixteen-language selection list. Room participant rows use server-provided native-language context.
+- The user and live-communication service contracts are checked against local revisions `efa952b` and `93c3f2f` respectively. Calls have not been verified against deployed staging.
+- Private messaging has no approved backend contract and is not production-ready. Native remote notification delivery is not integrated because this repository has no Firebase Android/iOS app configuration or FCM client dependency.
 
-## Verification performed
+## Latest verification
 
-- Inspected the v0.3 ZIP and actual Dart source.
-- GitHub connector repository lookup: owner list empty; known legacy repos returned moved-permanently; frontend returned 404. No audited source schemas retrieved.
-- Flutter and Dart executables absent; compilation, formatting, analyzer, widget tests, request tests and physical device tests were not executed.
-- Static checks: localization keys and references, delimiter balance, shell syntax, route inventory consistency and ZIP integrity.
-- API coverage remains unverified. Release gate must fail until each mobile operation has actual integration evidence. Internal endpoints are excluded from the gate and must not be called.
+On 2026-12-12, `./scripts/verify.sh` passed source-boundary checks across 118 Dart files, formatting for 119 files, static analysis and all 91 unit/widget tests. The controlled account onboarding/sign-out journey passed on the Android API 35 ARM64 emulator. `flutter build apk --no-pub --debug` succeeded; Flutter reports the existing `flutter_webrtc` Kotlin Gradle Plugin compatibility warning. No physical iPhone or Pixel was connected for this run.
 
-## Next implementation slices
+The API inventory lists 96 of 102 operations as client-wired. Six remain unintegrated: optional batch-profile lookup, profile social-count lookup, comment-history lookup, Two Truths statement submission, and FCM token registration/removal. Existing profile/list/snapshot/start responses cover the first four current mobile journeys. The release audit correctly remains fail-closed at 0/102 staging-verified; it has no deployed service and Auth0 evidence. Tests and emulator traffic use controlled responses and do not count as staging proof.
 
-1. Obtain actual service URLs, Auth0 native configuration and pinned controller/DTO/event schema revisions. Compile and run existing tests first.
-2. Integrate authentication and own profile, then live room discovery + SSE. Use real staging test accounts.
-3. Implement join/snapshot/leave with LiveKit and audio on real iOS/Android devices; then stage, chat, moderation, engagement and Micro-Mic endpoints with state reconciliation.
-4. Connect social, profile languages, avatars, notifications and preferences. Verify blocking/privacy across surfaces and devices.
-5. Add private messaging only after the approved backend contract exists. Disable demo entry points for production.
-6. Audit route coverage and perform accessibility, failure, lifecycle and two-device end-to-end tests before distribution.
-
-Run `python3 scripts/check_release.py` to list unverified routes. Passing this script is necessary but not sufficient for production readiness. It intentionally fails for v0.4.
-
-## v0.5 architecture-only update
-The actual existing features now use the feature-first layout in `docs/ARCHITECTURE.md`. This does not change production integration status. The API adapters remain unwired, demo interactions remain local, and runtime verification is pending.
-
-## v0.6 mobile UX source update
-See `MOBILE_EXPERIENCE.md` for feature-by-feature changes and limits. Source improvements do not upgrade any API coverage status. No Flutter SDK available; tests authored but not executed. No production feature verified. Native Material 3 Expressive-inspired, not full official Expressive component parity.
-
-
-## Native client follow-up
-
-The default Android and iOS entry now uses native Auth0, owner onboarding, live discovery, room audio and server-backed account features. The earlier v0.6 descriptions apply to the separate preview entry. See the latest harness record and per-operation inventory for client wiring and verification status. Production acceptance still requires staging and physical-device evidence.
+The dated entries below preserve the implementation and verification evidence for each completed slice. Keep them current when code changes; do not describe mock tests, local service inspection, or emulator control-service runs as deployed verification.
 
 ## 2026-12-11 native application follow-up
 
