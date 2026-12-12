@@ -10,7 +10,7 @@ The supplied controller route map is authoritative for method/path, described li
 | Connections | Authenticated follower/following lists, follow/unfollow, block management, and per-follow live alerts | Verify relationship privacy, notification delivery and pagination on staging |
 | Rooms | Native discovery uses keyset HTTP pages merged with realtime updates; creation, durable invitations, host settings, handoff, end-room and host idle keepalive use the live services | Presence and staging; the local service filters personal bans after cursor generation, which can misalign `content` and `cursors` |
 | Session | Muted LiveKit join, app-scoped media, joined snapshot reconciliation, leave, host handoff, cursor-paged audience and host/moderator kick/ban | Staging and physical-device lifecycle verification |
-| Stage | Role-aware queue, seat, invitation, moderator, mute, Micro-Mic timing/extension and targeted invite responses | Network mode; staging and device permission verification |
+| Stage | Role-aware queue, seat, invitation, moderator, mute, Micro-Mic timing/extension and targeted invite responses, and adaptive network mode | Staging and device permission verification |
 | Room chat | Server-backed text, reactions, topic/pin and host/moderator moderation | Comment history route and staging/realtime verification; correction/GIF authoring is not exposed |
 | Engagements | Server-backed activities, guesses, story lines and polls | Word-chain advance/stop and Two Truths statement submission; staging/realtime verification |
 | Achievements | Reads progress and badges from the live service; no local earning calculation | Staging verification |

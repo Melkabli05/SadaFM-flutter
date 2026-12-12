@@ -117,6 +117,20 @@ class RoomApi {
         'POST',
         _room(id, ['stage', 'micro-mic', 'extend', targetUserId]),
       );
+  Future<ApiResponse> updateNetworkMode(
+    String id, {
+    required String mode,
+    required List<String> secondaryTrackSidsToDrop,
+    required List<String> primaryTrackSidsToKeep,
+  }) => http.request(
+    'POST',
+    _room(id, ['stage', 'network-mode']),
+    body: {
+      'mode': mode,
+      'secondaryTrackSidsToDrop': secondaryTrackSidsToDrop,
+      'primaryTrackSidsToKeep': primaryTrackSidsToKeep,
+    },
+  );
   Future<ApiResponse> respondToMicroMicInvite(
     String id,
     String inviteId,

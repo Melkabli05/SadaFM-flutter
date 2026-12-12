@@ -44,8 +44,14 @@ class _Participant extends Fake implements lk.LocalParticipant {
 }
 
 class _RemoteParticipant extends Fake implements lk.RemoteParticipant {
-  _RemoteParticipant(this.identity, Map<String, String> attributes)
-    : _attributes = attributes;
+  _RemoteParticipant(
+    this.identity,
+    Map<String, String> attributes, {
+    List<String> trackSids = const [],
+  }) : _attributes = attributes,
+       audioTrackPublications = trackSids
+           .map(_RemoteAudioPublication.new)
+           .toList();
 
   @override
   final String identity;
@@ -53,6 +59,21 @@ class _RemoteParticipant extends Fake implements lk.RemoteParticipant {
   @override
   UnmodifiableMapView<String, String> get attributes =>
       UnmodifiableMapView(_attributes);
+  @override
+  final List<lk.RemoteTrackPublication<lk.RemoteAudioTrack>>
+  audioTrackPublications;
+}
+
+class _RemoteAudioPublication extends Fake
+    implements lk.RemoteTrackPublication<lk.RemoteAudioTrack> {
+  _RemoteAudioPublication(this.sid);
+
+  @override
+  final String sid;
+  @override
+  lk.TrackSource get source => lk.TrackSource.microphone;
+  @override
+  bool get subscribed => true;
 }
 
 class _Media extends Fake
@@ -63,6 +84,10 @@ class _Media extends Fake
   @override
   final _Participant localParticipant = _Participant();
   final remoteMembers = <String, lk.RemoteParticipant>{};
+  List<lk.Participant> activeSpeakerMembers = [];
+  @override
+  UnmodifiableListView<lk.Participant> get activeSpeakers =>
+      UnmodifiableListView(activeSpeakerMembers);
   @override
   UnmodifiableMapView<String, lk.RemoteParticipant> get remoteParticipants =>
       UnmodifiableMapView(remoteMembers);
@@ -99,6 +124,7 @@ void main() {
   late int microInviteResponseAttempts;
   late bool rejectMicroMicExtend;
   late int microMicExtendAttempts;
+  late List<Map<String, dynamic>> networkModeRequests;
   Completer<void>? unmuteResponse;
   setUp(() async {
     media = _Media();
@@ -112,6 +138,7 @@ void main() {
     microInviteResponseAttempts = 0;
     rejectMicroMicExtend = false;
     microMicExtendAttempts = 0;
+    networkModeRequests = [];
     unmuteResponse = null;
     final client = MockClient((r) async {
       if (r.url.path.endsWith('/join')) {
@@ -158,6 +185,12 @@ void main() {
         if (target == 'speaker') {
           media.localParticipant._attributes['softExpiresAt'] = expiresAt;
         }
+        return http.Response('', 204);
+      }
+      if (r.url.path.endsWith('/stage/network-mode')) {
+        expect(r.method, 'POST');
+        expect(r.headers['authorization'], 'Bearer token');
+        networkModeRequests.add(Map<String, dynamic>.from(jsonDecode(r.body)));
         return http.Response('', 204);
       }
       if (r.url.path.endsWith('/snapshot')) {
@@ -415,6 +448,67 @@ void main() {
     expect(microMicExtendAttempts, 2);
     expect(voice.microMicSecondsRemaining('speaker'), greaterThan(20));
   });
+
+  test(
+    'poor local connection prunes secondary audio and restores on recovery',
+    () async {
+      final remoteParticipants = [
+        _RemoteParticipant('one', const {}, trackSids: ['TR_1']),
+        _RemoteParticipant('two', const {}, trackSids: ['TR_2']),
+        _RemoteParticipant('three', const {}, trackSids: ['TR_3']),
+        _RemoteParticipant('four', const {}, trackSids: ['TR_4']),
+      ];
+      for (final participant in remoteParticipants) {
+        media.remoteMembers[participant.identity] = participant;
+      }
+      media.activeSpeakerMembers = [remoteParticipants[2]];
+
+      void emit(
+        lk.Participant participant,
+        lk.ConnectionQuality connectionQuality,
+      ) {
+        media.events.streamCtrl.add(
+          lk.ParticipantConnectionQualityUpdatedEvent(
+            participant: participant,
+            connectionQuality: connectionQuality,
+          ),
+        );
+      }
+
+      emit(remoteParticipants.first, lk.ConnectionQuality.poor);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(networkModeRequests, isEmpty);
+
+      emit(media.localParticipant, lk.ConnectionQuality.poor);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(networkModeRequests, [
+        {
+          'mode': 'LOW_BANDWIDTH',
+          'secondaryTrackSidsToDrop': ['TR_4'],
+          'primaryTrackSidsToKeep': ['TR_1', 'TR_2', 'TR_3'],
+        },
+      ]);
+
+      emit(media.localParticipant, lk.ConnectionQuality.poor);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(networkModeRequests.length, 1);
+
+      emit(media.localParticipant, lk.ConnectionQuality.good);
+      await Future<void>.delayed(const Duration(milliseconds: 3100));
+      expect(networkModeRequests, [
+        {
+          'mode': 'LOW_BANDWIDTH',
+          'secondaryTrackSidsToDrop': ['TR_4'],
+          'primaryTrackSidsToKeep': ['TR_1', 'TR_2', 'TR_3'],
+        },
+        {
+          'mode': 'OPTIMAL',
+          'secondaryTrackSidsToDrop': <String>[],
+          'primaryTrackSidsToKeep': <String>[],
+        },
+      ]);
+    },
+  );
 
   testWidgets(
     'a host can extend a Micro-Mic speaker from a compact Arabic RTL menu',

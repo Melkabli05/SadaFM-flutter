@@ -620,7 +620,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/{roomId}/stage/network-mode",
     "requirement": "Joined low-bandwidth subscriptions",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; lib/features/rooms/presentation/providers/live_voice_provider.dart; test/live_microphone_test.dart; harness/build-log.md"
   },
   {
     "service": "live",

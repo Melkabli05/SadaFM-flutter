@@ -44,11 +44,19 @@ class LiveVoice extends ChangeNotifier {
   final RoomApi api;
   lk.Room? _media;
   lk.EventsListener<lk.RoomEvent>? _events;
-  Timer? _timer, _reactionExpiry, _microMicInviteExpiry, _seatCountdown;
+  Timer? _timer,
+      _reactionExpiry,
+      _microMicInviteExpiry,
+      _seatCountdown,
+      _networkModeTimer;
   int _nextReactionId = 0;
   int _serverClockOffsetMillis = 0;
   bool _closed = false, _fetching = false, _refreshAgain = false;
+  bool _sendingNetworkMode = false;
   bool busy = false, fresh = false;
+  DateTime? _lastNetworkModeAttempt;
+  String _reportedNetworkMode = 'OPTIMAL';
+  String? _pendingNetworkMode;
   int _micIntent = 0;
   bool _pendingMute = false;
   Object? error;
@@ -158,6 +166,19 @@ class LiveVoice extends ChangeNotifier {
       ..on<lk.ParticipantAttributesChanged>((_) {
         _refreshSeatCountdown();
         notifyListeners();
+      })
+      ..on<lk.ParticipantConnectionQualityUpdatedEvent>((event) {
+        if (event.participant.identity != media.localParticipant?.identity) {
+          return;
+        }
+        final nextMode = switch (event.connectionQuality) {
+          lk.ConnectionQuality.poor ||
+          lk.ConnectionQuality.lost => 'LOW_BANDWIDTH',
+          lk.ConnectionQuality.good ||
+          lk.ConnectionQuality.excellent => 'OPTIMAL',
+          lk.ConnectionQuality.unknown => null,
+        };
+        if (nextMode != null) _queueNetworkMode(nextMode);
       })
       ..on<lk.DataReceivedEvent>((event) {
         if (event.participantIdentity.isNotEmpty) return;
@@ -406,6 +427,92 @@ class LiveVoice extends ChangeNotifier {
       notifyListeners();
     }
     return accepted;
+  }
+
+  void _queueNetworkMode(String mode) {
+    if (_closed || mode == _pendingNetworkMode) return;
+    if (mode == _reportedNetworkMode && !_sendingNetworkMode) {
+      _pendingNetworkMode = null;
+      _networkModeTimer?.cancel();
+      _networkModeTimer = null;
+      return;
+    }
+    _pendingNetworkMode = mode;
+    _scheduleNetworkMode();
+  }
+
+  void _scheduleNetworkMode() {
+    final mode = _pendingNetworkMode;
+    if (_closed || _sendingNetworkMode || mode == null) return;
+    if (mode == _reportedNetworkMode) {
+      _pendingNetworkMode = null;
+      return;
+    }
+    final lastAttempt = _lastNetworkModeAttempt;
+    final remaining = lastAttempt == null
+        ? Duration.zero
+        : const Duration(seconds: 3) - DateTime.now().difference(lastAttempt);
+    if (remaining > Duration.zero) {
+      _networkModeTimer ??= Timer(remaining, () {
+        _networkModeTimer = null;
+        unawaited(_sendNetworkMode());
+      });
+      return;
+    }
+    unawaited(_sendNetworkMode());
+  }
+
+  Future<void> _sendNetworkMode() async {
+    final id = roomId, media = _media, mode = _pendingNetworkMode;
+    if (_closed || mode == null || id == null || media == null || !connected) {
+      _pendingNetworkMode = null;
+      return;
+    }
+    var primaryTrackSids = <String>[];
+    var secondaryTrackSids = <String>[];
+    if (mode == 'LOW_BANDWIDTH') {
+      final activeSpeakerIds = media.activeSpeakers
+          .map((participant) => participant.identity)
+          .toSet();
+      for (final participant in media.remoteParticipants.values) {
+        for (final publication in participant.audioTrackPublications) {
+          if (publication.source != lk.TrackSource.microphone) continue;
+          if (activeSpeakerIds.contains(participant.identity) ||
+              primaryTrackSids.length < 2) {
+            primaryTrackSids.add(publication.sid);
+          } else {
+            secondaryTrackSids.add(publication.sid);
+          }
+        }
+      }
+      primaryTrackSids = primaryTrackSids.take(20).toList();
+      secondaryTrackSids = secondaryTrackSids.take(20).toList();
+      if (secondaryTrackSids.isEmpty) {
+        _pendingNetworkMode = null;
+        return;
+      }
+    }
+    _pendingNetworkMode = null;
+    _sendingNetworkMode = true;
+    _lastNetworkModeAttempt = DateTime.now();
+    try {
+      await api.updateNetworkMode(
+        id,
+        mode: mode,
+        secondaryTrackSidsToDrop: secondaryTrackSids,
+        primaryTrackSidsToKeep: primaryTrackSids,
+      );
+      if (roomId == id && _media == media) _reportedNetworkMode = mode;
+    } catch (_) {
+    } finally {
+      if (roomId == id && _media == media) {
+        _sendingNetworkMode = false;
+        if (_pendingNetworkMode == _reportedNetworkMode) {
+          _pendingNetworkMode = null;
+        }
+        _scheduleNetworkMode();
+      }
+    }
   }
 
   bool isMicroMicSeat(String userId) {
@@ -817,6 +924,12 @@ class LiveVoice extends ChangeNotifier {
     _reactionExpiry?.cancel();
     _seatCountdown?.cancel();
     _seatCountdown = null;
+    _networkModeTimer?.cancel();
+    _networkModeTimer = null;
+    _pendingNetworkMode = null;
+    _sendingNetworkMode = false;
+    _reportedNetworkMode = 'OPTIMAL';
+    _lastNetworkModeAttempt = null;
     _clearMicroMicInvite();
     reactionBursts = [];
     final events = _events, media = _media;
