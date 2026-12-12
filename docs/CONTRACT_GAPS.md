@@ -6,9 +6,9 @@ The supplied controller route map is authoritative for method/path, described li
 |---|---|---|
 | Auth | Demo only | Auth0 native PKCE flow, refresh, verified principal, logout and account switching; configuration and token lifecycle |
 | Profiles | Native onboarding, avatar, language matrix, username availability and edits, and confirmed account deletion | Verify identity privacy, username policy and matrix constraints on staging |
-| People | Authenticated search and reciprocal matchmaking, profile reads and connection lists | Batch lookup and room presence APIs; staging verification |
+| People | Authenticated search and reciprocal matchmaking, profile reads and connection lists, and visibility-filtered single/batch room presence with direct room entry | Batch profile lookup and staging verification |
 | Connections | Authenticated follower/following lists, follow/unfollow, block management, and per-follow live alerts | Verify relationship privacy, notification delivery and pagination on staging |
-| Rooms | Native discovery uses keyset HTTP pages merged with realtime updates; creation, durable invitations, host settings, handoff, end-room and host idle keepalive use the live services | Presence and staging; the local service filters personal bans after cursor generation, which can misalign `content` and `cursors` |
+| Rooms | Native discovery uses keyset HTTP pages merged with realtime updates; creation, durable invitations, host settings, handoff, end-room and host idle keepalive use the live services | Staging; the local service filters personal bans after cursor generation, which can misalign `content` and `cursors` |
 | Session | Muted LiveKit join, app-scoped media, joined snapshot reconciliation, leave, host handoff, cursor-paged audience and host/moderator kick/ban | Staging and physical-device lifecycle verification |
 | Stage | Role-aware queue, seat, invitation, moderator, mute, Micro-Mic timing/extension and targeted invite responses, and adaptive network mode | Staging and device permission verification |
 | Room chat | Server-backed text, reactions, topic/pin and host/moderator moderation | Comment history route and staging/realtime verification; correction/GIF authoring is not exposed |

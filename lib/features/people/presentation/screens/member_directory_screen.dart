@@ -127,6 +127,7 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
                             onTap: () => c.push(
                               '/people/${Uri.encodeComponent(member.id)}',
                             ),
+                            isThreeLine: member.liveRoomId != null,
                             contentPadding: EdgeInsets.zero,
                             leading: PersonAvatar(
                               member.name,
@@ -134,9 +135,40 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen> {
                               imageOrigin: imageOrigin,
                             ),
                             title: Text(member.name),
-                            subtitle: Text(
-                              '@${member.username} · ${languageLabel(c, member.language)}',
-                            ),
+                            subtitle: member.liveRoomId == null
+                                ? Text(
+                                    '@${member.username} · ${languageLabel(c, member.language)}',
+                                  )
+                                : Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '@${member.username} · ${languageLabel(c, member.language)}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      TextButton.icon(
+                                        style: TextButton.styleFrom(
+                                          alignment: Alignment.centerLeft,
+                                          padding: EdgeInsets.zero,
+                                          minimumSize: const Size(0, 48),
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                          visualDensity: VisualDensity.compact,
+                                        ),
+                                        onPressed: () => c.push(
+                                          '/room/${Uri.encodeComponent(member.liveRoomId!)}',
+                                        ),
+                                        icon: const Icon(
+                                          Icons.headphones,
+                                          size: 18,
+                                        ),
+                                        label: Text(c.l.joinLiveRoom),
+                                      ),
+                                    ],
+                                  ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [

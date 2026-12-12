@@ -2,6 +2,7 @@
   "@@locale": "fr",
   "rooms": "Salons",
   "people": "Personnes",
+  "joinLiveRoom": "Rejoindre le salon en direct",
   "chats": "Messages",
   "alerts": "Alertes",
   "profile": "Profil",

@@ -5,10 +5,33 @@ class MemberSummary {
       username = data['username'] as String,
       avatarUrl = data['avatarUrl'] as String?,
       language = data['nativeLanguage'] as String,
-      following = data['followedByMe'] as bool;
+      following = data['followedByMe'] as bool,
+      liveRoomId = null;
+
+  const MemberSummary._({
+    required this.id,
+    required this.name,
+    required this.username,
+    required this.avatarUrl,
+    required this.language,
+    required this.following,
+    required this.liveRoomId,
+  });
+
+  MemberSummary withLiveRoom(String? roomId) => MemberSummary._(
+    id: id,
+    name: name,
+    username: username,
+    avatarUrl: avatarUrl,
+    language: language,
+    following: following,
+    liveRoomId: roomId,
+  );
+
   final String id, name, username, language;
   final String? avatarUrl;
   final bool following;
+  final String? liveRoomId;
 }
 
 typedef MemberQuery = ({

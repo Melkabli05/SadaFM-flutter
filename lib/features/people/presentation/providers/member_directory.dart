@@ -3,6 +3,7 @@ import 'package:sadafm_mobile/features/auth/presentation/providers/session_provi
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/connections/data/connections_api.dart';
 import 'package:sadafm_mobile/features/people/data/people_api.dart';
+import 'package:sadafm_mobile/features/people/data/presence_api.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 
 final memberPageProvider = FutureProvider.autoDispose
@@ -48,8 +49,27 @@ final memberPageProvider = FutureProvider.autoDispose
           );
         }
       }
-      return MemberPage(
-        rows.cast<Map<String, dynamic>>().map(MemberSummary.fromJson).toList(),
-        next,
-      );
+      final members = rows
+          .cast<Map<String, dynamic>>()
+          .map(MemberSummary.fromJson)
+          .toList();
+      if (members.isEmpty) return MemberPage(members, next);
+      try {
+        final response = await PresenceApi(ref.watch(roomClientProvider))
+            .batchPresence(members.map((member) => member.id).toList());
+        final liveRooms = {
+          for (final item
+              in (response.data as List).cast<Map<String, dynamic>>())
+            if (item['live'] == true && item['roomId'] is String)
+              item['userId'] as String: item['roomId'] as String,
+        };
+        return MemberPage(
+          members
+              .map((member) => member.withLiveRoom(liveRooms[member.id]))
+              .toList(),
+          next,
+        );
+      } catch (_) {
+        return MemberPage(members, next);
+      }
     }, retry: (_, _) => null);

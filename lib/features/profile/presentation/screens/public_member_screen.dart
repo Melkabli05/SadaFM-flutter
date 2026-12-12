@@ -106,6 +106,17 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           child: Text(m.bio),
                         ),
+                      if (!own && value.liveRoomId != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: FilledButton.icon(
+                            onPressed: () => c.push(
+                              '/room/${Uri.encodeComponent(value.liveRoomId!)}',
+                            ),
+                            icon: const Icon(Icons.headphones),
+                            label: Text(c.l.joinLiveRoom),
+                          ),
+                        ),
                       Text('${c.l.followers} · ${value.followers}'),
                       LanguageMatrixSection(userId: m.id, editable: own),
                       if (!own)

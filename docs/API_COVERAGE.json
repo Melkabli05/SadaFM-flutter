@@ -406,7 +406,8 @@
     "method": "GET",
     "path": "/api/v1/voice-rooms/presence/{userId}",
     "requirement": "Visibility-filtered presence",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/connections/presentation/providers/member_relationships.dart; lib/features/profile/presentation/screens/public_member_screen.dart; test/member_presence_test.dart; harness/build-log.md"
   },
   {
     "service": "live",
@@ -414,7 +415,8 @@
     "method": "POST",
     "path": "/api/v1/voice-rooms/presence/batch",
     "requirement": "Up to 500 users",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/people/data/presence_api.dart; lib/features/people/presentation/providers/member_directory.dart; lib/features/people/presentation/screens/member_directory_screen.dart; test/member_presence_test.dart; harness/build-log.md"
   },
   {
     "service": "live",

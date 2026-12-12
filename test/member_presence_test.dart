@@ -1,0 +1,323 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
+import 'package:sadafm_mobile/features/people/presentation/screens/member_directory_screen.dart';
+import 'package:sadafm_mobile/features/profile/models/language_matrix.dart';
+import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/profile_languages.dart';
+import 'package:sadafm_mobile/features/profile/presentation/screens/public_member_screen.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
+
+const _member = {
+  'id': 'member-1',
+  'displayName': 'Hana',
+  'username': 'hana',
+  'nativeLanguage': 'fr',
+  'avatarUrl': null,
+  'followedByMe': false,
+};
+
+ApiClient _api(http.Client client) => ApiClient(
+  origin: Uri.https('service.test'),
+  client: client,
+  accessToken: () async => 'token',
+);
+
+Widget _app({
+  required ApiClient userApi,
+  required ApiClient roomApi,
+  Locale locale = const Locale('en'),
+  String initialLocation = '/people',
+}) {
+  final router = GoRouter(
+    initialLocation: initialLocation,
+    routes: [
+      GoRoute(
+        path: '/people',
+        builder: (_, _) => const MemberDirectoryScreen(),
+      ),
+      GoRoute(
+        path: '/room/:id',
+        builder: (_, state) =>
+            Scaffold(body: Text('Room ${state.pathParameters['id']}')),
+      ),
+      GoRoute(
+        path: '/people/:id',
+        builder: (_, state) => _ProfileGate(state.pathParameters['id']!),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+  return ProviderScope(
+    overrides: [
+      userClientProvider.overrideWithValue(userApi),
+      roomClientProvider.overrideWithValue(roomApi),
+      publicMemberProvider.overrideWith(
+        (_, _) async => (
+          member: const MemberProfile(
+            'member-1',
+            'Hana',
+            'hana',
+            'fr',
+            [],
+            '',
+            null,
+          ),
+          following: false,
+          followers: 3,
+          liveRoomId: 'room-live',
+        ),
+      ),
+      memberProfileProvider.overrideWith(_TestMemberProfileController.new),
+      profileLanguagesProvider.overrideWith(
+        (_, _) async => const LanguageMatrix(
+          nativeLanguages: ['fr'],
+          learningLanguages: [],
+        ),
+      ),
+      configurationProvider.overrideWithValue(
+        const MobileConfiguration(
+          '',
+          '',
+          '',
+          'https://service.test',
+          'https://service.test',
+        ),
+      ),
+    ],
+    child: MaterialApp.router(
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      routerConfig: router,
+    ),
+  );
+}
+
+class _TestMemberProfileController extends MemberProfileController {
+  @override
+  Future<MemberProfile?> build() async =>
+      const MemberProfile('me', 'Me', 'me', 'en', [], '', null);
+}
+
+class _ProfileGate extends ConsumerWidget {
+  const _ProfileGate(this.userId);
+  final String userId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ref
+      .watch(memberProfileProvider)
+      .when(
+        data: (_) => PublicMemberScreen(userId),
+        error: (error, _) => Text('$error'),
+        loading: () => const Scaffold(body: CircularProgressIndicator()),
+      );
+}
+
+void main() {
+  testWidgets('a visible live room can be joined from the people list', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 720);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final requests = <http.Request>[];
+    final userTransport = MockClient((request) async {
+      requests.add(request);
+      return http.Response(
+        jsonEncode({
+          'content': [_member],
+          'hasNext': false,
+        }),
+        200,
+      );
+    });
+    final roomTransport = MockClient((request) async {
+      requests.add(request);
+      return http.Response(
+        jsonEncode([
+          {'userId': 'member-1', 'live': true, 'roomId': 'room-live'},
+        ]),
+        200,
+      );
+    });
+    addTearDown(userTransport.close);
+    addTearDown(roomTransport.close);
+
+    await tester.pumpWidget(
+      _app(
+        userApi: _api(userTransport),
+        roomApi: _api(roomTransport),
+        locale: const Locale('ar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hana'), findsOneWidget);
+    expect(find.text('انضم إلى الغرفة المباشرة'), findsOneWidget);
+    final presenceRequest = requests.singleWhere(
+      (request) => request.url.path.endsWith('/voice-rooms/presence/batch'),
+    );
+    expect(presenceRequest.method, 'POST');
+    expect(jsonDecode(presenceRequest.body), {
+      'userIds': ['member-1'],
+    });
+    expect(presenceRequest.headers['authorization'], 'Bearer token');
+
+    await tester.tap(find.text('انضم إلى الغرفة المباشرة'));
+    await tester.pumpAndSettle();
+    expect(find.text('Room room-live'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a public profile can be joined while its owner is live', (
+    tester,
+  ) async {
+    final transport = MockClient((_) async => http.Response('', 404));
+    addTearDown(transport.close);
+
+    await tester.pumpWidget(
+      _app(
+        userApi: _api(transport),
+        roomApi: _api(transport),
+        initialLocation: '/people/member-1',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hana'), findsOneWidget);
+    expect(find.text('Join live room'), findsOneWidget);
+    await tester.tap(find.text('Join live room'));
+    await tester.pumpAndSettle();
+    expect(find.text('Room room-live'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('hidden or offline presence does not reveal a room link', (
+    tester,
+  ) async {
+    final userTransport = MockClient((request) async {
+      return http.Response(
+        jsonEncode({
+          'content': [_member],
+          'hasNext': false,
+        }),
+        200,
+      );
+    });
+    final roomTransport = MockClient((request) async {
+      return http.Response(
+        jsonEncode([
+          {'userId': 'member-1', 'live': false, 'roomId': null},
+        ]),
+        200,
+      );
+    });
+    addTearDown(userTransport.close);
+    addTearDown(roomTransport.close);
+
+    await tester.pumpWidget(
+      _app(userApi: _api(userTransport), roomApi: _api(roomTransport)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hana'), findsOneWidget);
+    expect(find.text('Join live room'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'presence service errors do not hide people or show false status',
+    (tester) async {
+      final userTransport = MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'content': [_member],
+            'hasNext': false,
+          }),
+          200,
+        );
+      });
+      final roomTransport = MockClient((request) async {
+        return http.Response('', 503);
+      });
+      addTearDown(userTransport.close);
+      addTearDown(roomTransport.close);
+
+      await tester.pumpWidget(
+        _app(userApi: _api(userTransport), roomApi: _api(roomTransport)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hana'), findsOneWidget);
+      expect(find.text('Join live room'), findsNothing);
+      expect(find.text('Try again'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'public profiles use the visibility-filtered single-presence route',
+    () async {
+      final requests = <http.Request>[];
+      final userTransport = MockClient((request) async {
+        requests.add(request);
+        return http.Response(
+          jsonEncode({
+            'id': 'member-1',
+            'displayName': 'Hana',
+            'username': 'hana',
+            'nativeLanguage': 'fr',
+            'learningLanguages': [],
+            'bio': '',
+            'avatarUrl': null,
+            'socialStats': {'followedByMe': false, 'followerCount': 3},
+          }),
+          200,
+        );
+      });
+      final roomTransport = MockClient((request) async {
+        requests.add(request);
+        return http.Response(
+          jsonEncode({
+            'userId': 'member-1',
+            'live': true,
+            'roomId': 'room-live',
+          }),
+          200,
+        );
+      });
+      addTearDown(userTransport.close);
+      addTearDown(roomTransport.close);
+      final container = ProviderContainer(
+        overrides: [
+          userClientProvider.overrideWithValue(_api(userTransport)),
+          roomClientProvider.overrideWithValue(_api(roomTransport)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final profile = await container.read(
+        publicMemberProvider('member-1').future,
+      );
+
+      expect(profile.liveRoomId, 'room-live');
+      expect(
+        requests.map((request) => '${request.method} ${request.url.path}'),
+        contains('GET /api/v1/voice-rooms/presence/member-1'),
+      );
+    },
+  );
+}

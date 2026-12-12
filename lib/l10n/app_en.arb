@@ -2,6 +2,7 @@
   "@@locale": "en",
   "rooms": "Rooms",
   "people": "People",
+  "joinLiveRoom": "Join live room",
   "chats": "Chats",
   "alerts": "Alerts",
   "profile": "Profile",
