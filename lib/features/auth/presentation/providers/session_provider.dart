@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:sadafm_mobile/core/network/api_client.dart';
@@ -48,11 +51,15 @@ ApiClient _client(Ref ref, String origin) {
   final subject = ref.watch(sessionProvider).requireValue;
   if (subject == null) throw StateError('Sign in required');
   final auth = ref.watch(nativeAuthProvider);
+  final config = ref.watch(configurationProvider);
   final transport = http.Client();
   ref.onDispose(transport.close);
   return ApiClient(
     origin: Uri.parse(origin),
     client: transport,
     accessToken: () => auth.token(subject),
+    requestHeaders: (uri, method) => auth.requestHeaders(subject, uri, method),
+    allowLocalDevelopmentHttp:
+        config.localDevelopment && Platform.isAndroid && kDebugMode,
   );
 }

@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:auth0_flutter/auth0_flutter.dart';
+import 'package:flutter/foundation.dart';
+import 'package:sadafm_mobile/core/network/service_origin.dart';
 
 class MobileConfiguration {
   const MobileConfiguration(
@@ -6,8 +10,9 @@ class MobileConfiguration {
     this.clientId,
     this.audience,
     this.userOrigin,
-    this.roomOrigin,
-  );
+    this.roomOrigin, {
+    this.localDevelopment = false,
+  });
   const MobileConfiguration.environment()
     : this(
         const String.fromEnvironment('AUTH0_DOMAIN'),
@@ -15,21 +20,22 @@ class MobileConfiguration {
         const String.fromEnvironment('AUTH0_AUDIENCE'),
         const String.fromEnvironment('USER_API_ORIGIN'),
         const String.fromEnvironment('LIVE_API_ORIGIN'),
+        localDevelopment: const bool.fromEnvironment('LOCAL_DEVELOPMENT'),
       );
 
   final String domain, clientId, audience, userOrigin, roomOrigin;
+  final bool localDevelopment;
   static const scheme = 'com.sadafm.mobile';
 
   bool get configured {
     bool isOrigin(String value) {
       final uri = Uri.tryParse(value);
       return uri != null &&
-          uri.scheme == 'https' &&
-          uri.host.isNotEmpty &&
-          uri.userInfo.isEmpty &&
-          !uri.hasQuery &&
-          !uri.hasFragment &&
-          (uri.path.isEmpty || uri.path == '/');
+          isSupportedServiceOrigin(
+            uri,
+            allowLocalDevelopmentHttp:
+                localDevelopment && Platform.isAndroid && kDebugMode,
+          );
     }
 
     return RegExp(r'^[a-zA-Z0-9.-]+$').hasMatch(domain) &&
@@ -41,28 +47,72 @@ class MobileConfiguration {
 }
 
 class NativeAuth {
-  NativeAuth(this.config) : _auth = Auth0(config.domain, config.clientId);
+  NativeAuth(this.config)
+    : _auth = Auth0(config.domain, config.clientId, useDPoP: true);
   final MobileConfiguration config;
   final Auth0 _auth;
 
   Future<String?> restore() async {
     if (!await _auth.credentialsManager.hasValidCredentials()) return null;
-    return (await _auth.credentialsManager.credentials()).user.sub;
+    final credentials = await _auth.credentialsManager.credentials();
+    if (!_isDpopToken(credentials)) {
+      await _auth.credentialsManager.clearCredentials();
+      await _auth.clearDPoPKey();
+      return null;
+    }
+    return credentials.user.sub;
   }
 
   Future<String> signIn() async {
     final credentials = await _auth
         .webAuthentication(scheme: MobileConfiguration.scheme)
         .login(audience: config.audience, scopes: {'openid', 'offline_access'});
+    if (!_isDpopToken(credentials)) {
+      await _auth.credentialsManager.clearCredentials();
+      await _auth.clearDPoPKey();
+      throw StateError('Auth0 did not issue a DPoP-bound access token');
+    }
     return credentials.user.sub;
   }
 
   Future<String> token(String subject) async {
     final credentials = await _auth.credentialsManager.credentials();
     if (credentials.user.sub != subject) throw StateError('Account changed');
+    if (!_isDpopToken(credentials)) {
+      throw StateError('A DPoP-bound account session is required');
+    }
     return credentials.accessToken;
   }
 
-  Future<void> signOut() =>
-      _auth.webAuthentication(scheme: MobileConfiguration.scheme).logout();
+  Future<Map<String, String>> requestHeaders(
+    String subject,
+    Uri uri,
+    String method,
+  ) async {
+    final credentials = await _auth.credentialsManager.credentials();
+    if (credentials.user.sub != subject) throw StateError('Account changed');
+    if (!_isDpopToken(credentials)) {
+      throw StateError('A DPoP-bound account session is required');
+    }
+    return _auth.getDPoPHeaders(
+      url: uri.toString(),
+      method: method.toUpperCase(),
+      accessToken: credentials.accessToken,
+      tokenType: credentials.tokenType,
+    );
+  }
+
+  Future<void> signOut() async {
+    try {
+      await _auth
+          .webAuthentication(scheme: MobileConfiguration.scheme)
+          .logout();
+    } finally {
+      await _auth.credentialsManager.clearCredentials();
+      await _auth.clearDPoPKey();
+    }
+  }
+
+  bool _isDpopToken(Credentials credentials) =>
+      credentials.tokenType.toLowerCase() == 'dpop';
 }

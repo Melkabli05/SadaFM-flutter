@@ -4,7 +4,7 @@ The mobile client contract checks use local user-service revision `efa952b` and 
 
 | Feature | Existing starter | Required before production |
 |---|---|---|
-| Auth | Demo only | Auth0 native PKCE flow, refresh, verified principal, logout and account switching; configuration and token lifecycle |
+| Auth | Auth0 native login, credential restore/refresh, DPoP-bound API requests and logout are implemented | The native client must be authorized for the API audience; staging identity, refresh and logout behavior still need verification |
 | Profiles | Native onboarding, avatar, language matrix, username availability and edits, and confirmed account deletion | Verify identity privacy, username policy and matrix constraints on staging |
 | People | Authenticated search and reciprocal matchmaking, profile reads and connection lists, and visibility-filtered single/batch room presence with direct room entry | Staging verification; the separate batch-profile lookup has no current caller because list/search and live-room snapshot responses include the summaries used by mobile |
 | Connections | Authenticated follower/following lists, follow/unfollow, block management, and per-follow live alerts | Verify relationship privacy, notification delivery and pagination on staging |

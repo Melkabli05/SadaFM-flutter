@@ -30,6 +30,12 @@ class TestLogin implements NativeAuth {
   Future<void> signOut() async {}
   @override
   Future<String> token(String subject) async => 'test-access';
+  @override
+  Future<Map<String, String>> requestHeaders(
+    String subject,
+    Uri uri,
+    String method,
+  ) async => {'Authorization': 'DPoP test-access', 'DPoP': 'test-proof'};
 }
 
 Future<void> accountJourney(WidgetTester tester) async {
@@ -411,7 +417,7 @@ Future<void> accountJourney(WidgetTester tester) async {
     tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
     false,
   );
-  await tester.tapAt(const Offset(400, 100));
+  await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
   await tester.pageBack();
   await tester.pumpAndSettle();
@@ -444,7 +450,10 @@ Future<void> accountJourney(WidgetTester tester) async {
     'salma.languages',
     'salma.languages',
   ]);
-  await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+  final saveProfile = find.widgetWithText(FilledButton, 'Save');
+  await tester.ensureVisible(saveProfile);
+  await tester.pumpAndSettle();
+  await tester.tap(saveProfile);
   await tester.pumpAndSettle();
   expect(profile!['username'], 'salma.languages');
   expect(find.text('@salma.languages'), findsOneWidget);

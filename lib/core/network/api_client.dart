@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:sadafm_mobile/core/network/service_origin.dart';
 
 /// The caller owns the injected HTTP client and token lifecycle.
 /// No automatic retry of mutations, no logging of tokens or response content.
@@ -10,21 +11,39 @@ class ApiClient {
     required this.origin,
     required this.client,
     required this.accessToken,
+    this.requestHeaders,
+    this.allowLocalDevelopmentHttp = false,
   }) {
-    if (origin.scheme != 'https' ||
-        origin.host.isEmpty ||
-        origin.userInfo.isNotEmpty ||
-        origin.hasQuery ||
-        origin.hasFragment ||
-        (origin.path.isNotEmpty && origin.path != '/')) {
+    if (!isSupportedServiceOrigin(
+      origin,
+      allowLocalDevelopmentHttp: allowLocalDevelopmentHttp,
+    )) {
       throw ArgumentError(
-        'Configure an HTTPS service origin, without a path or credentials.',
+        'Configure an HTTPS service origin or the explicit local proxy origin.',
       );
     }
   }
   final Uri origin;
   final http.Client client;
   final Future<String> Function() accessToken;
+  final Future<Map<String, String>> Function(Uri uri, String method)?
+  requestHeaders;
+  final bool allowLocalDevelopmentHttp;
+
+  Future<Map<String, String>> headersForRequest(Uri uri, String method) async {
+    final provider = requestHeaders;
+    if (provider != null) {
+      final headers = await provider(uri, method.toUpperCase());
+      if (!headers.keys.any((name) => name.toLowerCase() == 'authorization')) {
+        throw StateError('Authentication required');
+      }
+      return headers;
+    }
+
+    final token = (await accessToken()).trim();
+    if (token.isEmpty) throw StateError('Authentication required');
+    return {'Authorization': 'Bearer $token'};
+  }
 
   Future<ApiResponse> request(
     String method,
@@ -45,17 +64,15 @@ class ApiClient {
     if (segments.any((s) => s.isEmpty || s == '.' || s == '..')) {
       throw ArgumentError('Invalid API path segment');
     }
-    final token = (await accessToken()).trim();
-    if (token.isEmpty) throw StateError('Authentication required');
     final uri = origin.replace(
       pathSegments: ['api', 'v1', ...segments],
       queryParameters: query,
     );
-    final request = http.Request(method, uri)..followRedirects = false;
-    request.headers.addAll({
-      'Authorization': 'Bearer $token',
-      'Accept': 'application/json, application/problem+json',
-    });
+    final normalizedMethod = method.toUpperCase();
+    final request = http.Request(normalizedMethod, uri)
+      ..followRedirects = false;
+    request.headers.addAll(await headersForRequest(uri, normalizedMethod));
+    request.headers['Accept'] = 'application/json, application/problem+json';
     if (etag != null) request.headers['If-None-Match'] = etag;
     if (body != null) {
       request.headers['Content-Type'] = mergePatch

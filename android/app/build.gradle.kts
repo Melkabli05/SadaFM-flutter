@@ -10,6 +10,10 @@ val dartDefines = providers.gradleProperty("dart-defines").orElse("").get()
     .split(",").filter { it.isNotBlank() }
     .map { String(Base64.getDecoder().decode(it), Charsets.UTF_8).split("=", limit = 2) }
     .filter { it.size == 2 }.associate { it[0] to it[1] }
+val isDebugBuild = gradle.startParameter.taskNames.any {
+    it.contains("debug", ignoreCase = true)
+}
+val localDevelopment = isDebugBuild && dartDefines["LOCAL_DEVELOPMENT"] == "true"
 
 android {
     namespace = "com.sadafm.mobile"
@@ -29,6 +33,7 @@ android {
         minSdk = maxOf(26, flutter.minSdkVersion)
         manifestPlaceholders["auth0Domain"] = dartDefines["AUTH0_DOMAIN"] ?: "unconfigured.invalid"
         manifestPlaceholders["auth0Scheme"] = "com.sadafm.mobile"
+        manifestPlaceholders["usesCleartextTraffic"] = localDevelopment.toString()
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

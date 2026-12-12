@@ -42,19 +42,10 @@ Stream<ServerEvent> openEvents(
   List<String> path, {
   String? lastId,
 }) async* {
-  final token = await api.accessToken();
-  if (token.isEmpty) throw const ApiFailure(401);
-  final req =
-      http.Request(
-          'GET',
-          api.origin.replace(pathSegments: ['api', 'v1', ...path]),
-        )
-        ..followRedirects = false
-        ..headers.addAll({
-          'Authorization': 'Bearer $token',
-          'Accept': 'text/event-stream',
-          'Last-Event-ID': ?lastId,
-        });
+  final uri = api.origin.replace(pathSegments: ['api', 'v1', ...path]);
+  final req = http.Request('GET', uri)..followRedirects = false;
+  req.headers.addAll(await api.headersForRequest(uri, 'GET'));
+  req.headers.addAll({'Accept': 'text/event-stream', 'Last-Event-ID': ?lastId});
   final response = await transport
       .send(req)
       .timeout(const Duration(seconds: 20));

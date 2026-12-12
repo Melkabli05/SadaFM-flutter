@@ -41,6 +41,41 @@ void main() {
       throwsArgumentError,
     );
   });
+  test('uses fresh DPoP headers for the resolved method and URL', () async {
+    Uri? signedUri;
+    String? signedMethod;
+    var tokenRead = false;
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      expect(request.url.path, '/api/v1/users/me');
+      expect(request.headers['authorization'], 'DPoP test-token');
+      expect(request.headers['dpop'], 'proof-for-this-request');
+      return http.Response('{}', 200);
+    });
+    addTearDown(client.close);
+    final authenticatedApi = ApiClient(
+      origin: Uri.parse('https://example.test'),
+      client: client,
+      accessToken: () async {
+        tokenRead = true;
+        return 'test-token';
+      },
+      requestHeaders: (uri, method) async {
+        signedUri = uri;
+        signedMethod = method;
+        return {
+          'authorization': 'DPoP test-token',
+          'DPoP': 'proof-for-this-request',
+        };
+      },
+    );
+
+    await authenticatedApi.request('get', ['users', 'me']);
+
+    expect(signedUri, Uri.parse('https://example.test/api/v1/users/me'));
+    expect(signedMethod, 'GET');
+    expect(tokenRead, isFalse);
+  });
   test('ETag conditional GET handles 304', () async {
     final client = MockClient((r) async {
       expect(r.headers['if-none-match'], '"v1"');
@@ -267,6 +302,37 @@ void main() {
         accessToken: () async => 'token',
       ),
       throwsArgumentError,
+    );
+  });
+  test('local HTTP is restricted to the opted-in loopback proxy', () {
+    final client = MockClient((r) async => http.Response('', 200));
+    addTearDown(client.close);
+
+    expect(
+      () => ApiClient(
+        origin: Uri.parse('http://127.0.0.1:4200'),
+        client: client,
+        accessToken: () async => 'token',
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => ApiClient(
+        origin: Uri.parse('http://127.0.0.1:8081'),
+        client: client,
+        accessToken: () async => 'token',
+        allowLocalDevelopmentHttp: true,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      ApiClient(
+        origin: Uri.parse('http://127.0.0.1:4200'),
+        client: client,
+        accessToken: () async => 'token',
+        allowLocalDevelopmentHttp: true,
+      ),
+      isA<ApiClient>(),
     );
   });
 }

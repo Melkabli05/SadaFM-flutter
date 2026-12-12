@@ -4,7 +4,7 @@
 Inspect the Angular client and backend OpenAPI definitions; record endpoint, auth method, DTOs, error shape, pagination and event contracts. Do not invent endpoints. Reuse user-service relationships, room permissions, achievements and notifications. The private chat specification is a proposal, not proof that those APIs exist.
 
 ## Incremental delivery
-1. Add environment configuration and HTTP client using verified endpoints. Add secure token storage and session refresh; no credentials in source or logs.
+1. Auth0 native PKCE login, native credential storage/refresh, and DPoP proof generation for authenticated HTTP and SSE are implemented in the mobile client. Keep environment configuration out of source and verify the native client’s API grant and session lifecycle against staging.
 2. Replace local room discovery with a repository backed by the actual API. Add loading, empty, retry and pagination states. Keep Riverpod presentation state.
 3. Integrate the official LiveKit Flutter SDK with backend-issued room tokens. Make a single application-scoped audio session controller. Handle permission denial, interruption, Bluetooth, reconnection, background service and iOS audio mode. Verify app-store requirements and real devices. No microphone is used by this starter.
 4. Replace local profile/follow/notification demo providers with backend repositories. Preserve server-authoritative relationship and unread data.
