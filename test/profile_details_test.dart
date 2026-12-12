@@ -7,11 +7,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/profile/data/profile_api.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/profile/presentation/screens/account_profile_screen.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/match_reason_label.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_editor_sheet.dart';
@@ -42,6 +44,81 @@ const _profile = MemberProfile(
 );
 
 void main() {
+  testWidgets('production profile sheet restores its open draft', (
+    tester,
+  ) async {
+    _TestMemberProfileController.savedDetails = null;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          memberProfileProvider.overrideWith(_TestMemberProfileController.new),
+        ],
+        child: MaterialApp(
+          restorationScopeId: 'app',
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => openProfileEditorSheet(context),
+                  child: const Text('Open profile editor'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open profile editor'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(1), 'Draft name');
+    await tester.enterText(find.byType(TextField).at(2), 'Draft biography');
+    await tester.tap(find.text('Conversation preferences'));
+    await tester.pumpAndSettle();
+    final music = find.widgetWithText(FilterChip, 'Music');
+    await tester.ensureVisible(music);
+    await tester.tap(music);
+    await tester.pumpAndSettle();
+    final work = find.widgetWithText(FilterChip, 'Work');
+    await tester.ensureVisible(work);
+    await tester.tap(work);
+    await tester.pumpAndSettle();
+
+    await tester.restartAndRestore();
+    await tester.pumpAndSettle();
+    expect(find.byType(ProfileEditorSheet), findsOneWidget);
+    await tester.tap(find.text('Conversation preferences'));
+    await tester.pumpAndSettle();
+
+    final fields = tester.widgetList<TextField>(find.byType(TextField));
+    expect(fields.elementAt(1).controller!.text, 'Draft name');
+    expect(fields.elementAt(2).controller!.text, 'Draft biography');
+    expect(tester.widget<FilterChip>(music).selected, isFalse);
+    expect(tester.widget<FilterChip>(work).selected, isTrue);
+    expect(tester.takeException(), isNull);
+
+    final save = find.widgetWithText(FilledButton, 'Save');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(
+      _TestMemberProfileController.savedDetails!.interests,
+      isNot(contains('MUSIC')),
+    );
+    expect(_TestMemberProfileController.savedDetails!.learningObjectives, [
+      'WORK',
+    ]);
+    expect(find.byType(ProfileEditorSheet), findsNothing);
+  });
+
   test(
     'profile detail response preserves matching fields and reason values',
     () {

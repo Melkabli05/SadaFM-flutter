@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_upload_control.dart';
@@ -11,6 +12,50 @@ import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_deta
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_editor_sheet.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/member_identity_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+
+void openProfileEditorSheet(BuildContext context) =>
+    Navigator.restorablePush<void>(context, _profileEditorRoute);
+
+@pragma('vm:entry-point')
+Route<void> _profileEditorRoute(BuildContext context, Object? arguments) {
+  final navigator = Navigator.of(context);
+  final localizations = MaterialLocalizations.of(context);
+  return ModalBottomSheetRoute<void>(
+    builder: (_) => const _RestoredProfileEditor(),
+    capturedThemes: InheritedTheme.capture(
+      from: context,
+      to: navigator.context,
+    ),
+    barrierLabel: localizations.scrimLabel,
+    barrierOnTapHint: localizations.scrimOnTapHint(
+      localizations.bottomSheetLabel,
+    ),
+    modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
+    isScrollControlled: true,
+    useSafeArea: true,
+  );
+}
+
+class _RestoredProfileEditor extends ConsumerWidget {
+  const _RestoredProfileEditor();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ref
+      .watch(memberProfileProvider)
+      .when(
+        data: (member) => member == null
+            ? const SizedBox.shrink()
+            : ProfileEditorSheet(member: member),
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Padding(
+          padding: const EdgeInsets.all(24),
+          child: RequestFeedback(
+            error,
+            () => ref.invalidate(memberProfileProvider),
+          ),
+        ),
+      );
+}
 
 class AccountProfileScreen extends ConsumerWidget {
   const AccountProfileScreen({super.key});
@@ -51,12 +96,7 @@ class AccountProfileScreen extends ConsumerWidget {
                         .uploadAvatar(bytes, type),
                   ),
                   FilledButton.tonalIcon(
-                    onPressed: () => showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      useSafeArea: true,
-                      builder: (_) => ProfileEditorSheet(member: member),
-                    ),
+                    onPressed: () => openProfileEditorSheet(context),
                     icon: const Icon(Icons.edit_outlined),
                     label: Text(context.l.editProfile),
                   ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,12 +21,18 @@ class ProfileEditorSheet extends ConsumerStatefulWidget {
   ConsumerState<ProfileEditorSheet> createState() => _ProfileEditorSheetState();
 }
 
-class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
+class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet>
+    with RestorationMixin {
   static final _usernamePattern = RegExp(r'^[a-z0-9_.]{3,30}$');
 
-  late final _name = TextEditingController(text: widget.member.name);
-  late final _bio = TextEditingController(text: widget.member.bio);
-  late final _username = TextEditingController(text: widget.member.username);
+  late final _name = RestorableTextEditingController(text: widget.member.name);
+  late final _bio = RestorableTextEditingController(text: widget.member.bio);
+  late final _username = RestorableTextEditingController(
+    text: widget.member.username,
+  );
+  late final _detailsDraft = RestorableString(
+    jsonEncode(widget.member.details.toJson()),
+  );
   late final _interests = widget.member.details.interests.toSet();
   late final _learningObjectives = widget.member.details.learningObjectives
       .toSet();
@@ -41,6 +48,9 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
   Object? _error;
 
   @override
+  String? get restorationId => 'profile_editor';
+
+  @override
   void initState() {
     super.initState();
     _timezone = widget.member.details.timezone;
@@ -51,7 +61,35 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
     }
   }
 
-  bool get _usernameChanged => _username.text.trim() != widget.member.username;
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
+    registerForRestoration(_name, 'display_name');
+    registerForRestoration(_bio, 'bio');
+    registerForRestoration(_username, 'username');
+    registerForRestoration(_detailsDraft, 'profile_details');
+    final details = ProfileDetails.fromJson(
+      jsonDecode(_detailsDraft.value) as Map<String, dynamic>,
+    );
+    _interests
+      ..clear()
+      ..addAll(details.interests);
+    _learningObjectives
+      ..clear()
+      ..addAll(details.learningObjectives);
+    _availability
+      ..clear()
+      ..addAll(details.availability);
+    _timezone = details.timezone;
+    _ensureTimezoneLoaded(_availability.isNotEmpty);
+    if (_usernameChanged) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _checkUsername(_username.value.text);
+      });
+    }
+  }
+
+  bool get _usernameChanged =>
+      _username.value.text.trim() != widget.member.username;
 
   ProfileDetails get _editedDetails => ProfileDetails(
     interests: _interests.toList(),
@@ -64,7 +102,7 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
 
   bool get _canSave =>
       !_isSaving &&
-      _name.text.trim().isNotEmpty &&
+      _name.value.text.trim().isNotEmpty &&
       (!_usernameChanged ||
           _usernameStatus == ProfileUsernameStatus.available) &&
       (!_detailsChanged ||
@@ -77,7 +115,12 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
     _name.dispose();
     _bio.dispose();
     _username.dispose();
+    _detailsDraft.dispose();
     super.dispose();
+  }
+
+  void _saveDetailsDraft() {
+    _detailsDraft.value = jsonEncode(_editedDetails.toJson());
   }
 
   void _checkUsername(String value) {
@@ -120,6 +163,7 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
       } else if (_interests.length < 8) {
         _interests.add(code);
       }
+      _saveDetailsDraft();
     });
   }
 
@@ -130,6 +174,7 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
       } else if (_learningObjectives.length < 4) {
         _learningObjectives.add(code);
       }
+      _saveDetailsDraft();
     });
   }
 
@@ -138,6 +183,7 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
       _availability
         ..clear()
         ..addAll(entries);
+      _saveDetailsDraft();
     });
     _ensureTimezoneLoaded(entries.isNotEmpty);
   }
@@ -145,12 +191,20 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
   void _toggleAvailability(AvailabilityEntry entry) {
     setState(() {
       if (!_availability.add(entry)) _availability.remove(entry);
+      _saveDetailsDraft();
     });
     _ensureTimezoneLoaded(_availability.isNotEmpty);
   }
 
   void _ensureTimezoneLoaded(bool needed) {
     if (needed && !_timezoneRequested) _loadDeviceTimezone();
+  }
+
+  void _useDeviceTimezone() {
+    setState(() {
+      _timezone = _deviceTimezone;
+      _saveDetailsDraft();
+    });
   }
 
   Future<void> _loadUsernameAvailability(String candidate, int revision) async {
@@ -168,7 +222,7 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
 
     if (!mounted ||
         revision != _usernameRevision ||
-        _username.text.trim() != candidate) {
+        _username.value.text.trim() != candidate) {
       return;
     }
     setState(() => _usernameStatus = status);
@@ -185,9 +239,9 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
       await ref
           .read(memberProfileProvider.notifier)
           .edit(
-            _name.text.trim(),
-            _bio.text.trim(),
-            username: _usernameChanged ? _username.text.trim() : null,
+            _name.value.text.trim(),
+            _bio.value.text.trim(),
+            username: _usernameChanged ? _username.value.text.trim() : null,
             details: _detailsChanged ? _editedDetails : null,
           );
       if (mounted) Navigator.pop(context);
@@ -215,9 +269,9 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: ProfileEditorForm(
-        nameController: _name,
-        bioController: _bio,
-        usernameController: _username,
+        nameController: _name.value,
+        bioController: _bio.value,
+        usernameController: _username.value,
         usernameStatus: _usernameStatus,
         isSaving: _isSaving,
         canSave: _canSave,
@@ -234,14 +288,12 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet> {
           onToggleObjective: _toggleObjective,
           onApplyPreset: _applyAvailabilityPreset,
           onToggleAvailability: _toggleAvailability,
-          onUseDeviceTimezone: () => setState(() {
-            _timezone = _deviceTimezone;
-          }),
+          onUseDeviceTimezone: _useDeviceTimezone,
           onRetryTimezone: _loadDeviceTimezone,
         ),
         onUsernameChanged: _checkUsername,
         onNameChanged: (_) => setState(() {}),
-        onRetryUsernameCheck: () => _checkUsername(_username.text),
+        onRetryUsernameCheck: () => _checkUsername(_username.value.text),
         onSave: _save,
       ),
     ),
