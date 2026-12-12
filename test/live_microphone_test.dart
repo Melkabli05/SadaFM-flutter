@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
@@ -112,9 +113,48 @@ class _Media extends Fake
   Future<bool> dispose() => events.dispose();
 }
 
+class _BluetoothPermission implements RoomBluetoothPermission {
+  _BluetoothPermission(this.state);
+
+  RoomBluetoothPermissionState state;
+  int requests = 0;
+  int statusChecks = 0;
+
+  @override
+  Future<RoomBluetoothPermissionState> request() async {
+    requests++;
+    return state;
+  }
+
+  @override
+  Future<RoomBluetoothPermissionState> status() async {
+    statusChecks++;
+    return state;
+  }
+}
+
+class _AudioOutput implements AudioOutputPreference {
+  bool preferred = true;
+  int calls = 0;
+
+  @override
+  bool get canSwitch => true;
+
+  @override
+  bool get speakerPreferred => preferred;
+
+  @override
+  Future<void> setSpeakerPreferred(bool value) async {
+    calls++;
+    preferred = value;
+  }
+}
+
 void main() {
   late _Media media;
   late LiveVoice voice;
+  late _BluetoothPermission bluetoothPermission;
+  late _AudioOutput audioOutput;
   late List<bool> muteWrites;
   late bool hostMuted, rejectMute;
   late String role;
@@ -128,6 +168,10 @@ void main() {
   Completer<void>? unmuteResponse;
   setUp(() async {
     media = _Media();
+    bluetoothPermission = _BluetoothPermission(
+      RoomBluetoothPermissionState.denied,
+    );
+    audioOutput = _AudioOutput();
     muteWrites = [];
     hostMuted = false;
     rejectMute = false;
@@ -235,10 +279,48 @@ void main() {
         ),
       ),
       createMedia: () => media,
+      bluetoothPermission: bluetoothPermission,
+      audioOutput: audioOutput,
     );
     await voice.connect('r');
   });
   tearDown(() => voice.dispose());
+
+  test('Bluetooth denial does not block a muted room connection', () {
+    expect(bluetoothPermission.requests, 1);
+    expect(voice.bluetoothPermissionState, RoomBluetoothPermissionState.denied);
+    expect(voice.connected, isTrue);
+    expect(voice.micOn, isFalse);
+  });
+
+  test('Bluetooth access can be retried after a user denial', () async {
+    bluetoothPermission.state = RoomBluetoothPermissionState.granted;
+
+    await voice.retryBluetoothPermission();
+
+    expect(bluetoothPermission.requests, 2);
+    expect(
+      voice.bluetoothPermissionState,
+      RoomBluetoothPermissionState.granted,
+    );
+    expect(audioOutput.calls, 1);
+  });
+
+  test(
+    'Bluetooth access is refreshed when the app returns from settings',
+    () async {
+      bluetoothPermission.state = RoomBluetoothPermissionState.granted;
+
+      await voice.refreshBluetoothPermission();
+
+      expect(bluetoothPermission.statusChecks, 1);
+      expect(
+        voice.bluetoothPermissionState,
+        RoomBluetoothPermissionState.granted,
+      );
+      expect(audioOutput.calls, 1);
+    },
+  );
 
   test(
     'only validated reactions for the active room render as temporary bursts',

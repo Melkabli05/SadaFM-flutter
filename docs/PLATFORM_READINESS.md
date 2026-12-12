@@ -13,9 +13,9 @@ Audit date: 2026-12-12. This is a source and local-tool audit, not a store-compl
 
 ## Android project state
 
-- The app manifest declares `INTERNET`, `RECORD_AUDIO` and `MODIFY_AUDIO_SETTINGS`. Flutter 3.50.3 resolves `flutter.targetSdkVersion` to API 36; the built debug APK and merged manifest confirm target 36 and min SDK 26. The merged manifest also adds network-state, biometric and legacy Bluetooth (max API 30) permissions.
-- The app manifest does not declare a microphone foreground service, notification permission or notification channel. The current notification feature is authenticated server-sent events rendered inside the app; no APNs/FCM delivery implementation was found. Do not request notification permission until there is an actual OS notification feature and a user-facing reason.
-- The merged manifest contains no microphone foreground-service declaration, `POST_NOTIFICATIONS` permission or notification service. On Android 15 and later, edge-to-edge is enforced when the app targets API 35 or newer. The Flutter screens use `Scaffold`, safe areas and keyboard resizing, but system-bar contrast, cutouts, gesture navigation and three-button navigation still require device verification against the release APK.
+- The app source manifest declares LiveKit's network, microphone, audio-routing and Bluetooth permissions. The app asks for Android 12+ Bluetooth connect permission only when the user joins a room; it does not request Bluetooth scanning or advertising. A prior debug APK confirmed target SDK 36 and min SDK 26, but the APK and merged manifest have not been rebuilt for the new permission flow because Gradle downloads from Google's Android Maven repository repeatedly stalled or reset.
+- The app source manifest does not declare a microphone foreground service, `POST_NOTIFICATIONS` permission or notification service; a prior merged manifest also contained none of these. Notifications currently use authenticated server-sent events rendered inside the app; no APNs/FCM delivery implementation was found. Do not request notification permission until an OS notification feature has a user-facing purpose.
+- On Android 15 and later, edge-to-edge is enforced when the app targets API 35 or newer. The Flutter screens use `Scaffold`, safe areas and keyboard resizing, but system-bar contrast, cutouts, gesture navigation and three-button navigation still require device verification against the release APK.
 - A Pixel 8a running Android 17 (API 37) is connected and visible to Flutter. Its current secure navigation mode is `2` (gesture navigation); three-button navigation was not tested. Build and interaction checks on that device are recorded in `harness/build-log.md` for this change.
 
 ## iOS project state
@@ -29,7 +29,8 @@ Audit date: 2026-12-12. This is a source and local-tool audit, not a store-compl
 - The room session survives navigation; joining is muted and microphone activation remains explicit and permission-aware. Do not auto-unmute after resume, reconnect or route changes.
 - iOS declares background audio, but background listening, background microphone capture, audio focus/interruption behavior, lock-screen behavior and Bluetooth/wired route changes have not been verified on an iPhone.
 - Android requests the microphone only for speaking. The app does not currently have an Android foreground service, so continuous background microphone behavior must not be claimed. Android foreground-service permissions and notifications should be introduced only with an implemented service that meets current while-in-use microphone restrictions and has a clear user-visible purpose.
-- The active room now exposes an explicit speaker/phone-earpiece preference through LiveKit's `AudioManager`. It never forces speaker mode, preserving LiveKit's wired/Bluetooth priority. Physical route behavior, interruption recovery and Bluetooth connect/disconnect remain unverified on devices.
+- Both app entrypoints call `LiveKitClient.initialize()` before rendering, as required by the SDK setup guide.
+- The active room exposes an explicit speaker/phone-earpiece preference through LiveKit's `AudioManager` and never forces speaker mode. If Android Bluetooth permission is denied, the room still connects muted and uses phone audio; a retry action and app-settings recovery are shown. Physical wired/Bluetooth routing, interruption recovery and headset connect/disconnect remain unverified on devices.
 
 ## Store and backend gates
 

@@ -284,3 +284,11 @@ Added a localized LiveKit speaker/phone-earpiece toggle to the connected room to
 The focused suite verifies preference changes, unavailable-platform behavior, concurrent calls, separation from room errors, a 320 dp Arabic RTL dark toolbar at 1.7× text, and a 900 dp layout. `./scripts/verify.sh` passed import/feature checks across 147 Dart files, formatting across 148 files (zero changes), static analysis and all 121 unit/widget tests. `flutter build apk --no-pub --debug` succeeded; Flutter reports the existing `flutter_webrtc` legacy KGP warning.
 
 No live room or deployed service was connected, so this slice does not include physical speaker, earpiece, wired/Bluetooth or interruption testing. iOS build and device checks remain unavailable because full Xcode is not installed on this host.
+
+## 2026-12-12 · LiveKit initialization and contextual Bluetooth permission
+
+Initialized LiveKit in both app entrypoints before `runApp`. Android requests Bluetooth permissions only after the user taps Join; denial does not block a muted room. Added localized denial, retry and app-settings recovery, including permission reconciliation when the app resumes. The Android source manifest declares LiveKit's network, audio-routing and Bluetooth permissions without requesting Bluetooth scanning or advertising.
+
+`flutter test --no-pub test/room_bluetooth_permission_test.dart test/room_bluetooth_permission_notice_test.dart test/live_microphone_test.dart` passed all 21 focused tests. `PATH=/Users/m.el-kabli/Library/Caches/sadafm/flutter-3.50.3/bin:$PATH GRADLE_USER_HOME=/Users/m.el-kabli/Library/Caches/sadafm/gradle ./scripts/verify.sh` passed structure checks across 151 Dart files, formatting for 152 files (zero changes), analysis with no findings, and all 130 tests.
+
+`PATH=/Users/m.el-kabli/Library/Caches/sadafm/flutter-3.50.3/bin:$PATH GRADLE_USER_HOME=/Users/m.el-kabli/Library/Caches/sadafm/gradle flutter build apk --no-pub --debug --verbose` did not complete. Gradle repeatedly stalled or received connection resets while downloading Android Gradle artifacts from Google's Maven repository; no current APK or merged manifest was produced. A prior APK and merged manifest predate this change. No live room, physical headset or iOS build/device was available, so platform audio routing remains unverified.

@@ -8,6 +8,7 @@ import 'package:sadafm_mobile/features/auth/presentation/providers/session_provi
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_room_details.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
@@ -24,6 +25,9 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invi
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_output_control.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_bluetooth_permission_notice.dart';
+import 'package:permission_handler/permission_handler.dart'
+    show openAppSettings;
 
 class LiveRoomScreen extends ConsumerWidget {
   const LiveRoomScreen(this.id, {super.key});
@@ -139,6 +143,23 @@ class LiveRoomScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _openAppSettings(BuildContext context) async {
+    final opened = await openAppSettings();
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l.appSettingsUnavailable)));
+    }
+  }
+
+  bool _hasBluetoothPermissionNotice(LiveVoice voice) =>
+      switch (voice.bluetoothPermissionState) {
+        RoomBluetoothPermissionState.denied ||
+        RoomBluetoothPermissionState.permanentlyDenied ||
+        RoomBluetoothPermissionState.failed => true,
+        _ => false,
+      };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final voice = ref.watch(liveVoiceProvider);
@@ -221,6 +242,15 @@ class LiveRoomScreen extends ConsumerWidget {
               children: [
                 _RoomSummary(room: room),
                 const SizedBox(height: Space.xl),
+                if (_hasBluetoothPermissionNotice(voice)) ...[
+                  RoomBluetoothPermissionNotice(
+                    state: voice.bluetoothPermissionState,
+                    busy: voice.bluetoothPermissionBusy,
+                    onRetry: voice.retryBluetoothPermission,
+                    onOpenSettings: () => _openAppSettings(context),
+                  ),
+                  const SizedBox(height: Space.md),
+                ],
                 if ((isHere || voice.roomId == null) && voice.error != null)
                   Semantics(
                     liveRegion: true,

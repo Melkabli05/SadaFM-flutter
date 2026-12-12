@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -97,7 +99,9 @@ class _FrameState extends ConsumerState<_LiveFrame> {
         ref.invalidate(unreadCountProvider);
         ref.invalidate(memberPageProvider);
         ref.invalidate(accountPreferencesProvider);
-        ref.read(liveVoiceProvider).refresh();
+        final voice = ref.read(liveVoiceProvider);
+        unawaited(voice.refreshBluetoothPermission());
+        voice.refresh();
       },
     );
   }

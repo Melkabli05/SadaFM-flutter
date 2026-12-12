@@ -14,6 +14,7 @@ Keep a single SadaFM Flutter feature tree while adapting navigation and confirma
 - Changed live discovery to a two-column room layout at 600 dp available width while preserving the compact single-column list.
 - Added platform-adaptation and medium-width discovery widget coverage.
 - Added a user-controlled LiveKit speaker/phone-earpiece preference in the active room. Platform routing is hidden where LiveKit reports it is unavailable; wired and Bluetooth outputs keep their default priority, and microphone consent remains independent.
+- Reviewed the pinned LiveKit 2.15.0 Flutter guide, initialized WebRTC before app startup, and added a contextual Android Bluetooth permission flow with a phone-audio fallback and settings recovery.
 - Updated `DESIGN.md`, `AGENTS.md`, `PLANS.md` and `docs/PLATFORM_READINESS.md` with decisions and verified/unverified boundaries.
 
 ## Verification
@@ -46,3 +47,9 @@ Added a compact, localized speaker/phone-earpiece toggle to the active-room tool
 The focused audio suite covers preference changes, unavailable platforms, concurrent taps, error isolation, a 320 dp Arabic RTL dark layout at 1.7× text, and a 900 dp layout. `./scripts/verify.sh` passed structure checks across 147 Dart files, formatting for 148 files (zero changes), analysis with no findings, and all 121 unit/widget tests. `flutter build apk --no-pub --debug` succeeded; the existing `flutter_webrtc` KGP warning remains.
 
 No live room or deployed service was used, so no physical audio route was switched. Speaker, receiver, wired/Bluetooth priority, interruptions and reconnection still need physical checks on Android and iOS. iOS build verification remains unavailable because this host has no full Xcode installation.
+
+## Follow-up — LiveKit initialization and Bluetooth permission
+
+Both production and preview app entrypoints now initialize LiveKit before `runApp`, enabling the SDK's default WARP and zero-playout-delay initialization. The Android manifest declares the SDK's network/audio permissions and Bluetooth connect permission. After the user taps Join, Android requests the SDK-documented Bluetooth permissions; denying them does not block the room or unmute the microphone. The room provides retry and app-settings recovery and checks permission state when the app resumes.
+
+The focused tests cover permission request scope, permanent denial, non-Android behavior, continued muted room entry after denial, retry, settings-return reconciliation and a 320 dp Arabic RTL dark recovery notice at 1.7× text. `./scripts/verify.sh` passed structure checks across 151 Dart files, formatting for 152 files with no changes, static analysis and all 130 unit/widget tests. A fresh Android debug build was attempted but could not finish: Gradle artifact downloads from Google's Android Maven repository repeatedly stalled and returned connection resets. The current APK and merged manifest therefore remain unverified. No live room or headset was available, so Bluetooth route selection was not physically checked; iOS build/device verification remains unavailable because this host has no full Xcode installation.

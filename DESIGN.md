@@ -72,7 +72,7 @@ Use standard circles for people, neutral shapes for chat and settings, and expre
 
 The official Expressive button variants supply their Material interaction feedback. `SadaMotion` provides 150 ms fast, 240 ms standard and 380 ms emphasized durations for local state animations. Check `MediaQuery.disableAnimationsOf(context)` through `SadaMotion.duration` before adding animation. Navigation, sheets and dialogs use their native Material transitions. Do not animate audio, progress or game outcomes from guesses; render authoritative server state.
 
-Live-room listeners and speakers can explicitly switch between speaker and phone earpiece using LiveKit's audio manager. Never force the speaker over a wired or Bluetooth route, auto-change output after a route event, or connect output choice to microphone consent. A route change must not unmute the participant.
+Live-room listeners and speakers can explicitly switch between speaker and phone earpiece using LiveKit's audio manager. Never force the speaker over a wired or Bluetooth route, auto-change output after a route event, or connect output choice to microphone consent. On Android, request the nearby-device permission only after the user chooses to join a room. If they decline, continue audio through the phone and offer a retry or settings path. A route change must not unmute the participant.
 
 ## Flutter compatibility
 

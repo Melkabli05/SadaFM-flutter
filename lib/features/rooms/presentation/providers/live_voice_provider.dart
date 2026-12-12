@@ -7,10 +7,14 @@ import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 
 final liveVoiceProvider = Provider.autoDispose((ref) {
-  final session = LiveVoice(RoomApi(ref.watch(roomClientProvider)));
+  final session = LiveVoice(
+    RoomApi(ref.watch(roomClientProvider)),
+    bluetoothPermission: const AndroidRoomBluetoothPermission(),
+  );
   ref.onDispose(session.dispose);
   return session;
 });
@@ -77,10 +81,14 @@ class LiveVoice extends ChangeNotifier {
     this.api, {
     lk.Room Function()? createMedia,
     AudioOutputPreference? audioOutput,
+    RoomBluetoothPermission? bluetoothPermission,
   }) : _createMedia = createMedia ?? lk.Room.new,
-       _audioOutput = audioOutput ?? const LiveKitAudioOutputPreference();
+       _audioOutput = audioOutput ?? const LiveKitAudioOutputPreference(),
+       _bluetoothPermission =
+           bluetoothPermission ?? const NoopRoomBluetoothPermission();
   final lk.Room Function() _createMedia;
   final AudioOutputPreference _audioOutput;
+  final RoomBluetoothPermission _bluetoothPermission;
   final RoomApi api;
   lk.Room? _media;
   lk.EventsListener<lk.RoomEvent>? _events;
@@ -96,6 +104,9 @@ class LiveVoice extends ChangeNotifier {
   bool busy = false, fresh = false;
   bool audioOutputBusy = false;
   Object? audioOutputError;
+  RoomBluetoothPermissionState bluetoothPermissionState =
+      RoomBluetoothPermissionState.notRequested;
+  bool bluetoothPermissionBusy = false;
   DateTime? _lastNetworkModeAttempt;
   String _reportedNetworkMode = 'OPTIMAL';
   String? _pendingNetworkMode;
@@ -131,6 +142,10 @@ class LiveVoice extends ChangeNotifier {
     if (!canSwitchAudioOutput || audioOutputBusy) return false;
     if (speakerOutputPreferred == preferred) return true;
 
+    return _applySpeakerOutputPreference(preferred);
+  }
+
+  Future<bool> _applySpeakerOutputPreference(bool preferred) async {
     audioOutputBusy = true;
     audioOutputError = null;
     notifyListeners();
@@ -146,6 +161,55 @@ class LiveVoice extends ChangeNotifier {
     }
   }
 
+  Future<void> _requestBluetoothPermission() async {
+    bluetoothPermissionBusy = true;
+    notifyListeners();
+    try {
+      bluetoothPermissionState = await _bluetoothPermission.request();
+      if (bluetoothPermissionState == RoomBluetoothPermissionState.granted) {
+        await _reapplySpeakerOutputPreference();
+      }
+    } catch (_) {
+      bluetoothPermissionState = RoomBluetoothPermissionState.failed;
+    } finally {
+      bluetoothPermissionBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> retryBluetoothPermission() async {
+    if (busy || bluetoothPermissionBusy) return;
+    await _requestBluetoothPermission();
+  }
+
+  Future<void> refreshBluetoothPermission() async {
+    if (bluetoothPermissionBusy ||
+        !{
+          RoomBluetoothPermissionState.denied,
+          RoomBluetoothPermissionState.permanentlyDenied,
+          RoomBluetoothPermissionState.failed,
+        }.contains(bluetoothPermissionState)) {
+      return;
+    }
+    try {
+      final previous = bluetoothPermissionState;
+      bluetoothPermissionState = await _bluetoothPermission.status();
+      notifyListeners();
+      if (previous != RoomBluetoothPermissionState.granted &&
+          bluetoothPermissionState == RoomBluetoothPermissionState.granted) {
+        await _reapplySpeakerOutputPreference();
+      }
+    } catch (_) {
+      bluetoothPermissionState = RoomBluetoothPermissionState.failed;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _reapplySpeakerOutputPreference() async {
+    if (!connected || !canSwitchAudioOutput || audioOutputBusy) return;
+    await _applySpeakerOutputPreference(speakerOutputPreferred);
+  }
+
   Future<void> connect(String id) async {
     if (busy || (roomId != null && roomId != id) || connected) return;
     busy = true;
@@ -153,11 +217,13 @@ class LiveVoice extends ChangeNotifier {
     if (roomId != id) {
       soloRoomIdleWarningTargetUserId = null;
       _serverClockOffsetMillis = 0;
+      bluetoothPermissionState = RoomBluetoothPermissionState.notRequested;
     }
     roomId = id;
     fresh = false;
     notifyListeners();
     try {
+      await _requestBluetoothPermission();
       await _releaseMedia();
       final response = (await api.join(id)).data as Map<String, dynamic>;
       if (_closed) return;
