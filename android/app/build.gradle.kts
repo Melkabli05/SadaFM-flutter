@@ -17,7 +17,7 @@ val localDevelopment = isDebugBuild && dartDefines["LOCAL_DEVELOPMENT"] == "true
 
 android {
     namespace = "com.sadafm.mobile"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
