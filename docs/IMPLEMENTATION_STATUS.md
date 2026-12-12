@@ -145,3 +145,9 @@ Split the dense room roster implementation into focused widgets for speakers, ra
 Restructured the room conversation widget into named sections for poll voting, chat topic, muted members, comments, reactions and the composer. Comment actions now use a typed enum, with their confirmation and server calls handled in explicit branches. Existing user-visible behavior and service routes were retained.
 
 `./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 live voice event readability
+
+Separated room event decoding for Micro-Mic invites, solo-room idle warnings and reactions into focused handlers. Centralized the supported room reaction codes and their emoji mapping so client validation and event display use the same list. Event filtering, invite expiry, reaction limits and refresh behavior were retained.
+
+`./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests, including the realtime invite, keepalive, reaction and microphone coverage. No emulator, physical-device or staging run was performed for this source-only refactor.

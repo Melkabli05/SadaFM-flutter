@@ -17,6 +17,19 @@ final liveVoiceProvider = Provider.autoDispose((ref) {
 
 enum MicrophoneFailure { permissionDenied, unavailable }
 
+const _roomReactionEmojis = <String, String>{
+  'THUMBS_UP': '👍',
+  'HEART': '❤️',
+  'LAUGH': '😂',
+  'CLAP': '👏',
+  'FIRE': '🔥',
+  'PARTY': '🎉',
+  'SMILE': '😊',
+  'SPARKLES': '✨',
+  'WOW': '😮',
+  'THANKS': '🙏',
+};
+
 class RoomReactionBurst {
   const RoomReactionBurst(this.id, this.userId, this.reaction, this.emoji);
   final int id;
@@ -193,99 +206,102 @@ class LiveVoice extends ChangeNotifier {
   }
 
   void _handleRoomEvent(List<int> data) {
-    Object? decoded;
+    Object? payload;
     try {
-      decoded = jsonDecode(utf8.decode(data));
+      payload = jsonDecode(utf8.decode(data));
     } on FormatException {
       _scheduleRefresh();
       return;
     }
-    if (decoded is! Map<String, dynamic>) {
+    if (payload is! Map<String, dynamic>) {
       _scheduleRefresh();
       return;
     }
-    if (decoded['roomId'] != roomId) return;
-    if (decoded['type'] == 'MIC_INVITE') {
-      final inviteTarget = decoded['targetUserId'];
-      final participant = _media?.localParticipant;
-      final engagement = decoded['engagement'];
-      final invite = engagement is Map<String, dynamic>
-          ? engagement['invite']
-          : null;
-      if (inviteTarget != participant?.identity ||
-          (joined != null && joined!.role != 'LISTENER') ||
-          invite is! Map<String, dynamic>) {
+    if (payload['roomId'] != roomId) return;
+
+    switch (payload['type']) {
+      case 'MIC_INVITE':
+        _handleMicroMicInvite(payload);
         return;
-      }
-      final inviteId = invite['id'], inviterId = invite['inviterId'];
-      final expiresAtValue = invite['expiresAt'];
-      if (inviteId is! String ||
-          inviterId is! String ||
-          expiresAtValue is! String) {
+      case 'ROOM_IDLE_WARNING':
+        _handleRoomIdleWarning(payload);
         return;
-      }
-      final expiresAt = DateTime.tryParse(expiresAtValue);
-      if (expiresAt == null || !expiresAt.isAfter(DateTime.now())) return;
-      final note = invite['note'];
-      _microMicInviteExpiry?.cancel();
-      microMicInvite = MicroMicInvite(
-        id: inviteId,
-        inviterId: inviterId,
-        expiresAt: expiresAt,
-        note: note is String && note.trim().isNotEmpty ? note.trim() : null,
-      );
-      _microMicInviteExpiry = Timer(expiresAt.difference(DateTime.now()), () {
-        microMicInvite = null;
-        notifyListeners();
-      });
+      case 'REACTIONS':
+        _handleRoomReactions(payload);
+        return;
+      default:
+        _scheduleRefresh();
+        return;
+    }
+  }
+
+  void _handleMicroMicInvite(Map<String, dynamic> event) {
+    final targetUserId = event['targetUserId'];
+    final localParticipant = _media?.localParticipant;
+    final engagement = event['engagement'];
+    final invitePayload = engagement is Map<String, dynamic>
+        ? engagement['invite']
+        : null;
+    if (targetUserId != localParticipant?.identity ||
+        (joined != null && joined!.role != 'LISTENER') ||
+        invitePayload is! Map<String, dynamic>) {
+      return;
+    }
+
+    final inviteId = invitePayload['id'];
+    final inviterId = invitePayload['inviterId'];
+    final expiryValue = invitePayload['expiresAt'];
+    if (inviteId is! String || inviterId is! String || expiryValue is! String) {
+      return;
+    }
+    final expiresAt = DateTime.tryParse(expiryValue);
+    if (expiresAt == null || !expiresAt.isAfter(DateTime.now())) return;
+
+    final note = invitePayload['note'];
+    _microMicInviteExpiry?.cancel();
+    microMicInvite = MicroMicInvite(
+      id: inviteId,
+      inviterId: inviterId,
+      expiresAt: expiresAt,
+      note: note is String && note.trim().isNotEmpty ? note.trim() : null,
+    );
+    _microMicInviteExpiry = Timer(expiresAt.difference(DateTime.now()), () {
+      microMicInvite = null;
       notifyListeners();
+    });
+    notifyListeners();
+  }
+
+  void _handleRoomIdleWarning(Map<String, dynamic> event) {
+    final targetUserId = event['targetUserId'];
+    if (targetUserId is! String ||
+        targetUserId.isEmpty ||
+        soloRoomIdleWarningTargetUserId == targetUserId) {
       return;
     }
-    if (decoded['type'] == 'ROOM_IDLE_WARNING') {
-      final targetUserId = decoded['targetUserId'];
-      if (targetUserId is String &&
-          targetUserId.isNotEmpty &&
-          soloRoomIdleWarningTargetUserId != targetUserId) {
-        soloRoomIdleWarningTargetUserId = targetUserId;
-        notifyListeners();
-      }
-      return;
-    }
-    if (decoded['type'] != 'REACTIONS') {
-      _scheduleRefresh();
-      return;
-    }
-    if (decoded['reactions'] is! List) return;
-    const emojis = {
-      'THUMBS_UP': '👍',
-      'HEART': '❤️',
-      'LAUGH': '😂',
-      'CLAP': '👏',
-      'FIRE': '🔥',
-      'PARTY': '🎉',
-      'SMILE': '😊',
-      'SPARKLES': '✨',
-      'WOW': '😮',
-      'THANKS': '🙏',
-    };
-    final next = <RoomReactionBurst>[];
-    for (final item in (decoded['reactions'] as List)) {
+    soloRoomIdleWarningTargetUserId = targetUserId;
+    notifyListeners();
+  }
+
+  void _handleRoomReactions(Map<String, dynamic> event) {
+    final reactions = event['reactions'];
+    if (reactions is! List) return;
+
+    final newBursts = <RoomReactionBurst>[];
+    for (final item in reactions) {
       if (item is! Map<String, dynamic>) continue;
-      final userId = item['userId'], reaction = item['reaction'];
-      final emoji = emojis[reaction];
-      if (userId is String && emoji != null) {
-        next.add(
-          RoomReactionBurst(
-            _nextReactionId++,
-            userId,
-            reaction as String,
-            emoji,
-          ),
-        );
-      }
+      final userId = item['userId'];
+      final reaction = item['reaction'];
+      if (userId is! String || reaction is! String) continue;
+      final emoji = _roomReactionEmojis[reaction];
+      if (emoji == null) continue;
+      newBursts.add(
+        RoomReactionBurst(_nextReactionId++, userId, reaction, emoji),
+      );
     }
-    if (next.isEmpty) return;
-    final combined = [...reactionBursts, ...next];
+    if (newBursts.isEmpty) return;
+
+    final combined = [...reactionBursts, ...newBursts];
     reactionBursts = combined.length > 24
         ? combined.sublist(combined.length - 24)
         : combined;
@@ -369,19 +385,7 @@ class LiveVoice extends ChangeNotifier {
   }
 
   Future<bool> sendReaction(String reaction) {
-    const allowed = {
-      'THUMBS_UP',
-      'HEART',
-      'LAUGH',
-      'CLAP',
-      'FIRE',
-      'PARTY',
-      'SMILE',
-      'SPARKLES',
-      'WOW',
-      'THANKS',
-    };
-    if (!allowed.contains(reaction)) return Future.value(false);
+    if (!_roomReactionEmojis.containsKey(reaction)) return Future.value(false);
     return perform((id) => api.reactToRoom(id, reaction));
   }
 

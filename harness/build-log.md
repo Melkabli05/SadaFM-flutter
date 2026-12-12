@@ -204,3 +204,9 @@ Separated speaker rows, raised hands, audience preview, paged audience, particip
 Split the conversation build into explicit poll, topic, muted-member, comment, reaction and composer sections. Replaced untyped action strings with `_CommentAction` and kept confirmation before deleting a comment or muting a member.
 
 `./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. No emulator, physical-device or staging run was performed for this source-only refactor.
+
+## 2026-12-12 live voice event readability
+
+Extracted Micro-Mic invite, solo-room idle-warning and reaction parsing from the provider's realtime event dispatcher. Centralized supported reaction codes with their emoji mapping and reused it for server submission validation.
+
+`./scripts/verify.sh` passed structure checks across 122 Dart files, formatting for 123 files, static analysis and all 92 unit/widget tests. The full suite includes realtime invite, keepalive, room reaction and microphone coverage. No emulator, physical-device or staging run was performed for this source-only refactor.
