@@ -46,4 +46,28 @@ void main() {
       expect(signedMethod, 'GET');
     },
   );
+
+  test('SSE requests preserve the selected target language', () async {
+    final transport = MockClient((request) async {
+      expect(request.url.queryParameters, {'targetLanguage': 'fr'});
+      return http.Response(
+        '',
+        200,
+        headers: {'content-type': 'text/event-stream'},
+      );
+    });
+    addTearDown(transport.close);
+    final api = ApiClient(
+      origin: Uri.parse('https://example.test'),
+      client: transport,
+      accessToken: () async => 'test-token',
+    );
+
+    await openEvents(
+      api,
+      transport,
+      ['voice-rooms', 'feed'],
+      query: {'targetLanguage': 'fr'},
+    ).toList();
+  });
 }

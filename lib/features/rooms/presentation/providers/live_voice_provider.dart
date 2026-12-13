@@ -640,6 +640,13 @@ class LiveVoice extends ChangeNotifier {
     return participant?.attributes['seatMode'] == 'MICRO_MIC';
   }
 
+  Listenable? participantListenable(String userId) => _participant(userId);
+
+  bool? participantIsSpeaking(String userId) =>
+      _participant(userId)?.isSpeaking;
+
+  bool? participantIsMuted(String userId) => _participant(userId)?.isMuted;
+
   int? microMicSecondsRemaining(String userId) {
     final participant = _participant(userId);
     if (participant?.attributes['seatMode'] != 'MICRO_MIC') return null;

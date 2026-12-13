@@ -42,7 +42,6 @@ class StagePeople extends StatelessWidget {
             voice: voice,
             room: room,
             currentUserId: currentUserId,
-            canManageRoom: canManageRoom,
             imageOrigin: imageOrigin,
           ),
       ],
@@ -110,14 +109,12 @@ class _AudiencePreview extends StatelessWidget {
     required this.voice,
     required this.room,
     required this.currentUserId,
-    required this.canManageRoom,
     required this.imageOrigin,
   });
 
   final LiveVoice voice;
   final JoinedRoom room;
   final String currentUserId;
-  final bool canManageRoom;
   final Uri? imageOrigin;
 
   @override
@@ -142,7 +139,7 @@ class _AudiencePreview extends StatelessWidget {
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(
-          onPressed: canManageRoom ? () => _showAudience(context) : null,
+          onPressed: () => _showAudience(context),
           icon: const Icon(Icons.groups_outlined),
           label: Text(context.l.viewAllListeners),
         ),

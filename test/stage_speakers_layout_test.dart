@@ -1,0 +1,121 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
+
+Map<String, dynamic> _speaker(String id, String name) => {
+  'userId': id,
+  'displayName': name,
+  'avatarUrl': null,
+  'nativeLanguage': 'ar',
+};
+
+JoinedRoom _room() => JoinedRoom.fromJson({
+  'role': 'LISTENER',
+  'isModerator': false,
+  'room': {
+    'id': 'room-1',
+    'title': 'Practice',
+    'topic': '',
+    'hostId': 'host',
+    'targetLanguage': 'fr',
+    'maxStageSeats': 8,
+    'participantCount': 4,
+    'host': {'userId': 'host', 'displayName': 'مريم'},
+  },
+  'snapshot': {
+    'speakers': [
+      _speaker('host', 'مريم'),
+      _speaker('speaker-2', 'سلمى'),
+      _speaker('speaker-3', 'ياسين'),
+      _speaker('speaker-4', 'ليلى'),
+    ],
+    'audienceCount': 0,
+    'audience': {
+      'audiencePreview': [],
+      'hasMoreAudience': false,
+      'nextCursor': null,
+    },
+    'moderators': [],
+    'hostMuted': [],
+    'handRaiseProfiles': [],
+    'handRaiseQueue': [],
+    'pendingInvites': [],
+    'chat': {
+      'comments': [],
+      'topic': null,
+      'muted': false,
+      'mutedUsers': [],
+      'reactions': [],
+    },
+    'engagement': {},
+  },
+});
+
+void main() {
+  testWidgets('stage adapts to narrow Arabic text without clipping speakers', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 780);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final voice = LiveVoice(
+      RoomApi(
+        ApiClient(
+          origin: Uri.https('rooms.test'),
+          client: MockClient((_) async => throw StateError('Unexpected call')),
+          accessToken: () async => 'token',
+        ),
+      ),
+    );
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        theme: SadaTheme.dark,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.7)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: StageSpeakers(
+              voice: voice,
+              room: _room(),
+              currentUserId: 'listener',
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final host = find.byKey(const ValueKey('room-speaker-host'));
+    final second = find.byKey(const ValueKey('room-speaker-speaker-2'));
+    final third = find.byKey(const ValueKey('room-speaker-speaker-3'));
+    expect(host, findsOneWidget);
+    expect(second, findsOneWidget);
+    expect(third, findsOneWidget);
+    expect(
+      tester.getTopLeft(host).dy,
+      closeTo(tester.getTopLeft(second).dy, 1),
+    );
+    expect(
+      tester.getTopLeft(third).dy,
+      greaterThan(tester.getTopLeft(host).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+}

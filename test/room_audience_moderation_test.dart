@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
@@ -22,8 +23,9 @@ Map<String, dynamic> _snapshot({
   List<String> listeners = const ['listener-1'],
   bool hasMore = false,
   String? nextCursor,
+  String role = 'HOST',
 }) => {
-  'role': 'HOST',
+  'role': role,
   'isModerator': false,
   'room': {
     'id': 'room-1',
@@ -438,4 +440,60 @@ void main() {
       expect(voice.error, isA<ApiFailure>());
     },
   );
+
+  testWidgets('listeners can open the complete audience list', (tester) async {
+    final voice = _ConnectedVoice(
+      RoomApi(
+        ApiClient(
+          origin: Uri.https('rooms.test'),
+          client: MockClient((request) async {
+            if (request.url.path.endsWith('/participants/snapshot')) {
+              return http.Response(
+                jsonEncode(_snapshot(role: 'LISTENER')),
+                200,
+              );
+            }
+            return http.Response('', 503);
+          }),
+          accessToken: () async => 'token',
+        ),
+      ),
+    )..roomId = 'room-1';
+    addTearDown(voice.dispose);
+    await voice.refresh();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: voice,
+            builder: (context, _) => SingleChildScrollView(
+              child: StagePeople(
+                voice: voice,
+                room: voice.joined!,
+                currentUserId: 'listener-1',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('room-audience-preview')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('View all listeners'));
+
+    final viewAll = find.ancestor(
+      of: find.text('View all listeners'),
+      matching: find.byType(TextButton),
+    );
+    expect(tester.widget<TextButton>(viewAll).onPressed, isNotNull);
+    await tester.tap(viewAll);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RoomAudienceSheet), findsOneWidget);
+    expect(find.text('Listener 1'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -22,3 +22,8 @@ Objective demonstrably met, no regressions, accessibility and privacy reviewed w
 
 ## Contract acceptance
 Use docs/API_COVERAGE.csv for the relevant operations, docs/REALTIME.md for channel ownership, and docs/FEATURE_ACCEPTANCE.md for UI and failure requirements. Obtain missing DTOs/configuration before implementing; record per-operation evidence. Private chat remains blocked pending a separate approved contract.
+
+## 2026-12-13 Rooms slice
+Production discovery uses the same selected-language filter for keyset pages and its SSE subscription. It offers verified language defaults, an all-language picker, local search over loaded records, responsive lazy cards with server-backed speaker previews, empty-state broadening, and stale-request protection. The active room has an adaptive participant stage, listener-accessible paginated audience, keyboard-aware persistent comment composer with retry-safe drafts, profile-load recovery and confirmed room switching with host successor selection.
+
+`./scripts/verify.sh` passed for 156 Dart files, formatting across 157 files, static analysis and 144 tests. Android debug build and API 35 AVD widget captures succeeded. The discovery capture shows the active-room return entry once and a separate room card. Captures use fixture providers and a connected-state fake, so they do not verify service responses or audio. Staging remains 0/102 and physical Android/iOS audio checks are still blocked. See the 2026-12-13 entry in `harness/build-log.md` for exact command output and screenshots.

@@ -1,19 +1,31 @@
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
+import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 class _ConnectedVoice extends LiveVoice {
   _ConnectedVoice(super.api);
   @override
   bool get connected => true;
+}
+
+class _ChatProfileController extends MemberProfileController {
+  @override
+  Future<MemberProfile?> build() async =>
+      const MemberProfile('host', 'Host', 'host', 'en', [], '', null);
 }
 
 Map<String, dynamic> _snapshot({
@@ -311,78 +323,107 @@ void main() {
   testWidgets('a failed room comment keeps its draft until retry succeeds', (
     tester,
   ) async {
-    final comments = <Map<String, dynamic>>[];
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+
+    final comments = [
+      for (var index = 0; index < 12; index++)
+        {
+          'id': 'existing-$index',
+          'authorId': 'host',
+          'type': 'TEXT',
+          'content': 'Existing room comment $index',
+          'pinnedAt': null,
+        },
+    ];
     final requests = <http.Request>[];
     var attempts = 0;
-    final voice =
-        _ConnectedVoice(
-            RoomApi(
-              ApiClient(
-                origin: Uri.https('rooms.test'),
-                client: MockClient((request) async {
-                  requests.add(request);
-                  if (request.method == 'GET' &&
-                      request.url.path.endsWith('/participants/snapshot')) {
-                    return http.Response(
-                      jsonEncode(_snapshot(comments: comments, mutedUsers: [])),
-                      200,
-                    );
-                  }
-                  if (request.method == 'POST' &&
-                      request.url.path.endsWith('/comments')) {
-                    attempts++;
-                    if (attempts == 1) return http.Response('', 503);
-                    final body =
-                        jsonDecode(request.body) as Map<String, dynamic>;
-                    comments.add({
-                      'id': 'comment-$attempts',
-                      'authorId': 'host',
-                      'type': body['type'],
-                      'content': body['content'],
-                      'pinnedAt': null,
-                    });
-                    return http.Response('', 201);
-                  }
-                  return http.Response('', 404);
-                }),
-                accessToken: () async => 'token',
-              ),
-            ),
-          )
-          ..roomId = 'room'
-          ..fresh = true;
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'GET' &&
+            request.url.path.endsWith('/participants/snapshot')) {
+          return http.Response(
+            jsonEncode(_snapshot(comments: comments, mutedUsers: [])),
+            200,
+          );
+        }
+        if (request.method == 'GET' &&
+            request.url.path.endsWith('/voice-rooms/room')) {
+          return http.Response(
+            jsonEncode(_snapshot(comments: comments, mutedUsers: [])['room']),
+            200,
+          );
+        }
+        if (request.method == 'POST' &&
+            request.url.path.endsWith('/comments')) {
+          attempts++;
+          if (attempts == 1) return http.Response('', 503);
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          comments.add({
+            'id': 'comment-$attempts',
+            'authorId': 'host',
+            'type': body['type'],
+            'content': body['content'],
+            'pinnedAt': null,
+          });
+          return http.Response('', 201);
+        }
+        return http.Response('', 404);
+      }),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true;
     addTearDown(voice.dispose);
     await voice.refresh();
 
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: ListenableBuilder(
-            listenable: voice,
-            builder: (context, _) => SingleChildScrollView(
-              child: LiveConversation(
-                voice: voice,
-                room: voice.joined!,
-                myId: 'host',
-              ),
+      ProviderScope(
+        overrides: [
+          roomClientProvider.overrideWithValue(api),
+          liveVoiceProvider.overrideWithValue(voice),
+          memberProfileProvider.overrideWith(_ChatProfileController.new),
+          configurationProvider.overrideWithValue(
+            const MobileConfiguration(
+              '',
+              '',
+              '',
+              'https://users.test',
+              'https://rooms.test',
             ),
           ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const LiveRoomScreen('room'),
         ),
       ),
     );
 
+    await tester.pumpAndSettle();
+
+    final composer = find.byType(TextField);
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    expect(composer, findsOneWidget);
+    expect(tester.getRect(composer).bottom, lessThan(544));
+
     const draft = '  Practice the past tense  ';
-    await tester.enterText(find.byType(TextField), draft);
+    await tester.enterText(composer, draft);
     await tester.pump();
     expect(voice.draft, draft);
     expect(voice.fresh, isTrue);
     expect(voice.busy, isFalse);
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text,
-      draft,
-    );
+    expect(tester.widget<TextField>(composer).controller!.text, draft);
     final sendButton = find.ancestor(
       of: find.byIcon(Icons.send),
       matching: find.byType(IconButton),
@@ -392,16 +433,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(attempts, 1);
     expect(voice.draft, draft);
-    expect(
-      tester.widget<TextField>(find.byType(TextField)).controller!.text,
-      draft,
-    );
+    expect(tester.widget<TextField>(composer).controller!.text, draft);
 
     await tester.tap(find.byIcon(Icons.send));
     await tester.pumpAndSettle();
     expect(attempts, 2);
     expect(voice.draft, isEmpty);
-    expect(voice.joined!.messages.single.content, draft.trim());
+    expect(voice.joined!.messages.last.content, draft.trim());
     final successfulPost = requests.lastWhere(
       (request) => request.method == 'POST',
     );

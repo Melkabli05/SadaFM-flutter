@@ -7,12 +7,15 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
+import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 Map<String, dynamic> _room(String id, {String? title}) => {
@@ -54,12 +57,15 @@ ApiClient _api(http.Client client) => ApiClient(
 
 Widget _app(
   ApiClient api,
-  Stream<LiveDirectoryUpdate> updates, {
+  LiveDirectoryUpdate update, {
+  LiveVoice? voice,
   String? restorationScopeId,
 }) => ProviderScope(
   overrides: [
     roomClientProvider.overrideWith((ref) => api),
-    liveDirectoryProvider.overrideWith((ref) => updates),
+    liveDirectoryProvider.overrideWith((ref, language) => Stream.value(update)),
+    memberProfileProvider.overrideWith(_DiscoveryProfileController.new),
+    if (voice != null) liveVoiceProvider.overrideWithValue(voice),
   ],
   child: MaterialApp(
     restorationScopeId: restorationScopeId,
@@ -92,11 +98,7 @@ void main() {
     addTearDown(api.client.close);
 
     await tester.pumpWidget(
-      _app(
-        api,
-        Stream.value(const LiveDirectoryUpdate([], {})),
-        restorationScopeId: 'app',
-      ),
+      _app(api, const LiveDirectoryUpdate([], {}), restorationScopeId: 'app'),
     );
     await tester.pumpAndSettle();
 
@@ -110,7 +112,7 @@ void main() {
 
     final scrollable = find
         .descendant(
-          of: find.byType(PageBody),
+          of: find.byType(CustomScrollView),
           matching: find.byType(Scrollable),
         )
         .first;
@@ -193,6 +195,34 @@ void main() {
     expect(update!.participantCounts['paged-room'], 9);
   });
 
+  testWidgets('active room has one visible return entry', (tester) async {
+    final api = _api(
+      MockClient(
+        (_) async => http.Response(
+          jsonEncode(
+            _page([_room('room-1', title: 'Practice room')], hasNext: false),
+          ),
+          200,
+        ),
+      ),
+    );
+    addTearDown(api.client.close);
+    final voice = LiveVoice(RoomApi(api))..roomId = 'room-1';
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(
+      _app(api, const LiveDirectoryUpdate([], {}), voice: voice),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('live-discovery-room-room-1')),
+      findsNothing,
+    );
+    expect(find.text('Return to room'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('room discovery uses two columns at medium window widths', (
     tester,
   ) async {
@@ -215,9 +245,7 @@ void main() {
         );
       }),
     );
-    await tester.pumpWidget(
-      _app(api, Stream.value(const LiveDirectoryUpdate([], {}))),
-    );
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
     await tester.pumpAndSettle();
 
     final first = tester.getTopLeft(
@@ -268,9 +296,7 @@ void main() {
         );
       }),
     );
-    await tester.pumpWidget(
-      _app(api, Stream.value(const LiveDirectoryUpdate([], {}))),
-    );
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('live-discovery-room-room-1')),
@@ -285,26 +311,32 @@ void main() {
     expect(secondRoom.dx, closeTo(firstRoom.dx, 1));
     expect(secondRoom.dy, greaterThan(firstRoom.dy));
 
-    await tester.drag(find.byType(ListView), const Offset(0, -2400));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -7000));
     await tester.pumpAndSettle();
     final loadMore = find.text('Load more rooms');
     expect(loadMore, findsOneWidget);
     await tester.tap(loadMore);
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(ListView), const Offset(0, -500));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -7000));
     await tester.pumpAndSettle();
-    expect(find.text('Room 1'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
 
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 7000));
+    await tester.pumpAndSettle();
+    expect(find.text('Room 1'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -7000));
+    await tester.pumpAndSettle();
+
     final retry = find.text('Try again');
-    await tester.ensureVisible(retry);
     await tester.tap(retry);
     await tester.pumpAndSettle();
 
     expect(pageAttempts, 2);
-    expect(find.text('Room 1'), findsOneWidget);
     expect(find.text('Room 21'), findsOneWidget);
     expect(find.text('Try again'), findsNothing);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 7000));
+    await tester.pumpAndSettle();
+    expect(find.text('Room 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -320,7 +352,7 @@ void main() {
       }),
     );
     await tester.pumpWidget(
-      _app(api, Stream.value(const LiveDirectoryUpdate([], {'room-1'}))),
+      _app(api, const LiveDirectoryUpdate([], {'room-1'})),
     );
     await tester.pumpAndSettle();
 
@@ -349,8 +381,9 @@ void main() {
         overrides: [
           roomClientProvider.overrideWith((ref) => api),
           liveDirectoryProvider.overrideWith(
-            (ref) => Stream.value(const LiveDirectoryUpdate([], {})),
+            (ref, language) => Stream.value(const LiveDirectoryUpdate([], {})),
           ),
+          memberProfileProvider.overrideWith(_DiscoveryProfileController.new),
         ],
         child: MaterialApp(
           theme: SadaTheme.light,
@@ -368,7 +401,79 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Create room'), findsOneWidget);
-    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byType(FloatingActionButton), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('language changes reset the cursor and filter REST results', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final api = _api(
+      MockClient((request) async {
+        requests.add(request);
+        if (request.url.queryParameters.containsKey('afterId')) {
+          return http.Response(
+            jsonEncode(_page([_room('room-2')], hasNext: false)),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode(_page([_room('room-1')], hasNext: true)),
+          200,
+        );
+      }),
+    );
+    addTearDown(api.client.close);
+
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
+    await tester.pumpAndSettle();
+    expect(requests.first.url.queryParameters['targetLanguage'], 'fr');
+
+    await tester.tap(find.text('Load more rooms'));
+    await tester.pumpAndSettle();
+    expect(requests[1].url.queryParameters['afterId'], 'room-1');
+
+    await tester.tap(find.byTooltip('More languages'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English').last);
+    await tester.pumpAndSettle();
+
+    expect(requests.last.url.queryParameters['targetLanguage'], 'en');
+    expect(requests.last.url.queryParameters, isNot(contains('afterId')));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an empty language feed can broaden to all rooms', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final api = _api(
+      MockClient((request) async {
+        requests.add(request);
+        return http.Response(jsonEncode(_page([], hasNext: false)), 200);
+      }),
+    );
+    addTearDown(api.client.close);
+
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
+    await tester.pumpAndSettle();
+    expect(requests.first.url.queryParameters['targetLanguage'], 'fr');
+    expect(find.text('Explore all languages'), findsOneWidget);
+
+    await tester.tap(find.text('Explore all languages'));
+    await tester.pumpAndSettle();
+
+    expect(
+      requests.last.url.queryParameters,
+      isNot(contains('targetLanguage')),
+    );
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _DiscoveryProfileController extends MemberProfileController {
+  @override
+  Future<MemberProfile?> build() async =>
+      const MemberProfile('me', 'Me', 'me', 'ar', ['fr'], '', null);
 }

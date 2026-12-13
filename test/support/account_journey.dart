@@ -298,7 +298,7 @@ Future<void> accountJourney(WidgetTester tester) async {
         roomClientProvider.overrideWithValue(api),
         inboxEventsProvider.overrideWith((_) => const Stream.empty()),
         liveDirectoryProvider.overrideWith(
-          (_) => Stream.value(
+          (_, language) => Stream.value(
             const LiveDirectoryUpdate([
               ListedRoom('r', 'A real conversation', '', 'fr', null, 1),
             ], {}),

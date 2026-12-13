@@ -115,6 +115,14 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 | Notifications | Quiet lists and server unread state; no promotional cards |
 | Settings | Restrained forms and native switches; theme/language selections reflect saved preferences |
 
+## Rooms discovery and participation
+
+Discovery uses a lazy, vertically scrolling room feed. The first verified learning language is the default when present, then the native language; users can switch to All or select another language from a native sheet. The same selected language scopes keyset REST pages and the discovery SSE subscription. Search filters only rooms already loaded and includes title, topic, host and language; its label states that scope because the service does not provide free-text search. Do not fetch every room to simulate global search or invent Following, Upcoming or recommendation modes.
+
+Room cards use server title, topic, target language, host, participant count and expanded speaker summaries. They do not invent activity tags or people. The list preserves backend order, ignores stale page responses after a filter change, and uses two columns only when available content width reaches 600 dp. An empty language result can broaden to All. The active room return action stays visible while browsing, and room creation is hidden while a session is active.
+
+The active stage presents actual speakers in an adaptive grid. Each tile listens to its corresponding LiveKit participant for speaking and microphone state, includes a readable status label and shows management actions only when the room model grants them. Every joined member can open the paginated audience sheet; moderation remains role-gated. Comments scroll independently while a fixed composer stays with the stage controls. The composer moves above the keyboard, hides secondary reactions while focused and keeps its draft until the server confirms the comment. Switching rooms asks the user to confirm leaving; hosts then use the existing successor-selection flow before the next room connects.
+
 ## Intelligent interaction rules
 
 - Keep actions specific to the current role, permissions, connection and server state.

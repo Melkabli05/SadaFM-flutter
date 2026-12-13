@@ -41,8 +41,16 @@ Stream<ServerEvent> openEvents(
   http.Client transport,
   List<String> path, {
   String? lastId,
+  Map<String, String?>? query,
 }) async* {
-  final uri = api.origin.replace(pathSegments: ['api', 'v1', ...path]);
+  final queryParameters = {
+    for (final entry in query?.entries ?? const <MapEntry<String, String?>>[])
+      if (entry.value != null) entry.key: entry.value!,
+  };
+  final uri = api.origin.replace(
+    pathSegments: ['api', 'v1', ...path],
+    queryParameters: queryParameters.isEmpty ? null : queryParameters,
+  );
   final req = http.Request('GET', uri)..followRedirects = false;
   req.headers.addAll(await api.headersForRequest(uri, 'GET'));
   req.headers.addAll({'Accept': 'text/event-stream', 'Last-Event-ID': ?lastId});

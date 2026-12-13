@@ -63,6 +63,23 @@ class LiveRoomScreen extends ConsumerWidget {
     await session.leave(successor: successor);
   }
 
+  Future<void> switchRoom(
+    BuildContext context,
+    LiveVoice session,
+    String myId,
+  ) async {
+    final confirmed = await confirmAction(
+      context,
+      context.l.switchConfirm,
+      description: context.l.liveSwitchDetails,
+      action: context.l.switchLiveRoom,
+    );
+    if (!confirmed || !context.mounted) return;
+    await leave(context, session, myId);
+    if (!context.mounted || session.roomId != null) return;
+    await session.connect(id);
+  }
+
   Future<void> showHostSettings(
     BuildContext context,
     WidgetRef ref,
@@ -163,7 +180,21 @@ class LiveRoomScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final voice = ref.watch(liveVoiceProvider);
-    final myId = ref.watch(memberProfileProvider).requireValue!.id;
+    final profile = ref.watch(memberProfileProvider);
+    final myId = profile.value?.id;
+    if (myId == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: profile.hasError
+              ? RequestFeedback(
+                  profile.error!,
+                  () => ref.invalidate(memberProfileProvider),
+                )
+              : const CircularProgressIndicator(),
+        ),
+      );
+    }
     final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
     final details = ref.watch(roomDetailsProvider(id));
     return ListenableBuilder(
@@ -277,7 +308,13 @@ class LiveRoomScreen extends ConsumerWidget {
                       ),
                     ),
                   if (voice.roomId != null && !isHere)
-                    Text(context.l.leaveCurrentRoom),
+                    FilledButton.icon(
+                      onPressed: voice.busy
+                          ? null
+                          : () => switchRoom(context, voice, myId),
+                      icon: const Icon(Icons.swap_horiz),
+                      label: Text(context.l.switchLiveRoom),
+                    ),
                 ],
                 if (isHere && !voice.connected && voice.micOn)
                   FilledButton.icon(
@@ -324,39 +361,51 @@ class LiveRoomScreen extends ConsumerWidget {
             ),
           ),
           bottomNavigationBar: isHere && voice.connected && joined != null
-              ? SafeArea(
-                  top: false,
-                  child: Material(
-                    color: context.colors.surfaceContainerLow,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.fromSTEB(
-                        Space.lg,
-                        Space.sm,
-                        Space.lg,
-                        Space.sm,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _buildStageActions(context, voice, joined, myId),
-                          const SizedBox(height: Space.xs),
-                          Row(
-                            children: [
-                              Expanded(child: RoomReactions(voice)),
-                              if (voice.canSwitchAudioOutput) ...[
-                                const SizedBox(width: Space.xs),
-                                RoomAudioOutputControl(
-                                  available: voice.canSwitchAudioOutput,
-                                  speakerPreferred:
-                                      voice.speakerOutputPreferred,
-                                  busy: voice.audioOutputBusy,
-                                  onPressed: () =>
-                                      _toggleAudioOutput(context, voice),
-                                ),
-                              ],
+              ? AnimatedPadding(
+                  duration: SadaMotion.duration(context, SadaMotion.fast),
+                  curve: SadaMotion.curve,
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.viewInsetsOf(context).bottom,
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Material(
+                      color: context.colors.surfaceContainerLow,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          Space.lg,
+                          Space.sm,
+                          Space.lg,
+                          Space.sm,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            RoomCommentComposer(voice: voice, room: joined),
+                            const SizedBox(height: Space.xs),
+                            _buildStageActions(context, voice, joined, myId),
+                            if (MediaQuery.viewInsetsOf(context).bottom ==
+                                0) ...[
+                              const SizedBox(height: Space.xs),
+                              Row(
+                                children: [
+                                  Expanded(child: RoomReactions(voice)),
+                                  if (voice.canSwitchAudioOutput) ...[
+                                    const SizedBox(width: Space.xs),
+                                    RoomAudioOutputControl(
+                                      available: voice.canSwitchAudioOutput,
+                                      speakerPreferred:
+                                          voice.speakerOutputPreferred,
+                                      busy: voice.audioOutputBusy,
+                                      onPressed: () =>
+                                          _toggleAudioOutput(context, voice),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ],
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

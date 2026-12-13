@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -20,28 +21,8 @@ class LiveConversation extends StatefulWidget {
 }
 
 class _ConversationState extends State<LiveConversation> {
-  late final _composerController = TextEditingController(
-    text: widget.voice.draft,
-  );
-
   JoinedRoom get room => widget.room;
   LiveVoice get voice => widget.voice;
-
-  @override
-  void dispose() {
-    _composerController.dispose();
-    super.dispose();
-  }
-
-  Future<void> send() async {
-    final draft = _composerController.text;
-    if (draft.trim().isEmpty || draft.trim().length > 500) return;
-    final ok = await voice.perform((id) => voice.api.comment(id, draft.trim()));
-    if (ok && voice.draft == draft) {
-      voice.draft = '';
-      if (mounted) setState(_composerController.clear);
-    }
-  }
 
   Future<void> editTopic(BuildContext context, String? current) async {
     final topic = await showModalBottomSheet<String>(
@@ -155,8 +136,6 @@ class _ConversationState extends State<LiveConversation> {
             canSendRoomActions,
             isHost,
           ),
-        if (room.chatMuted) _buildMutedNotice(context),
-        if (!room.chatMuted) _buildComposer(context, canSendRoomActions),
       ],
     );
   }
@@ -336,35 +315,78 @@ class _ConversationState extends State<LiveConversation> {
       ),
     ],
   );
+}
 
-  Widget _buildMutedNotice(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Text(context.l.chatPostingMuted),
-  );
+class RoomCommentComposer extends StatefulWidget {
+  const RoomCommentComposer({
+    required this.voice,
+    required this.room,
+    super.key,
+  });
 
-  Widget _buildComposer(BuildContext context, bool canSendRoomActions) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: TextField(
-          controller: _composerController,
-          maxLength: 500,
-          minLines: 1,
-          maxLines: 4,
-          onChanged: (draft) => setState(() => voice.draft = draft),
-          decoration: InputDecoration(
-            labelText: context.l.write,
-            suffixIcon: IconButton(
-              tooltip: context.l.send,
-              onPressed:
-                  canSendRoomActions &&
-                      _composerController.text.trim().isNotEmpty
-                  ? send
-                  : null,
-              icon: const Icon(Icons.send),
-            ),
-          ),
+  final LiveVoice voice;
+  final JoinedRoom room;
+
+  @override
+  State<RoomCommentComposer> createState() => _RoomCommentComposerState();
+}
+
+class _RoomCommentComposerState extends State<RoomCommentComposer> {
+  late final _controller = TextEditingController(text: widget.voice.draft);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final draft = _controller.text;
+    if (draft.trim().isEmpty || draft.trim().length > 500) return;
+    final sent = await widget.voice.perform(
+      (id) => widget.voice.api.comment(id, draft.trim()),
+    );
+    if (!sent || widget.voice.draft != draft) return;
+    widget.voice.draft = '';
+    if (mounted) setState(_controller.clear);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.room.chatMuted) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.xs),
+        child: Semantics(
+          liveRegion: true,
+          child: Text(context.l.chatPostingMuted),
         ),
       );
+    }
+    final canSend =
+        widget.voice.connected && widget.voice.fresh && !widget.voice.busy;
+    return TextField(
+      controller: _controller,
+      maxLength: 500,
+      minLines: 1,
+      maxLines: 3,
+      textCapitalization: TextCapitalization.sentences,
+      onChanged: (draft) {
+        widget.voice.draft = draft;
+        setState(() {});
+      },
+      decoration: InputDecoration(
+        labelText: context.l.write,
+        counterText: '',
+        suffixIcon: IconButton(
+          tooltip: context.l.send,
+          onPressed: canSend && _controller.text.trim().isNotEmpty
+              ? _send
+              : null,
+          icon: const Icon(Icons.send),
+        ),
+      ),
+    );
+  }
 }
 
 class _ChatTopicSheet extends StatefulWidget {

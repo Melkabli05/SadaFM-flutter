@@ -20,8 +20,21 @@ class _Publication extends Fake
 
 class _Participant extends Fake implements lk.LocalParticipant {
   final _attributes = <String, String>{};
+  final _listeners = ChangeNotifier();
+
+  @override
+  void addListener(VoidCallback listener) => _listeners.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _listeners.removeListener(listener);
+
   @override
   String get identity => 'speaker';
+  @override
+  bool get isSpeaking => false;
+  @override
+  bool get isMuted => false;
   @override
   UnmodifiableMapView<String, String> get attributes =>
       UnmodifiableMapView(_attributes);
@@ -54,8 +67,21 @@ class _RemoteParticipant extends Fake implements lk.RemoteParticipant {
            .map(_RemoteAudioPublication.new)
            .toList();
 
+  final _listeners = ChangeNotifier();
+
+  @override
+  void addListener(VoidCallback listener) => _listeners.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _listeners.removeListener(listener);
+
   @override
   final String identity;
+  @override
+  bool get isSpeaking => false;
+  @override
+  bool get isMuted => false;
   final Map<String, String> _attributes;
   @override
   UnmodifiableMapView<String, String> get attributes =>

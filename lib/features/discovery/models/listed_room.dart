@@ -1,3 +1,18 @@
+class RoomSpeakerPreview {
+  const RoomSpeakerPreview(this.id, this.name, this.avatarUrl);
+
+  factory RoomSpeakerPreview.fromJson(Map<String, dynamic> data) =>
+      RoomSpeakerPreview(
+        data['userId'] as String,
+        data['displayName'] as String?,
+        data['avatarUrl'] as String?,
+      );
+
+  final String id;
+  final String? name;
+  final String? avatarUrl;
+}
+
 class ListedRoom {
   const ListedRoom(
     this.id,
@@ -7,6 +22,8 @@ class ListedRoom {
     this.host,
     this.count, [
     this.hostAvatarUrl,
+    this.speakerProfiles = const [],
+    this.hostId,
   ]);
   factory ListedRoom.fromJson(Map<String, dynamic> data) => ListedRoom(
     data['id'] as String,
@@ -16,13 +33,29 @@ class ListedRoom {
     data['host']?['displayName'] as String?,
     data['participantCount'] as int,
     data['host']?['avatarUrl'] as String?,
+    (data['speakerProfiles'] as List? ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(RoomSpeakerPreview.fromJson)
+        .toList(),
+    data['hostId'] as String?,
   );
   final String id, title, topic, language;
   final String? host;
   final String? hostAvatarUrl;
+  final List<RoomSpeakerPreview> speakerProfiles;
+  final String? hostId;
   final int count;
-  ListedRoom withCount(int value) =>
-      ListedRoom(id, title, topic, language, host, value, hostAvatarUrl);
+  ListedRoom withCount(int value) => ListedRoom(
+    id,
+    title,
+    topic,
+    language,
+    host,
+    value,
+    hostAvatarUrl,
+    speakerProfiles,
+    hostId,
+  );
 }
 
 class RoomDirectoryPage {
@@ -85,13 +118,17 @@ class RoomDirectory {
           ListedRoom.fromJson,
         );
         _rooms = {for (final room in list) room.id: room};
+        _closedRoomIds.clear();
+        _participantCounts.clear();
       case 'ROOM_OPENED' || 'ROOM_UPDATED':
         final room = ListedRoom.fromJson(event['room'] as Map<String, dynamic>);
         _closedRoomIds.remove(room.id);
+        _participantCounts.remove(room.id);
         _rooms?[room.id] = room;
       case 'ROOM_CLOSED':
         final id = event['roomId'] as String;
         _closedRoomIds.add(id);
+        _participantCounts.remove(id);
         _rooms?.remove(id);
       case 'ROOM_STATS':
         final id = event['roomId'] as String;
