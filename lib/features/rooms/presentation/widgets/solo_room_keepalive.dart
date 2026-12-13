@@ -23,7 +23,7 @@ class SoloRoomKeepalive extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return Card(
-      color: Theme.of(context).colorScheme.tertiaryContainer,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

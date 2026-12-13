@@ -347,7 +347,7 @@ class _RoomAttendance extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: ShapeDecoration(
-          color: context.colors.secondaryContainer,
+          color: context.colors.primaryContainer,
           shape: SadaShapes.pill,
         ),
         child: Row(
@@ -356,13 +356,13 @@ class _RoomAttendance extends StatelessWidget {
             Icon(
               Icons.headphones,
               size: 16,
-              color: context.colors.onSecondaryContainer,
+              color: context.colors.onPrimaryContainer,
             ),
             const SizedBox(width: 4),
             Text(
               '$count',
               style: context.text.labelLarge?.copyWith(
-                color: context.colors.onSecondaryContainer,
+                color: context.colors.onPrimaryContainer,
                 fontWeight: FontWeight.w700,
               ),
             ),

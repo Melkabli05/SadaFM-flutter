@@ -33,7 +33,7 @@ class RoomBluetoothPermissionNotice extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       child: Material(
-        color: context.colors.secondaryContainer,
+        color: context.colors.primaryContainer,
         shape: SadaShapes.medium,
         child: Padding(
           padding: const EdgeInsets.all(Space.md),
@@ -45,10 +45,17 @@ class RoomBluetoothPermissionNotice extends StatelessWidget {
                 children: [
                   Icon(
                     Icons.bluetooth_disabled_outlined,
-                    color: context.colors.onSecondaryContainer,
+                    color: context.colors.onPrimaryContainer,
                   ),
                   const SizedBox(width: Space.sm),
-                  Expanded(child: Text(message)),
+                  Expanded(
+                    child: Text(
+                      message,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: context.colors.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
                 ],
               ),
               Align(

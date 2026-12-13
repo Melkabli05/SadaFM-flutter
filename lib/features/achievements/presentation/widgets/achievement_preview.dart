@@ -19,14 +19,14 @@ class AchievementPreview extends StatelessWidget {
               (
                 Icons.bolt,
                 context.l.quizStreak,
-                c.secondaryContainer,
-                c.onSecondaryContainer,
+                c.tertiaryContainer,
+                c.onTertiaryContainer,
               ),
               (
                 Icons.forum,
                 context.l.roomRegular,
-                c.tertiaryContainer,
-                c.onTertiaryContainer,
+                c.secondaryContainer,
+                c.onSecondaryContainer,
               ),
               (
                 Icons.calendar_today,

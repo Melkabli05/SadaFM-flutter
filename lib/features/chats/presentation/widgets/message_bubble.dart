@@ -23,7 +23,7 @@ class MessageBubble extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: m.mine
-            ? context.colors.primaryContainer
+            ? context.colors.surfaceContainerLow
             : context.colors.surfaceContainer,
         borderRadius: BorderRadiusDirectional.only(
           topStart: const Radius.circular(20),
@@ -75,11 +75,7 @@ class MessageBubble extends StatelessWidget {
               textDirection: Bidi.detectRtlDirectionality(m.text)
                   ? TextDirection.rtl
                   : TextDirection.ltr,
-              style: TextStyle(
-                color: m.mine
-                    ? context.colors.onPrimaryContainer
-                    : context.colors.onSurface,
-              ),
+              style: TextStyle(color: context.colors.onSurface),
             ),
           ],
         ),

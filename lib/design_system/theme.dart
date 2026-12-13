@@ -69,61 +69,44 @@ abstract final class SadaTheme {
 
   static ThemeData build(Brightness brightness, {bool highContrast = false}) {
     final dark = brightness == Brightness.dark;
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: const Color(0xff38664f),
-          brightness: brightness,
-          dynamicSchemeVariant: DynamicSchemeVariant.expressive,
-          contrastLevel: highContrast ? 1 : 0,
-        ).copyWith(
-          primary: Color(
-            dark
-                ? highContrast
-                      ? 0xffc7f5d2
-                      : 0xffa3d2b0
-                : highContrast
-                ? 0xff214632
-                : 0xff38664f,
-          ),
-          onPrimary: Color(dark ? 0xff153b27 : 0xffffffff),
-          primaryContainer: Color(
-            dark
-                ? highContrast
-                      ? 0xff19432d
-                      : 0xff254c37
-                : highContrast
-                ? 0xffc1e2ca
-                : 0xffd2ead7,
-          ),
-          onPrimaryContainer: Color(dark ? 0xffd2ead7 : 0xff173d2c),
-          secondary: Color(dark ? 0xffe4c78e : 0xff74541c),
-          onSecondary: Color(dark ? 0xff3d2c0c : 0xffffffff),
-          secondaryContainer: Color(dark ? 0xff594622 : 0xfff2ddb0),
-          onSecondaryContainer: Color(dark ? 0xffffe8b8 : 0xff513b16),
-          tertiary: Color(dark ? 0xffc9bdf1 : 0xff594782),
-          onTertiary: Color(dark ? 0xff30204f : 0xffffffff),
-          tertiaryContainer: Color(dark ? 0xff493568 : 0xffe5dff5),
-          onTertiaryContainer: Color(dark ? 0xffeee8ff : 0xff403267),
-          surface: Color(dark ? 0xff191e18 : 0xffffffff),
-          surfaceContainerLowest: Color(dark ? 0xff141813 : 0xfff9f8f3),
-          surfaceContainerLow: Color(dark ? 0xff1d231c : 0xfff5f4ed),
-          surfaceContainer: Color(dark ? 0xff252c24 : 0xffefeee6),
-          surfaceContainerHigh: Color(dark ? 0xff30382e : 0xffe7e8df),
-          surfaceContainerHighest: Color(dark ? 0xff394136 : 0xffdfe3d9),
-          onSurface: Color(dark ? 0xfff0f3eb : 0xff1d211c),
-          onSurfaceVariant: Color(dark ? 0xffc4cdc0 : 0xff454b43),
-          outline: Color(dark ? 0xff90988d : 0xff747b70),
-          outlineVariant: Color(dark ? 0xff454d43 : 0xffc5cbbf),
-          error: Color(dark ? 0xffffb4ab : 0xffba1a1a),
-          onError: Color(dark ? 0xff690005 : 0xffffffff),
-          errorContainer: Color(dark ? 0xff93000a : 0xffffdad6),
-          onErrorContainer: Color(dark ? 0xffffdad6 : 0xff410002),
-          inverseSurface: Color(dark ? 0xffe2e4da : 0xff2e322d),
-          onInverseSurface: Color(dark ? 0xff30352e : 0xfff0f1ea),
-          inversePrimary: Color(dark ? 0xff38664f : 0xffb8d7c1),
-          scrim: const Color(0xff000000),
-          shadow: const Color(0xff000000),
-        );
+    final generatedScheme = ColorScheme.fromSeed(
+      seedColor: const Color(0xff006a70),
+      brightness: brightness,
+      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+      contrastLevel: highContrast ? 1 : 0,
+    );
+    final scheme = generatedScheme.copyWith(
+      primary: Color(dark ? 0xff78d5da : 0xff006a70),
+      onPrimary: Color(dark ? 0xff00363a : 0xffffffff),
+      primaryContainer: Color(dark ? 0xff004f55 : 0xffb9eff0),
+      onPrimaryContainer: Color(dark ? 0xffb9eff0 : 0xff00363a),
+      secondary: Color(dark ? 0xffffb4a3 : 0xffa14c38),
+      onSecondary: Color(dark ? 0xff5b2117 : 0xffffffff),
+      secondaryContainer: Color(dark ? 0xff76382a : 0xffffdbd1),
+      onSecondaryContainer: Color(dark ? 0xffffdbd1 : 0xff612719),
+      tertiary: Color(dark ? 0xffcdbdfa : 0xff65558f),
+      onTertiary: Color(dark ? 0xff34255c : 0xffffffff),
+      tertiaryContainer: Color(dark ? 0xff4d3d74 : 0xffe8ddff),
+      onTertiaryContainer: Color(dark ? 0xffe8ddff : 0xff34255c),
+      surface: Color(dark ? 0xff101819 : 0xfff5fafa),
+      surfaceContainer: Color(dark ? 0xff202c2d : 0xffe7f0f0),
+      onSurface: Color(dark ? 0xffe1ebea : 0xff192324),
+      onSurfaceVariant: Color(dark ? 0xffbacbcd : 0xff465a5c),
+      surfaceTint: Color(dark ? 0xff78d5da : 0xff006a70),
+      inversePrimary: Color(dark ? 0xff006a70 : 0xff78d5da),
+      primaryFixed: const Color(0xffb9eff0),
+      primaryFixedDim: const Color(0xff78d5da),
+      onPrimaryFixed: const Color(0xff00363a),
+      onPrimaryFixedVariant: const Color(0xff004f55),
+      secondaryFixed: const Color(0xffffdbd1),
+      secondaryFixedDim: const Color(0xffffb4a3),
+      onSecondaryFixed: const Color(0xff5b2117),
+      onSecondaryFixedVariant: const Color(0xff76382a),
+      tertiaryFixed: const Color(0xffe8ddff),
+      tertiaryFixedDim: const Color(0xffcdbdfa),
+      onTertiaryFixed: const Color(0xff34255c),
+      onTertiaryFixedVariant: const Color(0xff4d3d74),
+    );
     final base = ThemeData(useMaterial3: true, colorScheme: scheme);
     final text = base.textTheme.copyWith(
       displaySmall: base.textTheme.displaySmall?.copyWith(
@@ -165,10 +148,10 @@ abstract final class SadaTheme {
     );
 
     return base.copyWith(
-      scaffoldBackgroundColor: scheme.surfaceContainerLowest,
+      scaffoldBackgroundColor: scheme.surface,
       textTheme: text,
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surfaceContainerLowest,
+        backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -193,7 +176,7 @@ abstract final class SadaTheme {
         }),
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: scheme.surfaceContainerLowest,
+        backgroundColor: scheme.surface,
         indicatorColor: scheme.primaryContainer,
         indicatorShape: SadaShapes.pill,
         labelType: NavigationRailLabelType.all,
@@ -273,10 +256,10 @@ abstract final class SadaTheme {
         shape: SadaShapes.pill,
         side: BorderSide.none,
         backgroundColor: scheme.surfaceContainerHigh,
-        selectedColor: scheme.secondaryContainer,
+        selectedColor: scheme.primaryContainer,
         labelStyle: text.labelLarge?.copyWith(color: scheme.onSurface),
         secondaryLabelStyle: text.labelLarge?.copyWith(
-          color: scheme.onSecondaryContainer,
+          color: scheme.onPrimaryContainer,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       ),

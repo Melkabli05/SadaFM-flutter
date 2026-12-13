@@ -32,8 +32,8 @@ Future<DemoActivity?> showActivityLauncher(
           DemoActivity.wordClue,
           c.l.wordClue,
           Icons.translate,
-          colors.primaryContainer,
-          colors.onPrimaryContainer,
+          colors.tertiaryContainer,
+          colors.onTertiaryContainer,
         ),
         (
           DemoActivity.twoTruths,
@@ -53,8 +53,8 @@ Future<DemoActivity?> showActivityLauncher(
           DemoActivity.poll,
           c.l.poll,
           Icons.poll,
-          colors.primaryContainer,
-          colors.onPrimaryContainer,
+          colors.secondaryContainer,
+          colors.onSecondaryContainer,
         ),
       ];
       return SafeArea(

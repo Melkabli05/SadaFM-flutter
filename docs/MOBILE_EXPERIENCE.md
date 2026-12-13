@@ -2,7 +2,7 @@
 
 This Flutter repository contains the native Android and iOS app. The earlier v0.6 preview-only design description is superseded. The default route uses the account, discovery, voice, social, notification, profile, achievement and preference services described in `docs/IMPLEMENTATION_STATUS.md`; local fixture screens remain isolated in the preview entry.
 
-`DESIGN.md` is the authoritative visual system. It records the Forest & Sand roles, typography, spacing, shapes, motion, component compatibility, feature direction, accessibility and acceptance checks. `docs/ARCHITECTURE.md` remains authoritative for Riverpod, go_router, feature ownership and component boundaries.
+`DESIGN.md` is the authoritative visual system. It records the Ocean & Coral roles, typography, spacing, shapes, motion, component compatibility, feature direction, accessibility and acceptance checks. `docs/ARCHITECTURE.md` remains authoritative for Riverpod, go_router, feature ownership and component boundaries.
 
 ## Current implementation boundaries
 
@@ -14,12 +14,12 @@ This Flutter repository contains the native Android and iOS app. The earlier v0.
 
 ## Expressive treatments now in the native UI
 
-- Shared light, dark and high-contrast Forest & Sand themes define the complete Material `ColorScheme`, semantic component styles and accessible button sizing.
+- Shared light, dark and high-contrast Ocean & Coral themes define the complete Material `ColorScheme`, semantic component styles and accessible button sizing.
 - Discovery and people use native `SearchBar` controls, preserved query text and a localized clear action. People search retains the service's 50-character limit and debounce.
 - Room summaries and the active-room return control use the SadaFM voice identity surface. Joined-room stage actions and reactions stay in a safe-area-aware bottom toolbar while room content scrolls.
 - Stage actions prioritize the current user's available task, including microphone, invitation, stage and raised-hand states. Microphone labels and icons change together, and local transition timing respects reduced motion.
-- Activity selection uses a compact native list with tonal activity marks. Active activities use tertiary containment.
-- Owner and public profiles share the same presentational identity header. Achievements use the Material gem shape and only display server-provided descriptions and progress.
+- Activity selection uses a compact native list with tonal activity marks. Active social activities use coral containment; creative and language activities use lavender.
+- Owner and public profiles share the same calm, neutral identity header. Spoken-language details use aqua containers; learning-language details use lavender. Achievements use the Material gem shape and only display server-provided descriptions and progress.
 - Chats, alerts and settings retain calm list/form layouts through shared component themes. The demo messaging preview is not described as production messaging.
 
 ## Verification limits

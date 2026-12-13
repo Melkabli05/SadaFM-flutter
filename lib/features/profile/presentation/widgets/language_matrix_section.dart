@@ -109,7 +109,11 @@ class _LanguageMatrixSectionState extends ConsumerState<LanguageMatrixSection> {
               children: [
                 for (final code in matrix.nativeLanguages)
                   ListTile(
-                    leading: const Icon(Icons.record_voice_over_outlined),
+                    leading: CircleAvatar(
+                      backgroundColor: context.colors.primaryContainer,
+                      foregroundColor: context.colors.onPrimaryContainer,
+                      child: const Icon(Icons.record_voice_over_outlined),
+                    ),
                     title: Text(languageLabel(context, code)),
                     subtitle: Text(context.l.native),
                   ),
@@ -123,7 +127,11 @@ class _LanguageMatrixSectionState extends ConsumerState<LanguageMatrixSection> {
                   ),
                 for (final entry in matrix.learningLanguages)
                   ListTile(
-                    leading: const Icon(Icons.translate),
+                    leading: CircleAvatar(
+                      backgroundColor: context.colors.tertiaryContainer,
+                      foregroundColor: context.colors.onTertiaryContainer,
+                      child: const Icon(Icons.translate),
+                    ),
                     title: Text(languageLabel(context, entry.languageCode)),
                     subtitle: Text(
                       '${context.l.learning} · ${levelLabel(context, entry.proficiencyLevel)}',

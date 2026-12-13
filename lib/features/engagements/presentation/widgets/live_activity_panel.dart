@@ -74,17 +74,28 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         a?['storyLineSubmitted'] != true;
     final canGuess =
         type == 'WORD_CHALLENGE' && a?['authorId'] != me && !hasAnswer;
+    final socialActivity = const {
+      'HOT_SEAT',
+      'TWO_TRUTHS',
+      'POLL',
+    }.contains(type);
+    final activityBackground = socialActivity
+        ? c.colors.secondaryContainer
+        : c.colors.tertiaryContainer;
+    final activityForeground = socialActivity
+        ? c.colors.onSecondaryContainer
+        : c.colors.onTertiaryContainer;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (a != null)
           Material(
-            color: c.colors.tertiaryContainer,
+            color: activityBackground,
             shape: SadaShapes.expressiveSurface,
             child: Padding(
               padding: const EdgeInsets.all(Space.lg),
               child: DefaultTextStyle.merge(
-                style: TextStyle(color: c.colors.onTertiaryContainer),
+                style: TextStyle(color: activityForeground),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

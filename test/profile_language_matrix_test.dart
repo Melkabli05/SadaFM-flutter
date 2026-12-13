@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
@@ -31,6 +32,7 @@ void main() {
       ProviderScope(
         overrides: [userClientProvider.overrideWithValue(api)],
         child: MaterialApp(
+          theme: SadaTheme.light,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(body: LanguageMatrixSection(userId: 'member')),
@@ -52,6 +54,24 @@ void main() {
     expect(find.text('English'), findsOneWidget);
     expect(find.text('French'), findsOneWidget);
     expect(find.text('Learning · Intermediate'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is CircleAvatar &&
+            widget.backgroundColor ==
+                SadaTheme.light.colorScheme.primaryContainer,
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is CircleAvatar &&
+            widget.backgroundColor ==
+                SadaTheme.light.colorScheme.tertiaryContainer,
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

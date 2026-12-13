@@ -22,7 +22,7 @@ class MemberIdentityHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: context.colors.primaryContainer,
+    color: context.colors.surfaceContainerLow,
     shape: SadaShapes.expressiveSurface,
     child: Padding(
       padding: const EdgeInsets.all(Space.lg),
@@ -46,13 +46,13 @@ class MemberIdentityHeader extends StatelessWidget {
                     Text(
                       name,
                       style: context.text.headlineSmall?.copyWith(
-                        color: context.colors.onPrimaryContainer,
+                        color: context.colors.onSurface,
                       ),
                     ),
                     Text(
                       '@$username',
                       style: context.text.labelLarge?.copyWith(
-                        color: context.colors.onPrimaryContainer,
+                        color: context.colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -65,7 +65,7 @@ class MemberIdentityHeader extends StatelessWidget {
             Text(
               bio!,
               style: context.text.bodyLarge?.copyWith(
-                color: context.colors.onPrimaryContainer,
+                color: context.colors.onSurface,
               ),
             ),
           ],

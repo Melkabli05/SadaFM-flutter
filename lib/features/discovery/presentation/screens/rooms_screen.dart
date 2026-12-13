@@ -188,11 +188,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Card(
-                color: room.language == 'en'
-                    ? context.colors.primaryContainer
-                    : room.language == 'ar'
-                    ? context.colors.secondaryContainer
-                    : context.colors.tertiaryContainer,
+                color: context.colors.surfaceContainerLow,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(28),
                 ),
@@ -226,7 +222,19 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                         const SizedBox(height: 12),
                         Text(room.title, style: context.text.titleLarge),
                         const SizedBox(height: 4),
-                        Text(languageLabel(context, room.language)),
+                        Chip(
+                          avatar: Icon(
+                            Icons.translate,
+                            size: 18,
+                            color: context.colors.onTertiaryContainer,
+                          ),
+                          label: Text(languageLabel(context, room.language)),
+                          labelStyle: context.text.labelLarge?.copyWith(
+                            color: context.colors.onTertiaryContainer,
+                          ),
+                          backgroundColor: context.colors.tertiaryContainer,
+                          side: BorderSide.none,
+                        ),
                         const SizedBox(height: 16),
                         Row(
                           children: [

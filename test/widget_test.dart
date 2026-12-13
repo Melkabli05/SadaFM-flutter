@@ -42,12 +42,12 @@ void main() {
     expect(Theme.of(context).brightness, Brightness.dark);
     expect(tester.takeException(), isNull);
   });
-  test('Forest and Sand theme uses designated semantic colors', () {
-    expect(SadaTheme.light.colorScheme.primary, const Color(0xff38664f));
-    expect(SadaTheme.dark.colorScheme.primary, const Color(0xffa3d2b0));
+  test('Ocean and Coral theme uses designated semantic colors', () {
+    expect(SadaTheme.light.colorScheme.primary, const Color(0xff006a70));
+    expect(SadaTheme.dark.colorScheme.primary, const Color(0xff78d5da));
     expect(
       SadaTheme.light.colorScheme.secondaryContainer,
-      const Color(0xfff2ddb0),
+      const Color(0xffffdbd1),
     );
   });
 }

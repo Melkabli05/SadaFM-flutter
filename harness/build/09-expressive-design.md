@@ -8,7 +8,7 @@ Apply the Material 3 Expressive capabilities supported by the installed Flutter 
 
 ## Scope
 
-- Complete semantic Forest & Sand themes for light, dark and high contrast.
+- Complete semantic Ocean & Coral themes for light, dark and high contrast, with generated supporting Material roles.
 - Enable the package's official Expressive button variants and use its shape catalog intentionally.
 - Make room discovery, room identity, stage controls, activity choices, profile identity and achievement progress easier to scan and use.
 - Preserve Riverpod state, go_router flows, server-owned permission/state and the app-scoped voice session.
@@ -27,3 +27,7 @@ Run `./scripts/verify.sh` with Flutter 3.50.3 on PATH. Run the controlled accoun
 ## Acceptance
 
 The system and changed screen paths match `DESIGN.md`; formatting, analysis, unit/widget checks pass; room actions remain permission-aware and available during scrolling; narrow RTL and reduced-motion tests pass; no API inventory or release status is promoted by visual changes alone.
+
+## Ocean & Coral palette follow-up · 2026-12-13
+
+Replaced Forest & Sand with the approved Ocean & Coral ColorScheme. Paired light Android API 35 discovery screenshots compare the committed Forest & Sand baseline and new palette at the same fixture layout. Additional captures show the new profile, dark appearance, Arabic RTL and 1.3× text. See `harness/screenshots/` and the dated build-log entry for exact commands, contrast results and platform limits. The preview is demo-only; no backend behavior or service contract changed.

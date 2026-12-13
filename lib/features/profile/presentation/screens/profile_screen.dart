@@ -70,24 +70,32 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Card(
-            color: context.colors.primaryContainer,
+            color: context.colors.surfaceContainerLow,
             child: ListTile(
               title: Text(context.l.arabic),
               subtitle: Text(context.l.native),
-              leading: const Icon(Icons.translate),
+              leading: CircleAvatar(
+                backgroundColor: context.colors.primaryContainer,
+                foregroundColor: context.colors.onPrimaryContainer,
+                child: const Icon(Icons.record_voice_over_outlined),
+              ),
             ),
           ),
           for (final entry in p.learning.entries)
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Card(
-                color: context.colors.secondaryContainer,
+                color: context.colors.surfaceContainerLow,
                 child: ListTile(
                   title: Text(languageLabel(context, entry.key)),
                   subtitle: Text(
                     '${context.l.learning} · ${levelLabel(context, entry.value)}',
                   ),
-                  leading: const Icon(Icons.translate),
+                  leading: CircleAvatar(
+                    backgroundColor: context.colors.tertiaryContainer,
+                    foregroundColor: context.colors.onTertiaryContainer,
+                    child: const Icon(Icons.translate),
+                  ),
                 ),
               ),
             ),

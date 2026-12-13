@@ -18,31 +18,42 @@ These are design hypotheses for SadaFM. The Google studies report faster discove
 
 ## Brand and themes
 
-Forest & Sand is the mobile identity: forest green with warm sand, soft sage, lavender and warm neutral surfaces. Keep the existing SadaFM mark. System appearance is the default; account preferences can select system, light or dark mode. `MaterialApp` also supplies high-contrast light and dark themes.
+Ocean & Coral is the mobile identity: deep teal for communication, coral for social energy, lavender for learning and creative moments, and cool neutral surfaces for everyday content. Keep the existing SadaFM mark. System appearance is the default; account preferences can select system, light or dark mode. `MaterialApp` also supplies high-contrast light and dark themes.
 
-`ColorScheme.fromSeed` uses the official expressive dynamic-scheme generator. SadaFM then pins its brand colors and key foreground/background pairs. Remaining fixed, surface, tint and variant roles come from that complete generated `ColorScheme`; do not construct partial schemes or add raw feature palettes.
+`ColorScheme.fromSeed` generates the supporting Material roles with the teal brand seed, `DynamicSchemeVariant.fidelity` and `contrastLevel` 0 for normal appearance or 1 for high contrast. Flutter 3.50.3's generated fidelity roles were inspected before brand overrides: the teal seed generated a warm orange tertiary and teal secondary, so SadaFM pins the supplied primary, coral secondary and lavender tertiary pairs. The specified base surface roles and `surfaceTint` are also pinned. Fixed roles use the same three approved brand hues, and `inversePrimary` uses the other brightness's brand primary. Remaining surface levels, error, outline, inverse-surface, shadow and scrim roles come from the complete generated `ColorScheme`; do not construct partial schemes or add raw feature palettes.
 
 | Role | Light | Dark |
 |---|---|---|
-| Primary / on primary | `#38664F` / `#FFFFFF` | `#A3D2B0` / `#153B27` |
-| Primary container / on container | `#D2EAD7` / `#173D2C` | `#254C37` / `#D2EAD7` |
-| Secondary / on secondary | `#74541C` / `#FFFFFF` | `#E4C78E` / `#3D2C0C` |
-| Secondary container / on container | `#F2DDB0` / `#513B16` | `#594622` / `#FFE8B8` |
-| Tertiary / on tertiary | `#594782` / `#FFFFFF` | `#C9BDF1` / `#30204F` |
-| Tertiary container / on container | `#E5DFF5` / `#403267` | `#493568` / `#EEE8FF` |
+| Primary / on primary | `#006A70` / `#FFFFFF` | `#78D5DA` / `#00363A` |
+| Primary container / on container | `#B9EFF0` / `#00363A` | `#004F55` / `#B9EFF0` |
+| Secondary / on secondary | `#A14C38` / `#FFFFFF` | `#FFB4A3` / `#5B2117` |
+| Secondary container / on container | `#FFDBD1` / `#612719` | `#76382A` / `#FFDBD1` |
+| Tertiary / on tertiary | `#65558F` / `#FFFFFF` | `#CDBDFA` / `#34255C` |
+| Tertiary container / on container | `#E8DDFF` / `#34255C` | `#4D3D74` / `#E8DDFF` |
 | Error / on error | `#BA1A1A` / `#FFFFFF` | `#FFB4AB` / `#690005` |
-| Error container / on container | `#FFDAD6` / `#410002` | `#93000A` / `#FFDAD6` |
-| Surface | `#FFFFFF` | `#191E18` |
-| App background / surface lowest | `#F9F8F3` | `#141813` |
-| Surface container low / container | `#F5F4ED` / `#EFEEE6` | `#1D231C` / `#252C24` |
-| Surface container high / highest | `#E7E8DF` / `#DFE3D9` | `#30382E` / `#394136` |
-| On surface / on surface variant | `#1D211C` / `#454B43` | `#F0F3EB` / `#C4CDC0` |
-| Outline / outline variant | `#747B70` / `#C5CBBF` | `#90988D` / `#454D43` |
-| Inverse surface / on inverse surface | `#2E322D` / `#F0F1EA` | `#E2E4DA` / `#30352E` |
-| Inverse primary | `#B8D7C1` | `#38664F` |
+| Error container / on container | `#FFDAD6` / `#93000A` | `#93000A` / `#FFDAD6` |
+| Surface / on surface | `#F5FAFA` / `#192324` | `#101819` / `#E1EBEA` |
+| Surface dim / bright | `#D7DBDA` / `#F7FAFA` | `#101414` / `#363A3A` |
+| Surface container lowest / low | `#FFFFFF` / `#F1F4F4` | `#0B0F0F` / `#181C1D` |
+| Surface container / high / highest | `#E7F0F0` / `#E6E9E9` / `#E0E3E3` | `#202C2D` / `#272B2B` / `#313536` |
+| Surface variant (Flutter compatibility role) | `#DAE5E5` | `#3E4949` |
+| On surface variant | `#465A5C` | `#BACBCD` |
+| Outline / outline variant | `#6F797A` / `#BEC8C9` | `#889393` / `#3E4949` |
+| Inverse surface / on inverse surface | `#2D3131` / `#EEF1F1` | `#E0E3E3` / `#2D3131` |
+| Inverse primary | `#78D5DA` | `#006A70` |
+| Primary fixed / dim | `#B9EFF0` / `#78D5DA` | `#B9EFF0` / `#78D5DA` |
+| On primary fixed / variant | `#00363A` / `#004F55` | `#00363A` / `#004F55` |
+| Secondary fixed / dim | `#FFDBD1` / `#FFB4A3` | `#FFDBD1` / `#FFB4A3` |
+| On secondary fixed / variant | `#5B2117` / `#76382A` | `#5B2117` / `#76382A` |
+| Tertiary fixed / dim | `#E8DDFF` / `#CDBDFA` | `#E8DDFF` / `#CDBDFA` |
+| On tertiary fixed / variant | `#34255C` / `#4D3D74` | `#34255C` / `#4D3D74` |
+| Surface tint | `#006A70` | `#78D5DA` |
+| Background / on background (deprecated compatibility roles) | `#F7FAFA` / `#181C1D` | `#101414` / `#E0E3E3` |
 | Scrim / shadow | `#000000` / `#000000` | `#000000` / `#000000` |
 
-High-contrast themes use contrast level 1 and stronger primary pairs while preserving readable secondary, tertiary, error and surface pairs. Use a label or icon with color whenever color describes microphone, connection, permission or selection state.
+High-contrast themes keep the specified brand pairs and generate the supporting roles at contrast level 1. Flutter retains deprecated `background`, `onBackground` and `surfaceVariant` compatibility roles; current layouts use `surface` and `surfaceContainer*`, while the legacy foreground/background pairs are also contrast-checked. Automated checks cover all text-role pairs, fixed roles and the primary selected indicator; the current core text pairs exceed 4.5:1 and key outlines/indicators exceed 3:1. Use a label or icon with color whenever color describes microphone, connection, permission or selection state.
+
+Use teal for communication actions, navigation, microphone controls and selected states. Aqua containers identify spoken-language and participation information. Coral identifies conversation starters and social activities; lavender identifies learning-language and creative activities. Messaging, profiles, settings and general content use neutral surfaces. Destructive actions and critical errors use the generated error roles.
 
 ## Typography
 
@@ -97,7 +108,7 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 | Authentication and onboarding | Focused, welcoming identity; short native forms; explain private profile fields |
 | Room discovery | People, room title, language and server participant count first; search loaded rooms; active room state remains available |
 | Voice rooms | Expressive room summary; fixed, permission-aware stage action and reaction controls; show speakers and real audience; use native sheets for details and host actions |
-| Engagements | Tertiary-tonal active activity, clear server-owned prompt/result state and a compact native launcher |
+| Engagements | Coral for social activities and lavender for creative activities, with clear server-owned prompt/result state and a compact native launcher |
 | People and profiles | Calm rows with server-provided language and match reasons; shared identity header; no local match score |
 | Achievements | Distinctive badge shape and server-provided title/description/progress only |
 | Private messages | Calm preview treatment; remain out of production navigation until a private-message contract exists |
@@ -121,7 +132,7 @@ Use `go_router`, `NavigationBar` for compact windows and `NavigationRail` at 700
 
 ## Android and iOS adaptations
 
-Keep one Forest & Sand identity, one feature tree and one source of truth for room, people and account state. Use Material 3 navigation on Android. On iOS, use the Flutter team's `CupertinoTabBar` for compact global navigation, with the same destinations and shared `StatefulShellRoute.indexedStack` branches. At 700 dp and wider, use the existing navigation rail so five primary destinations remain reachable beside the content. Discovery changes from one column to two columns at 600 dp of available content width; the room model, tile action and provider remain shared.
+Keep one Ocean & Coral identity, one feature tree and one source of truth for room, people and account state. Use Material 3 navigation on Android. On iOS, use the Flutter team's `CupertinoTabBar` for compact global navigation, with the same destinations and shared `StatefulShellRoute.indexedStack` branches. At 700 dp and wider, use the existing navigation rail so five primary destinations remain reachable beside the content. Discovery changes from one column to two columns at 600 dp of available content width; the room model, tile action and provider remain shared.
 
 Use `showAdaptiveDialog` with `AlertDialog.adaptive` for confirmations. Render destructive actions with the platform's destructive treatment and require confirmation only for irreversible or privacy-sensitive operations. Keep platform transitions and interactive back gestures on Flutter/go_router defaults; don't add a custom horizontal gesture that competes with iOS back. The in-app Cupertino widgets are Flutter-rendered controls and must not be described as UIKit views or as guaranteed Liquid Glass. Do not paint glass effects onto the SadaFM content layer.
 
@@ -150,6 +161,10 @@ For UI changes, read this file, inspect the existing feature and tests, then imp
 - [Material 3](https://m3.material.io/)
 - [Google research behind Material 3 Expressive](https://design.google/library/expressive-material-design-google-research)
 - [Flutter Material component catalog](https://docs.flutter.dev/ui/widgets/material)
+- [Flutter `ColorScheme.fromSeed`](https://api.flutter.dev/flutter/material/ColorScheme/ColorScheme.fromSeed.html)
+- [Flutter `ColorScheme` roles](https://api.flutter.dev/flutter/material/ColorScheme-class.html)
+- [Flutter dynamic scheme variants](https://api.flutter.dev/flutter/material/DynamicSchemeVariant.html)
+- [Material 3 color system](https://m3.material.io/styles/color/the-color-system/)
 - [Flutter adaptive and responsive design](https://docs.flutter.dev/ui/adaptive-responsive)
 - [Flutter accessibility](https://docs.flutter.dev/ui/accessibility)
 - [Flutter automatic platform adaptations](https://docs.flutter.dev/ui/adaptive-responsive/platform-adaptations)
