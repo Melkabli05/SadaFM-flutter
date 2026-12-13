@@ -22,6 +22,8 @@ import 'package:sadafm_mobile/features/settings/presentation/providers/account_p
 import 'package:sadafm_mobile/features/connections/presentation/screens/blocked_members_screen.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/public_member_screen.dart';
 
+const _mainTabPaths = {'/rooms', '/people', '/alerts', '/profile'};
+
 final liveRouterProvider = Provider((ref) {
   final router = GoRouter(
     restorationScopeId: 'sadafm_router',
@@ -136,104 +138,109 @@ class _FrameState extends ConsumerState<_LiveFrame> {
       body: Column(
         children: [
           Expanded(child: widget.child),
-          ListenableBuilder(
-            listenable: voice,
-            builder: (c, _) {
-              if (voice.roomId == null ||
-                  widget.path == '/room/${voice.roomId}') {
-                return const SizedBox.shrink();
-              }
-              return Material(
-                color: Colors.transparent,
-                child: SafeArea(
-                  top: false,
-                  minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-                  child: AnimatedContainer(
-                    duration: SadaMotion.duration(c, SadaMotion.standard),
-                    curve: SadaMotion.curve,
-                    decoration: ShapeDecoration(
-                      color: voice.connected
-                          ? c.colors.primaryContainer
-                          : c.colors.secondaryContainer,
-                      shape: SadaShapes.expressiveSurface,
-                    ),
-                    child: InkWell(
-                      customBorder: SadaShapes.expressiveSurface,
-                      onTap: () => c.push('/room/${voice.roomId}'),
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(
-                          12,
-                          8,
-                          8,
-                          8,
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: ShapeDecoration(
-                                color: c.colors.surfaceContainerLowest,
-                                shape: const CircleBorder(),
-                              ),
-                              child: Icon(
-                                voice.connected
-                                    ? Icons.graphic_eq
-                                    : Icons.headset_off,
-                                color: voice.connected
-                                    ? c.colors.primary
-                                    : c.colors.onSecondaryContainer,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    voice.joined?.room.title ?? c.l.returnRoom,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: c.text.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                      color: voice.connected
-                                          ? c.colors.onPrimaryContainer
-                                          : c.colors.onSecondaryContainer,
-                                    ),
-                                  ),
-                                  Text(
-                                    voice.connected
-                                        ? c.l.returnRoom
-                                        : c.l.reconnect,
-                                    style: c.text.labelMedium?.copyWith(
-                                      color: voice.connected
-                                          ? c.colors.onPrimaryContainer
-                                          : c.colors.onSecondaryContainer,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (voice.micOn)
-                              IconButton.filledTonal(
-                                tooltip: c.l.mute,
-                                onPressed: () => voice.microphone(false),
-                                icon: const Icon(Icons.mic),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
+          if (!_mainTabPaths.contains(widget.path))
+            _LiveRoomReturnBar(voice: voice, path: widget.path),
         ],
       ),
     );
   }
+}
+
+class _LiveRoomReturnBar extends StatelessWidget {
+  const _LiveRoomReturnBar({required this.voice, this.path});
+
+  final LiveVoice voice;
+  final String? path;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: voice,
+    builder: (context, _) {
+      final roomId = voice.roomId;
+      if (roomId == null || path == '/room/$roomId') {
+        return const SizedBox.shrink();
+      }
+      return Material(
+        key: const ValueKey('live-room-return-bar'),
+        color: Colors.transparent,
+        child: SafeArea(
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: AnimatedContainer(
+            duration: SadaMotion.duration(context, SadaMotion.standard),
+            curve: SadaMotion.curve,
+            decoration: ShapeDecoration(
+              color: voice.connected
+                  ? context.colors.primaryContainer
+                  : context.colors.secondaryContainer,
+              shape: SadaShapes.expressiveSurface,
+            ),
+            child: InkWell(
+              customBorder: SadaShapes.expressiveSurface,
+              onTap: () => context.push('/room/$roomId'),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: ShapeDecoration(
+                        color: context.colors.surfaceContainerLowest,
+                        shape: const CircleBorder(),
+                      ),
+                      child: Icon(
+                        voice.connected ? Icons.graphic_eq : Icons.headset_off,
+                        color: voice.connected
+                            ? context.colors.primary
+                            : context.colors.onSecondaryContainer,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            voice.joined?.room.title ?? context.l.returnRoom,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: voice.connected
+                                  ? context.colors.onPrimaryContainer
+                                  : context.colors.onSecondaryContainer,
+                            ),
+                          ),
+                          Text(
+                            voice.connected
+                                ? context.l.returnRoom
+                                : context.l.reconnect,
+                            style: context.text.labelMedium?.copyWith(
+                              color: voice.connected
+                                  ? context.colors.onPrimaryContainer
+                                  : context.colors.onSecondaryContainer,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (voice.micOn)
+                      IconButton.filledTonal(
+                        tooltip: context.l.mute,
+                        onPressed: () => voice.microphone(false),
+                        icon: const Icon(Icons.mic),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class _LiveTabs extends ConsumerWidget {
@@ -242,6 +249,7 @@ class _LiveTabs extends ConsumerWidget {
   @override
   Widget build(BuildContext c, WidgetRef ref) {
     final unread = ref.watch(unreadCountProvider).asData?.value ?? 0;
+    final voice = ref.watch(liveVoiceProvider);
     final items = [
       (Icons.spatial_audio_off_outlined, c.l.rooms),
       (Icons.people_outline, c.l.people),
@@ -273,7 +281,14 @@ class _LiveTabs extends ConsumerWidget {
                     ],
                   ),
                 ),
-              Expanded(child: shell),
+              Expanded(
+                child: Column(
+                  children: [
+                    Expanded(child: shell),
+                    _LiveRoomReturnBar(voice: voice),
+                  ],
+                ),
+              ),
             ],
           ),
           bottomNavigationBar: wide

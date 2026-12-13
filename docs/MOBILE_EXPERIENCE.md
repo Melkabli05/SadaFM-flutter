@@ -16,7 +16,7 @@ This Flutter repository contains the native Android and iOS app. The earlier v0.
 
 - Shared light, dark and high-contrast Ocean & Coral themes define the complete Material `ColorScheme`, semantic component styles and accessible button sizing.
 - Discovery and people use native `SearchBar` controls, preserved query text and a localized clear action. People search retains the service's 50-character limit and debounce.
-- Room summaries and the active-room return control use the SadaFM voice identity surface. Joined-room stage actions and reactions stay in a safe-area-aware bottom toolbar while room content scrolls.
+- Room summaries and the active-room return control use the SadaFM voice identity surface. The return control stays directly above compact tab navigation and at the bottom of the content column beside a wide navigation rail. Joined-room stage actions and reactions stay in a safe-area-aware bottom toolbar while room content scrolls.
 - Stage actions prioritize the current user's available task, including microphone, invitation, stage and raised-hand states. Microphone labels and icons change together, and local transition timing respects reduced motion.
 - Activity selection uses a compact native list with tonal activity marks. Active social activities use coral containment; creative and language activities use lavender.
 - Owner and public profiles share the same calm, neutral identity header. Spoken-language details use aqua containers; learning-language details use lavender. Achievements use the Material gem shape and only display server-provided descriptions and progress.

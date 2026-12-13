@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTabBar;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -12,6 +13,7 @@ import 'package:sadafm_mobile/features/auth/presentation/providers/session_provi
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class TestLogin implements NativeAuth {
   @override
@@ -328,6 +330,37 @@ Future<void> accountJourney(WidgetTester tester) async {
   final submit = find.widgetWithText(FilledButton, 'Create your profile');
   await tester.ensureVisible(submit);
   await tester.tap(submit);
+  await tester.pumpAndSettle();
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpAndSettle();
+  final container = ProviderScope.containerOf(
+    tester.element(find.byType(SadaApp)),
+  );
+  final voice = container.read(liveVoiceProvider)..roomId = 'layout-check-room';
+  voice.notifyListeners();
+  await tester.pumpAndSettle();
+  final roomBar = tester.getRect(
+    find.byKey(const ValueKey('live-room-return-bar')),
+  );
+  final navigation = find.byWidgetPredicate(
+    (widget) => widget is NavigationBar || widget is CupertinoTabBar,
+  );
+  final navigationBar = tester.getRect(navigation);
+  expect(roomBar.bottom, lessThanOrEqualTo(navigationBar.top));
+  tester.view.physicalSize = const Size(1000, 800);
+  await tester.pumpAndSettle();
+  final wideRoomBar = tester.getRect(
+    find.byKey(const ValueKey('live-room-return-bar')),
+  );
+  final navigationRail = tester.getRect(find.byType(NavigationRail));
+  expect(wideRoomBar.left, greaterThanOrEqualTo(navigationRail.right));
+  tester.view.physicalSize = const Size(390, 844);
+  await tester.pumpAndSettle();
+  voice.roomId = null;
+  voice.notifyListeners();
   await tester.pumpAndSettle();
   expect(find.text('A real conversation'), findsOneWidget);
   await tester.tap(find.text('Alerts').last);

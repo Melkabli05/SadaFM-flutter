@@ -75,18 +75,24 @@ class PageBody extends StatelessWidget {
   final ScrollController? scrollController;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, bounds) => ListView(
-      controller: scrollController,
-      padding: EdgeInsets.symmetric(
-        horizontal: bounds.maxWidth > 840
-            ? (bounds.maxWidth - 840) / 2 + Space.page
-            : bounds.maxWidth < 360
-            ? Space.lg
-            : Space.page,
-        vertical: Space.xl,
-      ),
-      children: children,
-    ),
+    builder: (context, bounds) {
+      const maxContentWidth = 840.0;
+      final horizontalPadding =
+          bounds.maxWidth > maxContentWidth + 2 * Space.page
+          ? (bounds.maxWidth - maxContentWidth) / 2
+          : bounds.maxWidth < 360
+          ? Space.lg
+          : Space.page;
+      return ListView(
+        controller: scrollController,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: EdgeInsets.symmetric(
+          horizontal: horizontalPadding,
+          vertical: Space.xl,
+        ),
+        children: children,
+      );
+    },
   );
 }
 

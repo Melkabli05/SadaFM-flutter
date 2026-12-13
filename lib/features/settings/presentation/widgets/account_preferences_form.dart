@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 
@@ -55,6 +56,7 @@ class AccountPreferencesForm extends StatelessWidget {
       const SizedBox(height: 8),
       Wrap(
         spacing: 8,
+        runSpacing: Space.xs,
         children: [
           for (final (mode, label) in [
             (ThemeMode.system, context.l.system),
@@ -81,6 +83,7 @@ class AccountPreferencesForm extends StatelessWidget {
       Text(context.l.language, style: context.text.titleLarge),
       Wrap(
         spacing: 8,
+        runSpacing: Space.xs,
         children: [
           for (final (code, label) in [
             ('en', 'English'),

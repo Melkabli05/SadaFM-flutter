@@ -128,7 +128,7 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 
 ## Layout, accessibility and localization
 
-Use `go_router`, `NavigationBar` for compact windows and `NavigationRail` at 700 dp and wider. Keep screens scrollable, content width constrained and native sheets keyboard-aware. Respect safe areas, orientation changes, text scaling and the platform reduced-motion preference.
+Use `go_router`, `NavigationBar` for compact windows and `NavigationRail` at 700 dp and wider. Keep screens scrollable, content width constrained to 840 dp on wide windows and native sheets keyboard-aware. Dismiss page keyboards on drag. When a voice room remains active, place its return control directly above compact bottom navigation and at the bottom of the content column beside a wide navigation rail; keep it on detail routes until the user returns to the room. Respect safe areas, orientation changes, text scaling and the platform reduced-motion preference.
 
 ## Android and iOS adaptations
 

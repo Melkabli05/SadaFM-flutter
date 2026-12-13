@@ -277,6 +277,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('page content uses the documented width on wide windows', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1000, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PageBody(
+            children: [SizedBox(key: const Key('page-content'), height: 80)],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.getSize(find.byKey(const Key('page-content'))).width, 840);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('local motion respects the reduced-motion preference', (
     tester,
   ) async {
