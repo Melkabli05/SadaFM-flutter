@@ -19,15 +19,20 @@ class RoomDirectoryPageLoader {
 
   Future<RoomDirectoryPage> load({
     String? language,
+    int size = 100,
     String? afterCreatedAt,
     String? afterId,
   }) async {
     final response = await _api.rooms(
       language: language,
+      size: size,
       afterCreatedAt: afterCreatedAt,
       afterId: afterId,
     );
-    return RoomDirectoryPage.fromJson(response.data as Map<String, dynamic>);
+    return RoomDirectoryPage.fromJson(
+      response.data as Map<String, dynamic>,
+      requestedSize: size,
+    );
   }
 }
 

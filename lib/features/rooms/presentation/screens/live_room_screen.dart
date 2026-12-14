@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart'
@@ -28,9 +30,18 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 
-class LiveRoomScreen extends ConsumerWidget {
+class LiveRoomScreen extends ConsumerStatefulWidget {
   const LiveRoomScreen(this.id, {super.key});
   final String id;
+
+  @override
+  ConsumerState<LiveRoomScreen> createState() => _LiveRoomScreenState();
+}
+
+class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
+  String get id => widget.id;
+
+  bool _joinAttemptScheduled = false;
 
   Future<void> leave(
     BuildContext context,
@@ -177,7 +188,7 @@ class LiveRoomScreen extends ConsumerWidget {
       };
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final voice = ref.watch(liveVoiceProvider);
     final profile = ref.watch(memberProfileProvider);
     final myId = profile.value?.id;
@@ -196,6 +207,16 @@ class LiveRoomScreen extends ConsumerWidget {
     }
     final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
     final details = ref.watch(roomDetailsProvider(id));
+    if (!_joinAttemptScheduled && details.asData?.value != null) {
+      _joinAttemptScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (voice.roomId == null ||
+            (voice.roomId == id && !voice.connected && !voice.busy)) {
+          unawaited(voice.connect(id));
+        }
+      });
+    }
     return ListenableBuilder(
       listenable: voice,
       builder: (context, _) {
@@ -302,7 +323,16 @@ class LiveRoomScreen extends ConsumerWidget {
                   MicroMicInvitePrompt(voice: voice),
                 if (!isHere || !voice.connected) ...[
                   const SizedBox(height: 16),
-                  if (voice.roomId == null || isHere)
+                  if (voice.busy)
+                    FilledButton.icon(
+                      onPressed: null,
+                      icon: const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      label: Text(context.l.joining),
+                    )
+                  else if (voice.roomId == null || isHere)
                     FilledButton.icon(
                       onPressed: voice.busy ? null : () => voice.connect(id),
                       icon: const Icon(Icons.headphones),

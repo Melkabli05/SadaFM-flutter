@@ -1,17 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
-import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/models/daily_conversation_prompt.dart';
+import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/discovery_language_filters.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/live_discovery_view.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/open_room_sheet.dart';
-import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
-import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class LiveDiscoveryScreen extends ConsumerStatefulWidget {
   const LiveDiscoveryScreen({super.key});
@@ -22,34 +24,27 @@ class LiveDiscoveryScreen extends ConsumerStatefulWidget {
 
 class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     with RestorationMixin {
-  final RestorableTextEditingController _searchController =
-      RestorableTextEditingController();
-  final RestorableString _query = RestorableString('');
   final RestorableStringN _selectedLanguage = RestorableStringN(null);
   final RestorableBool _languageChosen = RestorableBool(false);
   final RestorableDouble _scrollOffset = RestorableDouble(0);
   final ScrollController _scrollController = ScrollController();
-  final Map<String, ListedRoom> _pageRooms = {};
-  String? _afterCreatedAt;
-  String? _afterId;
-  int _pageGeneration = 0;
-  bool _hasNext = false;
-  bool _loadingPage = false;
-  bool _loadingMore = false;
+  final Map<String, ListedRoom> _rooms = {};
+  final List<String> _pinnedRoomOrder = [];
+  final Set<String> _hiddenRoomIds = {};
+  int _loadGeneration = 0;
+  bool _loading = false;
   bool _restoreScrollAfterLoad = false;
-  Object? _pageError;
+  String? _joiningRoomId;
+  Object? _loadError;
 
   @override
   String? get restorationId => 'live_discovery';
 
   @override
   void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
-    registerForRestoration(_searchController, 'search_controller');
-    registerForRestoration(_query, 'search_query');
     registerForRestoration(_selectedLanguage, 'selected_language');
     registerForRestoration(_languageChosen, 'language_chosen');
     registerForRestoration(_scrollOffset, 'scroll_offset');
-    _query.value = _searchController.value.text.trim().toLowerCase();
     _restoreScrollAfterLoad = _scrollOffset.value > 0;
   }
 
@@ -64,8 +59,6 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
 
   @override
   void dispose() {
-    _searchController.dispose();
-    _query.dispose();
     _selectedLanguage.dispose();
     _languageChosen.dispose();
     _scrollOffset.dispose();
@@ -74,33 +67,22 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   }
 
   Future<void> _initializeDiscovery() async {
-    final pageGeneration = _pageGeneration;
+    final generation = _loadGeneration;
     if (!_languageChosen.value) {
       try {
         _applyProfileDefault(await ref.read(memberProfileProvider.future));
-      } catch (_) {}
+      } catch (_) {
+        _languageChosen.value = true;
+      }
     }
-    if (mounted && pageGeneration == _pageGeneration) await _loadFirstPage();
+    if (mounted && generation == _loadGeneration) await _loadRooms();
   }
 
-  bool _applyProfileDefault(MemberProfile? profile) {
-    if (profile == null || _languageChosen.value) return false;
-    final relevantLanguages = [...profile.learning, profile.nativeLanguage];
-    if (relevantLanguages.isEmpty) {
-      _languageChosen.value = true;
-      return false;
-    }
-    final language = relevantLanguages.first;
-    if (_selectedLanguage.value == language) {
-      _languageChosen.value = true;
-      return false;
-    }
-    setState(() {
-      _selectedLanguage.value = language;
-      _languageChosen.value = true;
-      _scrollOffset.value = 0;
-    });
-    return true;
+  void _applyProfileDefault(MemberProfile? profile) {
+    if (profile == null || _languageChosen.value) return;
+    final preferred = profile.learning.firstOrNull ?? profile.nativeLanguage;
+    _selectedLanguage.value = preferred;
+    _languageChosen.value = true;
   }
 
   void _captureScrollOffset() {
@@ -113,10 +95,11 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
       final position = _scrollController.position;
-      final offset = _scrollOffset.value
-          .clamp(position.minScrollExtent, position.maxScrollExtent)
-          .toDouble();
-      _scrollController.jumpTo(offset);
+      _scrollController.jumpTo(
+        _scrollOffset.value
+            .clamp(position.minScrollExtent, position.maxScrollExtent)
+            .toDouble(),
+      );
       _restoreScrollAfterLoad = false;
     });
   }
@@ -130,102 +113,55 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
       _restoreScrollAfterLoad = false;
     });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
-    _loadFirstPage();
+    unawaited(_loadRooms());
   }
 
-  Future<void> _createRoom(
-    BuildContext context, {
-    String? initialTitle,
-    String? initialLanguage,
-  }) async {
-    final id = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => OpenRoomSheet(
-        initialTitle: initialTitle,
-        initialLanguage: initialLanguage,
-      ),
-    );
-    if (id != null && context.mounted) {
-      context.push('/room/${Uri.encodeComponent(id)}');
-    }
-  }
-
-  Future<void> _loadFirstPage() async {
-    final generation = ++_pageGeneration;
+  Future<void> _loadRooms() async {
+    final generation = ++_loadGeneration;
     final language = _selectedLanguage.value;
     setState(() {
-      _loadingPage = true;
-      _loadingMore = false;
-      _pageError = null;
-      _pageRooms.clear();
-      _afterCreatedAt = null;
-      _afterId = null;
-      _hasNext = false;
+      _loading = true;
+      _loadError = null;
+      _rooms.clear();
+      _hiddenRoomIds.clear();
     });
     try {
       final page = await ref
           .read(roomDirectoryPageLoaderProvider)
-          .load(language: language);
-      if (!mounted || generation != _pageGeneration) return;
+          .load(language: language, size: 100);
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
-        _pageRooms.addEntries(
-          page.rooms.map((room) => MapEntry(room.id, room)),
-        );
-        _afterCreatedAt = page.afterCreatedAt;
-        _afterId = page.afterId;
-        _hasNext = page.hasNext;
+        _rooms.addEntries(page.rooms.map((room) => MapEntry(room.id, room)));
       });
     } catch (error) {
-      if (mounted && generation == _pageGeneration) {
-        setState(() => _pageError = error);
+      if (mounted && generation == _loadGeneration) {
+        setState(() => _loadError = error);
       }
     } finally {
-      if (mounted && generation == _pageGeneration) {
-        setState(() => _loadingPage = false);
+      if (mounted && generation == _loadGeneration) {
+        setState(() => _loading = false);
         _restoreScrollOffsetAfterLoad();
       }
     }
   }
 
-  Future<void> _loadMore() async {
-    if (_loadingMore ||
-        !_hasNext ||
-        _afterCreatedAt == null ||
-        _afterId == null) {
-      return;
+  Future<void> _openRoom(ListedRoom room) async {
+    if (_joiningRoomId != null) return;
+    setState(() => _joiningRoomId = room.id);
+    await context.push('/room/${Uri.encodeComponent(room.id)}');
+    if (mounted && _joiningRoomId == room.id) {
+      setState(() => _joiningRoomId = null);
     }
-    final generation = _pageGeneration;
-    setState(() {
-      _loadingMore = true;
-      _pageError = null;
-    });
-    try {
-      final page = await ref
-          .read(roomDirectoryPageLoaderProvider)
-          .load(
-            language: _selectedLanguage.value,
-            afterCreatedAt: _afterCreatedAt,
-            afterId: _afterId,
-          );
-      if (!mounted || generation != _pageGeneration) return;
-      setState(() {
-        for (final room in page.rooms) {
-          _pageRooms[room.id] = room;
-        }
-        _afterCreatedAt = page.afterCreatedAt;
-        _afterId = page.afterId;
-        _hasNext = page.hasNext;
-      });
-    } catch (error) {
-      if (mounted && generation == _pageGeneration) {
-        setState(() => _pageError = error);
-      }
-    } finally {
-      if (mounted && generation == _pageGeneration) {
-        setState(() => _loadingMore = false);
-      }
+  }
+
+  Future<void> _createRoom({String? title, String? language}) async {
+    final id = await showOpenRoomSheet(
+      context,
+      initialTitle: title,
+      initialLanguage: language,
+    );
+    if (id != null && mounted) {
+      await context.push('/room/${Uri.encodeComponent(id)}');
     }
   }
 
@@ -234,6 +170,30 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     selectedLanguage: _selectedLanguage.value,
     onSelected: _selectLanguage,
   );
+
+  void _togglePin(String roomId) {
+    setState(() {
+      if (_pinnedRoomOrder.remove(roomId)) return;
+      _pinnedRoomOrder.insert(0, roomId);
+    });
+  }
+
+  void _hideRoom(String roomId) {
+    setState(() => _hiddenRoomIds.add(roomId));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(context.l.roomHidden),
+          action: SnackBarAction(
+            label: context.l.undo,
+            onPressed: () {
+              if (mounted) setState(() => _hiddenRoomIds.remove(roomId));
+            },
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -254,78 +214,108 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
       builder: (context, _) {
         final liveUpdate = liveDirectory.asData?.value;
         final roomsById = <String, ListedRoom>{
-          for (final room in _pageRooms.values)
-            if (room.id != voice.roomId &&
-                !(liveUpdate?.closedRoomIds.contains(room.id) ?? false))
+          for (final room in _rooms.values)
+            if (!(liveUpdate?.closedRoomIds.contains(room.id) ?? false))
               room.id: room.withCount(
                 liveUpdate?.participantCounts[room.id] ?? room.count,
               ),
         };
         for (final room in liveUpdate?.rooms ?? const <ListedRoom>[]) {
-          if (room.id != voice.roomId) roomsById[room.id] = room;
+          roomsById[room.id] = room;
         }
-        final rooms = roomsById.values.toList();
-        final query = _query.value;
-        final visibleRooms = rooms.where((room) {
-          final searchable = [
-            room.title,
-            room.topic,
-            room.host ?? '',
-            languageLabel(context, room.language),
-          ];
-          return searchable.any((value) => value.toLowerCase().contains(query));
-        }).toList();
+
+        final allRooms = roomsById.values.toList();
+        final feedOrder = {
+          for (var index = 0; index < allRooms.length; index++)
+            allRooms[index].id: index,
+        };
+        allRooms.sort((left, right) {
+          int order(ListedRoom room) {
+            final pinIndex = _pinnedRoomOrder.indexOf(room.id);
+            return pinIndex < 0
+                ? _pinnedRoomOrder.length + (feedOrder[room.id] ?? 0)
+                : pinIndex;
+          }
+
+          return order(left).compareTo(order(right));
+        });
+        final visibleRooms = allRooms
+            .where((room) => !_hiddenRoomIds.contains(room.id))
+            .toList();
+        final learningLanguages = profile?.learning.toSet() ?? const <String>{};
+        final recommendedRooms = visibleRooms
+            .where((room) => learningLanguages.contains(room.language))
+            .toList();
+        final recommendedIds = recommendedRooms.map((room) => room.id).toSet();
+        final otherRooms = visibleRooms
+            .where((room) => !recommendedIds.contains(room.id))
+            .toList();
+        final recommendedRoom = voice.roomId == null
+            ? recommendedRooms.firstOrNull
+            : null;
 
         return LiveDiscoveryView(
           scrollController: _scrollController,
-          searchController: _searchController.value,
-          query: query,
-          quickLanguages: _quickLanguages(profile),
-          preferredLanguage: profile?.learning.firstOrNull,
+          quickLanguages: _quickLanguages(profile, visibleRooms, language),
+          preferredLanguages: learningLanguages,
           selectedLanguage: language,
           prompt: prompt,
-          rooms: visibleRooms,
-          hasRooms: rooms.isNotEmpty,
-          loadingPage: _loadingPage,
-          liveDirectoryLoading: liveDirectory.isLoading && _pageRooms.isEmpty,
+          recommendedRoom: recommendedRoom,
+          recommendedRooms: recommendedRooms,
+          otherRooms: otherRooms,
+          hasRooms: allRooms.isNotEmpty,
+          loading: _loading,
+          liveDirectoryLoading: liveDirectory.isLoading && _rooms.isEmpty,
           liveDirectoryError: liveDirectory.hasError
               ? liveDirectory.error
               : null,
-          pageError: _pageError,
-          hasNext: _hasNext,
-          loadingMore: _loadingMore,
-          canCreateRoom: voice.roomId == null && !voice.busy,
+          loadError: _loadError,
+          showBanner: voice.roomId == null && !voice.busy,
+          canStartRoom: voice.roomId == null && !voice.busy,
+          currentRoomId: voice.roomId,
+          joiningRoomId: _joiningRoomId,
+          availabilityUnknown: liveDirectory.hasError,
+          pinnedRoomIds: _pinnedRoomOrder.toSet(),
           imageOrigin: imageOrigin,
-          onSearchChanged: (value) =>
-              setState(() => _query.value = value.trim().toLowerCase()),
-          onClearSearch: () {
-            _searchController.value.clear();
-            setState(() => _query.value = '');
-          },
           onSelectLanguage: _selectLanguage,
           onOpenLanguagePicker: _openLanguagePicker,
-          onRetryLiveDirectory: () =>
-              ref.invalidate(liveDirectoryProvider(language)),
-          onCreateRoom: () => _createRoom(context),
+          onRetryRooms: () {
+            ref.invalidate(liveDirectoryProvider(language));
+            unawaited(_loadRooms());
+          },
           onStartPrompt: () => _createRoom(
-            context,
-            initialTitle: prompt.topic,
-            initialLanguage: prompt.practiceLanguage,
+            title: prompt.topic,
+            language: prompt.practiceLanguage,
           ),
-          onOpenRoom: (room) =>
-              context.push('/room/${Uri.encodeComponent(room.id)}'),
+          onJoinRecommendedRoom: (room) => _openRoom(room),
+          onOpenRoom: _openRoom,
           onOpenProfile: (userId) =>
               context.push('/people/${Uri.encodeComponent(userId)}'),
-          onRetryPage: _hasNext ? _loadMore : _loadFirstPage,
-          onLoadMore: _loadMore,
+          onTogglePin: _togglePin,
+          onHideRoom: _hideRoom,
         );
       },
     );
   }
 
-  List<String> _quickLanguages(MemberProfile? profile) {
-    if (profile == null) return const [];
-    final languages = <String>{...profile.learning, profile.nativeLanguage};
-    return languages.take(4).toList();
+  List<String> _quickLanguages(
+    MemberProfile? profile,
+    List<ListedRoom> rooms,
+    String? selected,
+  ) {
+    final roomLanguages = rooms.map((room) => room.language).toSet().toList()
+      ..sort();
+    final candidates = <String>[
+      ...?profile?.learning,
+      ?selected,
+      'en',
+      'es',
+      'fr',
+      'ar',
+      'ja',
+      'de',
+      ...roomLanguages,
+    ];
+    return candidates.toSet().take(6).toList();
   }
 }

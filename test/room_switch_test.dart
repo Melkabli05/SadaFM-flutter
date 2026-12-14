@@ -46,6 +46,106 @@ class _RoomSwitchProfile extends MemberProfileController {
 }
 
 void main() {
+  testWidgets('opening a room route starts the card join flow', (tester) async {
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient((request) async {
+        if (request.method == 'GET' &&
+            request.url.path.endsWith('/target-room')) {
+          return http.Response(jsonEncode(_targetRoom), 200);
+        }
+        return http.Response('', 404);
+      }),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _SwitchVoice(RoomApi(api));
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          roomClientProvider.overrideWithValue(api),
+          liveVoiceProvider.overrideWithValue(voice),
+          memberProfileProvider.overrideWith(_RoomSwitchProfile.new),
+          configurationProvider.overrideWithValue(
+            const MobileConfiguration(
+              '',
+              '',
+              '',
+              'https://users.test',
+              'https://rooms.test',
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const LiveRoomScreen('target-room'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(voice.connectionAttempts, ['target-room']);
+    expect(voice.roomId, 'target-room');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an ended room route does not start a join attempt', (
+    tester,
+  ) async {
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient((request) async {
+        if (request.method == 'GET' &&
+            request.url.path.endsWith('/target-room')) {
+          return http.Response(
+            '{"type":"urn:SadaFM:live-communication:problem:voice-room-not-found"}',
+            404,
+          );
+        }
+        return http.Response('', 404);
+      }),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _SwitchVoice(RoomApi(api));
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          roomClientProvider.overrideWithValue(api),
+          liveVoiceProvider.overrideWithValue(voice),
+          memberProfileProvider.overrideWith(_RoomSwitchProfile.new),
+          configurationProvider.overrideWithValue(
+            const MobileConfiguration(
+              '',
+              '',
+              '',
+              'https://users.test',
+              'https://rooms.test',
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const LiveRoomScreen('target-room'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Room ended'), findsOneWidget);
+    expect(voice.connectionAttempts, isEmpty);
+    expect(voice.roomId, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('switching confirms leave then joins the selected room', (
     tester,
   ) async {

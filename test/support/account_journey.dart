@@ -376,6 +376,16 @@ Future<void> accountJourney(WidgetTester tester) async {
   voice.roomId = null;
   voice.notifyListeners();
   await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(
+    find.text('A real conversation'),
+    300,
+    scrollable: find
+        .descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        )
+        .first,
+  );
   expect(find.text('A real conversation'), findsOneWidget);
   await tester.tap(find.text('Alerts').last);
   await tester.pumpAndSettle();
@@ -558,6 +568,8 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.pumpAndSettle();
   expect(profile!['username'], 'salma.languages');
   expect(find.text('@salma.languages'), findsOneWidget);
+  await tester.ensureVisible(find.text('Add language').last);
+  await tester.pumpAndSettle();
   await tapText('Add language');
   await tester.drag(find.byType(ListView).last, const Offset(0, -350));
   await tester.pumpAndSettle();

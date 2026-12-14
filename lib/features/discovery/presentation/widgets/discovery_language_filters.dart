@@ -6,7 +6,7 @@ import 'package:sadafm_mobile/l10n/language_labels.dart';
 class DiscoveryLanguageFilters extends StatelessWidget {
   const DiscoveryLanguageFilters({
     required this.languages,
-    required this.preferredLanguage,
+    required this.preferredLanguages,
     required this.selectedLanguage,
     required this.onSelected,
     required this.onMore,
@@ -14,7 +14,7 @@ class DiscoveryLanguageFilters extends StatelessWidget {
   });
 
   final List<String> languages;
-  final String? preferredLanguage;
+  final Set<String> preferredLanguages;
   final String? selectedLanguage;
   final ValueChanged<String?> onSelected;
   final VoidCallback onMore;
@@ -42,7 +42,7 @@ class DiscoveryLanguageFilters extends StatelessWidget {
                   const SizedBox(width: Space.xs),
                   ChoiceChip(
                     label: Text(
-                      code == preferredLanguage
+                      preferredLanguages.contains(code)
                           ? context.l.forYouLanguage(
                               languageLabel(context, code),
                             )

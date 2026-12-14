@@ -8,6 +8,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/widgets/account_gate.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/open_room_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/people/presentation/screens/member_directory_screen.dart';
@@ -293,13 +294,51 @@ class _LiveTabs extends ConsumerWidget {
           ),
           bottomNavigationBar: wide
               ? null
-              : SadaBottomNavigationBar(
-                  selectedIndex: shell.currentIndex,
-                  onDestinationSelected: select,
-                  destinations: [
-                    for (var i = 0; i < items.length; i++)
-                      NavigationDestination(icon: icon(i), label: items[i].$2),
-                  ],
+              : SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Material(
+                            color: c.colors.surfaceContainerLow,
+                            shape: SadaShapes.extraExtraLarge,
+                            clipBehavior: Clip.antiAlias,
+                            child: SadaBottomNavigationBar(
+                              selectedIndex: shell.currentIndex,
+                              onDestinationSelected: select,
+                              destinations: [
+                                for (var i = 0; i < items.length; i++)
+                                  NavigationDestination(
+                                    icon: icon(i),
+                                    label: items[i].$2,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        if (voice.roomId == null && !voice.busy) ...[
+                          const SizedBox(width: 8),
+                          SizedBox.square(
+                            dimension: 56,
+                            child: FloatingActionButton(
+                              tooltip: c.l.startARoom,
+                              onPressed: () async {
+                                final id = await showOpenRoomSheet(c);
+                                if (id != null && c.mounted) {
+                                  await c.push(
+                                    '/room/${Uri.encodeComponent(id)}',
+                                  );
+                                }
+                              },
+                              child: const Icon(Icons.add),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
         );
       },

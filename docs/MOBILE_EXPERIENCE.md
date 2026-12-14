@@ -7,7 +7,7 @@ This Flutter repository contains the native Android and iOS app. The earlier v0.
 ## Current implementation boundaries
 
 - Material 3 is the baseline. The project already depends on Flutter team's `material_ui` 1.13.0; the app enables its Expressive button variants and uses its shape catalog. No design dependency was added for this pass.
-- Room discovery is authenticated and paginated; the room search filters rooms already loaded into the screen. Discovery SSE remains the live source for room updates and participant counts.
+- Room discovery requests one server first page of up to 100 rooms for the chosen language; language-scoped discovery SSE supplies live room and participant-count updates. There is no local room search or load-more action on this Angular-aligned page.
 - Voice controls and room activity state are server-authoritative. The app-scoped LiveKit session survives route changes; the native app joins muted and allows an explicit local mute while recovering.
 - Match reasons, languages, unread counts, achievements and preferences are displayed from their owning services. The client does not calculate matching or achievement progress.
 - Private messaging has no approved backend contract and remains absent from production navigation. Its preview is explicitly labeled demo-only. Remote notification delivery is also not integrated.
@@ -15,7 +15,7 @@ This Flutter repository contains the native Android and iOS app. The earlier v0.
 ## Expressive treatments now in the native UI
 
 - Shared light, dark and high-contrast Ocean & Coral themes define the complete Material `ColorScheme`, semantic component styles and accessible button sizing.
-- Discovery and people use native `SearchBar` controls, preserved query text and a localized clear action. People search retains the service's 50-character limit and debounce.
+- People uses the native `SearchBar`, preserves query text and provides a localized clear action. Directory search retains the service's 50-character limit and debounce. Rooms uses quick language chips and a native language picker.
 - Room summaries and the active-room return control use the SadaFM voice identity surface. The return control stays directly above compact tab navigation and at the bottom of the content column beside a wide navigation rail. Joined-room stage actions and reactions stay in a safe-area-aware bottom toolbar while room content scrolls.
 - Stage actions prioritize the current user's available task, including microphone, invitation, stage and raised-hand states. Microphone labels and icons change together, and local transition timing respects reduced motion.
 - Activity selection uses a compact native list with tonal activity marks. Active social activities use coral containment; creative and language activities use lavender.
