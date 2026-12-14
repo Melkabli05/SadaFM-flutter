@@ -10,9 +10,11 @@ import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
-import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/account_profile_view.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class TestLogin implements NativeAuth {
@@ -463,6 +465,11 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.pumpAndSettle();
   expect(find.text('Salma'), findsOneWidget);
   expect(
+    container.read(memberProfileProvider).value?.createdAt,
+    isNotNull,
+    reason: 'The created profile should retain its server member date.',
+  );
+  expect(
     find.descendant(
       of: find.byKey(const ValueKey('profile-followers')),
       matching: find.text('2'),
@@ -476,15 +483,22 @@ Future<void> accountJourney(WidgetTester tester) async {
     ),
     findsOneWidget,
   );
-  await tester.drag(find.byType(ListView).last, const Offset(0, -1600));
-  await tester.pumpAndSettle();
   final memberSince = find.textContaining('Member since');
-  await tester.ensureVisible(memberSince);
+  final profileScrollable = find
+      .descendant(
+        of: find.byType(AccountProfileView),
+        matching: find.byType(Scrollable),
+      )
+      .first;
+  final profileScrollPosition = tester
+      .state<ScrollableState>(profileScrollable)
+      .position;
+  profileScrollPosition.jumpTo(profileScrollPosition.maxScrollExtent);
   await tester.pumpAndSettle();
   expect(memberSince, findsOneWidget);
   expect(find.textContaining('Add a short bio'), findsOneWidget);
   expect(find.byTooltip('Manage learning language'), findsNothing);
-  await tester.drag(find.byType(ListView).last, const Offset(0, 1600));
+  profileScrollPosition.jumpTo(profileScrollPosition.minScrollExtent);
   await tester.pumpAndSettle();
   await tester.tap(find.text('Following').last);
   await waitFor(find.text('Hana'));
