@@ -101,6 +101,8 @@ void main() {
       _app(api, const LiveDirectoryUpdate([], {}), restorationScopeId: 'app'),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Search loaded rooms'));
+    await tester.pumpAndSettle();
 
     final search = find.descendant(
       of: find.byType(SearchBar),
@@ -268,7 +270,7 @@ void main() {
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(360, 780);
+    tester.view.physicalSize = const Size(360, 1200);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
 
@@ -400,8 +402,77 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Create room'), findsOneWidget);
+    expect(find.text('Start a room'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Start a room'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start a room'));
+    await tester.pumpAndSettle();
+
+    final titleField = tester.widget<TextField>(find.byType(TextField));
+    expect(titleField.controller!.text, isNotEmpty);
+    expect(
+      tester
+          .widget<DropdownButtonFormField<String>>(
+            find.byType(DropdownButtonFormField<String>),
+          )
+          .initialValue,
+      'fr',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rooms reflow in Arabic RTL with large text', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 780);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final api = _api(
+      MockClient(
+        (_) async => http.Response(jsonEncode(_page([], hasNext: false)), 200),
+      ),
+    );
+    addTearDown(api.client.close);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          roomClientProvider.overrideWith((ref) => api),
+          liveDirectoryProvider.overrideWith(
+            (ref, language) => Stream.value(const LiveDirectoryUpdate([], {})),
+          ),
+          memberProfileProvider.overrideWith(_DiscoveryProfileController.new),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(1.7)),
+            child: child!,
+          ),
+          home: const LiveDiscoveryScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('محادثة اليوم'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('المزيد'),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    expect(find.text('المزيد'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -430,6 +501,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests.first.url.queryParameters['targetLanguage'], 'fr');
 
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Load more rooms'));
     await tester.pumpAndSettle();
     expect(requests[1].url.queryParameters['afterId'], 'room-1');
@@ -459,9 +532,10 @@ void main() {
     await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
     await tester.pumpAndSettle();
     expect(requests.first.url.queryParameters['targetLanguage'], 'fr');
-    expect(find.text('Explore all languages'), findsOneWidget);
+    expect(find.text('No French rooms right now'), findsOneWidget);
+    expect(find.text('All languages').last, findsOneWidget);
 
-    await tester.tap(find.text('Explore all languages'));
+    await tester.tap(find.text('All languages').last);
     await tester.pumpAndSettle();
 
     expect(

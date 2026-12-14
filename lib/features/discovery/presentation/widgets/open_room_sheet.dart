@@ -7,7 +7,11 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class OpenRoomSheet extends ConsumerStatefulWidget {
-  const OpenRoomSheet({super.key});
+  const OpenRoomSheet({super.key, this.initialTitle, this.initialLanguage});
+
+  final String? initialTitle;
+  final String? initialLanguage;
+
   @override
   ConsumerState<OpenRoomSheet> createState() => _CreateState();
 }
@@ -17,6 +21,14 @@ class _CreateState extends ConsumerState<OpenRoomSheet> {
   String? selected;
   bool busy = false;
   Object? error;
+
+  @override
+  void initState() {
+    super.initState();
+    title.text = widget.initialTitle ?? '';
+    selected = widget.initialLanguage;
+  }
+
   @override
   void dispose() {
     title.dispose();
@@ -29,11 +41,12 @@ class _CreateState extends ConsumerState<OpenRoomSheet> {
     final options = {
       ...profile.learning,
       profile.nativeLanguage,
+      if (widget.initialLanguage != null) widget.initialLanguage!,
       'ar',
       'en',
       'fr',
     };
-    final language = selected ?? options.first;
+    final language = options.contains(selected) ? selected! : options.first;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(

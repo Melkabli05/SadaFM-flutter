@@ -36,3 +36,9 @@ This slice passed the full `./scripts/verify.sh` suite, including the added matc
 The Profile tab now presents the owner identity, actual follower/following totals from `GET /users/me`, the existing active-room return action, editable language matrix, conversation details, achievements link and localized member-since date. A short completion prompt appears only when both the bio and conversation interests/objectives are empty. The page composition moved into callback-driven `AccountProfileView`; the screen keeps API mutations and navigation. Profile edit/avatar responses that omit `socialStats` retain the last server snapshot until a subsequent profile read.
 
 The user-service `UserProfileController.getMyProfile` returns the owner profile with `SocialStatsResponse`, and `UserProfileResponse` includes `createdAt`. Flutter model tests cover both fields and summary preservation; the account-journey test checks the displayed counts/date and contextual prompt. See the dated build-log evidence for the full verification result.
+
+## Server-backed achievements
+
+The achievements view parses the caller aggregate progress response into typed summary and badge models. It displays the unlocked/total count, points, practice counters and server-provided badge progress, with All, Earned, Words and Room filters. Filter selection is restorable, and loading, retry, refresh and empty states remain visible. Progress, permissions and points are not calculated or persisted locally.
+
+The response fields were checked against `EngagementProgressResponse` and `EngagementProgressService` in SadaFM-live-communication-service. `test/achievements_test.dart` verifies the route, server summary and category filtering with a controlled response; it does not verify deployed service behavior. See the dated build log and API coverage entry for current verification evidence.

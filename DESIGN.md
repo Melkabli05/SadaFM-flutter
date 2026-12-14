@@ -110,14 +110,16 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 | Voice rooms | Expressive room summary; fixed, permission-aware stage action and reaction controls; show speakers and real audience; use native sheets for details and host actions |
 | Engagements | Coral for social activities and lavender for creative activities, with clear server-owned prompt/result state and a compact native launcher |
 | People and profiles | Tonal server-backed match cards, calm Explore and connection rows, an account profile overview backed by profile and social data, and no local match score |
-| Achievements | Distinctive badge shape and server-provided title/description/progress only |
+| Achievements | Distinctive server-backed progress summary, practice metrics, category filters and badge progress; render server-owned totals without local scoring |
 | Private messages | Calm preview treatment; remain out of production navigation until a private-message contract exists |
 | Notifications | Quiet server-backed inbox with All, Unread, Rooms and Social filters, cursor paging and empty-state actions |
 | Settings | Restrained forms and native switches; theme/language selections reflect saved preferences |
 
 ## Rooms discovery and participation
 
-Discovery uses a lazy, vertically scrolling room feed. The first verified learning language is the default when present, then the native language; users can switch to All or select another language from a native sheet. The same selected language scopes keyset REST pages and the discovery SSE subscription. Search filters only rooms already loaded and includes title, topic, host and language; its label states that scope because the service does not provide free-text search. Do not fetch every room to simulate global search or invent Following, Upcoming or recommendation modes.
+Discovery opens with a localized daily conversation prompt, followed by an inline **Happening now · Audio only** heading and compact language filters. The prompt follows the selected exchange language, or the user's first learning language when All is selected. Its deterministic catalog is localized in English, French and Arabic, with English prompts for other exchange languages. **Start a room** opens the existing native room form with the prompt and language prefilled; users can edit both before the existing server-authoritative create call. The icon-only create action remains available as a native floating action button. Search stays available from the section heading and filters only rooms already loaded, including title, topic, host and language; its label states that scope because the service does not provide free-text search.
+
+The first verified learning language is the default when present, then the native language; users can switch to All or select another language from a native sheet. The same selected language scopes keyset REST pages and the discovery SSE subscription. An empty language result names the selected language and offers an All languages action. Room rows remain lazy, responsive, server-backed and ordered by the service; do not fetch every room to simulate global search or invent Following, Upcoming or recommendation modes.
 
 Room cards use server title, topic, target language, host, participant count and expanded speaker summaries. They do not invent activity tags or people. The list preserves backend order, ignores stale page responses after a filter change, and uses two columns only when available content width reaches 600 dp. An empty language result can broaden to All. The active room return action stays visible while browsing, and room creation is hidden while a session is active.
 

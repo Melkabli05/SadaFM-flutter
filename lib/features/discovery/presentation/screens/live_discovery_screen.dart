@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/discovery/models/daily_conversation_prompt.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/discovery_language_filters.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/live_discovery_view.dart';
@@ -132,12 +133,19 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     _loadFirstPage();
   }
 
-  Future<void> _createRoom(BuildContext context) async {
+  Future<void> _createRoom(
+    BuildContext context, {
+    String? initialTitle,
+    String? initialLanguage,
+  }) async {
     final id = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => const OpenRoomSheet(),
+      builder: (_) => OpenRoomSheet(
+        initialTitle: initialTitle,
+        initialLanguage: initialLanguage,
+      ),
     );
     if (id != null && context.mounted) {
       context.push('/room/${Uri.encodeComponent(id)}');
@@ -234,6 +242,12 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     final voice = ref.watch(liveVoiceProvider);
     final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
     final profile = ref.watch(memberProfileProvider).asData?.value;
+    final promptLanguage =
+        language ??
+        profile?.learning.firstOrNull ??
+        profile?.nativeLanguage ??
+        'en';
+    final prompt = DailyConversationPrompt.forLanguage(promptLanguage);
 
     return ListenableBuilder(
       listenable: voice,
@@ -267,7 +281,9 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
           searchController: _searchController.value,
           query: query,
           quickLanguages: _quickLanguages(profile),
+          preferredLanguage: profile?.learning.firstOrNull,
           selectedLanguage: language,
+          prompt: prompt,
           rooms: visibleRooms,
           hasRooms: rooms.isNotEmpty,
           loadingPage: _loadingPage,
@@ -291,6 +307,11 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
           onRetryLiveDirectory: () =>
               ref.invalidate(liveDirectoryProvider(language)),
           onCreateRoom: () => _createRoom(context),
+          onStartPrompt: () => _createRoom(
+            context,
+            initialTitle: prompt.topic,
+            initialLanguage: prompt.practiceLanguage,
+          ),
           onOpenRoom: (room) =>
               context.push('/room/${Uri.encodeComponent(room.id)}'),
           onOpenProfile: (userId) =>
