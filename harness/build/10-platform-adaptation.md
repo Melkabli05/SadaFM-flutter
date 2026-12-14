@@ -39,6 +39,16 @@ Latest accessibility/adaptive slice: `./scripts/verify.sh` passed source-boundar
 
 Flutter lists the Pixel 8a, macOS and Chrome; no iPhone is connected. `xcode-select -p` returns `/Library/Developer/CommandLineTools`; `xcodebuild` and `simctl` are unavailable, so iOS build/simulator/device checks remain blocked by missing Xcode.
 
+## Follow-up — responsive active-room composition and accessible updates
+
+The active room now switches from its stacked phone layout to a two-pane stage/activity and comments layout at 840 dp. Both layouts keep the same app-scoped `LiveVoice`; the composer stays fixed and retains its draft and focus while resizing. Expansion state is keyed by room. Connection transitions and targeted Micro-Mic invitations use live-region announcements; changing speaker activity does not interrupt screen-reader speech. Speaker names remain available through contextual semantics, and decorative avatars are excluded when adjacent text already identifies the person. The responsive mode is centralized alongside the existing compact and medium window thresholds.
+
+`PATH=/Users/m.el-kabli/.sdkman/candidates/java/current/bin:/Users/m.el-kabli/Library/Caches/sadafm/flutter-3.50.3/bin:$PATH GRADLE_USER_HOME=/Users/m.el-kabli/Library/Caches/sadafm/gradle ./scripts/verify.sh` passed source-boundary checks, formatting with no changes, static analysis and all 170 unit/widget tests. Coverage includes mode boundaries, speaker live-region policy, targeted invitations, avatar semantics, six phone/tablet/landscape viewport sizes, Arabic RTL, high-contrast themes and resizing an active room from 900 dp to 390 dp and back while preserving its LiveKit session, composer focus and unsent draft.
+
+On the Android API 35 emulator, captured [Rooms discovery](../screenshots/rooms-accessibility-part2-api35.png) at 1080×2400 pixels, 420 dpi, from `main_preview.dart` in local demo mode. Captured the production `LiveRoomScreen` [at expanded width](../screenshots/room-expanded-accessibility-api35-fixture.png) at 1800×2000 pixels, 320 dpi (900×1000 dp), with controlled local room/profile/comment data. The expanded fixture did not contact Auth0 or a backend and did not connect LiveKit. The temporary review entrypoint was removed after capture, and the emulator returned to 1080×2400 pixels / 420 dpi. These screenshots are visual checks, not physical-device or service verification.
+
+The USB Pixel 8a account journey remains blocked at the native language-picker step, so no successful authenticated Rooms session or TalkBack session is claimed. iOS build, simulator and VoiceOver checks remain unavailable because this host has Command Line Tools rather than full Xcode and no attached iPhone. The existing `flutter_webrtc` Kotlin Gradle Plugin compatibility warning remains during Android builds.
+
 ## Outstanding platform work
 
 - Verify Android system bars and insets under gesture and three-button navigation on the release target and a medium/expanded window.

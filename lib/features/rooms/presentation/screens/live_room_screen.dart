@@ -10,12 +10,12 @@ import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
-import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_room_details.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_main_content.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_output_control.dart';
@@ -27,8 +27,6 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_invite_sh
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/solo_room_keepalive.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 
 class LiveRoomScreen extends ConsumerStatefulWidget {
   const LiveRoomScreen(this.id, {super.key});
@@ -42,6 +40,19 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
   String get id => widget.id;
 
   bool _joinAttemptScheduled = false;
+
+  String? _connectionStatus(
+    BuildContext context,
+    LiveVoice voice,
+    String roomTitle,
+  ) {
+    if (voice.roomId != id) return null;
+    if (voice.reconnecting) return context.l.roomReconnectingStatus(roomTitle);
+    if (voice.connected) return context.l.roomConnectedStatus(roomTitle);
+    if (voice.busy) return context.l.roomJoiningStatus(roomTitle);
+    if (voice.error != null) return null;
+    return context.l.roomDisconnectedStatus(roomTitle);
+  }
 
   Future<void> leave(
     BuildContext context,
@@ -247,12 +258,19 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
             ),
           );
         }
+        final connectionStatus = _connectionStatus(context, voice, room.title);
         return Scaffold(
           appBar: AppBar(
-            title: Text(
-              room.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            title: Semantics(
+              liveRegion: connectionStatus != null,
+              label: connectionStatus ?? room.title,
+              child: ExcludeSemantics(
+                child: Text(
+                  room.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ),
             actions: [
               if (isHere && joined != null)
@@ -360,29 +378,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     onPressed: voice.refresh,
                     child: Text(context.l.tryAgain),
                   ),
-                if (isHere && voice.connected && joined != null) ...[
-                  SectionHeading(context.l.stage),
-                  const SizedBox(height: Space.md),
-                  StageSpeakers(
+                if (isHere && voice.connected && joined != null)
+                  LiveRoomMainContent(
                     voice: voice,
                     room: joined,
                     currentUserId: myId,
                     imageOrigin: imageOrigin,
                   ),
-                  StagePeople(
-                    voice: voice,
-                    room: joined,
-                    currentUserId: myId,
-                    imageOrigin: imageOrigin,
-                  ),
-                  LiveActivityPanel(voice, joined, myId),
-                  LiveConversation(
-                    key: ValueKey(id),
-                    voice: voice,
-                    room: joined,
-                    myId: myId,
-                  ),
-                ],
                 if (isHere)
                   OutlinedButton(
                     onPressed: voice.busy

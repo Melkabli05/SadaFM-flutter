@@ -66,6 +66,7 @@ class _RaisedHands extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExpansionTile(
+    key: PageStorageKey('room-raised-hands-${room.room.id}'),
     initiallyExpanded: true,
     title: Text(context.l.raisedHands),
     children: [
@@ -118,33 +119,36 @@ class _AudiencePreview extends StatelessWidget {
   final Uri? imageOrigin;
 
   @override
-  Widget build(BuildContext context) => ExpansionTile(
+  Widget build(BuildContext context) => KeyedSubtree(
     key: const ValueKey('room-audience-preview'),
-    title: Text(context.l.listeners),
-    subtitle: Text('${room.audience.length} / ${room.audienceCount}'),
-    children: [
-      for (final member in room.audience)
-        RoomParticipantTile(
-          participant: member,
-          imageOrigin: imageOrigin,
-          subtitle: roomMemberNativeLanguageSubtitle(context, member),
-          trailing: RoomMemberActions(
-            voice: voice,
-            room: room,
-            currentUserId: currentUserId,
-            member: member,
-            onStage: false,
+    child: ExpansionTile(
+      key: PageStorageKey('room-audience-preview-${room.room.id}'),
+      title: Text(context.l.listeners),
+      subtitle: Text('${room.audience.length} / ${room.audienceCount}'),
+      children: [
+        for (final member in room.audience)
+          RoomParticipantTile(
+            participant: member,
+            imageOrigin: imageOrigin,
+            subtitle: roomMemberNativeLanguageSubtitle(context, member),
+            trailing: RoomMemberActions(
+              voice: voice,
+              room: room,
+              currentUserId: currentUserId,
+              member: member,
+              onStage: false,
+            ),
+          ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => _showAudience(context),
+            icon: const Icon(Icons.groups_outlined),
+            label: Text(context.l.viewAllListeners),
           ),
         ),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(
-          onPressed: () => _showAudience(context),
-          icon: const Icon(Icons.groups_outlined),
-          label: Text(context.l.viewAllListeners),
-        ),
-      ),
-    ],
+      ],
+    ),
   );
 
   Future<void> _showAudience(BuildContext context) =>

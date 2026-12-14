@@ -22,6 +22,32 @@ void main() {
     }
   });
 
+  test(
+    'window modes use the available width rather than device categories',
+    () {
+      expect(SadaLayout.modeForWidth(599), SadaWindowMode.compact);
+      expect(SadaLayout.modeForWidth(600), SadaWindowMode.medium);
+      expect(SadaLayout.modeForWidth(839), SadaWindowMode.medium);
+      expect(SadaLayout.modeForWidth(840), SadaWindowMode.expanded);
+    },
+  );
+
+  testWidgets('person avatars do not repeat adjacent names in semantics', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListTile(leading: PersonAvatar('Alex'), title: Text('Alex')),
+        ),
+      ),
+    );
+
+    expect(tester.getSemantics(find.byType(ListTile)).label, 'Alex');
+    semantics.dispose();
+  });
+
   test('semantic text and control colors meet contrast targets', () {
     for (final (theme, contrastLevel) in [
       (SadaTheme.light, 0.0),

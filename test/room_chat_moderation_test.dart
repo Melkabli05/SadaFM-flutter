@@ -324,7 +324,7 @@ void main() {
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(900, 844);
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
@@ -411,6 +411,11 @@ void main() {
 
     await tester.pumpAndSettle();
 
+    expect(
+      find.byKey(const ValueKey('live-room-expanded-content')),
+      findsOneWidget,
+    );
+
     final composer = find.byType(TextField);
     await tester.drag(find.byType(ListView), const Offset(0, -900));
     await tester.pumpAndSettle();
@@ -418,6 +423,9 @@ void main() {
     expect(tester.getRect(composer).bottom, lessThan(544));
 
     final semantics = tester.ensureSemantics();
+    final roomTitleSemantics = tester.getSemantics(find.text('Practice'));
+    expect(roomTitleSemantics.label, 'Connected to Practice');
+    expect(roomTitleSemantics.flagsCollection.isLiveRegion, isTrue);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -440,6 +448,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(attempts, 1);
     expect(voice.draft, draft);
+    expect(tester.widget<TextField>(composer).controller!.text, draft);
+
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('live-room-stacked-content')),
+      findsOneWidget,
+    );
+    expect(voice.roomId, 'room');
+    expect(voice.connected, isTrue);
+    expect(tester.widget<TextField>(composer).controller!.text, draft);
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+      isTrue,
+    );
+
+    tester.view.physicalSize = const Size(900, 844);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('live-room-expanded-content')),
+      findsOneWidget,
+    );
+    expect(voice.roomId, 'room');
+    expect(voice.connected, isTrue);
     expect(tester.widget<TextField>(composer).controller!.text, draft);
 
     await tester.tap(find.byIcon(Icons.send));

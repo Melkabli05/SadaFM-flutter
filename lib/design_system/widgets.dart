@@ -47,24 +47,25 @@ class PersonAvatar extends StatelessWidget {
       name.isEmpty ? '?' : name.characters.first.toUpperCase(),
     );
     final uri = resolvedImage;
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: bg,
-      foregroundColor: fg,
-      child: uri == null
-          ? initials
-          : ClipOval(
-              child: Image.network(
-                uri.toString(),
-                width: radius * 2,
-                height: radius * 2,
-                fit: BoxFit.cover,
-                semanticLabel: name,
-                loadingBuilder: (context, child, progress) =>
-                    progress == null ? child : initials,
-                errorBuilder: (context, error, stackTrace) => initials,
+    return ExcludeSemantics(
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: bg,
+        foregroundColor: fg,
+        child: uri == null
+            ? initials
+            : ClipOval(
+                child: Image.network(
+                  uri.toString(),
+                  width: radius * 2,
+                  height: radius * 2,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (context, child, progress) =>
+                      progress == null ? child : initials,
+                  errorBuilder: (context, error, stackTrace) => initials,
+                ),
               ),
-            ),
+      ),
     );
   }
 }

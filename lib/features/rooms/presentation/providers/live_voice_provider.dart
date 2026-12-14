@@ -120,6 +120,8 @@ class LiveVoice extends ChangeNotifier {
   List<RoomReactionBurst> reactionBursts = [];
   String draft = '';
   bool get connected => _media?.connectionState == lk.ConnectionState.connected;
+  bool get reconnecting =>
+      _media?.connectionState == lk.ConnectionState.reconnecting;
   bool get micOn => _media?.localParticipant?.isMicrophoneEnabled() ?? false;
   bool get canSwitchAudioOutput => _audioOutput.canSwitch;
   bool get speakerOutputPreferred => _audioOutput.speakerPreferred;

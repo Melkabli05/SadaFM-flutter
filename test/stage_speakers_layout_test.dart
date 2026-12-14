@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
@@ -61,7 +62,61 @@ JoinedRoom _room() => JoinedRoom.fromJson({
   },
 });
 
+class _SpeakingVoice extends LiveVoice {
+  _SpeakingVoice(super.api);
+
+  @override
+  Listenable? participantListenable(String userId) => this;
+
+  @override
+  bool? participantIsSpeaking(String userId) => true;
+
+  @override
+  bool? participantIsMuted(String userId) => false;
+}
+
 void main() {
+  testWidgets(
+    'speaker state is available on focus without live announcements',
+    (tester) async {
+      final voice = _SpeakingVoice(
+        RoomApi(
+          ApiClient(
+            origin: Uri.https('rooms.test'),
+            client: MockClient(
+              (_) async => throw StateError('Unexpected call'),
+            ),
+            accessToken: () async => 'token',
+          ),
+        ),
+      );
+      addTearDown(voice.dispose);
+      final semantics = tester.ensureSemantics();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: StageSpeakers(
+              voice: voice,
+              room: _room(),
+              currentUserId: 'listener',
+            ),
+          ),
+        ),
+      );
+
+      final speakerStatus = tester.getSemantics(
+        find.byKey(const ValueKey('room-speaker-status-host')),
+      );
+      expect(speakerStatus.label, 'Speaking');
+      expect(speakerStatus.flagsCollection.isLiveRegion, isFalse);
+      semantics.dispose();
+    },
+  );
+
   testWidgets('stage adapts to narrow Arabic text without clipping speakers', (
     tester,
   ) async {

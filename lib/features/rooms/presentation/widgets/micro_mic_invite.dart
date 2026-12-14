@@ -21,9 +21,12 @@ class MicroMicInvitePrompt extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              context.l.microMicInviteTitle,
-              style: context.text.titleMedium,
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                context.l.microMicInviteTitle,
+                style: context.text.titleMedium,
+              ),
             ),
             if (invite.note case final note?) ...[
               const SizedBox(height: 4),

@@ -169,32 +169,34 @@ class _SpeakerCard extends StatelessWidget {
             if (status != null) ...[
               const SizedBox(height: Space.xs),
               Semantics(
-                liveRegion: true,
+                key: ValueKey('room-speaker-status-${speaker.id}'),
                 label: status,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      speaking
-                          ? Icons.graphic_eq
-                          : microphoneMuted == true
-                          ? Icons.mic_off_outlined
-                          : Icons.mic_none_outlined,
-                      size: 16,
-                      color: speaking ? foreground : context.colors.primary,
-                    ),
-                    const SizedBox(width: Space.xs),
-                    Flexible(
-                      child: Text(
-                        status,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.labelMedium?.copyWith(
-                          color: foreground,
+                child: ExcludeSemantics(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        speaking
+                            ? Icons.graphic_eq
+                            : microphoneMuted == true
+                            ? Icons.mic_off_outlined
+                            : Icons.mic_none_outlined,
+                        size: 16,
+                        color: speaking ? foreground : context.colors.primary,
+                      ),
+                      const SizedBox(width: Space.xs),
+                      Flexible(
+                        child: Text(
+                          status,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelMedium?.copyWith(
+                            color: foreground,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],

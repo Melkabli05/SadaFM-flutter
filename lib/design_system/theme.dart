@@ -14,12 +14,25 @@ abstract final class Space {
 
 abstract final class SadaBreakpoints {
   static const extraCompact = 360.0;
-  static const discoveryGrid = 600.0;
+  static const medium = 600.0;
   static const navigationRail = 700.0;
-  static const contentMaxWidth = 840.0;
+  static const expanded = 840.0;
+  static const discoveryGrid = medium;
+  static const contentMaxWidth = expanded;
 }
 
+enum SadaWindowMode { compact, medium, expanded }
+
 abstract final class SadaLayout {
+  static SadaWindowMode modeForWidth(double width) => switch (width) {
+    < SadaBreakpoints.medium => SadaWindowMode.compact,
+    < SadaBreakpoints.expanded => SadaWindowMode.medium,
+    _ => SadaWindowMode.expanded,
+  };
+
+  static SadaWindowMode windowMode(BuildContext context) =>
+      modeForWidth(MediaQuery.sizeOf(context).width);
+
   static bool stacksForLargeText(BuildContext context, {double at = 24}) {
     final scaler = MediaQuery.textScalerOf(context);
     return scaler.scale(at) / at >= 1.3;

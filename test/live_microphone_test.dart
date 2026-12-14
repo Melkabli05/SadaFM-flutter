@@ -523,7 +523,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('تمت دعوتك للتحدث لفترة قصيرة.'), findsOneWidget);
+    final inviteTitle = find.text('تمت دعوتك للتحدث لفترة قصيرة.');
+    expect(inviteTitle, findsOneWidget);
+    final semantics = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(inviteTitle).flagsCollection.isLiveRegion,
+      isTrue,
+    );
     expect(find.text('قبول'), findsOneWidget);
     expect(find.text('اعتذار'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -533,6 +539,7 @@ void main() {
     expect(microInviteResponseAttempts, 1);
     expect(voice.microMicInvite, isNull);
     expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 
   test('a Micro-Mic speaker can extend their server timed seat', () async {

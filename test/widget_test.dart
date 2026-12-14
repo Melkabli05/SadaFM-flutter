@@ -45,6 +45,77 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('rooms shell adapts across compact medium and expanded windows', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    final cases = [
+      (const Size(320, 568), 1.0, const Locale('en'), ThemeMode.light),
+      (const Size(360, 640), 1.5, const Locale('fr'), ThemeMode.dark),
+      (const Size(390, 844), 2.0, const Locale('ar'), ThemeMode.dark),
+      (const Size(844, 390), 1.0, const Locale('en'), ThemeMode.light),
+      (const Size(768, 1024), 1.5, const Locale('ar'), ThemeMode.dark),
+      (const Size(1024, 768), 2.0, const Locale('en'), ThemeMode.light),
+    ];
+
+    for (final (size, textScale, locale, theme) in cases) {
+      tester.view.physicalSize = size;
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      final container = ProviderContainer();
+      container.read(localeProvider.notifier).select(locale);
+      container.read(themeProvider.notifier).select(theme);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const SadaApp.preview(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('SadaFM'), findsOneWidget, reason: '$size, $locale');
+      final scaledTextSize = MediaQuery.textScalerOf(
+        tester.element(find.text('SadaFM')),
+      ).scale(16);
+      expect(scaledTextSize, greaterThanOrEqualTo(16));
+      if (textScale > 1) expect(scaledTextSize, greaterThan(16));
+      expect(tester.takeException(), isNull, reason: '$size, $locale');
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      container.dispose();
+    }
+  });
+
+  testWidgets('MaterialApp selects the configured high contrast theme', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(highContrast: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light,
+        darkTheme: SadaTheme.dark,
+        highContrastTheme: SadaTheme.highContrastLight,
+        highContrastDarkTheme: SadaTheme.highContrastDark,
+        home: const Scaffold(body: Text('High contrast')),
+      ),
+    );
+
+    final context = tester.element(find.text('High contrast'));
+    expect(
+      Theme.of(context).colorScheme.outline,
+      SadaTheme.highContrastLight.colorScheme.outline,
+    );
+  });
+
   testWidgets('Arabic direction and dark theme apply to app', (tester) async {
     final container = ProviderContainer();
     addTearDown(container.dispose);
