@@ -76,4 +76,27 @@ void main() {
     expect(unknown.topic, withoutPreferences.topic);
     expect(unknown.personalized, isFalse);
   });
+
+  test('topic suggestions reuse the daily catalogue and rotate in groups', () {
+    List<DailyConversationPrompt> suggestionsFor(int rotation) =>
+        DailyConversationPrompt.suggestionsForLanguage(
+          'en',
+          now: DateTime(1970, 1, 6),
+          interests: const ['JUST_FOR_FUN'],
+          rotation: rotation,
+        );
+
+    final first = suggestionsFor(0);
+    final next = suggestionsFor(first.length);
+
+    expect(first, hasLength(3));
+    expect(first.map((prompt) => prompt.topic).toSet(), hasLength(3));
+    expect(first.every((prompt) => prompt.category == 'everyday'), isTrue);
+    expect(first.first.topic, 'What makes a perfect weekend?');
+    expect(next.first.topic, isNot(first.first.topic));
+    expect(
+      DailyConversationPrompt.suggestionsForLanguage('en', count: 0),
+      isEmpty,
+    );
+  });
 }

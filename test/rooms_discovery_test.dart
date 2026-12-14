@@ -717,11 +717,11 @@ void main() {
     expect(titleField.controller!.text, isNotEmpty);
     expect(
       tester
-          .widget<DropdownButtonFormField<String>>(
-            find.byType(DropdownButtonFormField<String>),
-          )
-          .initialValue,
-      'fr',
+          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+          .where((chip) => (chip.label as Text).data == 'French')
+          .single
+          .selected,
+      isTrue,
     );
     expect(tester.takeException(), isNull);
   });

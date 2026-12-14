@@ -10,7 +10,7 @@ import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/discovery_language_filters.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/live_discovery_view.dart';
-import 'package:sadafm_mobile/features/discovery/presentation/widgets/open_room_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/create_room_sheet.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -271,7 +271,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   }
 
   Future<void> _createRoom({String? title, String? language}) async {
-    final id = await showOpenRoomSheet(
+    final id = await showCreateRoomSheet(
       context,
       initialTitle: title,
       initialLanguage: language,

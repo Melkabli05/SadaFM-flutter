@@ -145,6 +145,22 @@ class DailyConversationPrompt {
     Iterable<String> interests = const [],
     Iterable<String> learningObjectives = const [],
     int rotation = 0,
+  }) => suggestionsForLanguage(
+    practiceLanguage,
+    now: now,
+    interests: interests,
+    learningObjectives: learningObjectives,
+    rotation: rotation,
+    count: 1,
+  ).single;
+
+  static List<DailyConversationPrompt> suggestionsForLanguage(
+    String practiceLanguage, {
+    DateTime? now,
+    Iterable<String> interests = const [],
+    Iterable<String> learningObjectives = const [],
+    int rotation = 0,
+    int count = 3,
   }) {
     final normalizedLanguage = practiceLanguage
         .toLowerCase()
@@ -169,17 +185,37 @@ class DailyConversationPrompt {
     final candidates = preferredTopics.isEmpty
         ? List<int>.generate(topics.length, (index) => index)
         : preferredTopics;
-    final offset = dayIndex + rotation;
-    final candidateIndex =
-        ((offset % candidates.length) + candidates.length) % candidates.length;
-    final index = candidates[candidateIndex];
-
-    return DailyConversationPrompt(
-      practiceLanguage: normalizedLanguage,
-      topicLanguage: topicLanguage,
-      topic: topics[index],
-      category: _categories[index],
-      personalized: preferredTopics.isNotEmpty,
-    );
+    final size = count.clamp(0, candidates.length).toInt();
+    return [
+      for (var offset = 0; offset < size; offset++)
+        _prompt(
+          practiceLanguage: normalizedLanguage,
+          topicLanguage: topicLanguage,
+          topics: topics,
+          topicIndex:
+              candidates[_wrap(
+                dayIndex + rotation + offset,
+                candidates.length,
+              )],
+          personalized: preferredTopics.isNotEmpty,
+        ),
+    ];
   }
+
+  static DailyConversationPrompt _prompt({
+    required String practiceLanguage,
+    required String topicLanguage,
+    required List<String> topics,
+    required int topicIndex,
+    required bool personalized,
+  }) => DailyConversationPrompt(
+    practiceLanguage: practiceLanguage,
+    topicLanguage: topicLanguage,
+    topic: topics[topicIndex],
+    category: _categories[topicIndex],
+    personalized: personalized,
+  );
+
+  static int _wrap(int index, int length) =>
+      ((index % length) + length) % length;
 }
