@@ -1,15 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sadafm_mobile/design_system/request_feedback.dart';
-import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/discovery_language_filters.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/live_discovery_view.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/open_room_sheet.dart';
-import 'package:sadafm_mobile/features/discovery/presentation/widgets/room_discovery_card.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -32,10 +29,8 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   final RestorableDouble _scrollOffset = RestorableDouble(0);
   final ScrollController _scrollController = ScrollController();
   final Map<String, ListedRoom> _pageRooms = {};
-  late final LiveVoice _voice;
   String? _afterCreatedAt;
   String? _afterId;
-  String? _activeRoomId;
   int _pageGeneration = 0;
   bool _hasNext = false;
   bool _loadingPage = false;
@@ -60,9 +55,6 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   @override
   void initState() {
     super.initState();
-    _voice = ref.read(liveVoiceProvider);
-    _activeRoomId = _voice.roomId;
-    _voice.addListener(_onVoiceChanged);
     _scrollController.addListener(_captureScrollOffset);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _initializeDiscovery();
@@ -71,7 +63,6 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
 
   @override
   void dispose() {
-    _voice.removeListener(_onVoiceChanged);
     _searchController.dispose();
     _query.dispose();
     _selectedLanguage.dispose();
@@ -79,12 +70,6 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     _scrollOffset.dispose();
     _scrollController.dispose();
     super.dispose();
-  }
-
-  void _onVoiceChanged() {
-    final roomId = _voice.roomId;
-    if (_activeRoomId == roomId) return;
-    setState(() => _activeRoomId = roomId);
   }
 
   Future<void> _initializeDiscovery() async {
@@ -245,331 +230,77 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   @override
   Widget build(BuildContext context) {
     final language = _selectedLanguage.value;
-    final liveDirectoryProviderForLanguage = liveDirectoryProvider(language);
-    final liveDirectory = ref.watch(liveDirectoryProviderForLanguage);
-    final liveUpdate = liveDirectory.asData?.value;
+    final liveDirectory = ref.watch(liveDirectoryProvider(language));
+    final voice = ref.watch(liveVoiceProvider);
     final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
     final profile = ref.watch(memberProfileProvider).asData?.value;
-    final quickLanguages = _quickLanguages(profile);
-    final roomsById = <String, ListedRoom>{
-      for (final room in _pageRooms.values)
-        if (room.id != _activeRoomId &&
-            !(liveUpdate?.closedRoomIds.contains(room.id) ?? false))
-          room.id: room.withCount(
-            liveUpdate?.participantCounts[room.id] ?? room.count,
-          ),
-    };
-    for (final room in liveUpdate?.rooms ?? const <ListedRoom>[]) {
-      if (room.id != _activeRoomId) roomsById[room.id] = room;
-    }
-    final rooms = roomsById.values.toList();
-    final query = _query.value;
-    final visible = rooms.where((room) {
-      final searchable = [
-        room.title,
-        room.topic,
-        room.host ?? '',
-        languageLabel(context, room.language),
-      ];
-      return searchable.any((value) => value.toLowerCase().contains(query));
-    }).toList();
 
-    return Scaffold(
-      appBar: AppBar(title: Text(context.l.discover)),
-      body: SafeArea(
-        top: false,
-        child: LayoutBuilder(
-          builder: (context, bounds) {
-            const maxContentWidth = 840.0;
-            final horizontalPadding =
-                bounds.maxWidth > maxContentWidth + 2 * Space.page
-                ? (bounds.maxWidth - maxContentWidth) / 2
-                : bounds.maxWidth < 360
-                ? Space.lg
-                : Space.page;
-            final contentWidth = bounds.maxWidth - 2 * horizontalPadding;
-            return CustomScrollView(
-              controller: _scrollController,
-              restorationId: 'live_discovery_scroll',
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              slivers: [
-                SliverPadding(
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    horizontalPadding,
-                    Space.md,
-                    horizontalPadding,
-                    Space.xl,
-                  ),
-                  sliver: SliverList.list(
-                    children: [
-                      SearchBar(
-                        controller: _searchController.value,
-                        hintText: context.l.searchLoadedRooms,
-                        leading: const Icon(Icons.search),
-                        trailing: [
-                          if (_searchController.value.text.isNotEmpty)
-                            IconButton(
-                              tooltip: context.l.clearSearch,
-                              onPressed: () {
-                                _searchController.value.clear();
-                                setState(() => _query.value = '');
-                              },
-                              icon: const Icon(Icons.clear),
-                            ),
-                        ],
-                        elevation: const WidgetStatePropertyAll(0),
-                        onChanged: (value) => setState(
-                          () => _query.value = value.trim().toLowerCase(),
-                        ),
-                      ),
-                      const SizedBox(height: Space.sm),
-                      DiscoveryLanguageFilters(
-                        languages: quickLanguages,
-                        selectedLanguage: language,
-                        onSelected: _selectLanguage,
-                        onMore: _openLanguagePicker,
-                      ),
-                      if (liveDirectory.hasError) ...[
-                        const SizedBox(height: Space.sm),
-                        RequestFeedback(
-                          liveDirectory.error!,
-                          () => ref.invalidate(liveDirectoryProvider(language)),
-                        ),
-                      ],
-                      if (_loadingPage ||
-                          (liveDirectory.isLoading && _pageRooms.isEmpty)) ...[
-                        const SizedBox(height: Space.sm),
-                        const LinearProgressIndicator(),
-                      ],
-                    ],
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsetsDirectional.symmetric(
-                      horizontal: horizontalPadding,
-                    ),
-                    child: ListenableBuilder(
-                      listenable: ref.watch(liveVoiceProvider),
-                      builder: (context, _) {
-                        final voice = ref.read(liveVoiceProvider);
-                        if (voice.roomId == null) {
-                          return const SizedBox.shrink();
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: Space.md),
-                          child: Card(
-                            margin: EdgeInsets.zero,
-                            color: context.colors.primaryContainer,
-                            shape: SadaShapes.large,
-                            child: ListTile(
-                              leading: Icon(
-                                Icons.graphic_eq,
-                                color: context.colors.onPrimaryContainer,
-                              ),
-                              title: Text(
-                                voice.joined?.room.title ?? context.l.live,
-                                style: context.text.titleMedium?.copyWith(
-                                  color: context.colors.onPrimaryContainer,
-                                ),
-                              ),
-                              subtitle: Text(context.l.returnRoom),
-                              trailing: const Icon(Icons.arrow_forward),
-                              onTap: () => context.push(
-                                '/room/${Uri.encodeComponent(voice.roomId!)}',
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                if (rooms.isNotEmpty)
-                  SliverPadding(
-                    padding: EdgeInsetsDirectional.fromSTEB(
-                      horizontalPadding,
-                      0,
-                      horizontalPadding,
-                      Space.sm,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: SectionHeading(context.l.liveConversations),
-                    ),
-                  ),
-                if (rooms.isEmpty &&
-                    !_loadingPage &&
-                    !liveDirectory.isLoading &&
-                    _pageError == null &&
-                    !liveDirectory.hasError)
-                  SliverPadding(
-                    padding: EdgeInsetsDirectional.symmetric(
-                      horizontal: horizontalPadding,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: Column(
-                        children: [
-                          EmptyContent(
-                            icon: Icons.forum_outlined,
-                            text: query.isEmpty
-                                ? context.l.noOpenRooms
-                                : context.l.noRooms,
-                          ),
-                          if (language != null)
-                            TextButton(
-                              onPressed: () => _selectLanguage(null),
-                              child: Text(context.l.exploreAllLanguages),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (rooms.isNotEmpty && visible.isEmpty)
-                  SliverPadding(
-                    padding: EdgeInsetsDirectional.symmetric(
-                      horizontal: horizontalPadding,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          EmptyContent(
-                            icon: Icons.search_off,
-                            text: context.l.noRooms,
-                          ),
-                          if (language != null)
-                            Align(
-                              alignment: AlignmentDirectional.center,
-                              child: TextButton(
-                                onPressed: () => _selectLanguage(null),
-                                child: Text(context.l.exploreAllLanguages),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                if (visible.isNotEmpty && contentWidth >= 600)
-                  SliverPadding(
-                    padding: EdgeInsetsDirectional.symmetric(
-                      horizontal: horizontalPadding,
-                    ),
-                    sliver: SliverList.builder(
-                      itemCount: (visible.length + 1) ~/ 2,
-                      itemBuilder: (context, index) {
-                        final firstIndex = index * 2;
-                        final secondIndex = firstIndex + 1;
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: Space.md),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: _roomCard(
-                                  visible[firstIndex],
-                                  imageOrigin,
-                                ),
-                              ),
-                              const SizedBox(width: Space.md),
-                              Expanded(
-                                child: secondIndex < visible.length
-                                    ? _roomCard(
-                                        visible[secondIndex],
-                                        imageOrigin,
-                                      )
-                                    : const SizedBox.shrink(),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                if (visible.isNotEmpty && contentWidth < 600)
-                  SliverPadding(
-                    padding: EdgeInsetsDirectional.symmetric(
-                      horizontal: horizontalPadding,
-                    ),
-                    sliver: SliverList.builder(
-                      itemCount: visible.length,
-                      itemBuilder: (context, index) => Padding(
-                        padding: const EdgeInsets.only(bottom: Space.sm),
-                        child: _roomCard(visible[index], imageOrigin),
-                      ),
-                    ),
-                  ),
-                if (_pageError != null)
-                  SliverPadding(
-                    padding: EdgeInsetsDirectional.symmetric(
-                      horizontal: horizontalPadding,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: RequestFeedback(
-                        _pageError!,
-                        _hasNext ? _loadMore : _loadFirstPage,
-                      ),
-                    ),
-                  ),
-                if (_hasNext && _pageError == null)
-                  SliverPadding(
-                    padding: EdgeInsetsDirectional.symmetric(
-                      horizontal: horizontalPadding,
-                    ),
-                    sliver: SliverToBoxAdapter(
-                      child: Center(
-                        child: TextButton.icon(
-                          onPressed: _loadingMore ? null : _loadMore,
-                          icon: _loadingMore
-                              ? const SizedBox.square(
-                                  dimension: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.expand_more),
-                          label: Text(context.l.loadMoreRooms),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (_loadingMore)
-                  const SliverToBoxAdapter(child: LinearProgressIndicator()),
-                const SliverToBoxAdapter(child: SizedBox(height: 112)),
-              ],
-            );
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) {
+        final liveUpdate = liveDirectory.asData?.value;
+        final roomsById = <String, ListedRoom>{
+          for (final room in _pageRooms.values)
+            if (room.id != voice.roomId &&
+                !(liveUpdate?.closedRoomIds.contains(room.id) ?? false))
+              room.id: room.withCount(
+                liveUpdate?.participantCounts[room.id] ?? room.count,
+              ),
+        };
+        for (final room in liveUpdate?.rooms ?? const <ListedRoom>[]) {
+          if (room.id != voice.roomId) roomsById[room.id] = room;
+        }
+        final rooms = roomsById.values.toList();
+        final query = _query.value;
+        final visibleRooms = rooms.where((room) {
+          final searchable = [
+            room.title,
+            room.topic,
+            room.host ?? '',
+            languageLabel(context, room.language),
+          ];
+          return searchable.any((value) => value.toLowerCase().contains(query));
+        }).toList();
+
+        return LiveDiscoveryView(
+          scrollController: _scrollController,
+          searchController: _searchController.value,
+          query: query,
+          quickLanguages: _quickLanguages(profile),
+          selectedLanguage: language,
+          rooms: visibleRooms,
+          hasRooms: rooms.isNotEmpty,
+          loadingPage: _loadingPage,
+          liveDirectoryLoading: liveDirectory.isLoading && _pageRooms.isEmpty,
+          liveDirectoryError: liveDirectory.hasError
+              ? liveDirectory.error
+              : null,
+          pageError: _pageError,
+          hasNext: _hasNext,
+          loadingMore: _loadingMore,
+          canCreateRoom: voice.roomId == null && !voice.busy,
+          imageOrigin: imageOrigin,
+          onSearchChanged: (value) =>
+              setState(() => _query.value = value.trim().toLowerCase()),
+          onClearSearch: () {
+            _searchController.value.clear();
+            setState(() => _query.value = '');
           },
-        ),
-      ),
-      floatingActionButton: ListenableBuilder(
-        listenable: ref.watch(liveVoiceProvider),
-        builder: (context, _) {
-          final voice = ref.read(liveVoiceProvider);
-          if (voice.roomId != null || voice.busy) {
-            return const SizedBox.shrink();
-          }
-          return FloatingActionButton.extended(
-            onPressed: () => _createRoom(context),
-            icon: const Icon(Icons.add),
-            label: Text(context.l.createRoom),
-          );
-        },
-      ),
+          onSelectLanguage: _selectLanguage,
+          onOpenLanguagePicker: _openLanguagePicker,
+          onRetryLiveDirectory: () =>
+              ref.invalidate(liveDirectoryProvider(language)),
+          onCreateRoom: () => _createRoom(context),
+          onOpenRoom: (room) =>
+              context.push('/room/${Uri.encodeComponent(room.id)}'),
+          onOpenProfile: (userId) =>
+              context.push('/people/${Uri.encodeComponent(userId)}'),
+          onRetryPage: _hasNext ? _loadMore : _loadFirstPage,
+          onLoadMore: _loadMore,
+        );
+      },
     );
   }
-
-  Widget _roomCard(ListedRoom room, Uri imageOrigin) => ListenableBuilder(
-    listenable: ref.watch(liveVoiceProvider),
-    builder: (context, _) {
-      final voice = ref.read(liveVoiceProvider);
-      return RoomDiscoveryCard(
-        key: ValueKey('live-discovery-room-${room.id}'),
-        room: room,
-        imageOrigin: imageOrigin,
-        isActive: voice.roomId == room.id,
-        onTap: () => context.push('/room/${Uri.encodeComponent(room.id)}'),
-      );
-    },
-  );
 
   List<String> _quickLanguages(MemberProfile? profile) {
     if (profile == null) return const [];

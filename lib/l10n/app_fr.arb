@@ -115,6 +115,8 @@
   "notificationPrefs": "Alertes de messages",
   "findPeople": "Trouvez vos partenaires",
   "liveConversations": "Conversations en direct",
+  "audioOnly": "Audio uniquement",
+  "viewRoom": "Voir le salon",
   "searchRooms": "Rechercher des salons",
   "searchLoadedRooms": "Rechercher dans les salons chargés",
   "allLanguages": "Toutes les langues",

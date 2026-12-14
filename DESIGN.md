@@ -121,6 +121,8 @@ Discovery uses a lazy, vertically scrolling room feed. The first verified learni
 
 Room cards use server title, topic, target language, host, participant count and expanded speaker summaries. They do not invent activity tags or people. The list preserves backend order, ignores stale page responses after a filter change, and uses two columns only when available content width reaches 600 dp. An empty language result can broaden to All. The active room return action stays visible while browsing, and room creation is hidden while a session is active.
 
+Each card has a clear **View room** action because the detail screen still asks before joining the voice session. Host and speaker avatars open their existing public profiles. The navigation shell owns the persistent active-room return control; the discovery feed does not repeat it.
+
 The active stage presents actual speakers in an adaptive grid. Each tile listens to its corresponding LiveKit participant for speaking and microphone state, includes a readable status label and shows management actions only when the room model grants them. Every joined member can open the paginated audience sheet; moderation remains role-gated. Comments scroll independently while a fixed composer stays with the stage controls. The composer moves above the keyboard, hides secondary reactions while focused and keeps its draft until the server confirms the comment. Switching rooms asks the user to confirm leaving; hosts then use the existing successor-selection flow before the next room connects.
 
 ## Intelligent interaction rules

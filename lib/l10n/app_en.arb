@@ -115,6 +115,14 @@
   "notificationPrefs": "Message alerts",
   "findPeople": "Find your people",
   "liveConversations": "Live conversations",
+  "audioOnly": "Audio only",
+  "@audioOnly": {
+    "description": "Short descriptor under the Rooms heading; voice conversations have no video."
+  },
+  "viewRoom": "View room",
+  "@viewRoom": {
+    "description": "Room-card action that opens room details before joining."
+  },
   "searchRooms": "Search rooms",
   "searchLoadedRooms": "Search loaded rooms",
   "allLanguages": "All languages",

@@ -195,7 +195,7 @@ void main() {
     expect(update!.participantCounts['paged-room'], 9);
   });
 
-  testWidgets('active room has one visible return entry', (tester) async {
+  testWidgets('active room is excluded from discovery cards', (tester) async {
     final api = _api(
       MockClient(
         (_) async => http.Response(
@@ -219,7 +219,7 @@ void main() {
       find.byKey(const ValueKey('live-discovery-room-room-1')),
       findsNothing,
     );
-    expect(find.text('Return to room'), findsOneWidget);
+    expect(find.text('Return to room'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

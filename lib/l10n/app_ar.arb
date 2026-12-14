@@ -115,6 +115,8 @@
   "notificationPrefs": "إشعارات الرسائل",
   "findPeople": "اعثر على أصدقاء",
   "liveConversations": "محادثات مباشرة",
+  "audioOnly": "صوت فقط",
+  "viewRoom": "عرض الغرفة",
   "searchRooms": "ابحث عن غرف",
   "searchLoadedRooms": "ابحث في الغرف المحمّلة",
   "allLanguages": "كل اللغات",
