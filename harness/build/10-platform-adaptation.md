@@ -1,6 +1,6 @@
 # Phase 10 — Native platform adaptation
 
-Status: Active. The initial slice completed navigation, confirmation and adaptive discovery; a follow-up adds the explicit voice output preference. Broader Android/iOS release requirements remain open.
+Status: Active. Navigation, confirmation, adaptive discovery, explicit audio-output preference and shared accessibility/adaptive foundations are implemented and covered by local widget tests. Physical Android/iOS accessibility and release checks remain open.
 
 ## Objective
 
@@ -17,6 +17,10 @@ Keep a single SadaFM Flutter feature tree while adapting navigation and confirma
 - Reviewed the pinned LiveKit 2.15.0 Flutter guide, initialized WebRTC before app startup, and added a contextual Android Bluetooth permission flow with a phone-audio fallback and settings recovery.
 - Added Flutter/go_router restoration scopes for the app router, shell pages and every tab in both production and preview navigation.
 - Updated `DESIGN.md`, `AGENTS.md`, `PLANS.md` and `docs/PLATFORM_READINESS.md` with decisions and verified/unverified boundaries.
+- Centralized the 360/600/700/840 dp layout thresholds and large-text composition check; discovery layouts now inspect the actual 24 sp font metric instead of scaling a 1 sp sample.
+- Applied Flutter's `DisplayFeatureSubScreen` to production and fixture app shells so a hinge does not divide current single-pane routes; pane selection follows LTR/RTL direction.
+- Updated shared motion behavior to check both Android `disableAnimations` and iOS `reduceMotion`, including room reactions and the preview chat scroll action.
+- Added Flutter Accessibility Guideline tests for Android/iOS target sizes, tap labels and text contrast on 320 dp Arabic high-contrast discovery at 200% text and on the active-room composer with keyboard insets. Added split-hinge direction, discovery-grid, rail threshold and landscape-stage tests.
 
 ## Verification
 
@@ -30,6 +34,8 @@ All tests passed (10 tests).
 Full `./scripts/verify.sh` passed structure checks across 145 Dart files, formatting for 146 files with no changes, static analysis and all 114 unit/widget tests. `flutter test --no-pub -d 41021JEKB13319 integration_test/account_journey_test.dart` passed on the USB-connected Pixel 8a running Android 17 (API 37). The integration command built and installed the debug test APK; its service and authentication flow use controlled test responses, not a real account or deployed backend.
 
 The merged Android debug manifest confirms target SDK 36 and min SDK 26. It contains no foreground service or `POST_NOTIFICATIONS` permission; the device reports gesture navigation mode `2`. Three-button navigation was not tested. The build warns that `flutter_webrtc` still applies the legacy Kotlin Gradle Plugin. `python3 scripts/check_release.py` remains fail-closed at 0/102 staging-verified operations, with six inventory operations not integrated.
+
+Latest accessibility/adaptive slice: `./scripts/verify.sh` passed source-boundary checks across 170 Dart files, formatting across 171 files (zero changes), analysis and all 165 unit/widget tests. These include the Accessibility Guideline API checks, Arabic RTL discovery at 320 dp/200% text, speaker-stage column reflow, keyboard-inset composer, fold panes and width breakpoints. Large text now limits the live and preview speaker stage to two columns and keeps participant names readable. The preview stage also uses a three-column arrangement at standard phone width. API 35 screenshots at normal and 320 dp/200% sizes are listed in `harness/build-log.md` and are explicitly preview fixtures, not production-service evidence. Pixel 8a native integration was attempted but did not complete at the language-picker step; iOS/VoiceOver remains unverified without full Xcode and an attached iPhone.
 
 Flutter lists the Pixel 8a, macOS and Chrome; no iPhone is connected. `xcode-select -p` returns `/Library/Developer/CommandLineTools`; `xcodebuild` and `simctl` are unavailable, so iOS build/simulator/device checks remain blocked by missing Xcode.
 

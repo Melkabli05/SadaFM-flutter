@@ -65,6 +65,9 @@ Widget _app(
   LiveDirectoryUpdate update, {
   LiveVoice? voice,
   String? restorationScopeId,
+  Locale? locale,
+  ThemeData? theme,
+  double? textScale,
 }) => ProviderScope(
   overrides: [
     roomClientProvider.overrideWith((ref) => api),
@@ -74,14 +77,96 @@ Widget _app(
   ],
   child: MaterialApp(
     restorationScopeId: restorationScopeId,
-    theme: SadaTheme.light,
+    locale: locale,
+    theme: theme ?? SadaTheme.light,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
+    builder: textScale == null
+        ? null
+        : (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
     home: const LiveDiscoveryScreen(),
   ),
 );
 
 void main() {
+  testWidgets(
+    'rooms stays accessible at 320 dp in Arabic dark mode at 200% text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final api = _api(
+        MockClient(
+          (_) async => http.Response(
+            jsonEncode(_page([_room('room-1', title: 'محادثة جديدة')])),
+            200,
+          ),
+        ),
+      );
+      addTearDown(api.client.close);
+
+      await tester.pumpWidget(
+        _app(
+          api,
+          const LiveDirectoryUpdate([], {}),
+          locale: const Locale('ar'),
+          theme: SadaTheme.highContrastDark,
+          textScale: 2,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        Directionality.of(tester.element(find.byType(LiveDiscoveryScreen))),
+        TextDirection.rtl,
+      );
+      expect(tester.takeException(), isNull);
+
+      final semantics = tester.ensureSemantics();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      semantics.dispose();
+    },
+  );
+
+  testWidgets('rooms grid switches at 600 dp of available content width', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = _api(
+      MockClient(
+        (_) async => http.Response(
+          jsonEncode(_page([_room('room-1'), _room('room-2')])),
+          200,
+        ),
+      ),
+    );
+    addTearDown(api.client.close);
+
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
+    await tester.pumpAndSettle();
+
+    final first = find.byKey(const ValueKey('live-discovery-room-room-1'));
+    final second = find.byKey(const ValueKey('live-discovery-room-room-2'));
+    expect(
+      tester.getTopLeft(first).dy,
+      closeTo(tester.getTopLeft(second).dy, 1),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('rooms page follows the server feed and language preference', (
     tester,
   ) async {

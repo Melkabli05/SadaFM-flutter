@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
@@ -34,9 +35,14 @@ class ParticipantStage extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: LayoutBuilder(
               builder: (c, b) {
-                final columns = speakers.length <= 2
+                final largeText = SadaLayout.stacksForLargeText(c);
+                final columns = largeText
+                    ? (b.maxWidth < 220 ? 1 : 2)
+                    : speakers.length <= 2
                     ? speakers.length.clamp(1, 2).toInt()
                     : b.maxWidth < 300
+                    ? 2
+                    : b.maxWidth < 420
                     ? 3
                     : speakers.length <= 6
                     ? 3
@@ -56,11 +62,7 @@ class ParticipantStage extends StatelessWidget {
                           children: [
                             PersonAvatar(name, radius: radius),
                             const SizedBox(height: 6),
-                            Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            Text(name, textAlign: TextAlign.center),
                             if (name == 'Jilali' && session.onStage)
                               Icon(
                                 session.muted ? Icons.mic_off : Icons.mic,

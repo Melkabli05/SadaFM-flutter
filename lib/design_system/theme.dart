@@ -12,6 +12,20 @@ abstract final class Space {
   static const page = 20.0;
 }
 
+abstract final class SadaBreakpoints {
+  static const extraCompact = 360.0;
+  static const discoveryGrid = 600.0;
+  static const navigationRail = 700.0;
+  static const contentMaxWidth = 840.0;
+}
+
+abstract final class SadaLayout {
+  static bool stacksForLargeText(BuildContext context, {double at = 24}) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return scaler.scale(at) / at >= 1.3;
+  }
+}
+
 abstract final class SadaShapes {
   static const pill = StadiumBorder();
   static const extraSmall = RoundedRectangleBorder(
@@ -55,8 +69,12 @@ abstract final class SadaMotion {
   static const standard = Duration(milliseconds: 240);
   static const emphasized = Duration(milliseconds: 380);
 
+  static bool shouldReduceMotion(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context) ||
+      MediaQuery.reduceMotionOf(context);
+
   static Duration duration(BuildContext context, Duration duration) =>
-      MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
+      shouldReduceMotion(context) ? Duration.zero : duration;
 
   static Curve get curve => Curves.easeOutCubic;
 }

@@ -193,7 +193,10 @@ class RoomDiscoveryCard extends StatelessWidget {
                   final availableSpeakers = room.speakerProfiles
                       .where((speaker) => speaker.id != room.hostId)
                       .toList();
-                  final previewLimit = constraints.maxWidth < 360 ? 1 : 3;
+                  final previewLimit =
+                      constraints.maxWidth < SadaBreakpoints.extraCompact
+                      ? 1
+                      : 3;
                   final speakers = availableSpeakers
                       .take(previewLimit)
                       .toList();
@@ -281,8 +284,8 @@ class RoomDiscoveryCard extends StatelessWidget {
                     ],
                   );
                   final compact =
-                      constraints.maxWidth < 360 ||
-                      MediaQuery.textScalerOf(context).scale(1) > 1.3;
+                      constraints.maxWidth < SadaBreakpoints.extraCompact ||
+                      SadaLayout.stacksForLargeText(context);
                   if (compact) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

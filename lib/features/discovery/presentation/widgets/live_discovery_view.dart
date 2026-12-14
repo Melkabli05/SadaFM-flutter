@@ -78,11 +78,11 @@ class LiveDiscoveryView extends StatelessWidget {
     body: SafeArea(
       child: LayoutBuilder(
         builder: (context, bounds) {
-          const maxContentWidth = 840.0;
+          const maxContentWidth = SadaBreakpoints.contentMaxWidth;
           final horizontalPadding =
               bounds.maxWidth > maxContentWidth + 2 * Space.page
               ? (bounds.maxWidth - maxContentWidth) / 2
-              : bounds.maxWidth < 360
+              : bounds.maxWidth < SadaBreakpoints.extraCompact
               ? Space.lg
               : Space.page;
           final contentWidth = bounds.maxWidth - 2 * horizontalPadding;
@@ -216,7 +216,7 @@ class LiveDiscoveryView extends StatelessWidget {
     required double horizontalPadding,
   }) {
     if (rooms.isEmpty) return const [];
-    final wide = contentWidth >= 600;
+    final wide = contentWidth >= SadaBreakpoints.discoveryGrid;
     return [
       if (heading != null)
         SliverPadding(

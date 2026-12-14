@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
@@ -78,9 +79,10 @@ class RoomReactions extends StatelessWidget {
     children: [
       if (voice.reactionBursts.isNotEmpty)
         AnimatedSize(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 180),
+          duration: SadaMotion.duration(
+            context,
+            const Duration(milliseconds: 180),
+          ),
           child: Wrap(
             spacing: 8,
             runSpacing: 4,

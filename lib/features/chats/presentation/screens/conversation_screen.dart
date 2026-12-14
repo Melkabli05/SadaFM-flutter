@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/active_room_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/people/data/demo_people.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
@@ -52,7 +53,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     setState(() => replying = null);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && scroll.hasClients) {
-        if (MediaQuery.disableAnimationsOf(context)) {
+        if (SadaMotion.shouldReduceMotion(context)) {
           scroll.jumpTo(scroll.position.minScrollExtent);
         } else {
           scroll.animateTo(

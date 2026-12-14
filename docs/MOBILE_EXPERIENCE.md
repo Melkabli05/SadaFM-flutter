@@ -24,6 +24,6 @@ This Flutter repository contains the native Android and iOS app. The earlier v0.
 
 ## Verification limits
 
-Widget tests cover the expressive theme variants, key semantic color contrast pairs, a 320 dp Arabic RTL layout at 1.7× text and reduced-motion behavior. Source and device verification for this revision is recorded in `harness/build-log.md` after execution.
+Widget tests cover expressive theme variants and semantic color contrast, a 320 dp Arabic RTL high-contrast room-discovery layout at 200% text, Android/iOS tap-target sizes, tap labels and text contrast. Adaptive tests cover the 600 dp discovery grid, 700 dp rail, 840 dp content cap, split-display hinge selection and a landscape speaker stage. Motion tests cover Android remove-animations and iOS Reduce Motion. The active-room composer is checked above a simulated keyboard inset; source and device evidence, including screenshots, is recorded in `harness/build-log.md` after execution.
 
 Local tests and controlled integration responses are not staging or production evidence. `scripts/check_release.py` remains the release gate. Private messaging, remote push delivery, deployed-service authorization, comparative usability results and complete iOS physical-device verification remain outside the evidence recorded for this visual pass.

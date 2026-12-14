@@ -23,11 +23,14 @@ class StageSpeakers extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final columns = switch (constraints.maxWidth) {
-        >= 620 => 4,
-        >= 420 => 3,
-        _ => 2,
-      };
+      final largeText = SadaLayout.stacksForLargeText(context);
+      final columns = largeText
+          ? (constraints.maxWidth < 220 ? 1 : 2)
+          : switch (constraints.maxWidth) {
+              >= 620 => 4,
+              >= 420 => 3,
+              _ => 2,
+            };
       final spacing = Space.sm;
       final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
       return Wrap(
@@ -122,8 +125,6 @@ class _SpeakerCard extends StatelessWidget {
             const SizedBox(height: Space.xs),
             Text(
               name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: context.text.titleSmall?.copyWith(color: foreground),
             ),

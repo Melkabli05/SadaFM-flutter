@@ -300,7 +300,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('local motion respects the reduced-motion preference', (
+  testWidgets('local motion respects Android remove animations', (
     tester,
   ) async {
     Duration? actual;
@@ -319,6 +319,61 @@ void main() {
     );
 
     expect(actual, Duration.zero);
+  });
+
+  testWidgets('local motion respects iOS Reduce Motion', (tester) async {
+    Duration? actual;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(reduceMotion: true),
+          child: Builder(
+            builder: (context) {
+              actual = SadaMotion.duration(context, SadaMotion.standard);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(actual, Duration.zero);
+  });
+
+  testWidgets('large-text layout checks use the actual text size', (
+    tester,
+  ) async {
+    var normalText = true;
+    var largeText = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Column(
+          children: [
+            MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(1)),
+              child: Builder(
+                builder: (context) {
+                  normalText = SadaLayout.stacksForLargeText(context);
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+            MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: Builder(
+                builder: (context) {
+                  largeText = SadaLayout.stacksForLargeText(context);
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    expect(normalText, isFalse);
+    expect(largeText, isTrue);
   });
 }
 

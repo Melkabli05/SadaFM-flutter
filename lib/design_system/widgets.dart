@@ -76,11 +76,11 @@ class PageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      const maxContentWidth = 840.0;
+      const maxContentWidth = SadaBreakpoints.contentMaxWidth;
       final horizontalPadding =
           bounds.maxWidth > maxContentWidth + 2 * Space.page
           ? (bounds.maxWidth - maxContentWidth) / 2
-          : bounds.maxWidth < 360
+          : bounds.maxWidth < SadaBreakpoints.extraCompact
           ? Space.lg
           : Space.page;
       return ListView(
@@ -112,7 +112,8 @@ class SadaBottomNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (Theme.of(context).platform == TargetPlatform.iOS) {
+    final largeText = SadaLayout.stacksForLargeText(context);
+    if (Theme.of(context).platform == TargetPlatform.iOS && !largeText) {
       return CupertinoTabBar(
         currentIndex: selectedIndex,
         onTap: onDestinationSelected,
@@ -132,6 +133,9 @@ class SadaBottomNavigationBar extends StatelessWidget {
 
     return NavigationBar(
       selectedIndex: selectedIndex,
+      labelBehavior: largeText
+          ? NavigationDestinationLabelBehavior.onlyShowSelected
+          : NavigationDestinationLabelBehavior.alwaysShow,
       animationDuration:
           animationDuration ??
           SadaMotion.duration(context, SadaMotion.standard),

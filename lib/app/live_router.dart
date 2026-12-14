@@ -34,8 +34,10 @@ final liveRouterProvider = Provider((ref) {
         restorationScopeId: 'live_account_shell',
         pageBuilder: (c, s, child) => MaterialPage<void>(
           restorationId: 'live_account_shell_page',
-          child: AccountGate(
-            child: _LiveFrame(path: s.uri.path, child: child),
+          child: DisplayFeatureSubScreen(
+            child: AccountGate(
+              child: _LiveFrame(path: s.uri.path, child: child),
+            ),
           ),
         ),
         routes: [
@@ -263,7 +265,7 @@ class _LiveTabs extends ConsumerWidget {
     void select(int i) => shell.goBranch(i);
     return LayoutBuilder(
       builder: (c, box) {
-        final wide = box.maxWidth >= 700;
+        final wide = box.maxWidth >= SadaBreakpoints.navigationRail;
         return Scaffold(
           body: Row(
             children: [

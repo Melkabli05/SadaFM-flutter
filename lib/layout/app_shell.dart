@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/active_room_bar.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/chat_provider.dart';
@@ -28,47 +29,52 @@ class AppShell extends ConsumerWidget {
     Widget icon(IconData i, int count) =>
         Badge(isLabelVisible: count > 0, label: Text('$count'), child: Icon(i));
     void select(int index) => shell.goBranch(index, initialLocation: false);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 700;
-        return Scaffold(
-          body: Row(
-            children: [
-              if (wide)
-                NavigationRail(
-                  selectedIndex: shell.currentIndex,
-                  onDestinationSelected: select,
-                  labelType: NavigationRailLabelType.all,
-                  destinations: [
-                    for (final (i, label, count) in destinations)
-                      NavigationRailDestination(
-                        icon: icon(i, count),
-                        label: Text(label),
-                      ),
-                  ],
+    return DisplayFeatureSubScreen(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= SadaBreakpoints.navigationRail;
+          return Scaffold(
+            body: Row(
+              children: [
+                if (wide)
+                  NavigationRail(
+                    selectedIndex: shell.currentIndex,
+                    onDestinationSelected: select,
+                    labelType: NavigationRailLabelType.all,
+                    destinations: [
+                      for (final (i, label, count) in destinations)
+                        NavigationRailDestination(
+                          icon: icon(i, count),
+                          label: Text(label),
+                        ),
+                    ],
+                  ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Expanded(child: shell),
+                      const ActiveRoomBar(),
+                    ],
+                  ),
                 ),
-              Expanded(
-                child: Column(
-                  children: [
-                    Expanded(child: shell),
-                    const ActiveRoomBar(),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          bottomNavigationBar: wide
-              ? null
-              : SadaBottomNavigationBar(
-                  selectedIndex: shell.currentIndex,
-                  onDestinationSelected: select,
-                  destinations: [
-                    for (final (i, label, count) in destinations)
-                      NavigationDestination(icon: icon(i, count), label: label),
-                  ],
-                ),
-        );
-      },
+              ],
+            ),
+            bottomNavigationBar: wide
+                ? null
+                : SadaBottomNavigationBar(
+                    selectedIndex: shell.currentIndex,
+                    onDestinationSelected: select,
+                    destinations: [
+                      for (final (i, label, count) in destinations)
+                        NavigationDestination(
+                          icon: icon(i, count),
+                          label: label,
+                        ),
+                    ],
+                  ),
+          );
+        },
+      ),
     );
   }
 }

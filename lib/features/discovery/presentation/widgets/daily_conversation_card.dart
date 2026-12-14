@@ -93,7 +93,7 @@ class DailyConversationCard extends StatelessWidget {
         ),
       ),
     );
-    final stackContent = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+    final stackContent = SadaLayout.stacksForLargeText(context);
 
     return Card(
       margin: EdgeInsets.zero,

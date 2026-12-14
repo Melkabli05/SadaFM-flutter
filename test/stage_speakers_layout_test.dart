@@ -5,7 +5,10 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/rooms/models/room.dart';
+import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
@@ -81,12 +84,12 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ar'),
-        theme: SadaTheme.dark,
+        theme: SadaTheme.highContrastDark,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
-              .copyWith(textScaler: const TextScaler.linear(1.7)),
+              .copyWith(textScaler: const TextScaler.linear(2)),
           child: child!,
         ),
         home: Scaffold(
@@ -115,6 +118,196 @@ void main() {
     expect(
       tester.getTopLeft(third).dy,
       greaterThan(tester.getTopLeft(host).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('stage speaker layout remains scrollable in landscape', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(844, 390);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final voice = LiveVoice(
+      RoomApi(
+        ApiClient(
+          origin: Uri.https('rooms.test'),
+          client: MockClient((_) async => throw StateError('Unexpected call')),
+          accessToken: () async => 'token',
+        ),
+      ),
+    );
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SafeArea(
+            child: SingleChildScrollView(
+              child: StageSpeakers(
+                voice: voice,
+                room: _room(),
+                currentUserId: 'listener',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('room-speaker-host')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('room-speaker-speaker-4')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('large text reduces speaker columns on wider windows', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(600, 900);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final voice = LiveVoice(
+      RoomApi(
+        ApiClient(
+          origin: Uri.https('rooms.test'),
+          client: MockClient((_) async => throw StateError('Unexpected call')),
+          accessToken: () async => 'token',
+        ),
+      ),
+    );
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: StageSpeakers(
+              voice: voice,
+              room: _room(),
+              currentUserId: 'listener',
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final host = find.byKey(const ValueKey('room-speaker-host'));
+    final second = find.byKey(const ValueKey('room-speaker-speaker-2'));
+    final third = find.byKey(const ValueKey('room-speaker-speaker-3'));
+    expect(
+      tester.getTopLeft(host).dy,
+      closeTo(tester.getTopLeft(second).dy, 1),
+    );
+    expect(
+      tester.getTopLeft(third).dy,
+      greaterThan(tester.getTopLeft(host).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('demo room stage does not force three columns at 200% text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 780);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final room = DemoRoom('english', 'English practice', 'en', 'Chadia', 12);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ParticipantStage(
+              room: room,
+              session: RoomSession(room: room),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final first = find.text('Chadia');
+    final second = find.text('Jilali');
+    final third = find.text('Adam');
+    expect(
+      tester.getTopLeft(first).dy,
+      closeTo(tester.getTopLeft(second).dy, 1),
+    );
+    expect(
+      tester.getTopLeft(third).dy,
+      greaterThan(tester.getTopLeft(first).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('demo room stage fits three speakers across a phone window', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(411, 900);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final room = DemoRoom('english', 'English practice', 'en', 'Chadia', 12);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: ParticipantStage(
+              room: room,
+              session: RoomSession(room: room),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final first = find.text('Chadia');
+    final second = find.text('Jilali');
+    final third = find.text('Adam');
+    final fourth = find.text('Nora');
+    expect(
+      tester.getTopLeft(first).dy,
+      closeTo(tester.getTopLeft(second).dy, 1),
+    );
+    expect(
+      tester.getTopLeft(second).dy,
+      closeTo(tester.getTopLeft(third).dy, 1),
+    );
+    expect(
+      tester.getTopLeft(fourth).dy,
+      greaterThan(tester.getTopLeft(first).dy),
     );
     expect(tester.takeException(), isNull);
   });

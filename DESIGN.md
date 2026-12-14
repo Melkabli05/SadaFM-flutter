@@ -154,7 +154,7 @@ Keep the screen's Riverpod container responsible for query, pagination, follow/b
 
 ## Layout, accessibility and localization
 
-Use `go_router`, `NavigationBar` for compact windows and `NavigationRail` at 700 dp and wider. Keep screens scrollable, content width constrained to 840 dp on wide windows and native sheets keyboard-aware. Dismiss page keyboards on drag. When a voice room remains active, place its return control directly above compact bottom navigation and at the bottom of the content column beside a wide navigation rail; keep it on detail routes until the user returns to the room. Respect safe areas, orientation changes, text scaling and the platform reduced-motion preference.
+Use `go_router`, `NavigationBar` for compact windows and `NavigationRail` at 700 dp and wider. Shared breakpoints are 360 dp for extra-compact padding, 600 dp for discovery columns, 700 dp for the navigation rail and 840 dp for the content cap. Make decisions from current window constraints, which can change during split-screen, desktop-window resizing or fold posture; do not infer them from device names or orientation. Keep screens scrollable, content width constrained to 840 dp on wide windows and native sheets keyboard-aware. Dismiss page keyboards on drag. When a voice room remains active, place its return control directly above compact bottom navigation and at the bottom of the content column beside a wide navigation rail; keep it on detail routes until the user returns to the room. The app selects one foldable sub-screen because current routes have no dual-pane interaction; follow RTL when choosing the pane. Respect safe areas, orientation changes, keyboard insets and the full system `TextScaler` without clamping.
 
 ## Android and iOS adaptations
 
@@ -170,7 +170,7 @@ For adaptive content, make layout decisions from current available width, not de
 
 Use `EdgeInsetsDirectional`, directional alignment and localized `MaterialApp` labels. Support English, French and Arabic, including RTL layout and mixed-direction message content. Do not reverse the text direction of a message just because the surrounding interface is RTL. Do not use flags as language identifiers.
 
-Keep native widget semantics. Give icon-only actions a localized tooltip, retain readable status labels, avoid color-only state and keep touch targets at least 48 dp. Test high contrast, screen-reader focus, 320 dp width, 1.5× text, keyboard and reduced motion. Do not claim accessibility certification from source inspection alone.
+Keep native widget semantics and Flutter's reading-order focus traversal. Give icon-only actions a localized tooltip, retain readable status labels, avoid color-only state and keep touch targets at least 48 dp. `SadaMotion` checks both Android's remove-animations setting and iOS Reduce Motion. Use scaled font metrics for responsive composition; never cap system text or shrink text to force a layout. Test Android and iOS tap-target guidelines, semantic labels, text contrast, high contrast, keyboard focus, 320 dp width, 200% text, landscape, keyboard insets, dark mode and Arabic RTL. Widget guideline results are not a VoiceOver/TalkBack certification; record manual device checks separately.
 
 ## Architecture and ownership
 

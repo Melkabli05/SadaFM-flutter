@@ -12,3 +12,6 @@ Use `DESIGN.md` as the authoritative visual baseline and `docs/MOBILE_EXPERIENCE
 
 ## v0.7 native platform follow-up
 The attached Android/iOS experience requirements authorize incremental platform work. Phase 10 tracks platform adaptation, device verification and store-readiness evidence. The first implementation slice adds iOS tabs and adaptive confirmation actions, medium-width discovery columns, and a code-backed platform readiness audit. Audio lifecycle, report/support workflows, external account deletion, push delivery, iOS device verification and store declarations remain open until supported by real platform or backend contracts. Do not treat this slice as completion of the full platform phase.
+
+## v0.8 accessibility and adaptive design follow-up
+The app-wide accessibility brief authorizes a Flutter accessibility/adaptive pass. Continue from `harness/build/00-foundation.md` and phase 10: centralize current-window breakpoints, keep single-pane routes clear of fold hinges, honor full `TextScaler` metrics and Android/iOS reduced-motion settings, then verify semantics, target sizes, contrast, keyboard behavior, RTL, landscape and high-contrast variants. Record screenshot provenance and distinguish emulator/fixture evidence from physical-device checks. Do not claim VoiceOver/TalkBack certification without manual platform testing.

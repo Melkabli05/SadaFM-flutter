@@ -417,6 +417,13 @@ void main() {
     expect(composer, findsOneWidget);
     expect(tester.getRect(composer).bottom, lessThan(544));
 
+    final semantics = tester.ensureSemantics();
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    semantics.dispose();
+
     const draft = '  Practice the past tense  ';
     await tester.enterText(composer, draft);
     await tester.pump();
