@@ -1,6 +1,6 @@
 # Phase 06 — notifications
 
-Status: Server-backed inbox, SSE replay, deep links and preferences are implemented and locally tested. FCM token lifecycle and delivery remain blocked on native Firebase app configuration and staging verification.
+Status: The Flutter inbox now follows the Angular mobile categories and the verified server cursor contract. Local UI/API-contract coverage passes. Native push remains blocked on Firebase app configuration; delivery and end-to-end staging verification are pending.
 
 ## Objective
 Integrate alert state, native push and preferences, deep links and privacy.
@@ -22,3 +22,11 @@ Objective demonstrably met, no regressions, accessibility and privacy reviewed w
 
 ## Contract acceptance
 Use docs/API_COVERAGE.csv for the relevant operations, docs/REALTIME.md for channel ownership, and docs/FEATURE_ACCEPTANCE.md for UI and failure requirements. Obtain missing DTOs/configuration before implementing; record per-operation evidence. Private chat remains blocked pending a separate approved contract.
+
+## Mobile web alignment — 2026-12-14
+
+The production Flutter inbox presents All, Unread, Rooms and Social filters, locally filtering cursor-loaded notifications as the Angular mobile inbox does. Notification rows provide actor identity, event text, relative time, read state, profile/deep-link navigation, mark-read and removal actions. The native menu exposes mark-all-read, notification settings and filtered history clearing. Empty, initial-load, pagination, request-error and SSE-reconnect states are represented. Filter selection survives process restoration.
+
+Contract review confirmed that `GET /notifications` returns cursor metadata without a server-side category query parameter. Filtered deletion uses the existing `DELETE /notifications?filter=all|unread|live|social` contract. The screen does not imply that changing a category fetches a separately filtered server page. No native push-permission prompt or delivery control was added because this build has no Firebase token lifecycle.
+
+`./scripts/verify.sh` passed structure checks across 162 Dart files, formatting across 163 Dart files with zero changes, analysis with no findings, and all 145 unit/widget tests. The account-journey test covers category selection and recovery actions. `git diff --check` passed. No APK, screenshot, staging endpoint or physical device was used for this slice.

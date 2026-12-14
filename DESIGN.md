@@ -112,7 +112,7 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 | People and profiles | Tonal server-backed match cards, calm Explore and connection rows, shared identity header and no local match score |
 | Achievements | Distinctive badge shape and server-provided title/description/progress only |
 | Private messages | Calm preview treatment; remain out of production navigation until a private-message contract exists |
-| Notifications | Quiet lists and server unread state; no promotional cards |
+| Notifications | Quiet server-backed inbox with All, Unread, Rooms and Social filters, cursor paging and empty-state actions |
 | Settings | Restrained forms and native switches; theme/language selections reflect saved preferences |
 
 ## Rooms discovery and participation
@@ -128,6 +128,10 @@ The active stage presents actual speakers in an adaptive grid. Each tile listens
 ## People directory and social discovery
 
 The live People tab follows the Angular mobile journey: **For you** matchmaking, **Explore**, name or username search, and profile-driven language filters. Matchmaking uses `/users/matchmaking`; Explore uses `/users/explore`; both pass their supported language criteria to the user service. Typed search uses `/users/search` after two characters. The room invite sheet retains its existing server search behavior. Match reasons, language lists, follow state and live-room presence come from service responses; do not score, recommend or synthesize people locally.
+
+## Notifications inbox
+
+The production inbox uses the mobile-web categories **All**, **Unread**, **Rooms** and **Social**. It filters already loaded cursor pages locally because the verified GET contract has no category parameter; history clearing uses the server's existing filter parameter. Rows expose the actor, event, time and read state with contextual profile/deep-link, mark-read and remove actions. Empty states lead to a relevant next action, while load, pagination, request failure and SSE recovery remain visible. Notification preferences continue to use Settings. Do not present native push controls until Firebase token registration and delivery are configured.
 
 Keep the screen's Riverpod container responsible for query, pagination, follow/block operations and restoration. `MemberDirectoryView` and `MemberDirectoryItem` receive server-backed values and callbacks. Use calm rows for Explore and connection lists, and concise tonal cards for matches. Keep language filters in a native bottom sheet, show quick spoken-language chips only when they help matchmaking, and preserve clear loading, empty, retry and no-learning-language states. At wide content widths, match cards may form two columns while Explore remains a single list.
 

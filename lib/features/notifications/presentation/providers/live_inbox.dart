@@ -15,11 +15,12 @@ class InboxItem {
       body = data['body'] as String?,
       actor = data['actorName'] as String?,
       actorId = data['actorId'] as String?,
+      actorAvatarUrl = data['actorAvatar'] as String?,
       referenceId = data['referenceId'] as String?,
       type = data['type'] as String,
       read = data['read'] as bool;
   final String id, createdAt, type;
-  final String? title, body, actor, actorId, referenceId;
+  final String? title, body, actor, actorId, actorAvatarUrl, referenceId;
   String? get destination {
     final (base, target) = switch (type) {
       'NEW_FOLLOWER' => ('people', actorId),
@@ -37,8 +38,16 @@ class InboxItem {
 }
 
 typedef InboxCursor = ({String time, String id});
+
+class InboxPage {
+  const InboxPage(this.items, this.next);
+
+  final List<InboxItem> items;
+  final InboxCursor? next;
+}
+
 final inboxPageProvider = FutureProvider.autoDispose
-    .family<List<InboxItem>, InboxCursor?>((ref, cursor) async {
+    .family<InboxPage, InboxCursor?>((ref, cursor) async {
       final api = NotificationsApi(ref.watch(userClientProvider));
       final result =
           (await api.notifications(
@@ -46,10 +55,17 @@ final inboxPageProvider = FutureProvider.autoDispose
                 afterId: cursor?.id,
               )).data
               as Map<String, dynamic>;
-      return (result['content'] as List)
+      final items = (result['content'] as List)
           .cast<Map<String, dynamic>>()
           .map(InboxItem.fromJson)
           .toList();
+      final next = result['hasNext'] == true
+          ? (
+              time: result['nextAfterCreatedAt'] as String,
+              id: result['nextAfterId'] as String,
+            )
+          : null;
+      return InboxPage(items, next);
     }, retry: (_, _) => null);
 final unreadCountProvider = FutureProvider.autoDispose<int>((ref) async {
   final result = await NotificationsApi(ref.watch(userClientProvider))
@@ -78,8 +94,10 @@ class LiveInboxActions {
     await _api.removeNotification(notificationId);
   }
 
-  Future<void> clearAll() async {
-    await _api.clearNotifications(NotificationFilter.all);
+  Future<void> clearAll([
+    NotificationFilter filter = NotificationFilter.all,
+  ]) async {
+    await _api.clearNotifications(filter);
   }
 }
 

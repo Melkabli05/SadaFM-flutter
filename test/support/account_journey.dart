@@ -365,6 +365,26 @@ Future<void> accountJourney(WidgetTester tester) async {
   expect(find.text('A real conversation'), findsOneWidget);
   await tester.tap(find.text('Alerts').last);
   await tester.pumpAndSettle();
+  final alertFilters = find.byWidgetPredicate(
+    (widget) => widget is SegmentedButton,
+  );
+  Future<void> selectAlertFilter(String label) async {
+    final target = find.descendant(
+      of: alertFilters,
+      matching: find.text(label),
+    );
+    await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
+    await tester.tap(target);
+    await tester.pumpAndSettle();
+  }
+
+  await selectAlertFilter('Rooms');
+  expect(find.text('Hana invited you to a room'), findsOneWidget);
+  await selectAlertFilter('Social');
+  expect(find.text('Hana invited you to a room'), findsNothing);
+  expect(find.text('Hana followed you'), findsOneWidget);
+  await selectAlertFilter('All');
   await tester.tap(find.text('Hana invited you to a room'));
   await tester.pumpAndSettle();
   expect(find.text('Room ended'), findsOneWidget);
@@ -424,9 +444,9 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tapText('Clear notification history');
   await waitFor(find.text('Remove all notifications?'));
   await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
-  await waitFor(find.text('No notifications in this category'));
+  await waitFor(find.text('No alerts yet'));
   expect(deleted, ['invite', 'all']);
-  expect(find.text('No notifications in this category'), findsOneWidget);
+  expect(find.text('No alerts yet'), findsOneWidget);
   await tester.tap(find.text('Profile').last);
   await tester.pumpAndSettle();
   expect(find.text('Salma'), findsOneWidget);
