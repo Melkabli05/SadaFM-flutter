@@ -1,6 +1,6 @@
 # Android and iOS readiness audit
 
-Audit date: 2026-12-12. This is a source and local-tool audit, not a store-compliance or production-readiness claim.
+Audit date: 2026-12-14. This is a source and local-tool audit, not a store-compliance or production-readiness claim.
 
 ## Shared design and navigation
 
@@ -16,7 +16,7 @@ Audit date: 2026-12-12. This is a source and local-tool audit, not a store-compl
 - The app source manifest declares LiveKit's network, microphone, audio-routing and Bluetooth permissions. The app asks for Android 12+ Bluetooth connect permission only when the user joins a room; it does not request Bluetooth scanning or advertising. The Android debug APK builds with `compileSdk` 37 for `permission_handler_android`; the merged manifest confirms `targetSdk` 36 and `minSdk` 26. It includes the contextual Bluetooth connect permission. No Android device was connected for installation during the latest build check; the existing `flutter_webrtc` Kotlin Gradle Plugin warning remains.
 - The app source manifest does not declare a microphone foreground service, `POST_NOTIFICATIONS` permission or notification service; a prior merged manifest also contained none of these. Notifications currently use authenticated server-sent events rendered inside the app; no APNs/FCM delivery implementation was found. Do not request notification permission until an OS notification feature has a user-facing purpose.
 - On Android 15 and later, edge-to-edge is enforced when the app targets API 35 or newer. The Flutter screens use `Scaffold`, safe areas and keyboard resizing, but system-bar contrast, cutouts, gesture navigation and three-button navigation still require device verification against the release APK.
-- A Pixel 8a running Android 17 (API 37) is connected and visible to Flutter. Its current secure navigation mode is `2` (gesture navigation); three-button navigation was not tested. Build and interaction checks on that device are recorded in `harness/build-log.md` for this change.
+- The latest `flutter devices --device-timeout=5` check listed only macOS and Chrome; no physical Android phone was available to Flutter. `adb` is also absent from the shell path, so physical Android install, system-bar and navigation-mode checks were not run for the 2026-12-14 room update. A previous Pixel 8a connection record is historical, not evidence of current device availability.
 
 ## iOS project state
 

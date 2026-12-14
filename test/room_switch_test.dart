@@ -19,7 +19,7 @@ import 'package:sadafm_mobile/l10n/app_localizations.dart';
 const _targetRoom = {
   'id': 'target-room',
   'title': 'French practice',
-  'topic': '',
+  'topic': 'Travel stories',
   'hostId': 'host',
   'targetLanguage': 'fr',
   'participantCount': 2,
@@ -94,6 +94,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('French practice'), findsOneWidget);
+    expect(find.text('French'), findsOneWidget);
+    expect(find.text('2 participants'), findsOneWidget);
+    expect(find.text('Travel stories'), findsOneWidget);
     await tester.tap(find.text('Leave and join'));
     await tester.pumpAndSettle();
 

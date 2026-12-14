@@ -107,7 +107,7 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 |---|---|
 | Authentication and onboarding | Focused, welcoming identity; short native forms; explain private profile fields |
 | Room discovery | People, room title, language and server participant count first; search loaded rooms; active room state remains available |
-| Voice rooms | Expressive room summary; fixed, permission-aware stage action and reaction controls; show speakers and real audience; use native sheets for details and host actions |
+| Voice rooms | Keep the room title in the native app bar, with compact language, attendance and topic context; prioritize actual speakers and audience, with fixed permission-aware stage actions and native sheets for details and host actions |
 | Engagements | Coral for social activities and lavender for creative activities, with clear server-owned prompt/result state and a compact native launcher |
 | People and profiles | Tonal server-backed match cards, calm Explore and connection rows, an account profile overview backed by profile and social data, and no local match score |
 | Achievements | Distinctive server-backed progress summary, practice metrics, category filters and badge progress; render server-owned totals without local scoring |
@@ -125,7 +125,7 @@ Room cards use server title, topic, target language, host, participant count and
 
 Each card has a clear **View room** action because the detail screen still asks before joining the voice session. Host and speaker avatars open their existing public profiles. The navigation shell owns the persistent active-room return control; the discovery feed does not repeat it.
 
-The active stage presents actual speakers in an adaptive grid. Each tile listens to its corresponding LiveKit participant for speaking and microphone state, includes a readable status label and shows management actions only when the room model grants them. Every joined member can open the paginated audience sheet; moderation remains role-gated. Comments scroll independently while a fixed composer stays with the stage controls. The composer moves above the keyboard, hides secondary reactions while focused and keeps its draft until the server confirms the comment. Switching rooms asks the user to confirm leaving; hosts then use the existing successor-selection flow before the next room connects.
+The active-room header keeps the title in the app bar and wraps language, participant count and optional topic in a compact neutral layout. This follows the mobile web's information order without giving the room summary more visual weight than the people. The active stage presents actual speakers in an adaptive grid. Each tile listens to its corresponding LiveKit participant for speaking and microphone state, includes a readable status label and shows management actions only when the room model grants them. Every joined member can open the paginated audience sheet; moderation remains role-gated. Comments scroll independently while a fixed composer stays with the stage controls. The composer moves above the keyboard, hides secondary reactions while focused and keeps its draft until the server confirms the comment. Switching rooms asks the user to confirm leaving; hosts then use the existing successor-selection flow before the next room connects.
 
 ## People directory and social discovery
 

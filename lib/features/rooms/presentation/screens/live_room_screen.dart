@@ -1,33 +1,32 @@
-import 'package:sadafm_mobile/core/network/api_client.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/request_feedback.dart';
-import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
-import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
-import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
-import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
-import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/providers/live_room_details.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
-import 'package:sadafm_mobile/l10n/language_labels.dart';
-
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/solo_room_keepalive.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_invite_sheet.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_leave_sheet.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
-import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_output_control.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_bluetooth_permission_notice.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart'
     show openAppSettings;
+
+import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
+import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_room_details.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_output_control.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_bluetooth_permission_notice.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_leave_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_invite_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/solo_room_keepalive.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 
 class LiveRoomScreen extends ConsumerWidget {
   const LiveRoomScreen(this.id, {super.key});
@@ -229,7 +228,11 @@ class LiveRoomScreen extends ConsumerWidget {
         }
         return Scaffold(
           appBar: AppBar(
-            title: Text(languageLabel(context, room.language)),
+            title: Text(
+              room.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             actions: [
               if (isHere && joined != null)
                 IconButton(
@@ -271,8 +274,8 @@ class LiveRoomScreen extends ConsumerWidget {
             top: false,
             child: PageBody(
               children: [
-                _RoomSummary(room: room),
-                const SizedBox(height: Space.xl),
+                RoomContextHeader(room: room),
+                const SizedBox(height: Space.lg),
                 if (_hasBluetoothPermissionNotice(voice)) ...[
                   RoomBluetoothPermissionNotice(
                     state: voice.bluetoothPermissionState,
@@ -415,90 +418,4 @@ class LiveRoomScreen extends ConsumerWidget {
       },
     );
   }
-}
-
-class _RoomSummary extends StatelessWidget {
-  const _RoomSummary({required this.room});
-
-  final ListedRoom room;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.primaryContainer,
-    shape: SadaShapes.expressiveSurface,
-    child: Padding(
-      padding: const EdgeInsets.all(Space.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: ShapeDecoration(
-                  color: context.colors.surfaceContainerLowest,
-                  shape: SadaShapes.voiceGlyph,
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.graphic_eq,
-                  size: 28,
-                  color: context.colors.primary,
-                ),
-              ),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      room.title,
-                      style: context.text.headlineSmall?.copyWith(
-                        color: context.colors.onPrimaryContainer,
-                      ),
-                    ),
-                    const SizedBox(height: Space.xs),
-                    Text(
-                      languageLabel(context, room.language),
-                      style: context.text.labelLarge?.copyWith(
-                        color: context.colors.onPrimaryContainer,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (room.topic.isNotEmpty) ...[
-            const SizedBox(height: Space.md),
-            Text(
-              room.topic,
-              style: context.text.bodyLarge?.copyWith(
-                color: context.colors.onPrimaryContainer,
-              ),
-            ),
-          ],
-          const SizedBox(height: Space.md),
-          Row(
-            children: [
-              Icon(
-                Icons.headphones,
-                size: 18,
-                color: context.colors.onPrimaryContainer,
-              ),
-              const SizedBox(width: Space.sm),
-              Text(
-                context.l.roomAttendance(room.count),
-                style: context.text.labelLarge?.copyWith(
-                  color: context.colors.onPrimaryContainer,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
 }

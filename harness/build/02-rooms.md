@@ -41,3 +41,9 @@ Reworked the production mobile discovery page to follow the provided Angular mob
 `DailyConversationPrompt` ports the Angular deterministic English/French/Arabic prompt catalog and uses English fallback content for other exchange languages. No endpoint, dependency, room authorization, realtime feed or service response changed. The new room form parameters remain editable and include an initial language even when it came from the language picker.
 
 `test/discovery_pagination_test.dart` now verifies the compact search, language-specific empty state, prefilled room title/language and a 320 dp Arabic RTL screen at 1.7× text. `test/daily_conversation_prompt_test.dart` checks date selection, language fallback and translation. Exact command outcomes are recorded in `harness/build-log.md`. iOS physical rendering is blocked on this host because Flutter reports no connected iPhone and the full Xcode/CocoaPods toolchain is missing.
+
+## 2026-12-14 Active room mobile-web alignment
+
+Moved the room title into the native app bar and replaced the large teal summary card with compact, wrapping language, participant-count and optional topic context. The first visible room content now gives more space to the speaker stage, closer to the Angular mobile room's toolbar and stage order. Extracted `RoomContextHeader` as a data-in/callback-free feature view. The existing app-scoped LiveKit session, room actions, permissions, activity state and backend contracts are unchanged.
+
+`test/room_switch_test.dart` checks the room title, language, participant count and topic while preserving the existing host leave-and-switch flow. `test/room_context_header_test.dart` covers a 320 dp Arabic RTL screen at 1.7× text. Flutter 3.50.3 verification results and current device availability are recorded in `harness/build-log.md`; no fresh device screenshot was available because Flutter listed only macOS and Chrome.
