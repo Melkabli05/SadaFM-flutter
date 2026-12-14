@@ -1,0 +1,187 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_upload_control.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/member_identity_header.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
+
+class AccountProfileView extends StatelessWidget {
+  const AccountProfileView({
+    required this.member,
+    required this.imageOrigin,
+    required this.roomId,
+    required this.onUploadAvatar,
+    required this.onEditProfile,
+    required this.onOpenFollowers,
+    required this.onOpenFollowing,
+    required this.onOpenAchievements,
+    required this.onReturnToRoom,
+    required this.onSignOut,
+    super.key,
+  });
+
+  final MemberProfile member;
+  final Uri imageOrigin;
+  final String? roomId;
+  final Future<void> Function(List<int> bytes, String contentType)
+  onUploadAvatar;
+  final VoidCallback onEditProfile;
+  final VoidCallback onOpenFollowers;
+  final VoidCallback onOpenFollowing;
+  final VoidCallback onOpenAchievements;
+  final VoidCallback onReturnToRoom;
+  final VoidCallback onSignOut;
+
+  bool get _needsConversationStarter {
+    final details = member.details;
+    return member.bio.trim().isEmpty &&
+        details.interests.isEmpty &&
+        details.learningObjectives.isEmpty;
+  }
+
+  @override
+  Widget build(BuildContext context) => PageBody(
+    children: [
+      MemberIdentityHeader(
+        name: member.name,
+        username: member.username,
+        bio: member.bio,
+        avatarUrl: member.avatarUrl,
+        imageOrigin: imageOrigin,
+        actions: Wrap(
+          spacing: Space.sm,
+          runSpacing: Space.sm,
+          children: [
+            AvatarUploadControl(upload: onUploadAvatar),
+            FilledButton.tonalIcon(
+              onPressed: onEditProfile,
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(context.l.editProfile),
+            ),
+          ],
+        ),
+      ),
+      if (member.socialStats case final stats?) ...[
+        const SizedBox(height: Space.md),
+        _ProfileConnectionLink(
+          key: const ValueKey('profile-followers'),
+          icon: Icons.people_outline,
+          title: context.l.followers,
+          count: stats.followerCount,
+          onTap: onOpenFollowers,
+        ),
+        _ProfileConnectionLink(
+          key: const ValueKey('profile-following'),
+          icon: Icons.person_add_alt,
+          title: context.l.following,
+          count: stats.followingCount,
+          onTap: onOpenFollowing,
+        ),
+      ],
+      if (roomId != null) ...[
+        const SizedBox(height: Space.md),
+        FilledButton.tonalIcon(
+          onPressed: onReturnToRoom,
+          icon: const Icon(Icons.headphones),
+          label: Text(context.l.returnRoom),
+        ),
+      ],
+      const SizedBox(height: Space.md),
+      const LanguageMatrixSection(userId: 'me', editable: true),
+      if (_needsConversationStarter) _ConversationStarterCard(onEditProfile),
+      ProfileDetailsSummary(member.details),
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.workspace_premium_outlined),
+        title: Text(context.l.achievements),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onOpenAchievements,
+      ),
+      if (member.createdAt case final createdAt?)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.md),
+          child: Text(
+            context.l.memberSince(
+              MaterialLocalizations.of(context).formatMonthYear(createdAt),
+            ),
+            textAlign: TextAlign.center,
+            style: context.text.bodySmall?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      if (roomId == null)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: onSignOut,
+            icon: const Icon(Icons.logout),
+            label: Text(context.l.signOut),
+          ),
+        ),
+    ],
+  );
+}
+
+class _ProfileConnectionLink extends StatelessWidget {
+  const _ProfileConnectionLink({
+    required this.icon,
+    required this.title,
+    required this.count,
+    required this.onTap,
+    super.key,
+  });
+
+  final IconData icon;
+  final String title;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: Icon(icon),
+    title: Text(title),
+    subtitle: Text('$count'),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: onTap,
+  );
+}
+
+class _ConversationStarterCard extends StatelessWidget {
+  const _ConversationStarterCard(this.onEditProfile);
+
+  final VoidCallback onEditProfile;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.colors.tertiaryContainer,
+    shape: SadaShapes.expressiveSurface,
+    child: Padding(
+      padding: const EdgeInsets.all(Space.md),
+      child: Row(
+        children: [
+          Icon(Icons.forum_outlined, color: context.colors.onTertiaryContainer),
+          const SizedBox(width: Space.md),
+          Expanded(
+            child: Text(
+              context.l.profileCompletionHint,
+              style: context.text.bodyMedium?.copyWith(
+                color: context.colors.onTertiaryContainer,
+              ),
+            ),
+          ),
+          const SizedBox(width: Space.sm),
+          IconButton(
+            tooltip: context.l.editProfile,
+            onPressed: onEditProfile,
+            color: context.colors.onTertiaryContainer,
+            icon: const Icon(Icons.edit_outlined),
+          ),
+        ],
+      ),
+    ),
+  );
+}

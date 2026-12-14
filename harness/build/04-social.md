@@ -1,6 +1,6 @@
 # Phase 04 — social
 
-Status: The server-backed People directory now follows the Angular mobile discovery flow. Profiles, relationships, presence and achievements remain part of this phase; staging and device verification remain.
+Status: The server-backed People directory and account Profile overview now follow the Angular mobile flow. Relationship edge cases, achievements and staging/device verification remain part of this phase.
 
 ## Objective
 Integrate profiles, relationships, blocking and achievements; retain cohesive shared UI.
@@ -30,3 +30,9 @@ The production People tab uses `/users/matchmaking` for For you results, `/users
 The Riverpod screen container owns restored search/view/filter state, pagination, follow and block operations. Its callback-driven view shows section switching, search, a language-filter sheet, quick matchmaking chips, server match reasons, live presence, empty/error recovery and adaptive match cards. Following rows retain their live-alert preference shortcut, and the room-invite sheet continues to use the same search provider and API.
 
 This slice passed the full `./scripts/verify.sh` suite, including the added matchmaking/Explore filter contract check and the Following live-alert preference journey. It also passed `flutter analyze --no-pub` and `scripts/check_structure.py`. No APK build, screenshot or physical-device interaction was run for this slice; see the dated build log entry for exact commands and remaining verification limits.
+
+## Account Profile overview alignment
+
+The Profile tab now presents the owner identity, actual follower/following totals from `GET /users/me`, the existing active-room return action, editable language matrix, conversation details, achievements link and localized member-since date. A short completion prompt appears only when both the bio and conversation interests/objectives are empty. The page composition moved into callback-driven `AccountProfileView`; the screen keeps API mutations and navigation. Profile edit/avatar responses that omit `socialStats` retain the last server snapshot until a subsequent profile read.
+
+The user-service `UserProfileController.getMyProfile` returns the owner profile with `SocialStatsResponse`, and `UserProfileResponse` includes `createdAt`. Flutter model tests cover both fields and summary preservation; the account-journey test checks the displayed counts/date and contextual prompt. See the dated build-log evidence for the full verification result.

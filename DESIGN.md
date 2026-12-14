@@ -109,7 +109,7 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 | Room discovery | People, room title, language and server participant count first; search loaded rooms; active room state remains available |
 | Voice rooms | Expressive room summary; fixed, permission-aware stage action and reaction controls; show speakers and real audience; use native sheets for details and host actions |
 | Engagements | Coral for social activities and lavender for creative activities, with clear server-owned prompt/result state and a compact native launcher |
-| People and profiles | Tonal server-backed match cards, calm Explore and connection rows, shared identity header and no local match score |
+| People and profiles | Tonal server-backed match cards, calm Explore and connection rows, an account profile overview backed by profile and social data, and no local match score |
 | Achievements | Distinctive badge shape and server-provided title/description/progress only |
 | Private messages | Calm preview treatment; remain out of production navigation until a private-message contract exists |
 | Notifications | Quiet server-backed inbox with All, Unread, Rooms and Social filters, cursor paging and empty-state actions |
@@ -132,6 +132,10 @@ The live People tab follows the Angular mobile journey: **For you** matchmaking,
 ## Notifications inbox
 
 The production inbox uses the mobile-web categories **All**, **Unread**, **Rooms** and **Social**. It filters already loaded cursor pages locally because the verified GET contract has no category parameter; history clearing uses the server's existing filter parameter. Rows expose the actor, event, time and read state with contextual profile/deep-link, mark-read and remove actions. Empty states lead to a relevant next action, while load, pagination, request failure and SSE recovery remain visible. Notification preferences continue to use Settings. Do not present native push controls until Firebase token registration and delivery are configured.
+
+## Account profile
+
+The production Profile tab follows the Angular mobile overview order: identity and editing, server follower/following counts, an active-room return action when joined, editable languages, conversation details, achievements and member-since context. A compact completion prompt appears only when the profile has neither a bio nor conversation interests/objectives. Counts and membership date come from `GET /users/me`; keep those values when a profile mutation response omits summary fields. The screen container handles routing and upload actions, while `AccountProfileView` receives the profile and callbacks. Do not calculate social counts or profile progress locally.
 
 Keep the screen's Riverpod container responsible for query, pagination, follow/block operations and restoration. `MemberDirectoryView` and `MemberDirectoryItem` receive server-backed values and callbacks. Use calm rows for Explore and connection lists, and concise tonal cards for matches. Keep language filters in a native bottom sheet, show quick spoken-language chips only when they help matchmaking, and preserve clear loading, empty, retry and no-learning-language states. At wide content widths, match cards may form two columns while Explore remains a single list.
 

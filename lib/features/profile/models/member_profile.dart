@@ -12,6 +12,8 @@ class MemberProfile {
     this.nativeLanguages = const [],
     this.details = const ProfileDetails(),
     this.matchExplanation,
+    this.createdAt,
+    this.socialStats,
   });
   factory MemberProfile.fromJson(Object? value) {
     final data = value as Map<String, dynamic>;
@@ -34,6 +36,11 @@ class MemberProfile {
       matchExplanation: data['matchExplanation'] is Map<String, dynamic>
           ? MatchExplanation.fromJson(data['matchExplanation'])
           : null,
+      createdAt: switch (data['createdAt']) {
+        String value => DateTime.tryParse(value),
+        _ => null,
+      },
+      socialStats: _memberSocialStats(data['socialStats']),
     );
   }
   final String id, name, username, nativeLanguage, bio;
@@ -42,4 +49,51 @@ class MemberProfile {
   final List<String> learning;
   final ProfileDetails details;
   final MatchExplanation? matchExplanation;
+  final DateTime? createdAt;
+  final MemberSocialStats? socialStats;
+
+  MemberProfile withPreservedSummaryFrom(MemberProfile? previous) {
+    if (previous == null || (createdAt != null && socialStats != null)) {
+      return this;
+    }
+    return MemberProfile(
+      id,
+      name,
+      username,
+      nativeLanguage,
+      learning,
+      bio,
+      avatarUrl,
+      nativeLanguages: nativeLanguages,
+      details: details,
+      matchExplanation: matchExplanation,
+      createdAt: createdAt ?? previous.createdAt,
+      socialStats: socialStats ?? previous.socialStats,
+    );
+  }
+}
+
+MemberSocialStats? _memberSocialStats(Object? value) {
+  if (value is! Map<String, dynamic> ||
+      value['followerCount'] is! int ||
+      value['followingCount'] is! int) {
+    return null;
+  }
+  return MemberSocialStats.fromJson(value);
+}
+
+class MemberSocialStats {
+  const MemberSocialStats({
+    required this.followerCount,
+    required this.followingCount,
+  });
+
+  factory MemberSocialStats.fromJson(Map<String, dynamic> data) =>
+      MemberSocialStats(
+        followerCount: data['followerCount'] as int,
+        followingCount: data['followingCount'] as int,
+      );
+
+  final int followerCount;
+  final int followingCount;
 }

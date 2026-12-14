@@ -33,6 +33,10 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
     }
   }
 
+  MemberProfile _updatedProfile(Object? response) =>
+      MemberProfile.fromJson(response)
+          .withPreservedSummaryFrom(state.asData?.value);
+
   Future<void> create(
     String name,
     String nativeLanguage,
@@ -46,7 +50,14 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
         gender,
         learning,
       );
-      if (ref.mounted) state = AsyncData(MemberProfile.fromJson(response.data));
+      final created = MemberProfile.fromJson(response.data);
+      var profile = created;
+      try {
+        profile = await _load() ?? profile;
+      } catch (_) {
+        profile = created;
+      }
+      if (ref.mounted) state = AsyncData(_updatedProfile(profile));
     } catch (error) {
       // A lost response can follow a successful create. Reconcile before offering another submit.
       final saved = await _load();
@@ -69,7 +80,7 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
         details: details,
       );
       if (ref.mounted) {
-        state = AsyncData(MemberProfile.fromJson(response.data));
+        state = AsyncData(_updatedProfile(response.data));
       }
     } catch (error) {
       try {
@@ -113,7 +124,7 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
     final before = state.asData?.value?.avatarUrl;
     try {
       final response = await _api.uploadAvatar(image, contentType);
-      if (ref.mounted) state = AsyncData(MemberProfile.fromJson(response.data));
+      if (ref.mounted) state = AsyncData(_updatedProfile(response.data));
     } catch (error) {
       try {
         final saved = await _load();

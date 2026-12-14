@@ -203,6 +203,13 @@ Future<void> accountJourney(WidgetTester tester) async {
           'displayName': input['displayName'],
           'nativeLanguage': input['nativeLanguage'],
           'learningLanguages': [],
+          'createdAt': '2024-06-11T00:00:00Z',
+          'socialStats': {
+            'followerCount': 2,
+            'followingCount': 1,
+            'followedByMe': false,
+            'followsMe': false,
+          },
         };
       }
       if (r.method == 'PATCH') {
@@ -218,7 +225,12 @@ Future<void> accountJourney(WidgetTester tester) async {
           404,
         );
       }
-      return http.Response(jsonEncode(profile), r.method == 'POST' ? 201 : 200);
+      final response = Map<String, dynamic>.from(profile!);
+      if (r.method == 'POST') response.remove('socialStats');
+      return http.Response(
+        jsonEncode(response),
+        r.method == 'POST' ? 201 : 200,
+      );
     }
     if (path.endsWith('/preferences')) {
       if (r.method == 'PATCH') {
@@ -450,10 +462,31 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.tap(find.text('Profile').last);
   await tester.pumpAndSettle();
   expect(find.text('Salma'), findsOneWidget);
-  expect(find.byTooltip('Manage learning language'), findsNothing);
-  await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+  expect(
+    find.descendant(
+      of: find.byKey(const ValueKey('profile-followers')),
+      matching: find.text('2'),
+    ),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(
+      of: find.byKey(const ValueKey('profile-following')),
+      matching: find.text('1'),
+    ),
+    findsOneWidget,
+  );
+  await tester.drag(find.byType(ListView).last, const Offset(0, -1600));
   await tester.pumpAndSettle();
-  await tapText('Following');
+  final memberSince = find.textContaining('Member since');
+  await tester.ensureVisible(memberSince);
+  await tester.pumpAndSettle();
+  expect(memberSince, findsOneWidget);
+  expect(find.textContaining('Add a short bio'), findsOneWidget);
+  expect(find.byTooltip('Manage learning language'), findsNothing);
+  await tester.drag(find.byType(ListView).last, const Offset(0, 1600));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Following').last);
   await waitFor(find.text('Hana'));
   await tester.tap(find.byTooltip('Live alerts').last);
   await waitFor(find.text('Get notified when Hana starts a room.'));

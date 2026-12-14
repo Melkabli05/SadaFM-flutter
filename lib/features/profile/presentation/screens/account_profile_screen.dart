@@ -2,15 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
-import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_upload_control.dart';
-import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
-import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/account_profile_view.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_editor_sheet.dart';
-import 'package:sadafm_mobile/features/profile/presentation/widgets/member_identity_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 void openProfileEditorSheet(BuildContext context) =>
@@ -78,88 +74,27 @@ class AccountProfileScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: PageBody(
-          children: [
-            MemberIdentityHeader(
-              name: member.name,
-              username: member.username,
-              bio: member.bio,
-              avatarUrl: member.avatarUrl,
-              imageOrigin: imageOrigin,
-              actions: Wrap(
-                spacing: Space.sm,
-                runSpacing: Space.sm,
-                children: [
-                  AvatarUploadControl(
-                    upload: (bytes, type) => ref
-                        .read(memberProfileProvider.notifier)
-                        .uploadAvatar(bytes, type),
-                  ),
-                  FilledButton.tonalIcon(
-                    onPressed: () => openProfileEditorSheet(context),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: Text(context.l.editProfile),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: Space.xl),
-            ProfileDetailsSummary(member.details),
-            const SizedBox(height: Space.md),
-            const LanguageMatrixSection(userId: 'me', editable: true),
-            for (final (icon, label, path) in [
-              (Icons.people_outline, context.l.followers, '/followers'),
-              (Icons.person_add_alt, context.l.following, '/following'),
-              (
-                Icons.workspace_premium_outlined,
-                context.l.achievements,
-                '/achievements',
-              ),
-            ])
-              ListTile(
-                leading: Icon(icon),
-                title: Text(label),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(path),
-              ),
-            ListenableBuilder(
-              listenable: voice,
-              builder: (context, _) => _ProfileSessionAction(
-                roomId: voice.roomId,
-                onSignOut: () {
-                  context.go('/rooms');
-                  ref.read(sessionProvider.notifier).signOut();
-                },
-                onReturnToRoom: () => context.push('/room/${voice.roomId}'),
-              ),
-            ),
-          ],
+        child: ListenableBuilder(
+          listenable: voice,
+          builder: (context, _) => AccountProfileView(
+            member: member,
+            imageOrigin: imageOrigin,
+            roomId: voice.roomId,
+            onUploadAvatar: (bytes, type) => ref
+                .read(memberProfileProvider.notifier)
+                .uploadAvatar(bytes, type),
+            onEditProfile: () => openProfileEditorSheet(context),
+            onOpenFollowers: () => context.push('/followers'),
+            onOpenFollowing: () => context.push('/following'),
+            onOpenAchievements: () => context.push('/achievements'),
+            onReturnToRoom: () => context.push('/room/${voice.roomId}'),
+            onSignOut: () {
+              context.go('/rooms');
+              ref.read(sessionProvider.notifier).signOut();
+            },
+          ),
         ),
       ),
     );
   }
-}
-
-class _ProfileSessionAction extends StatelessWidget {
-  const _ProfileSessionAction({
-    required this.roomId,
-    required this.onSignOut,
-    required this.onReturnToRoom,
-  });
-
-  final String? roomId;
-  final VoidCallback onSignOut;
-  final VoidCallback onReturnToRoom;
-
-  @override
-  Widget build(BuildContext context) => roomId == null
-      ? TextButton.icon(
-          onPressed: onSignOut,
-          icon: const Icon(Icons.logout),
-          label: Text(context.l.signOut),
-        )
-      : TextButton(
-          onPressed: onReturnToRoom,
-          child: Text(context.l.returnRoom),
-        );
 }

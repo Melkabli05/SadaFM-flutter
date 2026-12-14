@@ -134,6 +134,13 @@ void main() {
           {'dayOfWeek': 6, 'slot': 'EVENING'},
         ],
         'timezone': 'Africa/Casablanca',
+        'createdAt': '2024-06-11T00:00:00Z',
+        'socialStats': {
+          'followerCount': 7,
+          'followingCount': 3,
+          'followedByMe': false,
+          'followsMe': false,
+        },
         'matchExplanation': {
           'score': 95,
           'reasons': [
@@ -152,6 +159,9 @@ void main() {
         slot: 'EVENING',
       ));
       expect(profile.details.timezone, 'Africa/Casablanca');
+      expect(profile.createdAt, DateTime.utc(2024, 6, 11));
+      expect(profile.socialStats?.followerCount, 7);
+      expect(profile.socialStats?.followingCount, 3);
       expect(profile.matchExplanation?.reasons.single.values, [
         'MUSIC',
         'BOOKS',
@@ -166,12 +176,45 @@ void main() {
       'username': 'hana',
       'nativeLanguage': 'fr',
       'learningLanguages': [],
+      'socialStats': {'followedByMe': false, 'followsMe': false},
     });
 
     expect(profile.details.interests, isEmpty);
     expect(profile.details.learningObjectives, isEmpty);
     expect(profile.details.availability, isEmpty);
     expect(profile.details.timezone, isNull);
+    expect(profile.createdAt, isNull);
+    expect(profile.socialStats, isNull);
+  });
+
+  test('profile mutations retain metadata omitted by update responses', () {
+    final previous = MemberProfile.fromJson({
+      'id': 'member',
+      'displayName': 'Hana',
+      'username': 'hana',
+      'nativeLanguage': 'fr',
+      'learningLanguages': [],
+      'createdAt': '2024-06-11T00:00:00Z',
+      'socialStats': {
+        'followerCount': 7,
+        'followingCount': 3,
+        'followedByMe': false,
+        'followsMe': false,
+      },
+    });
+    final updated = MemberProfile.fromJson({
+      'id': 'member',
+      'displayName': 'Hana',
+      'username': 'hana',
+      'nativeLanguage': 'fr',
+      'learningLanguages': [],
+      'bio': 'Practising Spanish',
+    }).withPreservedSummaryFrom(previous);
+
+    expect(updated.bio, 'Practising Spanish');
+    expect(updated.createdAt, previous.createdAt);
+    expect(updated.socialStats?.followerCount, 7);
+    expect(updated.socialStats?.followingCount, 3);
   });
 
   test('people summaries preserve server match explanation codes', () {
