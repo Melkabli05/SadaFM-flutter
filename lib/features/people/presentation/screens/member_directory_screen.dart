@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -11,38 +10,58 @@ import 'package:sadafm_mobile/features/auth/presentation/providers/session_provi
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
+import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/live_notifications_sheet.dart';
-import 'package:sadafm_mobile/features/profile/presentation/widgets/match_reason_label.dart';
+import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_view.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class MemberDirectoryScreen extends ConsumerStatefulWidget {
   const MemberDirectoryScreen({this.list = 'matches', super.key});
+
   final String list;
+
   @override
-  ConsumerState<MemberDirectoryScreen> createState() => _DirectoryState();
+  ConsumerState<MemberDirectoryScreen> createState() => _MemberDirectoryState();
 }
 
-class _DirectoryState extends ConsumerState<MemberDirectoryScreen>
+class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
     with RestorationMixin {
+  static const _searchLimit = 50;
+  static const _searchDelay = Duration(milliseconds: 300);
+
   Timer? _searchDebounce;
   final RestorableString _searchTerm = RestorableString('');
+  final RestorableString _directoryView = RestorableString('for-you');
+  final RestorableString _spokenLanguageFilter = RestorableString('');
+  final RestorableString _learningLanguageFilter = RestorableString('');
   final RestorableTextEditingController _searchController =
       RestorableTextEditingController();
   final RestorableDouble _scrollOffset = RestorableDouble(0);
   final ScrollController _scrollController = ScrollController();
-  final _nextPages = <MemberQuery>[];
-  final _membersBeingUpdated = <String>{};
+  final List<MemberQuery> _nextPages = [];
+  final Set<String> _membersBeingUpdated = {};
   bool _restoreScrollAfterData = false;
 
   @override
   String? get restorationId => 'member_directory_${widget.list}';
 
+  String? get _spokenFilter =>
+      _spokenLanguageFilter.value.isEmpty ? null : _spokenLanguageFilter.value;
+  String? get _learningFilter => _learningLanguageFilter.value.isEmpty
+      ? null
+      : _learningLanguageFilter.value;
+
   @override
   void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
     registerForRestoration(_searchTerm, 'search_term');
+    registerForRestoration(_directoryView, 'directory_view');
+    registerForRestoration(_spokenLanguageFilter, 'spoken_language_filter');
+    registerForRestoration(_learningLanguageFilter, 'learning_language_filter');
     registerForRestoration(_searchController, 'search_controller');
     registerForRestoration(_scrollOffset, 'scroll_offset');
     _searchTerm.value = _searchController.value.text.trim();
+    if (_directoryView.value != 'explore') _directoryView.value = 'for-you';
     _restoreScrollAfterData = _scrollOffset.value > 0;
   }
 
@@ -57,10 +76,27 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen>
     _searchDebounce?.cancel();
     _searchController.dispose();
     _searchTerm.dispose();
+    _directoryView.dispose();
+    _spokenLanguageFilter.dispose();
+    _learningLanguageFilter.dispose();
     _scrollOffset.dispose();
     _scrollController.dispose();
     super.dispose();
   }
+
+  MemberQuery get _rootQuery => (
+    term: _searchTerm.value,
+    list: widget.list == 'matches'
+        ? _directoryView.value == 'explore'
+              ? 'explore'
+              : 'matches'
+        : widget.list,
+    spokenLanguage: _spokenFilter,
+    learningLanguage: _learningFilter,
+    afterTime: null,
+    afterId: null,
+    page: 0,
+  );
 
   void _captureScrollOffset() {
     if (_restoreScrollAfterData || !_scrollController.hasClients) return;
@@ -80,59 +116,81 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen>
     });
   }
 
-  Future<void> _toggleFollow(MemberSummary member) async {
-    if (!_membersBeingUpdated.add(member.id)) return;
-    setState(() {});
-    try {
-      await ref
-          .read(memberRelationshipActionsProvider)
-          .setFollowing(member.id, !member.following);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(requestMessage(context, e))));
-      }
-    } finally {
-      if (mounted) {
-        ref.invalidate(memberPageProvider);
-        setState(() {
-          _membersBeingUpdated.remove(member.id);
-          _nextPages.clear();
-        });
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
-    final rootQuery = (
-      term: _searchTerm.value,
-      list: widget.list,
-      afterTime: null as String?,
-      afterId: null as String?,
-      page: 0,
-    );
-    final pageQueries = [rootQuery, ..._nextPages];
+    final pageQueries = [_rootQuery, ..._nextPages];
+    final pageStates = [
+      for (final query in pageQueries) ref.watch(memberPageProvider(query)),
+    ];
+    final rootState = pageStates.first;
+    final members = <MemberSummary>[
+      for (final pageState in pageStates) ...?pageState.asData?.value.members,
+    ];
+    if (rootState.hasValue) _restoreScrollOffsetAfterData();
 
-    return Scaffold(
-      appBar: AppBar(title: Text(_pageTitle(context))),
-      body: SafeArea(
-        child: PageBody(
-          scrollController: _scrollController,
-          children: [
-            if (widget.list == 'matches') _buildSearchSection(context),
-            for (final query in pageQueries)
-              _buildMemberPage(
-                context,
-                query,
-                rootQuery,
-                pageQueries,
-                imageOrigin,
-              ),
-          ],
-        ),
-      ),
+    Object? moreError;
+    var isLoadingMore = false;
+    MemberQuery? nextPage;
+    for (final pageState in pageStates.skip(1)) {
+      if (pageState.hasError) moreError = pageState.error;
+      isLoadingMore = isLoadingMore || pageState.isLoading;
+    }
+    for (final pageState in pageStates) {
+      nextPage = pageState.asData?.value.next ?? nextPage;
+    }
+
+    final profile = ref.watch(memberProfileProvider).asData?.value;
+    final nativeLanguages = profile == null
+        ? const <String>[]
+        : profile.nativeLanguages.isEmpty
+        ? [profile.nativeLanguage]
+        : profile.nativeLanguages;
+    final spokenOptions = _optionsFor(
+      profile?.learning ?? const [],
+      selected: _spokenFilter,
+    );
+    final learningOptions = _optionsFor(
+      nativeLanguages,
+      selected: _learningFilter,
+    );
+    final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
+
+    return MemberDirectoryView(
+      title: _pageTitle(context),
+      list: _rootQuery.list,
+      view: _directoryView.value,
+      searchController: _searchController.value,
+      spokenOptions: spokenOptions,
+      learningOptions: learningOptions,
+      spokenLanguage: _spokenFilter,
+      learningLanguage: _learningFilter,
+      members: members,
+      imageOrigin: imageOrigin,
+      isLoading: rootState.isLoading,
+      isLoadingMore: isLoadingMore,
+      error: rootState.hasError ? rootState.error : null,
+      moreError: moreError,
+      nextPage: nextPage,
+      busyMemberIds: _membersBeingUpdated,
+      scrollController: _scrollController,
+      onSearch: _searchMembers,
+      onClearSearch: _clearSearch,
+      onSelectView: _selectView,
+      onOpenFilters: () => _openFilters(spokenOptions, learningOptions),
+      onSelectSpokenLanguage: _selectSpokenLanguage,
+      onClearFilters: _clearFilters,
+      onRefresh: _refresh,
+      onRetry: _retry,
+      onLoadMore: _loadMore,
+      onOpenMatchInfo: () => _showMatchInfo(context),
+      onOpenProfile: (member) =>
+          context.push('/people/${Uri.encodeComponent(member.id)}'),
+      onToggleFollow: _toggleFollow,
+      onOpenLiveNotifications: _openLiveNotifications,
+      onBlock: _blockMember,
+      onJoinRoom: (member) =>
+          context.push('/room/${Uri.encodeComponent(member.liveRoomId!)}'),
+      onOpenProfileSetup: () => context.go('/profile'),
     );
   }
 
@@ -142,33 +200,20 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen>
     _ => context.l.people,
   };
 
-  Widget _buildSearchSection(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      SectionHeading(context.l.findPartner),
-      const SizedBox(height: Space.md),
-      SearchBar(
-        controller: _searchController.value,
-        hintText: context.l.search,
-        leading: const Icon(Icons.search),
-        trailing: [
-          if (_searchController.value.text.isNotEmpty)
-            IconButton(
-              tooltip: context.l.clearSearch,
-              onPressed: () {
-                _searchController.value.clear();
-                _searchMembers('');
-              },
-              icon: const Icon(Icons.clear),
-            ),
-        ],
-        onChanged: _searchMembers,
-      ),
-    ],
-  );
+  List<LanguageOption> _optionsFor(
+    List<String> codes, {
+    required String? selected,
+  }) {
+    final options = <String>{...codes};
+    if (selected != null) options.add(selected);
+    return [
+      for (final code in options)
+        (code: code, label: languageLabel(context, code)),
+    ];
+  }
 
   void _searchMembers(String value) {
-    final bounded = value.characters.take(50).toString();
+    final bounded = value.characters.take(_searchLimit).toString();
     if (bounded != value) {
       _searchController.value.value = TextEditingValue(
         text: bounded,
@@ -176,7 +221,7 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen>
       );
     }
     _searchDebounce?.cancel();
-    _searchDebounce = Timer(const Duration(milliseconds: 300), () {
+    _searchDebounce = Timer(_searchDelay, () {
       if (!mounted) return;
       setState(() {
         _searchTerm.value = bounded.trim();
@@ -185,132 +230,156 @@ class _DirectoryState extends ConsumerState<MemberDirectoryScreen>
     });
   }
 
-  Widget _buildMemberPage(
-    BuildContext context,
-    MemberQuery query,
-    MemberQuery rootQuery,
-    List<MemberQuery> pageQueries,
-    Uri imageOrigin,
-  ) => ref
-      .watch(memberPageProvider(query))
-      .when(
-        loading: () => const LinearProgressIndicator(),
-        error: (error, _) =>
-            error is ApiFailure &&
-                error.problemType ==
-                    'urn:SadaFM:user:problem:no-learning-language'
-            ? Text(context.l.matchNeedsLanguage)
-            : RequestFeedback(
-                error,
-                () => ref.invalidate(memberPageProvider(query)),
-              ),
-        data: (page) {
-          _restoreScrollOffsetAfterData();
-          return Column(
-            children: [
-              if (query == rootQuery && page.members.isEmpty)
-                _buildEmptyState(context),
-              for (final member in page.members)
-                _buildMemberRow(context, member, imageOrigin),
-              if (query == pageQueries.last && page.next != null)
-                _buildShowMoreButton(context, page.next!),
-            ],
-          );
-        },
-      );
+  void _clearSearch() {
+    _searchController.value.clear();
+    _searchMembers('');
+  }
 
-  Widget _buildEmptyState(BuildContext context) => EmptyContent(
-    icon: Icons.people_outline,
-    text: switch (widget.list) {
-      'following' => context.l.noFollowing,
-      'followers' => context.l.noFollowers,
-      _ => context.l.noPeople,
-    },
-  );
+  void _selectView(String view) {
+    if (view == _directoryView.value) return;
+    setState(() {
+      _directoryView.value = view;
+      _nextPages.clear();
+    });
+  }
 
-  Widget _buildMemberRow(
-    BuildContext context,
-    MemberSummary member,
-    Uri imageOrigin,
-  ) => ListTile(
-    onTap: () => context.push('/people/${Uri.encodeComponent(member.id)}'),
-    isThreeLine:
-        member.liveRoomId != null ||
-        (member.matchExplanation?.reasons.isNotEmpty ?? false),
-    contentPadding: EdgeInsets.zero,
-    leading: PersonAvatar(
-      member.name,
-      imageUrl: member.avatarUrl,
-      imageOrigin: imageOrigin,
-    ),
-    title: Text(member.name),
-    subtitle: _buildMemberSubtitle(context, member),
-    trailing: _buildMemberActions(context, member),
-  );
+  void _selectSpokenLanguage(String? language) {
+    if (_spokenFilter == language) return;
+    setState(() {
+      _spokenLanguageFilter.value = language ?? '';
+      _nextPages.clear();
+    });
+  }
 
-  Widget _buildMemberSubtitle(BuildContext context, MemberSummary member) {
-    final identity =
-        '@${member.username} · ${languageLabel(context, member.language)}';
-    final liveRoomId = member.liveRoomId;
-    final reasons = member.matchExplanation?.reasons ?? const [];
-    final matchReason = reasons.isEmpty ? null : reasons.first;
-    if (liveRoomId == null && matchReason == null) return Text(identity);
+  void _clearFilters() {
+    setState(() {
+      _spokenLanguageFilter.value = '';
+      _learningLanguageFilter.value = '';
+      _nextPages.clear();
+    });
+  }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(identity, maxLines: 1, overflow: TextOverflow.ellipsis),
-        if (matchReason != null) MatchReasonLabel(matchReason),
-        if (liveRoomId != null)
-          TextButton.icon(
-            style: TextButton.styleFrom(
-              alignment: Alignment.centerLeft,
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(0, 48),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.compact,
-            ),
-            onPressed: () =>
-                context.push('/room/${Uri.encodeComponent(liveRoomId)}'),
-            icon: const Icon(Icons.headphones, size: 18),
-            label: Text(context.l.joinLiveRoom),
-          ),
-      ],
+  Future<void> _openFilters(
+    List<LanguageOption> spokenOptions,
+    List<LanguageOption> learningOptions,
+  ) async {
+    final selection = await showModalBottomSheet<PeopleFiltersSelection>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => MemberDirectoryFilterSheet(
+        spokenOptions: spokenOptions,
+        learningOptions: learningOptions,
+        spokenLanguage: _spokenFilter,
+        learningLanguage: _learningFilter,
+      ),
+    );
+    if (!mounted || selection == null) return;
+    setState(() {
+      _spokenLanguageFilter.value = selection.spokenLanguage ?? '';
+      _learningLanguageFilter.value = selection.learningLanguage ?? '';
+      _nextPages.clear();
+    });
+  }
+
+  void _refresh() {
+    setState(_nextPages.clear);
+    ref.invalidate(memberPageProvider(_rootQuery));
+  }
+
+  void _retry() {
+    final queries = [_rootQuery, ..._nextPages];
+    for (final query in queries) {
+      ref.invalidate(memberPageProvider(query));
+    }
+  }
+
+  void _loadMore(MemberQuery nextPage) {
+    if (_nextPages.contains(nextPage)) return;
+    setState(() => _nextPages.add(nextPage));
+  }
+
+  Future<void> _toggleFollow(MemberSummary member) async {
+    if (!_membersBeingUpdated.add(member.id)) return;
+    setState(() {});
+    try {
+      await ref
+          .read(memberRelationshipActionsProvider)
+          .setFollowing(member.id, !member.following);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(requestMessage(context, error))));
+      }
+    } finally {
+      if (mounted) {
+        ref.invalidate(memberPageProvider);
+        setState(() => _membersBeingUpdated.remove(member.id));
+      }
+    }
+  }
+
+  void _openLiveNotifications(MemberSummary member) {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (_) => LiveNotificationsSheet(member: member),
     );
   }
 
-  Widget _buildMemberActions(BuildContext context, MemberSummary member) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (widget.list == 'following' && member.following)
-        IconButton(
-          tooltip: context.l.liveNotifications,
-          onPressed: () => showModalBottomSheet<void>(
-            context: context,
-            useSafeArea: true,
-            isScrollControlled: true,
-            builder: (_) => LiveNotificationsSheet(member: member),
-          ),
-          icon: const Icon(Icons.notifications_active_outlined),
-        ),
-      IconButton.filledTonal(
-        tooltip: member.following ? context.l.unfollow : context.l.follow,
-        onPressed: _membersBeingUpdated.contains(member.id)
-            ? null
-            : () => _toggleFollow(member),
-        icon: Icon(
-          member.following
-              ? Icons.person_remove_outlined
-              : Icons.person_add_alt,
-        ),
-      ),
-    ],
-  );
+  Future<void> _blockMember(MemberSummary member) async {
+    if (_membersBeingUpdated.contains(member.id)) return;
+    final confirmed = await confirmAction(
+      context,
+      context.l.blockConfirm,
+      description: context.l.blockEffect,
+      action: context.l.block,
+      isDestructive: true,
+      icon: Icons.block,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _membersBeingUpdated.add(member.id));
+    try {
+      await ref
+          .read(memberRelationshipActionsProvider)
+          .setBlocked(member.id, true);
+      if (!mounted) return;
+      ref.invalidate(memberPageProvider);
+      ref.invalidate(blockedMembersProvider);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l.blockedPeople)));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(requestMessage(context, error))));
+      }
+    } finally {
+      if (mounted) setState(() => _membersBeingUpdated.remove(member.id));
+    }
+  }
 
-  Widget _buildShowMoreButton(BuildContext context, MemberQuery nextPage) =>
-      TextButton(
-        onPressed: () => setState(() => _nextPages.add(nextPage)),
-        child: Text(context.l.showMore),
+  Future<void> _showMatchInfo(BuildContext context) =>
+      showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        builder: (context) => Padding(
+          padding: const EdgeInsets.all(Space.page),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                context.l.partnerMatchInfoTitle,
+                style: context.text.titleLarge,
+              ),
+              const SizedBox(height: Space.md),
+              Text(context.l.partnerMatchInfo),
+              const SizedBox(height: Space.lg),
+            ],
+          ),
+        ),
       );
 }

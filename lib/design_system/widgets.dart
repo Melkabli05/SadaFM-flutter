@@ -192,9 +192,15 @@ class DemoNote extends StatelessWidget {
 }
 
 class EmptyContent extends StatelessWidget {
-  const EmptyContent({super.key, required this.icon, required this.text});
+  const EmptyContent({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.action,
+  });
   final IconData icon;
   final String text;
+  final Widget? action;
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
@@ -221,6 +227,7 @@ class EmptyContent extends StatelessWidget {
             textAlign: TextAlign.center,
             style: context.text.titleMedium,
           ),
+          if (action != null) ...[const SizedBox(height: Space.md), action!],
         ],
       ),
     ),

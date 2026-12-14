@@ -110,7 +110,7 @@ Widget _app({
 class _TestMemberProfileController extends MemberProfileController {
   @override
   Future<MemberProfile?> build() async =>
-      const MemberProfile('me', 'Me', 'me', 'en', [], '', null);
+      const MemberProfile('me', 'Me', 'me', 'en', ['fr'], '', null);
 }
 
 class _ProfileGate extends ConsumerWidget {
@@ -128,6 +128,79 @@ class _ProfileGate extends ConsumerWidget {
 }
 
 void main() {
+  testWidgets('People language filters use the matching service contracts', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final requests = <http.Request>[];
+    final userTransport = MockClient((request) async {
+      requests.add(request);
+      return http.Response(jsonEncode({'content': [], 'hasNext': false}), 200);
+    });
+    final roomTransport = MockClient((request) async {
+      requests.add(request);
+      return http.Response(jsonEncode([]), 200);
+    });
+    addTearDown(userTransport.close);
+    addTearDown(roomTransport.close);
+
+    await tester.pumpWidget(
+      _app(userApi: _api(userTransport), roomApi: _api(roomTransport)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilterChip, 'French'));
+    await tester.pumpAndSettle();
+    expect(
+      requests.any(
+        (request) =>
+            request.url.path == '/api/v1/users/matchmaking' &&
+            request.url.queryParameters['learningLang'] == 'fr',
+      ),
+      isTrue,
+    );
+
+    await tester.tap(find.byTooltip('Filters, 1'));
+    await tester.pumpAndSettle();
+    final dropdowns = find.byType(DropdownButtonFormField<String>);
+    expect(dropdowns, findsNWidgets(2));
+    await tester.tap(dropdowns.last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(
+      requests.any(
+        (request) =>
+            request.url.path == '/api/v1/users/matchmaking' &&
+            request.url.queryParameters['nativeLang'] == 'en' &&
+            request.url.queryParameters['learningLang'] == 'fr',
+      ),
+      isTrue,
+    );
+
+    final exploreSegment = find.descendant(
+      of: find.byType(SegmentedButton<String>),
+      matching: find.text('Explore people'),
+    );
+    await tester.tap(exploreSegment);
+    await tester.pumpAndSettle();
+    expect(
+      requests.any(
+        (request) =>
+            request.url.path == '/api/v1/users/explore' &&
+            request.url.queryParameters['spokenLang'] == 'fr',
+      ),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('people search is restored and queried again after restart', (
     tester,
   ) async {

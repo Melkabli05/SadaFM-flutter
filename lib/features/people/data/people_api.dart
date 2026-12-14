@@ -3,16 +3,39 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 class PeopleApi {
   const PeopleApi(this.http);
   final ApiClient http;
-  Future<ApiResponse> matches({String? afterTime, String? afterId}) =>
-      http.request(
-        'GET',
-        ['users', 'matchmaking'],
-        query: {
-          'size': '20',
-          'afterCreatedAt': ?afterTime,
-          'afterId': ?afterId,
-        },
-      );
+  Future<ApiResponse> matches({
+    String? nativeLanguage,
+    String? learningLanguage,
+    String? afterTime,
+    String? afterId,
+  }) => http.request(
+    'GET',
+    ['users', 'matchmaking'],
+    query: {
+      'size': '20',
+      'nativeLang': ?nativeLanguage,
+      'learningLang': ?learningLanguage,
+      'afterCreatedAt': ?afterTime,
+      'afterId': ?afterId,
+    },
+  );
+
+  Future<ApiResponse> explore({
+    String? spokenLanguage,
+    String? learningLanguage,
+    String? afterTime,
+    String? afterId,
+  }) => http.request(
+    'GET',
+    ['users', 'explore'],
+    query: {
+      'size': '20',
+      'spokenLang': ?spokenLanguage,
+      'learningLang': ?learningLanguage,
+      'afterCreatedAt': ?afterTime,
+      'afterId': ?afterId,
+    },
+  );
   Future<ApiResponse> search(String query, {int size = 20}) {
     if (query.runes.length > 50 || size < 1 || size > 50) {
       throw ArgumentError('Invalid search');

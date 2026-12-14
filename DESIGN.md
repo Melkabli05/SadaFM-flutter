@@ -109,7 +109,7 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 | Room discovery | People, room title, language and server participant count first; search loaded rooms; active room state remains available |
 | Voice rooms | Expressive room summary; fixed, permission-aware stage action and reaction controls; show speakers and real audience; use native sheets for details and host actions |
 | Engagements | Coral for social activities and lavender for creative activities, with clear server-owned prompt/result state and a compact native launcher |
-| People and profiles | Calm rows with server-provided language and match reasons; shared identity header; no local match score |
+| People and profiles | Tonal server-backed match cards, calm Explore and connection rows, shared identity header and no local match score |
 | Achievements | Distinctive badge shape and server-provided title/description/progress only |
 | Private messages | Calm preview treatment; remain out of production navigation until a private-message contract exists |
 | Notifications | Quiet lists and server unread state; no promotional cards |
@@ -124,6 +124,12 @@ Room cards use server title, topic, target language, host, participant count and
 Each card has a clear **View room** action because the detail screen still asks before joining the voice session. Host and speaker avatars open their existing public profiles. The navigation shell owns the persistent active-room return control; the discovery feed does not repeat it.
 
 The active stage presents actual speakers in an adaptive grid. Each tile listens to its corresponding LiveKit participant for speaking and microphone state, includes a readable status label and shows management actions only when the room model grants them. Every joined member can open the paginated audience sheet; moderation remains role-gated. Comments scroll independently while a fixed composer stays with the stage controls. The composer moves above the keyboard, hides secondary reactions while focused and keeps its draft until the server confirms the comment. Switching rooms asks the user to confirm leaving; hosts then use the existing successor-selection flow before the next room connects.
+
+## People directory and social discovery
+
+The live People tab follows the Angular mobile journey: **For you** matchmaking, **Explore**, name or username search, and profile-driven language filters. Matchmaking uses `/users/matchmaking`; Explore uses `/users/explore`; both pass their supported language criteria to the user service. Typed search uses `/users/search` after two characters. The room invite sheet retains its existing server search behavior. Match reasons, language lists, follow state and live-room presence come from service responses; do not score, recommend or synthesize people locally.
+
+Keep the screen's Riverpod container responsible for query, pagination, follow/block operations and restoration. `MemberDirectoryView` and `MemberDirectoryItem` receive server-backed values and callbacks. Use calm rows for Explore and connection lists, and concise tonal cards for matches. Keep language filters in a native bottom sheet, show quick spoken-language chips only when they help matchmaking, and preserve clear loading, empty, retry and no-learning-language states. At wide content widths, match cards may form two columns while Explore remains a single list.
 
 ## Intelligent interaction rules
 

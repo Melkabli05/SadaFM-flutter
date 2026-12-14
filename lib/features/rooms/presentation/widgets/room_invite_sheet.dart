@@ -77,8 +77,15 @@ class _RoomInviteSheetState extends ConsumerState<RoomInviteSheet> {
     }
   }
 
-  MemberQuery get _memberQuery =>
-      (term: _query, list: 'search', afterTime: null, afterId: null, page: 0);
+  MemberQuery get _memberQuery => (
+    term: _query,
+    list: 'search',
+    spokenLanguage: null,
+    learningLanguage: null,
+    afterTime: null,
+    afterId: null,
+    page: 0,
+  );
 
   Widget _searchResults(BuildContext context) {
     if (_query.isEmpty) {

@@ -27,22 +27,54 @@ final memberPageProvider = FutureProvider.autoDispose
           next = (
             term: q.term,
             list: q.list,
+            spokenLanguage: q.spokenLanguage,
+            learningLanguage: q.learningLanguage,
             afterTime: null,
             afterId: null,
             page: q.page + 1,
           );
         }
-      } else if (q.term.isNotEmpty) {
+      } else if (q.term.trim().length >= (q.list == 'search' ? 1 : 2)) {
         rows = (await api.search(q.term)).data as List;
-      } else {
+      } else if (q.term.trim().isNotEmpty) {
+        return MemberPage(const [], null);
+      } else if (q.list == 'explore') {
         final page =
-            (await api.matches(afterTime: q.afterTime, afterId: q.afterId)).data
+            (await api.explore(
+                  spokenLanguage: q.spokenLanguage,
+                  learningLanguage: q.learningLanguage,
+                  afterTime: q.afterTime,
+                  afterId: q.afterId,
+                )).data
                 as Map<String, dynamic>;
         rows = page['content'] as List;
         if (page['hasNext'] == true) {
           next = (
             term: '',
             list: q.list,
+            spokenLanguage: q.spokenLanguage,
+            learningLanguage: q.learningLanguage,
+            afterTime: page['nextAfterCreatedAt'] as String,
+            afterId: page['nextAfterId'] as String,
+            page: 0,
+          );
+        }
+      } else {
+        final page =
+            (await api.matches(
+                  nativeLanguage: q.learningLanguage,
+                  learningLanguage: q.spokenLanguage,
+                  afterTime: q.afterTime,
+                  afterId: q.afterId,
+                )).data
+                as Map<String, dynamic>;
+        rows = page['content'] as List;
+        if (page['hasNext'] == true) {
+          next = (
+            term: '',
+            list: q.list,
+            spokenLanguage: q.spokenLanguage,
+            learningLanguage: q.learningLanguage,
             afterTime: page['nextAfterCreatedAt'] as String,
             afterId: page['nextAfterId'] as String,
             page: 0,

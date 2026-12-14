@@ -7,6 +7,14 @@ class MemberSummary {
       username = data['username'] as String,
       avatarUrl = data['avatarUrl'] as String?,
       language = data['nativeLanguage'] as String,
+      nativeLanguages =
+          (data['nativeLanguages'] as List?)?.cast<String>() ??
+          [data['nativeLanguage'] as String],
+      learningLanguages = [
+        for (final entry in data['learningLanguages'] as List? ?? const [])
+          if (entry is Map<String, dynamic> && entry['languageCode'] is String)
+            entry['languageCode'] as String,
+      ],
       following = data['followedByMe'] as bool,
       matchExplanation = data['matchExplanation'] is Map<String, dynamic>
           ? MatchExplanation.fromJson(data['matchExplanation'])
@@ -19,6 +27,8 @@ class MemberSummary {
     required this.username,
     required this.avatarUrl,
     required this.language,
+    required this.nativeLanguages,
+    required this.learningLanguages,
     required this.following,
     required this.matchExplanation,
     required this.liveRoomId,
@@ -30,6 +40,8 @@ class MemberSummary {
     username: username,
     avatarUrl: avatarUrl,
     language: language,
+    nativeLanguages: nativeLanguages,
+    learningLanguages: learningLanguages,
     following: following,
     matchExplanation: matchExplanation,
     liveRoomId: roomId,
@@ -37,6 +49,8 @@ class MemberSummary {
 
   final String id, name, username, language;
   final String? avatarUrl;
+  final List<String> nativeLanguages;
+  final List<String> learningLanguages;
   final bool following;
   final MatchExplanation? matchExplanation;
   final String? liveRoomId;
@@ -45,6 +59,8 @@ class MemberSummary {
 typedef MemberQuery = ({
   String term,
   String list,
+  String? spokenLanguage,
+  String? learningLanguage,
   String? afterTime,
   String? afterId,
   int page,
