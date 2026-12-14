@@ -20,10 +20,13 @@ class LiveDiscoveryView extends StatelessWidget {
     required this.recommendedRooms,
     required this.otherRooms,
     required this.hasRooms,
+    required this.hasHiddenRooms,
     required this.loading,
+    required this.loadingMore,
     required this.liveDirectoryLoading,
     required this.liveDirectoryError,
     required this.loadError,
+    required this.loadMoreError,
     required this.showBanner,
     required this.canStartRoom,
     required this.currentRoomId,
@@ -32,9 +35,14 @@ class LiveDiscoveryView extends StatelessWidget {
     required this.pinnedRoomIds,
     required this.imageOrigin,
     required this.onSelectLanguage,
+    required this.onClearFilters,
     required this.onOpenLanguagePicker,
     required this.onRetryRooms,
+    required this.onLoadMore,
+    required this.onRefresh,
+    required this.onStartRoom,
     required this.onStartPrompt,
+    required this.onRotatePrompt,
     required this.onJoinRecommendedRoom,
     required this.onOpenRoom,
     required this.onOpenProfile,
@@ -52,10 +60,13 @@ class LiveDiscoveryView extends StatelessWidget {
   final List<ListedRoom> recommendedRooms;
   final List<ListedRoom> otherRooms;
   final bool hasRooms;
+  final bool hasHiddenRooms;
   final bool loading;
+  final bool loadingMore;
   final bool liveDirectoryLoading;
   final Object? liveDirectoryError;
   final Object? loadError;
+  final Object? loadMoreError;
   final bool showBanner;
   final bool canStartRoom;
   final String? currentRoomId;
@@ -64,9 +75,14 @@ class LiveDiscoveryView extends StatelessWidget {
   final Set<String> pinnedRoomIds;
   final Uri imageOrigin;
   final ValueChanged<String?> onSelectLanguage;
+  final VoidCallback onClearFilters;
   final VoidCallback onOpenLanguagePicker;
   final VoidCallback onRetryRooms;
+  final VoidCallback onLoadMore;
+  final Future<void> Function() onRefresh;
+  final VoidCallback onStartRoom;
   final VoidCallback onStartPrompt;
+  final VoidCallback onRotatePrompt;
   final ValueChanged<ListedRoom> onJoinRecommendedRoom;
   final ValueChanged<ListedRoom> onOpenRoom;
   final ValueChanged<String> onOpenProfile;
@@ -88,120 +104,159 @@ class LiveDiscoveryView extends StatelessWidget {
           final contentWidth = bounds.maxWidth - 2 * horizontalPadding;
           final isLoading = loading || (liveDirectoryLoading && !hasRooms);
 
-          return CustomScrollView(
-            controller: scrollController,
-            restorationId: 'live_discovery_scroll',
-            slivers: [
-              SliverPadding(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  horizontalPadding,
-                  Space.md,
-                  horizontalPadding,
-                  Space.xl,
+          return RefreshIndicator.adaptive(
+            onRefresh: onRefresh,
+            child: CustomScrollView(
+              controller: scrollController,
+              restorationId: 'live_discovery_scroll',
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  title: Text(context.l.rooms),
+                  centerTitle: false,
+                  backgroundColor: context.colors.surface,
+                  surfaceTintColor: Colors.transparent,
+                  bottom: loading && hasRooms
+                      ? const PreferredSize(
+                          preferredSize: Size.fromHeight(2),
+                          child: LinearProgressIndicator(minHeight: 2),
+                        )
+                      : null,
                 ),
-                sliver: SliverList.list(
-                  children: [
-                    if (showBanner) ...[
-                      DailyConversationCard(
-                        prompt: prompt,
-                        recommendedRoom: recommendedRoom,
-                        canStartRoom: canStartRoom,
-                        onStartRoom: onStartPrompt,
-                        onJoinRecommendedRoom: () {
-                          final room = recommendedRoom;
-                          if (room != null) onJoinRecommendedRoom(room);
-                        },
-                      ),
-                      const SizedBox(height: Space.xxl),
-                    ],
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Flexible(
-                          child: Semantics(
+                SliverPadding(
+                  padding: EdgeInsetsDirectional.fromSTEB(
+                    horizontalPadding,
+                    Space.sm,
+                    horizontalPadding,
+                    Space.lg,
+                  ),
+                  sliver: SliverList.list(
+                    children: [
+                      if (showBanner) ...[
+                        DailyConversationCard(
+                          prompt: prompt,
+                          recommendedRoom: recommendedRoom,
+                          canStartRoom: canStartRoom,
+                          onStartRoom: onStartPrompt,
+                          onJoinRecommendedRoom: () {
+                            final room = recommendedRoom;
+                            if (room != null) onJoinRecommendedRoom(room);
+                          },
+                          onRotatePrompt: onRotatePrompt,
+                        ),
+                        const SizedBox(height: Space.lg),
+                      ],
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final stacked =
+                              constraints.maxWidth < 340 ||
+                              SadaLayout.stacksForLargeText(context);
+                          final title = Semantics(
                             header: true,
                             child: Text(
                               context.l.liveConversations,
-                              style: context.text.headlineMedium,
-                              maxLines: 2,
+                              style: context.text.headlineSmall,
+                              maxLines: stacked ? 2 : 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                        ),
-                        const SizedBox(width: Space.sm),
-                        Text(
-                          context.l.audioOnly,
-                          style: context.text.bodyLarge?.copyWith(
-                            color: context.colors.onSurfaceVariant,
-                          ),
+                          );
+                          final descriptor = Text(
+                            context.l.audioOnly,
+                            style: context.text.bodyMedium?.copyWith(
+                              color: context.colors.onSurfaceVariant,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          );
+                          if (stacked) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [title, descriptor],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Flexible(fit: FlexFit.loose, child: title),
+                              const SizedBox(width: Space.sm),
+                              descriptor,
+                            ],
+                          );
+                        },
+                      ),
+                      const SizedBox(height: Space.sm),
+                      DiscoveryLanguageFilters(
+                        languages: quickLanguages,
+                        preferredLanguages: preferredLanguages,
+                        selectedLanguage: selectedLanguage,
+                        onSelected: onSelectLanguage,
+                        onMore: onOpenLanguagePicker,
+                      ),
+                      if (liveDirectoryError != null || loadError != null) ...[
+                        const SizedBox(height: Space.sm),
+                        RequestFeedback(
+                          loadError ?? liveDirectoryError!,
+                          onRetryRooms,
                         ),
                       ],
+                      if (isLoading) ...[
+                        const SizedBox(height: Space.sm),
+                        const _RoomsLoadingState(),
+                      ],
+                    ],
+                  ),
+                ),
+                if (!hasRooms &&
+                    !isLoading &&
+                    liveDirectoryError == null &&
+                    loadError == null)
+                  SliverPadding(
+                    padding: EdgeInsetsDirectional.symmetric(
+                      horizontal: horizontalPadding,
                     ),
-                    const SizedBox(height: Space.md),
-                    DiscoveryLanguageFilters(
-                      languages: quickLanguages,
-                      preferredLanguages: preferredLanguages,
-                      selectedLanguage: selectedLanguage,
-                      onSelected: onSelectLanguage,
-                      onMore: onOpenLanguagePicker,
-                    ),
-                    if (liveDirectoryError != null || loadError != null) ...[
-                      const SizedBox(height: Space.sm),
-                      RequestFeedback(
-                        loadError ?? liveDirectoryError!,
-                        onRetryRooms,
+                    sliver: SliverToBoxAdapter(
+                      child: _emptyRoomsCard(
+                        context,
+                        selectedLanguage,
+                        hasHiddenRooms: hasHiddenRooms,
                       ),
-                    ],
-                    if (isLoading) ...[
-                      const SizedBox(height: Space.sm),
-                      _RoomsLoadingState(),
-                    ],
-                  ],
-                ),
-              ),
-              if (!hasRooms &&
-                  !isLoading &&
-                  liveDirectoryError == null &&
-                  loadError == null)
-                SliverPadding(
-                  padding: EdgeInsetsDirectional.symmetric(
-                    horizontal: horizontalPadding,
-                  ),
-                  sliver: SliverToBoxAdapter(
-                    child: _emptyRoomsCard(context, selectedLanguage),
-                  ),
-                ),
-              if (hasRooms && recommendedRooms.isEmpty && otherRooms.isEmpty)
-                SliverPadding(
-                  padding: EdgeInsetsDirectional.symmetric(
-                    horizontal: horizontalPadding,
-                  ),
-                  sliver: SliverToBoxAdapter(
-                    child: EmptyContent(
-                      icon: Icons.mic_none,
-                      text: context.l.noOpenRooms,
                     ),
                   ),
+                ..._roomSlivers(
+                  context,
+                  rooms: recommendedRooms,
+                  heading: context.l.forYou,
+                  contentWidth: contentWidth,
+                  horizontalPadding: horizontalPadding,
                 ),
-              ..._roomSlivers(
-                context,
-                rooms: recommendedRooms,
-                heading: context.l.forYou,
-                contentWidth: contentWidth,
-                horizontalPadding: horizontalPadding,
-              ),
-              ..._roomSlivers(
-                context,
-                rooms: otherRooms,
-                heading: recommendedRooms.isEmpty
-                    ? null
-                    : context.l.moreHappeningNow,
-                contentWidth: contentWidth,
-                horizontalPadding: horizontalPadding,
-              ),
-              const SliverToBoxAdapter(child: SizedBox(height: 112)),
-            ],
+                ..._roomSlivers(
+                  context,
+                  rooms: otherRooms,
+                  heading: recommendedRooms.isEmpty
+                      ? null
+                      : context.l.moreHappeningNow,
+                  contentWidth: contentWidth,
+                  horizontalPadding: horizontalPadding,
+                ),
+                if (loadingMore || loadMoreError != null)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.fromSTEB(
+                        horizontalPadding,
+                        Space.sm,
+                        horizontalPadding,
+                        Space.md,
+                      ),
+                      child: loadMoreError == null
+                          ? const Center(child: CircularProgressIndicator())
+                          : RequestFeedback(loadMoreError!, onLoadMore),
+                    ),
+                  ),
+                SliverToBoxAdapter(child: const SizedBox(height: Space.lg)),
+              ],
+            ),
           );
         },
       ),
@@ -269,45 +324,68 @@ class LiveDiscoveryView extends StatelessWidget {
     ];
   }
 
-  Widget _emptyRoomsCard(BuildContext context, String? language) => Card(
+  Widget _emptyRoomsCard(
+    BuildContext context,
+    String? language, {
+    required bool hasHiddenRooms,
+  }) => Card(
     margin: EdgeInsets.zero,
     color: context.colors.surfaceContainerLow,
-    shape: SadaShapes.extraExtraLarge,
+    shape: SadaShapes.large,
     child: Padding(
-      padding: const EdgeInsets.all(Space.xl),
+      padding: const EdgeInsets.all(Space.lg),
       child: Column(
         children: [
           Material(
             color: context.colors.primaryContainer,
             shape: SadaShapes.large,
             child: SizedBox.square(
-              dimension: 64,
+              dimension: 52,
               child: Icon(
-                Icons.translate,
+                language == null ? Icons.mic_none : Icons.translate,
                 color: context.colors.onPrimaryContainer,
-                size: 28,
+                size: 24,
               ),
             ),
           ),
           const SizedBox(height: Space.md),
           Text(
-            language == null
-                ? context.l.noOpenRooms
+            hasHiddenRooms
+                ? context.l.noRooms
+                : language == null
+                ? context.l.quietRoomsTitle
                 : context.l.noRoomsInLanguage(languageLabel(context, language)),
             textAlign: TextAlign.center,
-            style: context.text.headlineSmall,
+            style: context.text.titleLarge,
           ),
-          if (language != null) ...[
-            const SizedBox(height: Space.md),
+          const SizedBox(height: Space.xs),
+          if (!hasHiddenRooms)
+            Text(
+              language == null
+                  ? context.l.quietRoomsMessage
+                  : context.l.tryAllLanguages,
+              textAlign: TextAlign.center,
+              style: context.text.bodyMedium?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
+            ),
+          const SizedBox(height: Space.md),
+          if (hasHiddenRooms)
+            FilledButton.tonal(
+              onPressed: onClearFilters,
+              child: Text(context.l.clearFilters),
+            )
+          else if (language != null)
             FilledButton.tonal(
               onPressed: () => onSelectLanguage(null),
-              style: FilledButton.styleFrom(
-                backgroundColor: context.colors.primaryContainer,
-                foregroundColor: context.colors.onPrimaryContainer,
-              ),
               child: Text(context.l.allLanguages),
+            )
+          else
+            FilledButton.icon(
+              onPressed: onStartRoom,
+              icon: const Icon(Icons.add),
+              label: Text(context.l.startARoom),
             ),
-          ],
         ],
       ),
     ),
@@ -322,7 +400,6 @@ class LiveDiscoveryView extends StatelessWidget {
     joining: joiningRoomId == room.id,
     pinned: pinnedRoomIds.contains(room.id),
     onAction: () => onOpenRoom(room),
-    onRetry: onRetryRooms,
     onTogglePin: () => onTogglePin(room.id),
     onHide: () => onHideRoom(room.id),
     onOpenProfile: onOpenProfile,
@@ -335,27 +412,55 @@ class _RoomsLoadingState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
-    child: Card(
-      margin: EdgeInsets.zero,
-      color: context.colors.surfaceContainer,
-      shape: SadaShapes.large,
-      child: Padding(
-        padding: const EdgeInsets.all(Space.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox.square(
-              dimension: 36,
-              child: CircularProgressIndicator(
-                color: context.colors.primary,
-                strokeWidth: 3,
+    label: context.l.loadingRooms,
+    child: Column(
+      children: [
+        for (var index = 0; index < 2; index++) ...[
+          if (index > 0) const SizedBox(height: Space.sm),
+          Card(
+            margin: EdgeInsets.zero,
+            color: context.colors.surfaceContainerLow,
+            shape: SadaShapes.large,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _SkeletonLine(width: index == 0 ? 116 : 88, height: 14),
+                  const SizedBox(height: Space.md),
+                  _SkeletonLine(width: double.infinity, height: 20),
+                  const SizedBox(height: Space.sm),
+                  Row(
+                    children: [
+                      const CircleAvatar(radius: 16),
+                      const SizedBox(width: Space.sm),
+                      const Expanded(child: _SkeletonLine(height: 14)),
+                      _SkeletonLine(width: 76, height: 38),
+                    ],
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: Space.sm),
-            Text(context.l.loadingRooms),
-          ],
-        ),
-      ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+class _SkeletonLine extends StatelessWidget {
+  const _SkeletonLine({this.width, required this.height});
+
+  final double? width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: width,
+    height: height,
+    decoration: ShapeDecoration(
+      color: context.colors.surfaceContainerHigh,
+      shape: SadaShapes.small,
     ),
   );
 }

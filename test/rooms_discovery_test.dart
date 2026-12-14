@@ -12,6 +12,7 @@ import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/daily_conversation_card.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/room_discovery_card.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
@@ -42,9 +43,10 @@ Map<String, dynamic> _room(
 Map<String, dynamic> _page(
   List<Map<String, dynamic>> rooms, {
   bool hasNext = false,
+  int size = 20,
 }) => {
   'content': rooms,
-  'pageable': {'size': 100},
+  'pageable': {'size': size},
   'cursors': [
     for (final room in rooms)
       {
@@ -179,7 +181,7 @@ void main() {
             _page([
               _room('english-room', title: 'English room'),
               _room('french-room', title: 'French room', language: 'fr'),
-            ], hasNext: true),
+            ]),
           ),
           200,
         );
@@ -191,7 +193,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(requests, hasLength(1));
-    expect(requests.single.url.queryParameters['size'], '100');
+    expect(requests.single.url.queryParameters['size'], '20');
     expect(requests.single.url.queryParameters['targetLanguage'], 'fr');
     expect(find.text('For you'), findsWidgets);
     expect(find.text('Practice French?'), findsOneWidget);
@@ -209,6 +211,148 @@ void main() {
     expect(find.text('English room'), findsOneWidget);
     expect(find.text('Load more rooms'), findsNothing);
     expect(find.byTooltip('Search loaded rooms'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rooms load the next cursor page as the feed nears its end', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final api = _api(
+      MockClient((request) async {
+        requests.add(request);
+        if (request.url.queryParameters.containsKey('afterId')) {
+          return http.Response(
+            jsonEncode(_page([_room('room-12'), _room('room-13')])),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode(
+            _page([
+              for (var index = 0; index < 12; index++)
+                _room('room-$index', title: 'Room $index'),
+            ], hasNext: true),
+          ),
+          200,
+        );
+      }),
+    );
+    addTearDown(api.client.close);
+
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
+    await tester.pumpAndSettle();
+    expect(requests, hasLength(1));
+    expect(requests.first.url.queryParameters['size'], '20');
+
+    final scrollable = find
+        .descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Room 11'),
+      360,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+
+    expect(requests, hasLength(2));
+    expect(requests.last.url.queryParameters['afterId'], 'room-11');
+    expect(
+      requests.last.url.queryParameters['afterCreatedAt'],
+      '2026-12-11T12:00:00Z',
+    );
+    expect(find.text('room-12'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a failed room page keeps results and retries the same cursor', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    var pageAttempts = 0;
+    final api = _api(
+      MockClient((request) async {
+        requests.add(request);
+        if (!request.url.queryParameters.containsKey('afterId')) {
+          return http.Response(
+            jsonEncode(
+              _page([
+                for (var index = 0; index < 12; index++)
+                  _room('room-$index', title: 'Room $index'),
+              ], hasNext: true),
+            ),
+            200,
+          );
+        }
+        pageAttempts++;
+        if (pageAttempts == 1) return http.Response('', 503);
+        return http.Response(jsonEncode(_page([_room('room-12')])), 200);
+      }),
+    );
+    addTearDown(api.client.close);
+
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
+    await tester.pumpAndSettle();
+    final scrollable = find
+        .descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Room 11'),
+      360,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+
+    expect(requests, hasLength(2));
+    expect(find.text('Room 11'), findsOneWidget);
+    expect(
+      find.text('Couldn’t complete that request. Try again.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Try again').last);
+    await tester.pumpAndSettle();
+
+    expect(requests, hasLength(3));
+    expect(requests.last.url.queryParameters['afterId'], 'room-11');
+    expect(find.text('Room 11'), findsOneWidget);
+    expect(find.text('room-12'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('conversation prompt rotates only after a manual request', (
+    tester,
+  ) async {
+    final api = _api(
+      MockClient((_) async => http.Response(jsonEncode(_page([])), 200)),
+    );
+    addTearDown(api.client.close);
+
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
+    await tester.pumpAndSettle();
+
+    final banner = find.byType(DailyConversationCard);
+    final before = tester
+        .widgetList<Text>(
+          find.descendant(of: banner, matching: find.byType(Text)),
+        )
+        .map((text) => text.data)
+        .toList();
+    await tester.tap(find.byTooltip('Show another topic'));
+    await tester.pumpAndSettle();
+    final after = tester
+        .widgetList<Text>(
+          find.descendant(of: banner, matching: find.byType(Text)),
+        )
+        .map((text) => text.data)
+        .toList();
+
+    expect(after, isNot(before));
     expect(tester.takeException(), isNull);
   });
 
@@ -374,7 +518,6 @@ void main() {
             joining: false,
             pinned: false,
             onAction: () => actions++,
-            onRetry: () {},
             onTogglePin: () => pins++,
             onHide: () => hides++,
             onOpenProfile: (_) {},
@@ -383,7 +526,8 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Join room'));
+    expect(find.text('Live'), findsNothing);
+    await tester.tap(find.text('A room to join'));
     await tester.pumpAndSettle();
     expect(actions, 1);
 
@@ -473,6 +617,53 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('refresh retains the current feed when the request fails', (
+    tester,
+  ) async {
+    var attempts = 0;
+    final api = _api(
+      MockClient((_) async {
+        attempts++;
+        if (attempts == 1) {
+          return http.Response(
+            jsonEncode(_page([_room('stale-room', title: 'Recent room')])),
+            200,
+          );
+        }
+        if (attempts == 2) return http.Response('', 503);
+        return http.Response(
+          jsonEncode(_page([_room('fresh-room', title: 'Fresh room')])),
+          200,
+        );
+      }),
+    );
+    addTearDown(api.client.close);
+
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
+    await tester.pumpAndSettle();
+    final scrollable = find
+        .descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.drag(scrollable, const Offset(0, 360));
+    await tester.pumpAndSettle();
+
+    expect(attempts, 2);
+    expect(find.text('Recent room'), findsOneWidget);
+    expect(
+      find.text('Couldn’t complete that request. Try again.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Try again').last);
+    await tester.pumpAndSettle();
+
+    expect(attempts, 3);
+    expect(find.text('Fresh room'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('room prompt prefills the native create form on a small phone', (
     tester,
   ) async {
@@ -513,9 +704,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Today\'s conversation'), findsOneWidget);
-    await tester.ensureVisible(find.text('Start a room'));
+    final bannerStart = find.descendant(
+      of: find.byType(DailyConversationCard),
+      matching: find.text('Start a room'),
+    );
+    await tester.ensureVisible(bannerStart);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Start a room'));
+    await tester.tap(bannerStart);
     await tester.pumpAndSettle();
 
     final titleField = tester.widget<TextField>(find.byType(TextField));
@@ -616,7 +811,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(requests.last.url.queryParameters['targetLanguage'], 'en');
-    expect(requests.last.url.queryParameters['size'], '100');
+    expect(requests.last.url.queryParameters['size'], '20');
     expect(requests.last.url.queryParameters, isNot(contains('afterId')));
     expect(tester.takeException(), isNull);
   });

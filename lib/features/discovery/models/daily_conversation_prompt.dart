@@ -4,12 +4,48 @@ class DailyConversationPrompt {
     required this.topicLanguage,
     required this.topic,
     required this.category,
+    this.personalized = false,
   });
 
   final String practiceLanguage;
   final String topicLanguage;
   final String topic;
   final String category;
+  final bool personalized;
+
+  static const _preferenceCategories = <String, String>{
+    'MUSIC': 'music',
+    'FILM_TV': 'entertainment',
+    'BOOKS': 'culture',
+    'SPORT': 'hobbies',
+    'FOOTBALL': 'hobbies',
+    'RUNNING': 'hobbies',
+    'COOKING': 'food',
+    'TRAVEL': 'travel',
+    'TECHNOLOGY': 'technology',
+    'SCIENCE': 'technology',
+    'HISTORY': 'culture',
+    'ART': 'culture',
+    'PHOTOGRAPHY': 'culture',
+    'GAMING': 'entertainment',
+    'BUSINESS': 'career',
+    'CAREER': 'career',
+    'EDUCATION': 'education',
+    'FAMILY': 'friendship',
+    'NATURE': 'culture',
+    'FASHION': 'culture',
+    'COMEDY': 'entertainment',
+    'NEWS_POLITICS': 'culture',
+    'RELIGION_CULTURE': 'culture',
+    'HEALTH_FITNESS': 'hobbies',
+    'WORK': 'career',
+    'STUDY_EXAMS': 'education',
+    'MOVING_ABROAD': 'culture',
+    'FAMILY_FRIENDS': 'friendship',
+    'CULTURE_MEDIA': 'culture',
+    'CONFIDENCE_SPEAKING': 'friendship',
+    'JUST_FOR_FUN': 'everyday',
+  };
 
   static const _categories = [
     'everyday',
@@ -106,6 +142,9 @@ class DailyConversationPrompt {
   factory DailyConversationPrompt.forLanguage(
     String practiceLanguage, {
     DateTime? now,
+    Iterable<String> interests = const [],
+    Iterable<String> learningObjectives = const [],
+    int rotation = 0,
   }) {
     final normalizedLanguage = practiceLanguage
         .toLowerCase()
@@ -119,13 +158,28 @@ class DailyConversationPrompt {
         DateTime.utc(date.year, date.month, date.day).millisecondsSinceEpoch ~/
         Duration.millisecondsPerDay;
     final topics = _topics[topicLanguage]!;
-    final index = ((dayIndex % topics.length) + topics.length) % topics.length;
+    final preferredCategories = {
+      for (final preference in [...interests, ...learningObjectives])
+        ?_preferenceCategories[preference.toUpperCase()],
+    };
+    final preferredTopics = [
+      for (var index = 0; index < topics.length; index++)
+        if (preferredCategories.contains(_categories[index])) index,
+    ];
+    final candidates = preferredTopics.isEmpty
+        ? List<int>.generate(topics.length, (index) => index)
+        : preferredTopics;
+    final offset = dayIndex + rotation;
+    final candidateIndex =
+        ((offset % candidates.length) + candidates.length) % candidates.length;
+    final index = candidates[candidateIndex];
 
     return DailyConversationPrompt(
       practiceLanguage: normalizedLanguage,
       topicLanguage: topicLanguage,
       topic: topics[index],
       category: _categories[index],
+      personalized: preferredTopics.isNotEmpty,
     );
   }
 }

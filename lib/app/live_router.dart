@@ -186,8 +186,8 @@ class _LiveRoomReturnBar extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      width: 44,
-                      height: 44,
+                      width: 40,
+                      height: 40,
                       decoration: ShapeDecoration(
                         color: context.colors.surfaceContainerLowest,
                         shape: const CircleBorder(),
@@ -216,24 +216,44 @@ class _LiveRoomReturnBar extends StatelessWidget {
                                   : context.colors.onSecondaryContainer,
                             ),
                           ),
-                          Text(
-                            voice.connected
-                                ? context.l.returnRoom
-                                : context.l.reconnect,
-                            style: context.text.labelMedium?.copyWith(
-                              color: voice.connected
-                                  ? context.colors.onPrimaryContainer
-                                  : context.colors.onSecondaryContainer,
-                            ),
+                          Wrap(
+                            spacing: Space.xs,
+                            runSpacing: 0,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(
+                                voice.connected
+                                    ? context.l.connected
+                                    : voice.reconnecting
+                                    ? context.l.reconnecting
+                                    : context.l.reconnect,
+                                style: context.text.labelMedium?.copyWith(
+                                  color: voice.connected
+                                      ? context.colors.onPrimaryContainer
+                                      : context.colors.onSecondaryContainer,
+                                ),
+                              ),
+                              if (voice.connected && voice.mayPublish)
+                                Text(
+                                  '· ${voice.micOn ? context.l.micOn : context.l.micOff}',
+                                  style: context.text.labelMedium?.copyWith(
+                                    color: voice.connected
+                                        ? context.colors.onPrimaryContainer
+                                        : context.colors.onSecondaryContainer,
+                                  ),
+                                ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    if (voice.micOn)
+                    if (voice.connected && voice.mayPublish)
                       IconButton.filledTonal(
-                        tooltip: context.l.mute,
-                        onPressed: () => voice.microphone(false),
-                        icon: const Icon(Icons.mic),
+                        tooltip: voice.micOn
+                            ? context.l.mute
+                            : context.l.unmute,
+                        onPressed: () => voice.microphone(!voice.micOn),
+                        icon: Icon(voice.micOn ? Icons.mic : Icons.mic_off),
                       ),
                   ],
                 ),
@@ -253,6 +273,8 @@ class _LiveTabs extends ConsumerWidget {
   Widget build(BuildContext c, WidgetRef ref) {
     final unread = ref.watch(unreadCountProvider).asData?.value ?? 0;
     final voice = ref.watch(liveVoiceProvider);
+    final canStartRoom =
+        shell.currentIndex == 0 && voice.roomId == null && !voice.busy;
     final items = [
       (Icons.spatial_audio_off_outlined, c.l.rooms),
       (Icons.people_outline, c.l.people),
@@ -263,6 +285,13 @@ class _LiveTabs extends ConsumerWidget {
         ? Badge.count(count: unread, child: Icon(items[i].$1))
         : Icon(items[i].$1);
     void select(int i) => shell.goBranch(i);
+    Future<void> startRoom() async {
+      final id = await showOpenRoomSheet(c);
+      if (id != null && c.mounted) {
+        await c.push('/room/${Uri.encodeComponent(id)}');
+      }
+    }
+
     return LayoutBuilder(
       builder: (c, box) {
         final wide = box.maxWidth >= SadaBreakpoints.navigationRail;
@@ -275,6 +304,16 @@ class _LiveTabs extends ConsumerWidget {
                     selectedIndex: shell.currentIndex,
                     onDestinationSelected: select,
                     labelType: NavigationRailLabelType.all,
+                    trailing: canStartRoom
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: Space.lg),
+                            child: FloatingActionButton(
+                              tooltip: c.l.startARoom,
+                              onPressed: startRoom,
+                              child: const Icon(Icons.add),
+                            ),
+                          )
+                        : null,
                     destinations: [
                       for (var i = 0; i < items.length; i++)
                         NavigationRailDestination(
@@ -320,23 +359,22 @@ class _LiveTabs extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        if (voice.roomId == null && !voice.busy) ...[
-                          const SizedBox(width: 8),
-                          SizedBox.square(
-                            dimension: 56,
-                            child: FloatingActionButton(
+                        if (canStartRoom) ...[
+                          const SizedBox(width: Space.sm),
+                          if (box.maxWidth >= 500 &&
+                              !SadaLayout.stacksForLargeText(c))
+                            FloatingActionButton.extended(
                               tooltip: c.l.startARoom,
-                              onPressed: () async {
-                                final id = await showOpenRoomSheet(c);
-                                if (id != null && c.mounted) {
-                                  await c.push(
-                                    '/room/${Uri.encodeComponent(id)}',
-                                  );
-                                }
-                              },
+                              onPressed: startRoom,
+                              icon: const Icon(Icons.add),
+                              label: Text(c.l.startARoom),
+                            )
+                          else
+                            FloatingActionButton(
+                              tooltip: c.l.startARoom,
+                              onPressed: startRoom,
                               child: const Icon(Icons.add),
                             ),
-                          ),
                         ],
                       ],
                     ),

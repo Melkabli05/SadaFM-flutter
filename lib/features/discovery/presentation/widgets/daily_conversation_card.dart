@@ -12,6 +12,7 @@ class DailyConversationCard extends StatelessWidget {
     required this.canStartRoom,
     required this.onStartRoom,
     required this.onJoinRecommendedRoom,
+    required this.onRotatePrompt,
     super.key,
   });
 
@@ -20,6 +21,7 @@ class DailyConversationCard extends StatelessWidget {
   final bool canStartRoom;
   final VoidCallback onStartRoom;
   final VoidCallback onJoinRecommendedRoom;
+  final VoidCallback onRotatePrompt;
 
   @override
   Widget build(BuildContext context) {
@@ -34,95 +36,138 @@ class DailyConversationCard extends StatelessWidget {
         : context.l.practiceLanguageQuestion(
             languageLabel(context, recommendedRoom.language),
           );
-    final meta = recommendedRoom == null
-        ? context.l.topicInLanguage(
-            languageLabel(context, prompt.topicLanguage),
-          )
-        : recommendedRoom.title;
-    final copy = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          eyebrow,
-          style: context.text.titleMedium?.copyWith(
-            color: context.colors.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: Space.sm),
-        Text(
-          headline,
-          textDirection: recommendedRoom == null && prompt.topicLanguage == 'ar'
-              ? TextDirection.rtl
-              : null,
-          style: context.text.headlineSmall,
-        ),
-        const SizedBox(height: Space.xs),
-        Text(
-          meta,
-          style: context.text.bodyLarge?.copyWith(
-            color: context.colors.onSurfaceVariant,
-          ),
-        ),
-        if (canStartRoom) ...[
-          const SizedBox(height: Space.md),
-          FilledButton(
-            onPressed: recommendedRoom == null
-                ? onStartRoom
-                : onJoinRecommendedRoom,
-            child: Text(
-              recommendedRoom == null ? context.l.startARoom : context.l.join,
-            ),
-          ),
-        ],
-      ],
-    );
-    final art = ExcludeSemantics(
-      child: Material(
-        color: context.colors.tertiaryContainer,
-        shape: SadaShapes.expressiveSurface,
-        child: SizedBox.square(
-          dimension: 64,
-          child: Icon(
-            recommendedRoom == null
-                ? _iconFor(prompt.category)
-                : Icons.forum_outlined,
-            color: context.colors.onTertiaryContainer,
-            size: 28,
-          ),
-        ),
-      ),
-    );
-    final stackContent = SadaLayout.stacksForLargeText(context);
+    final meta = recommendedRoom?.title;
+    final accent = recommendedRoom == null
+        ? context.colors.secondaryContainer
+        : context.colors.primaryContainer;
+    final onAccent = recommendedRoom == null
+        ? context.colors.onSecondaryContainer
+        : context.colors.onPrimaryContainer;
 
     return Card(
       margin: EdgeInsets.zero,
       color: context.colors.surfaceContainerLow,
-      shape: SadaShapes.extraExtraLarge,
+      shape: SadaShapes.large,
       child: Padding(
-        padding: const EdgeInsets.all(Space.xl),
-        child: LayoutBuilder(
-          builder: (context, constraints) =>
-              stackContent || constraints.maxWidth < 320
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: art,
+        padding: const EdgeInsets.all(Space.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    eyebrow,
+                    style: context.text.labelLarge?.copyWith(
+                      color: context.colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: Space.md),
-                    copy,
-                  ],
-                )
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: copy),
-                    const SizedBox(width: Space.md),
-                    art,
-                  ],
+                  ),
                 ),
+                if (recommendedRoom == null)
+                  IconButton(
+                    tooltip: context.l.showAnotherTopic,
+                    onPressed: onRotatePrompt,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 48,
+                    ),
+                    icon: const Icon(Icons.refresh),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.xs),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    headline,
+                    textDirection:
+                        recommendedRoom == null && prompt.topicLanguage == 'ar'
+                        ? TextDirection.rtl
+                        : null,
+                    style: context.text.titleLarge,
+                  ),
+                ),
+                const SizedBox(width: Space.sm),
+                ExcludeSemantics(
+                  child: Material(
+                    color: accent,
+                    shape: SadaShapes.medium,
+                    child: SizedBox.square(
+                      dimension: 48,
+                      child: Icon(
+                        recommendedRoom == null
+                            ? _iconFor(prompt.category)
+                            : Icons.forum_outlined,
+                        color: onAccent,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: Space.xs),
+            if (canStartRoom)
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final action = FilledButton(
+                    onPressed: recommendedRoom == null
+                        ? onStartRoom
+                        : onJoinRecommendedRoom,
+                    child: Text(
+                      recommendedRoom == null
+                          ? context.l.startARoom
+                          : context.l.join,
+                    ),
+                  );
+                  if (recommendedRoom == null) {
+                    return Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: action,
+                    );
+                  }
+                  final inline =
+                      constraints.maxWidth >= 320 &&
+                      !SadaLayout.stacksForLargeText(context);
+                  final supportingText = Text(
+                    meta!,
+                    maxLines: inline ? 2 : null,
+                    overflow: inline ? TextOverflow.ellipsis : null,
+                    style: context.text.bodyMedium?.copyWith(
+                      color: context.colors.onSurfaceVariant,
+                    ),
+                  );
+                  if (inline) {
+                    return Row(
+                      children: [
+                        Expanded(child: supportingText),
+                        const SizedBox(width: Space.xs),
+                        action,
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      supportingText,
+                      const SizedBox(height: Space.sm),
+                      action,
+                    ],
+                  );
+                },
+              )
+            else if (meta != null)
+              Text(
+                meta,
+                style: context.text.bodyMedium?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+          ],
         ),
       ),
     );

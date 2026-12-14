@@ -27,15 +27,19 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   final RestorableStringN _selectedLanguage = RestorableStringN(null);
   final RestorableBool _languageChosen = RestorableBool(false);
   final RestorableDouble _scrollOffset = RestorableDouble(0);
+  final RestorableInt _promptRotation = RestorableInt(0);
   final ScrollController _scrollController = ScrollController();
+  static const _roomPageSize = 20;
   final Map<String, ListedRoom> _rooms = {};
   final List<String> _pinnedRoomOrder = [];
   final Set<String> _hiddenRoomIds = {};
   int _loadGeneration = 0;
-  bool _loading = false;
+  bool _loading = false, _loadingMore = false, _hasNextPage = false;
   bool _restoreScrollAfterLoad = false;
   String? _joiningRoomId;
+  String? _afterCreatedAt, _afterId, _bannerRoomId;
   Object? _loadError;
+  Object? _loadMoreError;
 
   @override
   String? get restorationId => 'live_discovery';
@@ -45,6 +49,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     registerForRestoration(_selectedLanguage, 'selected_language');
     registerForRestoration(_languageChosen, 'language_chosen');
     registerForRestoration(_scrollOffset, 'scroll_offset');
+    registerForRestoration(_promptRotation, 'prompt_rotation');
     _restoreScrollAfterLoad = _scrollOffset.value > 0;
   }
 
@@ -62,6 +67,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     _selectedLanguage.dispose();
     _languageChosen.dispose();
     _scrollOffset.dispose();
+    _promptRotation.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -86,8 +92,10 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   }
 
   void _captureScrollOffset() {
-    if (_restoreScrollAfterLoad || !_scrollController.hasClients) return;
-    _scrollOffset.value = _scrollController.position.pixels;
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (!_restoreScrollAfterLoad) _scrollOffset.value = position.pixels;
+    if (position.extentAfter < 520) unawaited(_loadNextPage());
   }
 
   void _restoreScrollOffsetAfterLoad() {
@@ -95,12 +103,31 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
       final position = _scrollController.position;
+      if (_scrollOffset.value > position.maxScrollExtent && _hasNextPage) {
+        position.jumpTo(position.maxScrollExtent);
+        unawaited(_loadNextPage());
+        return;
+      }
       _scrollController.jumpTo(
         _scrollOffset.value
             .clamp(position.minScrollExtent, position.maxScrollExtent)
             .toDouble(),
       );
       _restoreScrollAfterLoad = false;
+      _loadNextPageIfNeeded();
+    });
+  }
+
+  void _loadNextPageIfNeeded() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !_scrollController.hasClients ||
+          _restoreScrollAfterLoad ||
+          _loadMoreError != null ||
+          _scrollController.position.extentAfter >= 520) {
+        return;
+      }
+      unawaited(_loadNextPage());
     });
   }
 
@@ -111,27 +138,58 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
       _languageChosen.value = true;
       _scrollOffset.value = 0;
       _restoreScrollAfterLoad = false;
+      _bannerRoomId = null;
     });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
     unawaited(_loadRooms());
   }
 
-  Future<void> _loadRooms() async {
+  void _clearFilters() {
+    final reload = _selectedLanguage.value != null;
+    setState(() {
+      _hiddenRoomIds.clear();
+      _selectedLanguage.value = null;
+      _languageChosen.value = true;
+      _scrollOffset.value = 0;
+      _restoreScrollAfterLoad = false;
+      _bannerRoomId = null;
+    });
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    if (reload) unawaited(_loadRooms());
+  }
+
+  Future<void> _loadRooms({bool retainResults = false}) async {
     final generation = ++_loadGeneration;
     final language = _selectedLanguage.value;
     setState(() {
       _loading = true;
+      _loadingMore = false;
       _loadError = null;
-      _rooms.clear();
-      _hiddenRoomIds.clear();
+      _loadMoreError = null;
+      if (!retainResults) {
+        _rooms.clear();
+        _hasNextPage = false;
+        _afterCreatedAt = null;
+        _afterId = null;
+      }
     });
     try {
       final page = await ref
           .read(roomDirectoryPageLoaderProvider)
-          .load(language: language, size: 100);
+          .load(language: language, size: _roomPageSize);
       if (!mounted || generation != _loadGeneration) return;
+      final retainedRooms = retainResults
+          ? Map<String, ListedRoom>.of(_rooms)
+          : const <String, ListedRoom>{};
       setState(() {
+        _rooms.clear();
         _rooms.addEntries(page.rooms.map((room) => MapEntry(room.id, room)));
+        for (final entry in retainedRooms.entries) {
+          _rooms.putIfAbsent(entry.key, () => entry.value);
+        }
+        _hasNextPage = page.hasNext;
+        _afterCreatedAt = page.afterCreatedAt;
+        _afterId = page.afterId;
       });
     } catch (error) {
       if (mounted && generation == _loadGeneration) {
@@ -141,9 +199,67 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
       if (mounted && generation == _loadGeneration) {
         setState(() => _loading = false);
         _restoreScrollOffsetAfterLoad();
+        _loadNextPageIfNeeded();
       }
     }
   }
+
+  Future<void> _loadNextPage({bool retry = false}) async {
+    final afterCreatedAt = _afterCreatedAt;
+    final afterId = _afterId;
+    if (_loading ||
+        _loadingMore ||
+        (_loadMoreError != null && !retry) ||
+        !_hasNextPage ||
+        afterCreatedAt == null ||
+        afterId == null) {
+      return;
+    }
+    final generation = _loadGeneration;
+    setState(() {
+      _loadingMore = true;
+      _loadMoreError = null;
+    });
+    try {
+      final page = await ref
+          .read(roomDirectoryPageLoaderProvider)
+          .load(
+            language: _selectedLanguage.value,
+            size: _roomPageSize,
+            afterCreatedAt: afterCreatedAt,
+            afterId: afterId,
+          );
+      if (!mounted || generation != _loadGeneration) return;
+      if (page.hasNext &&
+          page.afterCreatedAt == afterCreatedAt &&
+          page.afterId == afterId) {
+        throw const FormatException('Room feed cursor did not advance');
+      }
+      setState(() {
+        _rooms.addEntries(page.rooms.map((room) => MapEntry(room.id, room)));
+        _hasNextPage = page.hasNext;
+        _afterCreatedAt = page.afterCreatedAt;
+        _afterId = page.afterId;
+      });
+    } catch (error) {
+      if (mounted && generation == _loadGeneration) {
+        setState(() => _loadMoreError = error);
+      }
+    } finally {
+      if (mounted && generation == _loadGeneration) {
+        setState(() => _loadingMore = false);
+        _restoreScrollOffsetAfterLoad();
+        _loadNextPageIfNeeded();
+      }
+    }
+  }
+
+  void _retryRooms() {
+    ref.invalidate(liveDirectoryProvider(_selectedLanguage.value));
+    unawaited(_loadRooms(retainResults: _rooms.isNotEmpty));
+  }
+
+  void _rotatePrompt() => setState(() => _promptRotation.value++);
 
   Future<void> _openRoom(ListedRoom room) async {
     if (_joiningRoomId != null) return;
@@ -207,7 +323,12 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
         profile?.learning.firstOrNull ??
         profile?.nativeLanguage ??
         'en';
-    final prompt = DailyConversationPrompt.forLanguage(promptLanguage);
+    final prompt = DailyConversationPrompt.forLanguage(
+      promptLanguage,
+      interests: profile?.details.interests ?? const [],
+      learningObjectives: profile?.details.learningObjectives ?? const [],
+      rotation: _promptRotation.value,
+    );
 
     return ListenableBuilder(
       listenable: voice,
@@ -250,9 +371,15 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
         final otherRooms = visibleRooms
             .where((room) => !recommendedIds.contains(room.id))
             .toList();
+        final selectedBannerRoom = recommendedRooms
+            .where((room) => room.id == _bannerRoomId)
+            .firstOrNull;
         final recommendedRoom = voice.roomId == null
-            ? recommendedRooms.firstOrNull
+            ? selectedBannerRoom ?? recommendedRooms.firstOrNull
             : null;
+        if (recommendedRoom != null) _bannerRoomId = recommendedRoom.id;
+        final canStartRoom =
+            voice.roomId == null && !voice.busy && _joiningRoomId == null;
 
         return LiveDiscoveryView(
           scrollController: _scrollController,
@@ -263,30 +390,35 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
           recommendedRoom: recommendedRoom,
           recommendedRooms: recommendedRooms,
           otherRooms: otherRooms,
-          hasRooms: allRooms.isNotEmpty,
+          hasRooms: visibleRooms.isNotEmpty,
+          hasHiddenRooms: allRooms.isNotEmpty && visibleRooms.isEmpty,
           loading: _loading,
+          loadingMore: _loadingMore,
           liveDirectoryLoading: liveDirectory.isLoading && _rooms.isEmpty,
           liveDirectoryError: liveDirectory.hasError
               ? liveDirectory.error
               : null,
           loadError: _loadError,
-          showBanner: voice.roomId == null && !voice.busy,
-          canStartRoom: voice.roomId == null && !voice.busy,
+          loadMoreError: _loadMoreError,
+          showBanner: canStartRoom,
+          canStartRoom: canStartRoom,
           currentRoomId: voice.roomId,
           joiningRoomId: _joiningRoomId,
           availabilityUnknown: liveDirectory.hasError,
           pinnedRoomIds: _pinnedRoomOrder.toSet(),
           imageOrigin: imageOrigin,
           onSelectLanguage: _selectLanguage,
+          onClearFilters: _clearFilters,
           onOpenLanguagePicker: _openLanguagePicker,
-          onRetryRooms: () {
-            ref.invalidate(liveDirectoryProvider(language));
-            unawaited(_loadRooms());
-          },
+          onRetryRooms: _retryRooms,
+          onLoadMore: () => _loadNextPage(retry: true),
+          onRefresh: () => _loadRooms(retainResults: _rooms.isNotEmpty),
+          onStartRoom: () => _createRoom(language: language),
           onStartPrompt: () => _createRoom(
             title: prompt.topic,
             language: prompt.practiceLanguage,
           ),
+          onRotatePrompt: _rotatePrompt,
           onJoinRecommendedRoom: (room) => _openRoom(room),
           onOpenRoom: _openRoom,
           onOpenProfile: (userId) =>

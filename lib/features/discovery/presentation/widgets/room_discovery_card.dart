@@ -15,7 +15,6 @@ class RoomDiscoveryCard extends StatelessWidget {
     required this.joining,
     required this.pinned,
     required this.onAction,
-    required this.onRetry,
     required this.onTogglePin,
     required this.onHide,
     required this.onOpenProfile,
@@ -29,297 +28,272 @@ class RoomDiscoveryCard extends StatelessWidget {
   final bool joining;
   final bool pinned;
   final VoidCallback onAction;
-  final VoidCallback onRetry;
   final VoidCallback onTogglePin;
   final VoidCallback onHide;
   final ValueChanged<String> onOpenProfile;
 
   @override
   Widget build(BuildContext context) {
-    final statusColor = availabilityUnknown
-        ? context.colors.onSurfaceVariant
-        : context.colors.primary;
-    final statusLabel = availabilityUnknown
+    final background = currentRoom
+        ? context.colors.primaryContainer
+        : context.colors.surfaceContainerLow;
+    final foreground = currentRoom
+        ? context.colors.onPrimaryContainer
+        : context.colors.onSurfaceVariant;
+    final status = availabilityUnknown
         ? context.l.liveStatusUnknown
         : currentRoom
         ? context.l.inThisRoom
-        : context.l.live;
-    final actionButton = joining
-        ? FilledButton.tonalIcon(
-            onPressed: null,
-            icon: const SizedBox.square(
-              dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            label: Text(context.l.joining),
-          )
-        : availabilityUnknown
-        ? OutlinedButton.icon(
-            onPressed: onRetry,
-            icon: const Icon(Icons.refresh),
-            label: Text(context.l.tryAgain),
-          )
+        : null;
+    final statusColor = availabilityUnknown
+        ? context.colors.onSurfaceVariant
         : currentRoom
-        ? FilledButton.tonalIcon(
-            onPressed: onAction,
-            icon: const Icon(Icons.arrow_forward),
-            label: Text(context.l.returnRoom),
-          )
-        : FilledButton.icon(
-            onPressed: onAction,
-            icon: const Icon(Icons.headphones),
-            label: Text(context.l.join),
-          );
+        ? context.colors.onPrimaryContainer
+        : context.colors.primary;
+    final knownSpeakers = <RoomSpeakerPreview>[
+      for (final speaker in room.speakerProfiles)
+        if (speaker.id != room.hostId) speaker,
+    ].take(3).toList();
 
-    return Semantics(
-      container: true,
-      label: room.title,
-      child: Card(
-        margin: EdgeInsets.zero,
-        color: currentRoom
-            ? context.colors.surfaceContainerHigh
-            : context.colors.surfaceContainerLow,
-        shape: SadaShapes.large,
-        child: Padding(
-          padding: const EdgeInsets.all(Space.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+    return Card(
+      margin: EdgeInsets.zero,
+      color: background,
+      shape: SadaShapes.large,
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          InkWell(
+            onTap: joining ? null : onAction,
+            customBorder: SadaShapes.large,
+            child: Padding(
+              padding: const EdgeInsets.all(Space.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 48),
                     child: Wrap(
-                      spacing: Space.xs,
+                      spacing: Space.sm,
                       runSpacing: Space.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        Semantics(
-                          label: statusLabel,
-                          child: ExcludeSemantics(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 152),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    availabilityUnknown
-                                        ? Icons.wifi_off
-                                        : currentRoom
-                                        ? Icons.headphones
-                                        : Icons.graphic_eq,
-                                    size: 18,
-                                    color: statusColor,
-                                  ),
-                                  const SizedBox(width: Space.xs),
-                                  Flexible(
-                                    child: Text(
-                                      statusLabel,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: context.text.labelLarge?.copyWith(
-                                        color: statusColor,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                        if (status != null)
+                          _RoomStatus(
+                            label: status,
+                            color: statusColor,
+                            unknown: availabilityUnknown,
                           ),
-                        ),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 120),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.translate,
-                                size: 16,
-                                color: context.colors.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: Space.xs),
-                              Flexible(
-                                child: Text(
-                                  languageLabel(context, room.language),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.text.labelMedium,
-                                ),
-                              ),
-                            ],
+                        Text(
+                          languageLabel(context, room.language),
+                          style: context.text.labelLarge?.copyWith(
+                            color: foreground,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  PopupMenuButton<_RoomMenuAction>(
-                    tooltip: context.l.roomOptions,
-                    onSelected: (action) {
-                      switch (action) {
-                        case _RoomMenuAction.pin:
-                          onTogglePin();
-                        case _RoomMenuAction.hide:
-                          onHide();
-                      }
-                    },
-                    itemBuilder: (context) => [
-                      PopupMenuItem(
-                        value: _RoomMenuAction.pin,
+                  const SizedBox(height: Space.xs),
+                  Text(
+                    room.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleLarge?.copyWith(
+                      color: currentRoom
+                          ? context.colors.onPrimaryContainer
+                          : context.colors.onSurface,
+                    ),
+                  ),
+                  if (room.topic.trim().isNotEmpty) ...[
+                    const SizedBox(height: Space.xs),
+                    Text(
+                      room.topic,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: foreground,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: Space.sm),
+                  Row(
+                    children: [
+                      _ProfileAction(
+                        name: room.host ?? context.l.host,
+                        imageUrl: room.hostAvatarUrl,
+                        imageOrigin: imageOrigin,
+                        onPressed: room.hostId == null
+                            ? null
+                            : () => onOpenProfile(room.hostId!),
+                      ),
+                      const SizedBox(width: Space.xs),
+                      Expanded(
                         child: Text(
-                          pinned ? context.l.unpinRoom : context.l.pinRoom,
+                          room.host ?? context.l.host,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.titleSmall?.copyWith(
+                            color: currentRoom
+                                ? context.colors.onPrimaryContainer
+                                : context.colors.onSurface,
+                          ),
                         ),
                       ),
-                      PopupMenuItem(
-                        value: _RoomMenuAction.hide,
-                        child: Text(context.l.notInterested),
-                      ),
+                      for (final speaker in knownSpeakers)
+                        _ProfileAction(
+                          name: speaker.name ?? context.l.participant,
+                          imageUrl: speaker.avatarUrl,
+                          imageOrigin: imageOrigin,
+                          onPressed: () => onOpenProfile(speaker.id),
+                        ),
                     ],
                   ),
-                ],
-              ),
-              const SizedBox(height: Space.sm),
-              Text(room.title, style: context.text.titleLarge),
-              if (room.topic.trim().isNotEmpty) ...[
-                const SizedBox(height: Space.xs),
-                Text(
-                  room.topic,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: context.colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              const SizedBox(height: Space.sm),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final availableSpeakers = room.speakerProfiles
-                      .where((speaker) => speaker.id != room.hostId)
-                      .toList();
-                  final previewLimit =
-                      constraints.maxWidth < SadaBreakpoints.extraCompact
-                      ? 1
-                      : 3;
-                  final speakers = availableSpeakers
-                      .take(previewLimit)
-                      .toList();
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
+                  const SizedBox(height: Space.xs),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final attendance = Row(
                         children: [
-                          _RoomProfileButton(
-                            name: room.host ?? context.l.host,
-                            imageUrl: room.hostAvatarUrl,
-                            imageOrigin: imageOrigin,
-                            onPressed: room.hostId == null
-                                ? null
-                                : () => onOpenProfile(room.hostId!),
+                          Icon(
+                            Icons.group_outlined,
+                            size: 18,
+                            color: foreground,
                           ),
-                          const SizedBox(width: Space.sm),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  room.host ?? context.l.host,
-                                  style: context.text.titleSmall,
-                                ),
-                                if (room.host != null)
-                                  Text(
-                                    context.l.host,
-                                    style: context.text.bodySmall?.copyWith(
-                                      color: context.colors.onSurfaceVariant,
-                                    ),
-                                  ),
-                              ],
+                          const SizedBox(width: Space.xs),
+                          Flexible(
+                            child: Text(
+                              context.l.roomAttendance(room.count),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.bodySmall?.copyWith(
+                                color: foreground,
+                              ),
                             ),
                           ),
                         ],
-                      ),
-                      if (speakers.isNotEmpty ||
-                          availableSpeakers.length > speakers.length) ...[
-                        const SizedBox(height: Space.xs),
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: Space.xs,
+                      );
+                      final action = joining
+                          ? const SizedBox.square(
+                              dimension: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Wrap(
+                              alignment: WrapAlignment.end,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: Space.xs,
+                              children: [
+                                Text(
+                                  currentRoom
+                                      ? context.l.returnRoom
+                                      : context.l.join,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.text.labelLarge?.copyWith(
+                                    color: currentRoom
+                                        ? context.colors.onPrimaryContainer
+                                        : context.colors.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.arrow_forward,
+                                  size: 18,
+                                  color: currentRoom
+                                      ? context.colors.onPrimaryContainer
+                                      : context.colors.primary,
+                                ),
+                              ],
+                            );
+                      final stacked =
+                          constraints.maxWidth < 250 ||
+                          SadaLayout.stacksForLargeText(context);
+                      if (stacked) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (final speaker in speakers)
-                              _RoomProfileButton(
-                                name: speaker.name ?? context.l.participant,
-                                imageUrl: speaker.avatarUrl,
-                                imageOrigin: imageOrigin,
-                                onPressed: () => onOpenProfile(speaker.id),
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: attendance,
+                            ),
+                            const SizedBox(height: Space.xs),
+                            Align(
+                              alignment: AlignmentDirectional.centerEnd,
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: constraints.maxWidth,
+                                ),
+                                child: action,
                               ),
-                            if (availableSpeakers.length > speakers.length)
-                              _MoreSpeakers(
-                                count:
-                                    availableSpeakers.length - speakers.length,
-                              ),
+                            ),
                           ],
-                        ),
-                      ],
-                    ],
-                  );
-                },
+                        );
+                      }
+                      return Row(
+                        children: [
+                          Expanded(child: attendance),
+                          const SizedBox(width: Space.xs),
+                          Flexible(child: action),
+                        ],
+                      );
+                    },
+                  ),
+                ],
               ),
-              const SizedBox(height: Space.md),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final attendance = Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.group_outlined,
-                        size: 18,
-                        color: context.colors.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: Space.xs),
-                      Flexible(
-                        child: Text(
-                          context.l.roomAttendance(room.count),
-                          style: context.text.bodySmall?.copyWith(
-                            color: context.colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                  final compact =
-                      constraints.maxWidth < SadaBreakpoints.extraCompact ||
-                      SadaLayout.stacksForLargeText(context);
-                  if (compact) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: attendance,
-                        ),
-                        const SizedBox(height: Space.xs),
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: actionButton,
-                        ),
-                      ],
-                    );
-                  }
-                  return Row(
-                    children: [
-                      Expanded(child: attendance),
-                      actionButton,
-                    ],
-                  );
-                },
-              ),
-            ],
+            ),
           ),
-        ),
+          PositionedDirectional(
+            top: 0,
+            end: 0,
+            child: PopupMenuButton<_RoomMenuAction>(
+              tooltip: context.l.roomOptions,
+              onSelected: (action) {
+                switch (action) {
+                  case _RoomMenuAction.pin:
+                    onTogglePin();
+                  case _RoomMenuAction.hide:
+                    onHide();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: _RoomMenuAction.pin,
+                  child: Text(pinned ? context.l.unpinRoom : context.l.pinRoom),
+                ),
+                PopupMenuItem(
+                  value: _RoomMenuAction.hide,
+                  child: Text(context.l.notInterested),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class _RoomProfileButton extends StatelessWidget {
-  const _RoomProfileButton({
+class _RoomStatus extends StatelessWidget {
+  const _RoomStatus({
+    required this.label,
+    required this.color,
+    required this.unknown,
+  });
+
+  final String label;
+  final Color color;
+  final bool unknown;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(unknown ? Icons.wifi_off : Icons.graphic_eq, size: 16, color: color),
+      const SizedBox(width: Space.xs),
+      Text(label, style: context.text.labelLarge?.copyWith(color: color)),
+    ],
+  );
+}
+
+class _ProfileAction extends StatelessWidget {
+  const _ProfileAction({
     required this.name,
     required this.imageUrl,
     required this.imageOrigin,
@@ -332,40 +306,18 @@ class _RoomProfileButton extends StatelessWidget {
   final VoidCallback? onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    final avatar = PersonAvatar(
-      name,
-      radius: 18,
-      imageUrl: imageUrl,
-      imageOrigin: imageOrigin,
-    );
-
-    if (onPressed == null) return avatar;
-
-    return IconButton(
-      tooltip: '${context.l.profile}: $name',
-      onPressed: onPressed,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-      icon: ExcludeSemantics(child: avatar),
-    );
-  }
-}
-
-class _MoreSpeakers extends StatelessWidget {
-  const _MoreSpeakers({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
-    padding: const EdgeInsets.symmetric(horizontal: 10),
-    decoration: ShapeDecoration(
-      color: context.colors.surfaceContainerHigh,
-      shape: SadaShapes.pill,
+  Widget build(BuildContext context) => IconButton(
+    tooltip: '${context.l.profile}: $name',
+    onPressed: onPressed,
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+    icon: ExcludeSemantics(
+      child: PersonAvatar(
+        name,
+        radius: 16,
+        imageUrl: imageUrl,
+        imageOrigin: imageOrigin,
+      ),
     ),
-    alignment: Alignment.center,
-    child: Text('+$count', style: context.text.labelLarge),
   );
 }

@@ -24,4 +24,56 @@ void main() {
     expect(prompt.topicLanguage, 'fr');
     expect(prompt.topic, 'Quelle chanson peux-tu écouter en boucle ?');
   });
+
+  test('interests and learning objectives select related daily topics', () {
+    final technology = DailyConversationPrompt.forLanguage(
+      'en',
+      now: DateTime(1970, 1, 6),
+      interests: const ['TECHNOLOGY'],
+    );
+    final work = DailyConversationPrompt.forLanguage(
+      'en',
+      now: DateTime(1970, 1, 6),
+      learningObjectives: const ['WORK'],
+    );
+
+    expect(technology.category, 'technology');
+    expect(technology.topic, 'How might AI change the way we work?');
+    expect(technology.personalized, isTrue);
+    expect(work.category, 'career');
+    expect(work.topic, 'Is remote work a good fit for everyone?');
+    expect(work.personalized, isTrue);
+  });
+
+  test(
+    'topic rotation is deterministic and stays within matching interests',
+    () {
+      DailyConversationPrompt promptFor(int rotation) =>
+          DailyConversationPrompt.forLanguage(
+            'en',
+            now: DateTime(1970, 1, 6),
+            interests: const ['TECHNOLOGY'],
+            rotation: rotation,
+          );
+
+      expect(promptFor(0).topic, promptFor(0).topic);
+      expect(promptFor(0).topic, isNot(promptFor(1).topic));
+      expect(promptFor(1).category, 'technology');
+    },
+  );
+
+  test('unknown preferences fall back to the date-based topic', () {
+    final withoutPreferences = DailyConversationPrompt.forLanguage(
+      'en',
+      now: DateTime(1970, 1, 6),
+    );
+    final unknown = DailyConversationPrompt.forLanguage(
+      'en',
+      now: DateTime(1970, 1, 6),
+      interests: const ['UNRECOGNIZED'],
+    );
+
+    expect(unknown.topic, withoutPreferences.topic);
+    expect(unknown.personalized, isFalse);
+  });
 }
