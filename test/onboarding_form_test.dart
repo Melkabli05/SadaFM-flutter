@@ -1,0 +1,113 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/profile/models/profile_creation.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/onboarding_form.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
+
+class RecordingProfile extends MemberProfileController {
+  final attempts = <ProfileCreation>[];
+
+  @override
+  Future<MemberProfile?> build() async => null;
+
+  @override
+  Future<bool> create(
+    ProfileCreation draft, {
+    ({List<int> bytes, String contentType})? avatar,
+  }) async {
+    attempts.add(draft);
+    if (attempts.length == 1) throw StateError('network unavailable');
+    return true;
+  }
+}
+
+void main() {
+  testWidgets('required fields, two learning languages, Back and retry', (
+    tester,
+  ) async {
+    final profile = RecordingProfile();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [memberProfileProvider.overrideWith(() => profile)],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const OnboardingForm(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final primary = find.byKey(const ValueKey('onboarding-primary'));
+    await tester.tap(primary);
+    await tester.pumpAndSettle();
+    expect(find.text('About you'), findsOneWidget);
+    expect(find.text('Name is required'), findsOneWidget);
+
+    final name = find.byKey(const ValueKey('onboarding-name'));
+    await tester.enterText(name, 'Salma');
+    final female = find.widgetWithText(ChoiceChip, 'Female');
+    await tester.ensureVisible(female);
+    await tester.tap(female);
+    await tester.tap(primary);
+    await tester.pumpAndSettle();
+    expect(find.text('Your languages'), findsOneWidget);
+
+    Future<void> pick(Finder trigger, String label) async {
+      await tester.ensureVisible(trigger);
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('language-picker-search')),
+        label,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).first);
+      await tester.pumpAndSettle();
+    }
+
+    await pick(find.byKey(const ValueKey('onboarding-native')), 'French');
+    final add = find.byKey(const ValueKey('onboarding-add-learning'));
+    await pick(add, 'Spanish');
+    await pick(add, 'German');
+    expect(add, findsNothing);
+
+    await tester.tap(find.byType(BackButtonIcon));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextFormField>(name).controller!.text, 'Salma');
+    expect(tester.widget<ChoiceChip>(female).selected, isTrue);
+    await tester.tap(primary);
+    await tester.pumpAndSettle();
+    expect(find.text('Spanish'), findsOneWidget);
+    expect(find.text('German'), findsOneWidget);
+
+    await tester.tap(primary);
+    await tester.pumpAndSettle();
+    expect(find.text('Make it yours'), findsOneWidget);
+    final interest = find.widgetWithText(FilterChip, 'Music');
+    await tester.ensureVisible(interest);
+    await tester.tap(interest);
+    await tester.tap(primary);
+    await tester.pumpAndSettle();
+    expect(profile.attempts, hasLength(1));
+    expect(tester.widget<FilterChip>(interest).selected, isTrue);
+    await tester.tap(primary);
+    await tester.pumpAndSettle();
+
+    expect(profile.attempts, hasLength(2));
+    expect(profile.attempts.last.toJson(), profile.attempts.first.toJson());
+    expect(profile.attempts.last.toJson(), {
+      'displayName': 'Salma',
+      'nativeLanguage': 'fr',
+      'gender': 'FEMALE',
+      'learningLanguages': [
+        {'languageCode': 'es', 'proficiencyLevel': 'BEGINNER'},
+        {'languageCode': 'de', 'proficiencyLevel': 'BEGINNER'},
+      ],
+      'interests': ['MUSIC'],
+    });
+    expect(tester.takeException(), isNull);
+  });
+}

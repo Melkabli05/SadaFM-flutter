@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoTabBar;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -326,30 +325,24 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.tap(find.text('Sign in'));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextFormField).first, 'Salma');
-  Future<void> choose(String label, String optionLabel) async {
-    final field = find.byWidgetPredicate(
-      (w) =>
-          w is DropdownButtonFormField<String> &&
-          w.decoration.labelText == label,
-    );
-    await tester.ensureVisible(field);
-    await tester.tap(field);
-    await tester.pumpAndSettle();
-    final option = find.text(optionLabel);
-    await tester.scrollUntilVisible(
-      option,
-      240,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(option);
-    await tester.pumpAndSettle();
-  }
+  await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Female'));
+  await tester.tap(find.widgetWithText(ChoiceChip, 'Female'));
+  final primary = find.byKey(const ValueKey('onboarding-primary'));
+  await tester.tap(primary);
+  await tester.pumpAndSettle();
 
-  await choose('Native', 'French');
-  await choose('Gender', 'Female');
-  final submit = find.widgetWithText(FilledButton, 'Create your profile');
-  await tester.ensureVisible(submit);
-  await tester.tap(submit);
+  await tester.tap(find.byKey(const ValueKey('onboarding-native')));
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.byKey(const ValueKey('language-picker-search')),
+    'French',
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('French').first);
+  await tester.pumpAndSettle();
+  await tester.tap(primary);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Skip for now'));
   await tester.pumpAndSettle();
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -365,9 +358,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   final roomBar = tester.getRect(
     find.byKey(const ValueKey('live-room-return-bar')),
   );
-  final navigation = find.byWidgetPredicate(
-    (widget) => widget is NavigationBar || widget is CupertinoTabBar,
-  );
+  final navigation = find.byKey(const ValueKey('sada-nav-capsule'));
   final navigationBar = tester.getRect(navigation);
   expect(roomBar.bottom, lessThanOrEqualTo(navigationBar.top));
   tester.view.physicalSize = const Size(1000, 800);
@@ -393,7 +384,7 @@ Future<void> accountJourney(WidgetTester tester) async {
         .first,
   );
   expect(find.text('A real conversation'), findsOneWidget);
-  await tester.tap(find.text('Alerts').last);
+  await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
   await tester.pumpAndSettle();
   final alertFilters = find.byWidgetPredicate(
     (widget) => widget is SegmentedButton,
@@ -477,7 +468,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   await waitFor(find.text('No alerts yet'));
   expect(deleted, ['invite', 'all']);
   expect(find.text('No alerts yet'), findsOneWidget);
-  await tester.tap(find.text('Profile').last);
+  await tester.tap(find.byKey(const ValueKey('sada-nav-destination-3')));
   await tester.pumpAndSettle();
   expect(find.text('Salma'), findsOneWidget);
   expect(

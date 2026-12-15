@@ -757,5 +757,43 @@
         "type": "int"
       }
     }
+  },
+  "onboardingAbout": "About you",
+  "onboardingLanguages": "Your languages",
+  "onboardingPersonalize": "Make it yours",
+  "onboardingProgress": "Step {step} of {total}",
+  "onboardingContinue": "Continue",
+  "onboardingFinish": "Finish setup",
+  "onboardingSkip": "Skip for now",
+  "onboardingPhoto": "Add photo (optional)",
+  "onboardingRemovePhoto": "Remove photo",
+  "onboardingPhotoNotSaved": "Profile saved. You can retry your photo in Profile.",
+  "onboardingMoreAbout": "More about you (optional)",
+  "onboardingCountry": "Country (optional)",
+  "onboardingNoCountry": "No country",
+  "onboardingNative": "Native language",
+  "onboardingNativeRequired": "Choose your native language.",
+  "onboardingPractice": "Languages to practise",
+  "onboardingPracticeHelp": "Choose up to two, or skip.",
+  "onboardingMoreInterests": "Show more interests",
+  "onboardingFewerInterests": "Show fewer interests",
+  "onboardingTextLimit": "Use no more than {limit} characters.",
+  "onboardingSaving": "Saving profile",
+  "@onboardingProgress": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@onboardingTextLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
   }
 }

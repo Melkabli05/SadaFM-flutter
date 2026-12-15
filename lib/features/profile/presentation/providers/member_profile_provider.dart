@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
@@ -5,6 +7,7 @@ import 'package:sadafm_mobile/features/profile/data/profile_api.dart';
 import 'package:sadafm_mobile/features/profile/models/language_matrix.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
+import 'package:sadafm_mobile/features/profile/models/profile_creation.dart';
 
 final memberProfileProvider =
     AsyncNotifierProvider.autoDispose<MemberProfileController, MemberProfile?>(
@@ -14,6 +17,7 @@ final memberProfileProvider =
 
 class MemberProfileController extends AsyncNotifier<MemberProfile?> {
   late ProfileApi _api;
+  ProfileApi? _unconfirmedCreate;
 
   @override
   Future<MemberProfile?> build() async {
@@ -21,9 +25,9 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
     return _load();
   }
 
-  Future<MemberProfile?> _load() async {
+  Future<MemberProfile?> _load([ProfileApi? api]) async {
     try {
-      return MemberProfile.fromJson((await _api.me()).data);
+      return MemberProfile.fromJson((await (api ?? _api).me()).data);
     } on ApiFailure catch (error) {
       if (error.status == 404 &&
           error.problemType == 'urn:SadaFM:user:problem:user-not-found') {
@@ -37,32 +41,85 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
       MemberProfile.fromJson(response)
           .withPreservedSummaryFrom(state.asData?.value);
 
-  Future<void> create(
-    String name,
-    String nativeLanguage,
-    String gender,
-    String? learning,
-  ) async {
-    try {
-      final response = await _api.create(
-        name,
-        nativeLanguage,
-        gender,
-        learning,
-      );
-      final created = MemberProfile.fromJson(response.data);
-      var profile = created;
+  /// Returns whether an optional avatar was saved. Profile success does not
+  /// depend on a second profile read or an independent avatar request.
+  Future<bool> create(
+    ProfileCreation draft, {
+    ({List<int> bytes, String contentType})? avatar,
+  }) async {
+    final api = _api;
+    MemberProfile? found;
+    if (identical(_unconfirmedCreate, api)) {
+      // An inconclusive follow-up read must not lead to a second POST.
+      found = await _load(api);
+      if (!ref.mounted || !identical(_api, api)) return false;
+      _unconfirmedCreate = null;
+    }
+    var reconciled = found != null;
+    MemberProfile created;
+    if (found != null) {
+      created = found;
+    } else {
       try {
-        profile = await _load() ?? profile;
-      } catch (_) {
-        profile = created;
+        created = MemberProfile.fromJson((await api.create(draft)).data);
+      } catch (error, stack) {
+        // POST may have committed even when its response was lost.
+        _unconfirmedCreate = api;
+        try {
+          found = await _load(api);
+          _unconfirmedCreate = null;
+        } catch (_) {
+          // Keep the original submission error if this read also fails.
+        }
+        if (found == null) Error.throwWithStackTrace(error, stack);
+        created = found;
+        reconciled = true;
       }
-      if (ref.mounted) state = AsyncData(_updatedProfile(profile));
-    } catch (error) {
-      // A lost response can follow a successful create. Reconcile before offering another submit.
-      final saved = await _load();
-      if (saved == null) rethrow;
-      if (ref.mounted) state = AsyncData(saved);
+    }
+    if (!ref.mounted || !identical(_api, api)) return false;
+
+    var avatarSaved = avatar == null;
+    // Do not overwrite an avatar already committed by another client.
+    if (avatar != null && (!reconciled || created.avatarUrl == null)) {
+      final previous = created.avatarUrl;
+      try {
+        created = MemberProfile.fromJson(
+          (await api.uploadAvatar(avatar.bytes, avatar.contentType)).data,
+        ).withPreservedSummaryFrom(created);
+        avatarSaved = true;
+      } catch (_) {
+        if (ref.mounted && identical(_api, api)) {
+          try {
+            final saved = await _load(api);
+            if (saved != null && saved.avatarUrl != previous) {
+              created = saved.withPreservedSummaryFrom(created);
+              avatarSaved = true;
+            }
+          } catch (_) {
+            // The account is valid; photo can be retried from Profile.
+          }
+        }
+      }
+    }
+    if (ref.mounted && identical(_api, api)) {
+      state = AsyncData(created);
+      if (created.socialStats == null) {
+        unawaited(_enrichCreatedSummary(api, created.id));
+      }
+    }
+    return avatarSaved;
+  }
+
+  Future<void> _enrichCreatedSummary(ProfileApi api, String profileId) async {
+    try {
+      final saved = await _load(api);
+      if (!ref.mounted || !identical(_api, api) || saved?.id != profileId)
+        return;
+      final current = state.asData?.value;
+      if (current?.id != profileId || current?.socialStats != null) return;
+      state = AsyncData(current!.withPreservedSummaryFrom(saved));
+    } catch (_) {
+      // Summary is optional. Never return a saved account to onboarding.
     }
   }
 

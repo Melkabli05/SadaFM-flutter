@@ -15,10 +15,14 @@ class AvatarUploadControl extends StatefulWidget {
   const AvatarUploadControl({
     required this.upload,
     this.createPicker = ImagePicker.new,
+    this.stageOnly = false,
+    this.enabled = true,
     super.key,
   });
   final AvatarUpload upload;
   final ImagePicker Function() createPicker;
+  final bool stageOnly;
+  final bool enabled;
 
   @override
   State<AvatarUploadControl> createState() => _AvatarUploadControlState();
@@ -30,7 +34,8 @@ class _AvatarUploadControlState extends State<AvatarUploadControl> {
   @override
   void initState() {
     super.initState();
-    if (Platform.isAndroid) unawaited(_recoverInterruptedPick());
+    if (Platform.isAndroid && !widget.stageOnly)
+      unawaited(_recoverInterruptedPick());
   }
 
   Future<void> _recoverInterruptedPick() async {
@@ -49,7 +54,7 @@ class _AvatarUploadControlState extends State<AvatarUploadControl> {
   }
 
   Future<void> _choose() async {
-    if (busy) return;
+    if (busy || !widget.enabled) return;
     final picker = widget.createPicker();
     setState(() => busy = true);
     try {
@@ -82,7 +87,7 @@ class _AvatarUploadControlState extends State<AvatarUploadControl> {
       return;
     }
     await widget.upload(bytes, type);
-    if (mounted) _showMessage(context.l.avatarUpdated);
+    if (mounted && !widget.stageOnly) _showMessage(context.l.avatarUpdated);
   }
 
   void _showError(Object error) => _showMessage(requestMessage(context, error));
@@ -94,14 +99,20 @@ class _AvatarUploadControlState extends State<AvatarUploadControl> {
 
   @override
   Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: busy ? null : _choose,
+    onPressed: busy || !widget.enabled ? null : _choose,
     icon: busy
         ? const SizedBox.square(
             dimension: 18,
             child: CircularProgressIndicator(strokeWidth: 2),
           )
         : const Icon(Icons.photo_library_outlined),
-    label: Text(busy ? context.l.uploadingAvatar : context.l.changeAvatar),
+    label: Text(
+      widget.stageOnly
+          ? context.l.onboardingPhoto
+          : busy
+          ? context.l.uploadingAvatar
+          : context.l.changeAvatar,
+    ),
   );
 }
 

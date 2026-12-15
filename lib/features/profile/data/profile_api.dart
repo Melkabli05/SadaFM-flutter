@@ -1,29 +1,14 @@
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
+import 'package:sadafm_mobile/features/profile/models/profile_creation.dart';
 
 class ProfileApi {
   const ProfileApi(this.http);
   final ApiClient http;
   Future<ApiResponse> me() => http.request('GET', ['users', 'me']);
   Future<ApiResponse> deleteMe() => http.request('DELETE', ['users', 'me']);
-  Future<ApiResponse> create(
-    String name,
-    String nativeLanguage,
-    String gender,
-    String? learning,
-  ) => http.request(
-    'POST',
-    ['users', 'me'],
-    body: {
-      'displayName': name,
-      'nativeLanguage': nativeLanguage,
-      'gender': gender,
-      if (learning != null)
-        'learningLanguages': [
-          {'languageCode': learning},
-        ],
-    },
-  );
+  Future<ApiResponse> create(ProfileCreation draft) =>
+      http.request('POST', ['users', 'me'], body: draft.toJson());
 
   Future<ApiResponse> edit(
     String name,

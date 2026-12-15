@@ -80,7 +80,7 @@ class AccountGate extends ConsumerWidget {
     return profile.when(
       skipLoadingOnRefresh: false,
       data: (member) => member == null
-          ? const OnboardingForm()
+          ? OnboardingForm(key: ValueKey(session.asData!.value))
           : KeyedSubtree(key: ValueKey(member.id), child: child),
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
