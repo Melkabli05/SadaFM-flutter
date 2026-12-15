@@ -8,7 +8,7 @@ export 'package:sadafm_mobile/l10n/language_catalog.dart'
         languageByCode,
         languageCatalog,
         languageCodes,
-        languageFlagForCode,
+        languageFlagCountryCodeFor,
         languageSearchAliases,
         popularLanguageCodes;
 

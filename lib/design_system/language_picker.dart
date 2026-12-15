@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flag/flag.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -317,6 +318,7 @@ class _LanguagePickerContentState extends State<LanguagePickerContent> {
     }
     final code = entry.code!;
     final selected = entry.selected;
+    final flagCountryCode = languageFlagCountryCodeFor(code);
     return Semantics(
       selected: selected,
       button: true,
@@ -332,20 +334,20 @@ class _LanguagePickerContentState extends State<LanguagePickerContent> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Space.md),
           ),
-          leading: DecoratedBox(
-            decoration: BoxDecoration(
-              color: context.colors.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(Space.md),
-            ),
-            child: SizedBox(
-              width: 40,
-              height: 40,
-              child: Center(
-                child: Text(
-                  languageFlagForCode(code),
-                  style: const TextStyle(fontSize: 24),
-                ),
-              ),
+          leading: SizedBox(
+            width: 40,
+            height: 40,
+            child: Center(
+              child: flagCountryCode == null
+                  ? Text('🌐', style: context.text.titleMedium)
+                  : Flag.fromString(
+                      flagCountryCode.toLowerCase(),
+                      width: 32,
+                      height: 24,
+                      fit: BoxFit.fill,
+                      borderRadius: Space.xs,
+                      replacement: Text('🌐', style: context.text.titleMedium),
+                    ),
             ),
           ),
           title: Text(entry.label),

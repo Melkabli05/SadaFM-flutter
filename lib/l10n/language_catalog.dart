@@ -253,14 +253,8 @@ const languageFlagCountryCodes = <String, String>{
   'zu': 'ZA',
 };
 
-String languageFlagForCode(String code) {
-  final countryCode =
-      languageFlagCountryCodes[code.trim().split('-').first.toLowerCase()];
-  if (countryCode == null) return '🌐';
-  return String.fromCharCodes([
-    for (final letter in countryCode.codeUnits) 0x1f1e6 + letter - 0x41,
-  ]);
-}
+String? languageFlagCountryCodeFor(String code) =>
+    languageFlagCountryCodes[code.trim().split('-').first.toLowerCase()];
 
 final languageByCode = <String, LanguageOption>{
   for (final language in languageCatalog) language.code: language,
