@@ -12,6 +12,8 @@ void main() {
     expect(SadaMotion.standard, const Duration(milliseconds: 200));
     expect(SadaMotion.emphasized, const Duration(milliseconds: 300));
     expect(SadaMotion.extended, const Duration(milliseconds: 450));
+    expect(SadaMotion.spatialCurve, Curves.easeOutCubic);
+    expect(SadaMotion.effectsCurve, Curves.easeInOutCubic);
   });
 
   test('app themes use official Material 3 Expressive button variants', () {

@@ -101,7 +101,7 @@ class _RoomCommentsState extends State<RoomComments> {
     _scrollController.animateTo(
       _scrollController.position.minScrollExtent,
       duration: SadaMotion.duration(context, SadaMotion.standard),
-      curve: SadaMotion.curve,
+      curve: SadaMotion.spatialCurve,
     );
     setState(() {
       _nearLatest = true;
@@ -617,7 +617,7 @@ class _CommentItemState extends State<_CommentItem> {
                 duration: _replyDrag == 0
                     ? SadaMotion.duration(context, SadaMotion.fast)
                     : Duration.zero,
-                curve: SadaMotion.curve,
+                curve: SadaMotion.spatialCurve,
                 transform: Matrix4.translationValues(
                   Directionality.of(context).name == 'ltr'
                       ? _replyDrag

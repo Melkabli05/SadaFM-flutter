@@ -69,6 +69,8 @@ class ActiveRoomBar extends ConsumerWidget {
                       : controller.raiseHand,
                   icon: AnimatedSwitcher(
                     duration: SadaMotion.duration(context, SadaMotion.fast),
+                    switchInCurve: SadaMotion.effectsCurve,
+                    switchOutCurve: SadaMotion.effectsCurve,
                     child: Icon(
                       !session.onStage
                           ? Icons.pan_tool_outlined

@@ -92,7 +92,8 @@ abstract final class SadaMotion {
   static Duration duration(BuildContext context, Duration duration) =>
       shouldReduceMotion(context) ? Duration.zero : duration;
 
-  static Curve get curve => Curves.easeOutCubic;
+  static const spatialCurve = Curves.easeOutCubic;
+  static const effectsCurve = Curves.easeInOutCubic;
 }
 
 abstract final class SadaTheme {

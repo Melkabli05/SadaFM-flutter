@@ -81,6 +81,8 @@ class StageActions extends StatelessWidget {
         onPressed: microphoneOn || canAct ? onToggleMicrophone : null,
         icon: AnimatedSwitcher(
           duration: SadaMotion.duration(context, SadaMotion.fast),
+          switchInCurve: SadaMotion.effectsCurve,
+          switchOutCurve: SadaMotion.effectsCurve,
           child: Icon(
             microphoneOn ? Icons.mic : Icons.mic_off,
             key: ValueKey(microphoneOn),

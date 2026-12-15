@@ -494,7 +494,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           bottomNavigationBar: isHere && voice.connected && joined != null
               ? AnimatedPadding(
                   duration: SadaMotion.duration(context, SadaMotion.fast),
-                  curve: SadaMotion.curve,
+                  curve: SadaMotion.spatialCurve,
                   padding: EdgeInsets.only(
                     bottom: MediaQuery.viewInsetsOf(context).bottom,
                   ),

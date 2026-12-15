@@ -171,7 +171,7 @@ class _LiveRoomReturnBar extends StatelessWidget {
           minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
           child: AnimatedContainer(
             duration: SadaMotion.duration(context, SadaMotion.standard),
-            curve: SadaMotion.curve,
+            curve: SadaMotion.effectsCurve,
             decoration: ShapeDecoration(
               color: voice.connected
                   ? context.colors.primaryContainer

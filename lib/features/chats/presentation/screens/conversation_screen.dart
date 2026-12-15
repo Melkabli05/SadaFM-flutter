@@ -59,7 +59,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           scroll.animateTo(
             scroll.position.minScrollExtent,
             duration: SadaMotion.duration(context, SadaMotion.standard),
-            curve: SadaMotion.curve,
+            curve: SadaMotion.spatialCurve,
           );
         }
       }

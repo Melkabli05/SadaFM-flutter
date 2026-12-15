@@ -143,7 +143,7 @@ class _CompactStageSummary extends StatelessWidget {
                 children: [
                   AnimatedContainer(
                     duration: SadaMotion.duration(context, SadaMotion.fast),
-                    curve: SadaMotion.curve,
+                    curve: SadaMotion.effectsCurve,
                     width: 44,
                     height: 44,
                     padding: const EdgeInsets.all(2),
@@ -268,7 +268,7 @@ class _StageParticipant extends StatelessWidget {
                   children: [
                     AnimatedContainer(
                       duration: SadaMotion.duration(context, SadaMotion.fast),
-                      curve: SadaMotion.curve,
+                      curve: SadaMotion.effectsCurve,
                       width: avatarSize + Space.xs,
                       height: avatarSize + Space.xs,
                       padding: const EdgeInsets.all(2),

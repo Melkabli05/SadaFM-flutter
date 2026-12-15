@@ -81,7 +81,7 @@ Use standard circles for people, neutral shapes for chat and settings, and expre
 
 ## Motion
 
-The official Expressive button variants supply their Material interaction feedback. `SadaMotion` defines one shared timing scale: instant (0 ms), fast (100 ms), standard (200 ms), emphasized (300 ms) and extended (450 ms). Local transitions use the shared `easeOutCubic` curve and pass their duration through `SadaMotion.duration`, which respects Android's remove-animations and iOS Reduce Motion settings. Stage-action icon changes use the fast token; chat scroll-to-latest and room-reaction appearance use the standard token. Navigation, sheets and dialogs keep Flutter's native platform transitions. Spring parameters in the interaction proposal remain experimental; use the installed Material components' built-in expressive motion until spatial spring values have been tuned on physical iOS and Android devices. Do not animate audio, progress or game outcomes from guesses; render authoritative server state.
+The official Expressive button variants supply their Material interaction feedback. `SadaMotion` defines one shared timing scale: instant (0 ms), fast (100 ms), standard (200 ms), emphasized (300 ms) and extended (450 ms). Local transitions use `spatialCurve` for position and size changes or `effectsCurve` for color and icon changes. Each duration passes through `SadaMotion.duration`, which respects Android's remove-animations and iOS Reduce Motion settings. Navigation, sheets and dialogs keep Flutter's native platform transitions. Material's new spring-token system is currently marked unavailable for Flutter, so the app does not copy Compose values or guess custom spring parameters. Do not animate audio, progress or game outcomes from guesses; render authoritative server state.
 
 Live-room listeners and speakers can explicitly switch between speaker and phone earpiece using LiveKit's audio manager. Never force the speaker over a wired or Bluetooth route, auto-change output after a route event, or connect output choice to microphone consent. On Android, request the nearby-device permission only after the user chooses to join a room. If they decline, continue audio through the phone and offer a retry or settings path. A route change must not unmute the participant.
 
@@ -95,7 +95,7 @@ The project uses Flutter 3.50.3 and Flutter team's `material_ui` 1.13.0, already
 | Expressive `OutlinedButton`, `ElevatedButton` and `IconButton` variants | Enabled in the app theme |
 | Expressive selectable icon-button states | Use native `isSelected`/`selectedIcon` where that interaction is genuinely a toggle |
 | Material shape catalog and morphable `MaterialShapeBorder` | Used for the voice mark and achievements; otherwise prefer standard shapes |
-| Material expressive spring tokens | Available in `material_ui`; component variants use their built-in behavior |
+| Material Expressive physics-based spring system | Marked unavailable for Flutter in the official Material motion documentation; use supported Flutter transitions and built-in component feedback |
 | Search, segmented selection, navigation, sheets, dialogs, chips, progress and forms | Use native `material_ui` widgets and standard component theming |
 | Expressive button groups, split buttons and expressive toolbars | No matching stable component is used in this app; use simple native actions and standard selection/menu patterns |
 

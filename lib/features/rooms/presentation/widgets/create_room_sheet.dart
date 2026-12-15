@@ -113,6 +113,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       listenable: voice,
       builder: (context, _) => AnimatedPadding(
         duration: SadaMotion.duration(context, SadaMotion.fast),
+        curve: SadaMotion.spatialCurve,
         padding: EdgeInsets.only(
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
