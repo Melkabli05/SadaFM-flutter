@@ -610,5 +610,8 @@
   "activityEndedNotice": "انتهى النشاط",
   "roomWriteComment": "اكتب تعليقًا…",
   "roomSendComment": "أرسل التعليق",
-  "roomCorrectedText": "الجملة المصحّحة"
+  "roomCorrectedText": "الجملة المصحّحة",
+  "createRoomSwitchAction": "غادر وأنشئ غرفة",
+  "createRoomSwitchDetails": "لإنشاء غرفة جديدة، يجب مغادرة محادثتك الحالية.",
+  "navUnreadAlerts": "{count, plural, one{تنبيه واحد غير مقروء} two{تنبيهان غير مقروءان} other{{count} تنبيهات غير مقروءة}}"
 }

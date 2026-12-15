@@ -44,6 +44,15 @@ class _Voice extends LiveVoice {
     : super(RoomApi(_api(MockClient((_) async => http.Response('{}', 200)))));
 
   int attempts = 0;
+  int departures = 0;
+
+  @override
+  Future<void> leave({String? successor}) async {
+    departures++;
+    roomId = null;
+    notifyListeners();
+  }
+
   bool fail = false;
   Completer<String?>? pending;
   final calls = <(String, String, String, String, int)>[];
@@ -90,6 +99,7 @@ class _Launcher extends StatefulWidget {
     this.initialNativeLanguage,
     this.initialTopic,
     this.initialMaxStageSeats,
+    this.allowRoomSwitch = false,
   });
 
   final _Voice voice;
@@ -98,6 +108,7 @@ class _Launcher extends StatefulWidget {
   final String? initialNativeLanguage;
   final String? initialTopic;
   final int? initialMaxStageSeats;
+  final bool allowRoomSwitch;
 
   @override
   State<_Launcher> createState() => _LauncherState();
@@ -114,6 +125,7 @@ class _LauncherState extends State<_Launcher> {
       initialNativeLanguage: widget.initialNativeLanguage,
       initialTopic: widget.initialTopic,
       initialMaxStageSeats: widget.initialMaxStageSeats,
+      allowRoomSwitch: widget.allowRoomSwitch,
     );
     if (mounted) setState(() => result = value);
   }
@@ -140,6 +152,7 @@ Widget _app(
   String? initialTopic,
   int? initialMaxStageSeats,
   Locale locale = const Locale('en'),
+  bool allowRoomSwitch = false,
   double textScale = 1,
   ThemeData? theme,
 }) => ProviderScope(
@@ -165,6 +178,7 @@ Widget _app(
       initialNativeLanguage: initialNativeLanguage,
       initialTopic: initialTopic,
       initialMaxStageSeats: initialMaxStageSeats,
+      allowRoomSwitch: allowRoomSwitch,
     ),
   ),
 );
@@ -695,6 +709,40 @@ void main() {
     expect(find.text('result:active-room'), findsOneWidget);
     expect(voice.attempts, 0);
   });
+
+  testWidgets(
+    'configuring a new room never leaves until explicitly confirmed',
+    (tester) async {
+      final voice = _Voice()..roomId = 'active-room';
+      addTearDown(voice.dispose);
+
+      await tester.pumpWidget(
+        _app(voice, allowRoomSwitch: true, initialTitle: 'New practice'),
+      );
+      await tester.tap(find.text('Open room form'));
+      await tester.pumpAndSettle();
+      expect(voice.roomId, 'active-room');
+      expect(voice.departures, 0);
+
+      await tester.tap(find.text('Leave and create'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(voice.roomId, 'active-room');
+      expect(voice.departures, 0);
+      expect(voice.attempts, 0);
+      expect(find.text('New practice'), findsOneWidget);
+
+      await tester.tap(find.text('Leave and create'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave and create'));
+      await tester.pumpAndSettle();
+      expect(voice.departures, 1);
+      expect(voice.attempts, 1);
+      expect(find.text('result:room-created'), findsOneWidget);
+    },
+  );
 
   testWidgets('room form fits 320 dp in Arabic with enlarged text', (
     tester,

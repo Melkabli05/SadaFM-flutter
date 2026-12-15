@@ -1,0 +1,279 @@
+import 'dart:math' as math;
+
+import 'package:flutter/semantics.dart' show SemanticsRole;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+
+/// Presentation only. Branch selection and Create are owned by the app shell.
+class SadaExpressiveNavigation extends StatelessWidget {
+  const SadaExpressiveNavigation({
+    required this.destinations,
+    required this.selectedIndex,
+    required this.onSelect,
+    required this.createLabel,
+    required this.onCreate,
+    super.key,
+  });
+
+  final List<({String label, String? hint, Widget icon, Widget selectedIcon})>
+  destinations;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+  final String createLabel;
+  final VoidCallback? onCreate;
+
+  static const createExtent = Space.xxxxl + Space.sm;
+  static const createShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(20)),
+  );
+
+  double _maxLabelWidth(BuildContext context, TextStyle? style) {
+    var maxWidth = 0.0;
+    for (final destination in destinations) {
+      final painter = TextPainter(
+        text: TextSpan(text: destination.label, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.localeOf(context),
+        maxLines: 1,
+      )..layout();
+      maxWidth = math.max(maxWidth, painter.width);
+      painter.dispose();
+    }
+    return maxWidth.ceilToDouble();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final create = SizedBox.square(
+      dimension: createExtent,
+      child: IconButton.filled(
+        key: const ValueKey('sada-nav-create'),
+        tooltip: createLabel,
+        onPressed: onCreate,
+        icon: const Icon(Icons.add, size: 28),
+        style: IconButton.styleFrom(
+          shape: createShape,
+          backgroundColor: context.colors.primary,
+          foregroundColor: context.colors.onPrimary,
+        ),
+      ),
+    );
+    final labelStyle = context.text.labelLarge;
+    final extra = _maxLabelWidth(context, labelStyle) + Space.sm;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          Space.md,
+          Space.xs,
+          Space.md,
+          Space.sm,
+        ),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 488),
+            child: LayoutBuilder(
+              builder: (context, bounds) {
+                final capsuleWidth = bounds.maxWidth - createExtent - Space.sm;
+                final usable = capsuleWidth - Space.xs * 2;
+                final base = (usable - extra) / destinations.length;
+                final fallback =
+                    base < Space.xxxxl + 0.01 ||
+                    SadaLayout.stacksForLargeText(context, at: 14);
+                if (fallback) {
+                  final available = bounds.maxWidth - Space.xs * 2;
+                  final columns = available / destinations.length >= extra
+                      ? destinations.length
+                      : 2;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: create,
+                      ),
+                      const SizedBox(height: Space.xs),
+                      Material(
+                        color: context.colors.surfaceContainer,
+                        shape: SadaShapes.surface,
+                        child: Padding(
+                          padding: const EdgeInsets.all(Space.xs),
+                          child: _tabBar(
+                            Wrap(
+                              key: const ValueKey('sada-nav-labeled'),
+                              children: [
+                                for (var i = 0; i < destinations.length; i++)
+                                  SizedBox(
+                                    width: available / columns - 0.01,
+                                    child: _destination(
+                                      context,
+                                      i,
+                                      labeled: true,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Material(
+                        key: const ValueKey('sada-nav-capsule'),
+                        color: context.colors.surfaceContainer,
+                        shape: SadaShapes.pill,
+                        child: Padding(
+                          padding: const EdgeInsets.all(Space.xs),
+                          child: _tabBar(
+                            Row(
+                              children: [
+                                for (var i = 0; i < destinations.length; i++)
+                                  TweenAnimationBuilder<double>(
+                                    key: ValueKey('sada-nav-motion-$i'),
+                                    duration: SadaMotion.duration(
+                                      context,
+                                      SadaMotion.emphasized,
+                                    ),
+                                    curve: SadaMotion.spatialCurve,
+                                    tween: Tween(
+                                      begin: i == selectedIndex ? 1.0 : 0.0,
+                                      end: i == selectedIndex ? 1.0 : 0.0,
+                                    ),
+                                    builder: (context, progress, _) => SizedBox(
+                                      width: base + extra * progress - 0.01,
+                                      child: _destination(
+                                        context,
+                                        i,
+                                        labelWidth: extra,
+                                        labelProgress: progress,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: Space.sm),
+                    create,
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tabBar(Widget child) => Semantics(
+    role: SemanticsRole.tabBar,
+    container: true,
+    explicitChildNodes: true,
+    child: child,
+  );
+
+  Widget _destination(
+    BuildContext context,
+    int index, {
+    bool labeled = false,
+    double labelProgress = 0,
+    double labelWidth = 0,
+  }) {
+    final destination = destinations[index];
+    final selected = index == selectedIndex;
+    final foreground = selected
+        ? context.colors.onPrimaryContainer
+        : context.colors.onSurfaceVariant;
+    final icon = IconTheme.merge(
+      data: IconThemeData(size: 24, color: foreground),
+      child: selected ? destination.selectedIcon : destination.icon,
+    );
+    final label = Text(
+      destination.label,
+      style: context.text.labelLarge?.copyWith(color: foreground),
+      textAlign: TextAlign.center,
+    );
+    return Semantics(
+      key: ValueKey('sada-nav-destination-$index'),
+      role: SemanticsRole.tab,
+      selected: selected,
+      label: destination.label,
+      hint: destination.hint,
+      onTap: () => onSelect(index),
+      child: ExcludeSemantics(
+        child: Tooltip(
+          message: destination.label,
+          child: Material(
+            animationDuration: SadaMotion.duration(
+              context,
+              SadaMotion.standard,
+            ),
+            shape: SadaShapes.pill,
+            color: selected
+                ? context.colors.primaryContainer
+                : Colors.transparent,
+            child: InkWell(
+              customBorder: SadaShapes.pill,
+              onTap: () => onSelect(index),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: Space.xxxxl),
+                child: labeled
+                    ? Padding(
+                        padding: const EdgeInsets.all(Space.xs),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            icon,
+                            const SizedBox(height: Space.xs),
+                            label,
+                          ],
+                        ),
+                      )
+                    : SizedBox(
+                        height: Space.xxxxl,
+                        child: Row(
+                          children: [
+                            Expanded(child: Center(child: icon)),
+                            if (labelProgress > 0)
+                              SizedBox(
+                                width: labelWidth * labelProgress,
+                                child: ClipRect(
+                                  child: OverflowBox(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    minWidth: labelWidth,
+                                    maxWidth: labelWidth,
+                                    child: Opacity(
+                                      opacity: labelProgress
+                                          .clamp(0, 1)
+                                          .toDouble(),
+                                      child: Align(
+                                        alignment:
+                                            AlignmentDirectional.centerStart,
+                                        child: label,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

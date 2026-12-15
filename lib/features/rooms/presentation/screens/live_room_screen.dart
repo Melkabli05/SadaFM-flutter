@@ -23,7 +23,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invi
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_bluetooth_permission_notice.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_leave_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_invite_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
@@ -85,36 +85,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     return context.l.reconnect;
   }
 
-  Future<void> leave(
-    BuildContext context,
-    LiveVoice session,
-    String myId,
-  ) async {
-    final room = session.joined;
-    String? successor;
-    if (room?.role == 'HOST') {
-      final guests = {
-        for (final p in [...room!.speakers, ...room.audience])
-          if (p.id != myId) p.id: p,
-      };
-      if (guests.isEmpty && room.room.count > 1) {
-        await session.refresh();
-        return;
-      }
-      final result = await showRoomSessionSheet<String>(
-        context: context,
-        voice: session,
-        builder: (sheetContext) => RoomHostLeaveSheet(
-          successors: guests.values.toList(),
-          onSelect: (userId) => Navigator.pop(sheetContext, userId),
-        ),
-      );
-      if (result == null) return;
-      successor = result.isEmpty ? null : result;
-    }
-    await session.leave(successor: successor);
-  }
-
   Future<void> switchRoom(
     BuildContext context,
     LiveVoice session,
@@ -127,7 +97,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       action: context.l.switchLiveRoom,
     );
     if (!confirmed || !context.mounted) return;
-    await leave(context, session, myId);
+    await leaveLiveRoom(context, session, myId);
     if (!context.mounted || session.roomId != null) return;
     await session.connect(id);
   }
@@ -190,7 +160,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         voice.perform((roomId) => voice.api.microMic(roomId, enabled)),
     onLeaveRoom: voice.busy
         ? null
-        : () => unawaited(leave(context, voice, myId)),
+        : () => unawaited(leaveLiveRoom(context, voice, myId)),
     reactionAction: RoomReactions(voice, showBursts: false, tonal: false),
     activityAction: _activityButton(context, voice, joined),
     presentMoreSheet: (context, builder) => showRoomSessionSheet<VoidCallback>(
@@ -505,7 +475,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     icon: const Icon(Icons.call_end_outlined),
                     onPressed: voice.busy
                         ? null
-                        : () => unawaited(leave(context, voice, myId)),
+                        : () => unawaited(leaveLiveRoom(context, voice, myId)),
                   ),
               ],
             ),

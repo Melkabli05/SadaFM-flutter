@@ -747,5 +747,15 @@
   "activityEndedNotice": "Activity ended",
   "roomWriteComment": "Write a comment…",
   "roomSendComment": "Send comment",
-  "roomCorrectedText": "Corrected sentence"
+  "roomCorrectedText": "Corrected sentence",
+  "createRoomSwitchAction": "Leave and create",
+  "createRoomSwitchDetails": "Creating a new room requires leaving your current conversation.",
+  "navUnreadAlerts": "{count, plural, one{1 unread alert} other{{count} unread alerts}}",
+  "@navUnreadAlerts": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

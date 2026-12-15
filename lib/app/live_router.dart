@@ -4,6 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/widgets/account_gate.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
@@ -149,178 +153,279 @@ class _FrameState extends ConsumerState<_LiveFrame> {
   }
 }
 
-class _LiveRoomReturnBar extends StatelessWidget {
+class _LiveRoomReturnBar extends ConsumerWidget {
   const _LiveRoomReturnBar({required this.voice, this.path});
 
   final LiveVoice voice;
   final String? path;
 
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: voice,
-    builder: (context, _) {
-      final roomId = voice.roomId;
-      if (roomId == null || path == '/room/$roomId') {
-        return const SizedBox.shrink();
-      }
-      return Material(
-        key: const ValueKey('live-room-return-bar'),
-        color: Colors.transparent,
-        child: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-          child: AnimatedContainer(
-            duration: SadaMotion.duration(context, SadaMotion.standard),
-            curve: SadaMotion.effectsCurve,
-            decoration: ShapeDecoration(
-              color: voice.connected
-                  ? context.colors.primaryContainer
-                  : context.colors.secondaryContainer,
-              shape: SadaShapes.expressiveSurface,
-            ),
-            child: InkWell(
-              customBorder: SadaShapes.expressiveSurface,
-              onTap: () => context.push('/room/$roomId'),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: ShapeDecoration(
-                        color: context.colors.surfaceContainerLowest,
-                        shape: const CircleBorder(),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profileId = ref.watch(memberProfileProvider).asData?.value?.id;
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) {
+        final roomId = voice.roomId;
+        if (roomId == null || path == '/room/$roomId') {
+          return const SizedBox.shrink();
+        }
+        return Material(
+          key: const ValueKey('live-room-return-bar'),
+          color: Colors.transparent,
+          child: SafeArea(
+            top: false,
+            minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            child: AnimatedContainer(
+              duration: SadaMotion.duration(context, SadaMotion.standard),
+              curve: SadaMotion.effectsCurve,
+              decoration: ShapeDecoration(
+                color: voice.connected
+                    ? context.colors.primaryContainer
+                    : context.colors.secondaryContainer,
+                shape: SadaShapes.expressiveSurface,
+              ),
+              child: InkWell(
+                customBorder: SadaShapes.expressiveSurface,
+                onTap: () => context.push('/room/$roomId'),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: ShapeDecoration(
+                          color: context.colors.surfaceContainerLowest,
+                          shape: const CircleBorder(),
+                        ),
+                        child: Icon(
+                          voice.connected
+                              ? Icons.graphic_eq
+                              : Icons.headset_off,
+                          color: voice.connected
+                              ? context.colors.primary
+                              : context.colors.onSecondaryContainer,
+                        ),
                       ),
-                      child: Icon(
-                        voice.connected ? Icons.graphic_eq : Icons.headset_off,
-                        color: voice.connected
-                            ? context.colors.primary
-                            : context.colors.onSecondaryContainer,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            voice.joined?.room.title ?? context.l.returnRoom,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: voice.connected
-                                  ? context.colors.onPrimaryContainer
-                                  : context.colors.onSecondaryContainer,
-                            ),
-                          ),
-                          Wrap(
-                            spacing: Space.xs,
-                            runSpacing: 0,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                voice.connected
-                                    ? context.l.connected
-                                    : voice.reconnecting
-                                    ? context.l.reconnecting
-                                    : context.l.reconnect,
-                                style: context.text.labelMedium?.copyWith(
-                                  color: voice.connected
-                                      ? context.colors.onPrimaryContainer
-                                      : context.colors.onSecondaryContainer,
-                                ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              voice.joined?.room.title ?? context.l.returnRoom,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: voice.connected
+                                    ? context.colors.onPrimaryContainer
+                                    : context.colors.onSecondaryContainer,
                               ),
-                              if (voice.connected && voice.mayPublish)
+                            ),
+                            Wrap(
+                              spacing: Space.xs,
+                              runSpacing: 0,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
                                 Text(
-                                  '· ${voice.micOn ? context.l.micOn : context.l.micOff}',
+                                  voice.connected
+                                      ? context.l.connected
+                                      : voice.reconnecting
+                                      ? context.l.reconnecting
+                                      : context.l.reconnect,
                                   style: context.text.labelMedium?.copyWith(
                                     color: voice.connected
                                         ? context.colors.onPrimaryContainer
                                         : context.colors.onSecondaryContainer,
                                   ),
                                 ),
-                            ],
-                          ),
-                        ],
+                                if (voice.micOn ||
+                                    (voice.connected && voice.mayPublish))
+                                  Text(
+                                    '· ${voice.micOn ? context.l.micOn : context.l.micOff}',
+                                    style: context.text.labelMedium?.copyWith(
+                                      color: voice.connected
+                                          ? context.colors.onPrimaryContainer
+                                          : context.colors.onSecondaryContainer,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    if (voice.connected && voice.mayPublish)
-                      IconButton.filledTonal(
-                        tooltip: voice.micOn
-                            ? context.l.mute
-                            : context.l.unmute,
-                        onPressed: () => voice.microphone(!voice.micOn),
-                        icon: Icon(voice.micOn ? Icons.mic : Icons.mic_off),
-                      ),
-                  ],
+                      if (voice.micOn || (voice.connected && voice.mayPublish))
+                        IconButton.filledTonal(
+                          tooltip: voice.micOn
+                              ? context.l.mute
+                              : context.l.unmute,
+                          onPressed: voice.micOn || (voice.fresh && !voice.busy)
+                              ? () => voice.microphone(!voice.micOn)
+                              : null,
+                          icon: Icon(voice.micOn ? Icons.mic : Icons.mic_off),
+                        ),
+                      if (profileId != null)
+                        IconButton(
+                          key: const ValueKey('mini-room-leave'),
+                          tooltip: context.l.leave,
+                          icon: const Icon(Icons.call_end_outlined),
+                          onPressed: voice.busy
+                              ? null
+                              : () async {
+                                  final confirmed = await confirmAction(
+                                    context,
+                                    context.l.leaveConfirm,
+                                    action: context.l.leave,
+                                    isDestructive: true,
+                                  );
+                                  if (confirmed &&
+                                      context.mounted &&
+                                      voice.roomId == roomId) {
+                                    await leaveLiveRoom(
+                                      context,
+                                      voice,
+                                      profileId,
+                                    );
+                                  }
+                                },
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 }
 
-class _LiveTabs extends ConsumerWidget {
+class _LiveTabs extends ConsumerStatefulWidget {
   const _LiveTabs(this.shell);
   final StatefulNavigationShell shell;
+
   @override
-  Widget build(BuildContext c, WidgetRef ref) {
+  ConsumerState<_LiveTabs> createState() => _LiveTabsState();
+}
+
+class _LiveTabsState extends ConsumerState<_LiveTabs> {
+  bool _creating = false;
+
+  Future<void> _startRoom(BuildContext context, LiveVoice voice) async {
+    if (_creating || voice.busy) return;
+    setState(() => _creating = true);
+    try {
+      final id = await showCreateRoomSheet(context, allowRoomSwitch: true);
+      if (id != null && context.mounted) {
+        // Restore the original branch underneath the immersive room route.
+        unawaited(context.push<void>('/room/${Uri.encodeComponent(id)}'));
+      }
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext c) {
     final unread = ref.watch(unreadCountProvider).asData?.value ?? 0;
     final voice = ref.watch(liveVoiceProvider);
-    final canStartRoom =
-        shell.currentIndex == 0 && voice.roomId == null && !voice.busy;
-    final items = [
-      (Icons.spatial_audio_off_outlined, c.l.rooms),
-      (Icons.people_outline, c.l.people),
-      (Icons.notifications_none, c.l.alerts),
-      (Icons.person_outline, c.l.profile),
-    ];
-    Widget icon(int i) => i == 2 && unread > 0
-        ? Badge.count(count: unread, child: Icon(items[i].$1))
-        : Icon(items[i].$1);
-    void select(int i) => shell.goBranch(i);
-    Future<void> startRoom() async {
-      final id = await showCreateRoomSheet(c);
-      if (id != null && c.mounted) {
-        await c.push('/room/${Uri.encodeComponent(id)}');
-      }
+    final profile = ref.watch(memberProfileProvider).asData?.value;
+    final imageOrigin = Uri.tryParse(
+      ref.watch(configurationProvider).userOrigin,
+    );
+    final avatar = profile?.avatarUrl == null
+        ? null
+        : PersonAvatar(
+            profile!.name,
+            radius: 12,
+            imageOrigin: imageOrigin,
+            imageUrl: profile.avatarUrl,
+          );
+    final alertBadge = unread > 0 ? c.l.navUnreadAlerts(unread) : null;
+    Widget alerts(IconData icon) => Badge.count(
+      count: unread,
+      maxCount: 99,
+      isLabelVisible: unread > 0,
+      child: Icon(icon),
+    );
+    final items =
+        <({String label, String? hint, Widget icon, Widget selectedIcon})>[
+          (
+            label: c.l.rooms,
+            hint: null,
+            icon: const Icon(Icons.spatial_audio_off_outlined),
+            selectedIcon: const Icon(Icons.graphic_eq),
+          ),
+          (
+            label: c.l.people,
+            hint: null,
+            icon: const Icon(Icons.people_outline),
+            selectedIcon: const Icon(Icons.people),
+          ),
+          (
+            label: c.l.alerts,
+            hint: alertBadge,
+            icon: alerts(Icons.notifications_none),
+            selectedIcon: alerts(Icons.notifications),
+          ),
+          (
+            label: c.l.profile,
+            hint: null,
+            icon: avatar ?? const Icon(Icons.person_outline),
+            selectedIcon: avatar ?? const Icon(Icons.person),
+          ),
+        ];
+    final shell = widget.shell;
+    void select(int index) {
+      if (index != shell.currentIndex) shell.goBranch(index);
     }
 
     return LayoutBuilder(
       builder: (c, box) {
         final wide = box.maxWidth >= SadaBreakpoints.navigationRail;
+        final keyboard = MediaQuery.viewInsetsOf(c).bottom > 0;
         return Scaffold(
           body: Row(
             children: [
               if (wide)
                 SafeArea(
-                  child: NavigationRail(
-                    selectedIndex: shell.currentIndex,
-                    onDestinationSelected: select,
-                    labelType: NavigationRailLabelType.all,
-                    trailing: canStartRoom
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: Space.lg),
-                            child: FloatingActionButton(
-                              tooltip: c.l.startARoom,
-                              onPressed: startRoom,
-                              child: const Icon(Icons.add),
+                  child: ListenableBuilder(
+                    listenable: voice,
+                    builder: (_, _) => NavigationRail(
+                      selectedIndex: shell.currentIndex,
+                      onDestinationSelected: select,
+                      labelType: NavigationRailLabelType.all,
+                      leading: Padding(
+                        padding: const EdgeInsets.only(bottom: Space.lg),
+                        child: IconButton.filled(
+                          tooltip: c.l.createRoom,
+                          onPressed: _creating || voice.busy
+                              ? null
+                              : () => _startRoom(c, voice),
+                          style: IconButton.styleFrom(
+                            fixedSize: const Size.square(
+                              SadaExpressiveNavigation.createExtent,
                             ),
-                          )
-                        : null,
-                    destinations: [
-                      for (var i = 0; i < items.length; i++)
-                        NavigationRailDestination(
-                          icon: icon(i),
-                          label: Text(items[i].$2),
+                            shape: SadaExpressiveNavigation.createShape,
+                          ),
+                          icon: const Icon(Icons.add),
                         ),
-                    ],
+                      ),
+                      destinations: [
+                        for (final item in items)
+                          NavigationRailDestination(
+                            icon: item.icon,
+                            selectedIcon: item.selectedIcon,
+                            label: Semantics(
+                              hint: item.hint,
+                              child: Text(item.label),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               Expanded(
@@ -333,51 +438,18 @@ class _LiveTabs extends ConsumerWidget {
               ),
             ],
           ),
-          bottomNavigationBar: wide
+          bottomNavigationBar: wide || keyboard
               ? null
-              : SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Material(
-                            color: c.colors.surfaceContainerLow,
-                            shape: SadaShapes.extraExtraLarge,
-                            clipBehavior: Clip.antiAlias,
-                            child: SadaBottomNavigationBar(
-                              selectedIndex: shell.currentIndex,
-                              onDestinationSelected: select,
-                              destinations: [
-                                for (var i = 0; i < items.length; i++)
-                                  NavigationDestination(
-                                    icon: icon(i),
-                                    label: items[i].$2,
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (canStartRoom) ...[
-                          const SizedBox(width: Space.sm),
-                          if (box.maxWidth >= 500 &&
-                              !SadaLayout.stacksForLargeText(c))
-                            FloatingActionButton.extended(
-                              tooltip: c.l.startARoom,
-                              onPressed: startRoom,
-                              icon: const Icon(Icons.add),
-                              label: Text(c.l.startARoom),
-                            )
-                          else
-                            FloatingActionButton(
-                              tooltip: c.l.startARoom,
-                              onPressed: startRoom,
-                              child: const Icon(Icons.add),
-                            ),
-                        ],
-                      ],
-                    ),
+              : ListenableBuilder(
+                  listenable: voice,
+                  builder: (_, _) => SadaExpressiveNavigation(
+                    destinations: items,
+                    selectedIndex: shell.currentIndex,
+                    onSelect: select,
+                    createLabel: c.l.createRoom,
+                    onCreate: _creating || voice.busy
+                        ? null
+                        : () => _startRoom(c, voice),
                   ),
                 ),
         );

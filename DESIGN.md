@@ -79,6 +79,10 @@ Use `SadaShapes` by purpose:
 
 Use standard circles for people, neutral shapes for chat and settings, and expressive shapes only where they communicate the feature. Avoid borders and nested cards when tonal surfaces or spacing are enough.
 
+### Main app navigation
+
+The production shell groups Rooms, People, Alerts and Profile inside one stationary navigation capsule. The router owns selection and restores branches; only the selected tab reveals a label in the compact layout. Layout measures the localized labels and preserves 48 dp targets; narrow or large-text layouts show all labels and place the independent 56 dp Create action above them. Expanded widths use the existing rail. Selection uses SadaMotion's bounded curve, with immediate geometry at reduced motion. Create is not a destination and does not leave an active room until the user confirms. Keep the mini-player separate from this navigation and from the full room's action toolbar.
+
 ### Voice-room action toolbar
 
 Use one floating Material capsule for participation, reactions, activities and More. The separate Leave control uses the error-container pair without changing the departure flow. Keep the 56 dp participation/Leave targets and 48 dp secondary targets fixed as media state changes; the capsule is 64 dp at ordinary insets and removes its vertical padding while typing. Use SadaShapes and SadaMotion for the confirmed mic/raised-hand transition. The toolbar is an action surface, not app navigation, and never auto-hides while reading comments. Secondary audio and moderation actions live in a native contextual sheet.

@@ -11,6 +11,7 @@ import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/conversation_starter_suggestion.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/language_exchange_choices.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
@@ -26,6 +27,7 @@ Future<String?> showCreateRoomSheet(
   String? initialNativeLanguage,
   String? initialTopic,
   int? initialMaxStageSeats,
+  bool allowRoomSwitch = false,
 }) {
   final size = MediaQuery.sizeOf(context);
   final fullScreen =
@@ -47,6 +49,7 @@ Future<String?> showCreateRoomSheet(
       initialNativeLanguage: initialNativeLanguage,
       initialTopic: initialTopic,
       initialMaxStageSeats: initialMaxStageSeats,
+      allowRoomSwitch: allowRoomSwitch,
     ),
   );
 }
@@ -58,6 +61,7 @@ class CreateRoomSheet extends ConsumerStatefulWidget {
     this.initialNativeLanguage,
     this.initialTopic,
     this.initialMaxStageSeats,
+    this.allowRoomSwitch = false,
     super.key,
   });
 
@@ -66,6 +70,7 @@ class CreateRoomSheet extends ConsumerStatefulWidget {
   final String? initialNativeLanguage;
   final String? initialTopic;
   final int? initialMaxStageSeats;
+  final bool allowRoomSwitch;
 
   @override
   ConsumerState<CreateRoomSheet> createState() => _CreateRoomSheetState();
@@ -156,6 +161,32 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       mainAxisSize: MainAxisSize.min,
       children: [
         _header(context),
+        if (widget.allowRoomSwitch && roomId != null)
+          ListTile(
+            contentPadding: const EdgeInsetsDirectional.symmetric(
+              horizontal: Space.lg,
+            ),
+            leading: const Icon(Icons.graphic_eq),
+            title: Text(
+              voice.joined?.room.title ?? context.l.returnRoom,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: Text(
+              voice.micOn
+                  ? context.l.micOn
+                  : voice.reconnecting
+                  ? context.l.reconnecting
+                  : context.l.micOff,
+            ),
+            trailing: voice.micOn
+                ? IconButton(
+                    tooltip: context.l.mute,
+                    icon: const Icon(Icons.mic),
+                    onPressed: () => voice.microphone(false),
+                  )
+                : null,
+          ),
         Flexible(
           fit: FlexFit.loose,
           child: Form(
@@ -181,8 +212,11 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                     textCapitalization: TextCapitalization.sentences,
                     textInputAction: TextInputAction.done,
                     onChanged: (_) => setState(() => _submissionError = null),
-                    onFieldSubmitted: (_) =>
-                        _startRoom(practiceLanguage, speakerLanguage),
+                    onFieldSubmitted: (_) => _startRoom(
+                      profile.id,
+                      practiceLanguage,
+                      speakerLanguage,
+                    ),
                     validator: _validateTitle,
                     buildCounter: _titleCounter,
                     decoration: InputDecoration(
@@ -253,7 +287,9 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                   if (roomId != null) ...[
                     const SizedBox(height: Space.xs),
                     Text(
-                      context.l.alreadyInRoom,
+                      widget.allowRoomSwitch
+                          ? context.l.createRoomSwitchDetails
+                          : context.l.alreadyInRoom,
                       style: context.text.bodySmall?.copyWith(
                         color: context.colors.onSurfaceVariant,
                       ),
@@ -266,6 +302,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
         ),
         _footer(
           context,
+          profile.id,
           practiceLanguage,
           speakerLanguage,
           voice,
@@ -413,6 +450,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
 
   Widget _footer(
     BuildContext context,
+    String myId,
     String practiceLanguage,
     String speakerLanguage,
     LiveVoice voice,
@@ -429,7 +467,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       top: false,
       child: SizedBox(
         width: double.infinity,
-        child: roomId != null
+        child: roomId != null && !widget.allowRoomSwitch
             ? FilledButton.tonal(
                 onPressed: () => Navigator.pop(context, roomId),
                 child: Text(context.l.returnRoom),
@@ -437,7 +475,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
             : FilledButton.icon(
                 onPressed: isBusy
                     ? null
-                    : () => _startRoom(practiceLanguage, speakerLanguage),
+                    : () => _startRoom(myId, practiceLanguage, speakerLanguage),
                 icon: const Icon(Icons.mic_none),
                 label: isBusy
                     ? Row(
@@ -451,7 +489,11 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                           Text(context.l.startingRoom),
                         ],
                       )
-                    : Text(context.l.startRoomAction),
+                    : Text(
+                        roomId == null
+                            ? context.l.startRoomAction
+                            : context.l.createRoomSwitchAction,
+                      ),
               ),
       ),
     ),
@@ -623,13 +665,15 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
   }
 
   Future<void> _startRoom(
+    String myId,
     String practiceLanguage,
     String speakerLanguage,
   ) async {
     if (_submitting || !(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     final voice = ref.read(liveVoiceProvider);
-    if (voice.roomId != null) {
+    final activeRoomId = voice.roomId;
+    if (activeRoomId != null && !widget.allowRoomSwitch) {
       setState(() => _submissionError = context.l.alreadyInRoom);
       return;
     }
@@ -639,6 +683,18 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       _submissionError = null;
     });
     try {
+      if (activeRoomId != null) {
+        final agreed = await confirmAction(
+          context,
+          context.l.leaveConfirm,
+          description: context.l.createRoomSwitchDetails,
+          isDestructive: true,
+          action: context.l.createRoomSwitchAction,
+        );
+        if (!agreed || !mounted || voice.roomId != activeRoomId) return;
+        final left = await leaveLiveRoom(context, voice, myId);
+        if (!mounted || !left) return;
+      }
       final id = await voice.create(
         title: _title.text.trim(),
         topic: _topic.text.trim().isEmpty

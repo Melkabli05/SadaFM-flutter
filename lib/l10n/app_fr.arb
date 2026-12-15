@@ -610,5 +610,8 @@
   "activityEndedNotice": "Activité terminée",
   "roomWriteComment": "Écrivez un commentaire…",
   "roomSendComment": "Envoyer le commentaire",
-  "roomCorrectedText": "Phrase corrigée"
+  "roomCorrectedText": "Phrase corrigée",
+  "createRoomSwitchAction": "Quitter et créer",
+  "createRoomSwitchDetails": "Pour créer un salon, vous devez quitter votre conversation actuelle.",
+  "navUnreadAlerts": "{count, plural, one{1 alerte non lue} other{{count} alertes non lues}}"
 }
