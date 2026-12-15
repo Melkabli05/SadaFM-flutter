@@ -6,6 +6,14 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
 void main() {
+  test('motion tokens define a shared expressive timing scale', () {
+    expect(SadaMotion.instant, Duration.zero);
+    expect(SadaMotion.fast, const Duration(milliseconds: 100));
+    expect(SadaMotion.standard, const Duration(milliseconds: 200));
+    expect(SadaMotion.emphasized, const Duration(milliseconds: 300));
+    expect(SadaMotion.extended, const Duration(milliseconds: 450));
+  });
+
   test('app themes use official Material 3 Expressive button variants', () {
     for (final theme in [SadaTheme.light, SadaTheme.dark]) {
       expect(theme.useMaterial3, isTrue);

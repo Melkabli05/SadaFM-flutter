@@ -80,10 +80,7 @@ class RoomReactions extends StatelessWidget {
     children: [
       if (voice.reactionBursts.isNotEmpty)
         AnimatedSize(
-          duration: SadaMotion.duration(
-            context,
-            const Duration(milliseconds: 180),
-          ),
+          duration: SadaMotion.duration(context, SadaMotion.standard),
           child: Wrap(
             spacing: 8,
             runSpacing: 4,

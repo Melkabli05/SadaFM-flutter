@@ -58,8 +58,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         } else {
           scroll.animateTo(
             scroll.position.minScrollExtent,
-            duration: const Duration(milliseconds: 180),
-            curve: Curves.easeOut,
+            duration: SadaMotion.duration(context, SadaMotion.standard),
+            curve: SadaMotion.curve,
           );
         }
       }

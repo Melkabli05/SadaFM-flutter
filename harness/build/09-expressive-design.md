@@ -31,3 +31,7 @@ The system and changed screen paths match `DESIGN.md`; formatting, analysis, uni
 ## Ocean & Coral palette follow-up · 2026-12-13
 
 Replaced Forest & Sand with the approved Ocean & Coral ColorScheme. Paired light Android API 35 discovery screenshots compare the committed Forest & Sand baseline and new palette at the same fixture layout. Additional captures show the new profile, dark appearance, Arabic RTL and 1.3× text. See `harness/screenshots/` and the dated build-log entry for exact commands, contrast results and platform limits. The preview is demo-only; no backend behavior or service contract changed.
+
+## Systemwide interaction follow-up · 2026-12-15
+
+Unified custom animation timings behind `SadaMotion`: instant 0 ms, fast 100 ms, standard 200 ms, emphasized 300 ms and extended 450 ms. Stage-action icon transitions already used the shared fast token; chat scroll-to-latest and room-reaction appearance now use the shared standard duration and curve. The resolver continues to honor Android remove-animations and iOS Reduce Motion. Native route, sheet and dialog transitions remain in use. Experimental spring constants were not added because they have not been tuned on physical devices; the installed Material components retain their built-in expressive feedback.

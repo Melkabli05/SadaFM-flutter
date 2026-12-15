@@ -79,9 +79,11 @@ abstract final class SadaShapes {
 }
 
 abstract final class SadaMotion {
-  static const fast = Duration(milliseconds: 150);
-  static const standard = Duration(milliseconds: 240);
-  static const emphasized = Duration(milliseconds: 380);
+  static const instant = Duration.zero;
+  static const fast = Duration(milliseconds: 100);
+  static const standard = Duration(milliseconds: 200);
+  static const emphasized = Duration(milliseconds: 300);
+  static const extended = Duration(milliseconds: 450);
 
   static bool shouldReduceMotion(BuildContext context) =>
       MediaQuery.disableAnimationsOf(context) ||
