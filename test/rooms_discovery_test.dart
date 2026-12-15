@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
+
+import 'package:flutter/rendering.dart' show ScrollDirection;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -215,9 +218,169 @@ void main() {
     );
     expect(find.text('English room'), findsOneWidget);
     expect(find.text('Load more rooms'), findsNothing);
-    expect(find.byTooltip('Search loaded rooms'), findsNothing);
+    expect(find.byTooltip('Search loaded rooms'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('search filters loaded rooms without a directory request', (
+    tester,
+  ) async {
+    var requests = 0;
+    final api = _api(
+      MockClient((_) async {
+        requests++;
+        return http.Response(
+          jsonEncode(
+            _page([
+              _room('coffee', title: 'French over coffee', language: 'fr'),
+              _room('music', title: 'French music', language: 'fr'),
+            ]),
+          ),
+          200,
+        );
+      }),
+    );
+    addTearDown(api.client.close);
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Search loaded rooms'));
+    await tester.pumpAndSettle();
+    final search = find.byKey(const ValueKey('rooms-loaded-search'));
+    await tester.enterText(search, 'COFFEE');
+    await tester.pumpAndSettle();
+    expect(find.text('French over coffee'), findsOneWidget);
+    expect(find.text('French music'), findsNothing);
+    expect(requests, 1);
+
+    await tester.enterText(search, 'no-such-room');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching loaded rooms'), findsOneWidget);
+    expect(requests, 1);
+    await tester.tap(find.widgetWithText(FilledButton, 'Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('French music'), findsOneWidget);
+    expect(requests, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('For you shows only explicitly preferred languages', (
+    tester,
+  ) async {
+    final api = _api(
+      MockClient(
+        (_) async => http.Response(
+          jsonEncode(
+            _page([
+              _room('preferred', title: 'French for beginners', language: 'fr'),
+              _room('other', title: 'English for beginners'),
+            ]),
+          ),
+          200,
+        ),
+      ),
+    );
+    addTearDown(api.client.close);
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'For you'));
+    await tester.pumpAndSettle();
+    expect(find.text('French for beginners'), findsOneWidget);
+    expect(find.text('English for beginners'), findsNothing);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'All rooms'));
+    await tester.pumpAndSettle();
+    final scrollable = find
+        .descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('English for beginners'),
+      180,
+      scrollable: scrollable,
+    );
+    expect(find.text('English for beginners'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'ended cards cannot join and structural changes wait for scroll idle',
+    (tester) async {
+      final events = StreamController<LiveDirectoryUpdate>.broadcast();
+      addTearDown(events.close);
+      final api = _api(
+        MockClient(
+          (_) async => http.Response(
+            jsonEncode(
+              _page([
+                _room('existing', title: 'Original room', language: 'fr'),
+              ]),
+            ),
+            200,
+          ),
+        ),
+      );
+      addTearDown(api.client.close);
+      await tester.pumpWidget(
+        _app(
+          api,
+          const LiveDirectoryUpdate([], {}),
+          directoryStream: (language) => language == 'fr'
+              ? events.stream
+              : Stream.value(const LiveDirectoryUpdate([], {})),
+        ),
+      );
+      await tester.pumpAndSettle();
+      events.add(const LiveDirectoryUpdate([], {}));
+      await tester.pumpAndSettle();
+      final original = find.byKey(
+        const ValueKey('live-discovery-room-existing'),
+      );
+      expect(original, findsOneWidget);
+      final scrollable = find
+          .descendant(
+            of: find.byType(CustomScrollView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      final state = tester.state<ScrollableState>(scrollable);
+      void notify(ScrollDirection direction) => UserScrollNotification(
+        metrics: state.position,
+        context: state.context,
+        direction: direction,
+      ).dispatch(state.context);
+
+      notify(ScrollDirection.reverse);
+      events.add(
+        const LiveDirectoryUpdate(
+          [ListedRoom('new', 'New room', '', 'fr', 'Host', 2)],
+          {'existing'},
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(original, findsOneWidget);
+      expect(find.text('Room ended'), findsOneWidget);
+      final join = find.descendant(
+        of: original,
+        matching: find.widgetWithText(FilledButton, 'Join'),
+      );
+      expect(tester.widget<FilledButton>(join).onPressed, isNull);
+      expect(
+        find.byKey(const ValueKey('live-discovery-room-new')),
+        findsNothing,
+      );
+
+      notify(ScrollDirection.idle);
+      await tester.pumpAndSettle();
+      expect(original, findsNothing);
+      expect(
+        find.byKey(const ValueKey('live-discovery-room-new')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('rooms load the next cursor page as the feed nears its end', (
     tester,
@@ -358,6 +521,9 @@ void main() {
         .toList();
 
     expect(after, isNot(before));
+    await tester.tap(find.byTooltip('Dismiss'));
+    await tester.pumpAndSettle();
+    expect(banner, findsNothing);
     expect(tester.takeException(), isNull);
   });
 

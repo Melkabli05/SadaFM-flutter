@@ -9,12 +9,14 @@ class DailyConversationCard extends StatelessWidget {
     required this.prompt,
     required this.onStartRoom,
     required this.onRotatePrompt,
+    required this.onDismiss,
     super.key,
   });
 
   final DailyConversationPrompt prompt;
   final VoidCallback onStartRoom;
   final VoidCallback onRotatePrompt;
+  final VoidCallback onDismiss;
 
   @override
   Widget build(BuildContext context) => Card(
@@ -46,6 +48,15 @@ class DailyConversationCard extends StatelessWidget {
                   height: 48,
                 ),
                 icon: const Icon(Icons.refresh),
+              ),
+              IconButton(
+                tooltip: context.l.dismiss,
+                onPressed: onDismiss,
+                constraints: const BoxConstraints.tightFor(
+                  width: Space.xxxxl,
+                  height: Space.xxxxl,
+                ),
+                icon: const Icon(Icons.close),
               ),
             ],
           ),

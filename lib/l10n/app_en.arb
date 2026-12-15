@@ -188,6 +188,9 @@
     "description": "Room-card action that opens room details before joining."
   },
   "searchRooms": "Search rooms",
+  "discoveryAllRooms": "All rooms",
+  "discoveryNoLoadedMatches": "No matching loaded rooms",
+  "discoveryNoPreferredRooms": "No rooms in your learning languages",
   "searchLoadedRooms": "Search loaded rooms",
   "allLanguages": "All languages",
   "more": "More",

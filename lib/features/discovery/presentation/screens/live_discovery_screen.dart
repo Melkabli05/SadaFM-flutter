@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart' show ScrollDirection;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +16,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/create_room_sh
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class LiveDiscoveryScreen extends ConsumerStatefulWidget {
   const LiveDiscoveryScreen({super.key});
@@ -28,6 +31,14 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   final RestorableBool _languageChosen = RestorableBool(false);
   final RestorableDouble _scrollOffset = RestorableDouble(0);
   final RestorableInt _promptRotation = RestorableInt(0);
+  final RestorableStringN _dismissedPromptDay = RestorableStringN(null);
+  final RestorableBool _forYouOnly = RestorableBool(false);
+  final RestorableBool _searchOpen = RestorableBool(false);
+  final RestorableTextEditingController _search =
+      RestorableTextEditingController();
+  List<ListedRoom> _displayed = const [];
+  List<ListedRoom>? _scrollingRooms;
+  bool _userScrolling = false;
   final ScrollController _scrollController = ScrollController();
   static const _roomPageSize = 20;
   final Map<String, ListedRoom> _rooms = {};
@@ -50,6 +61,10 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     registerForRestoration(_languageChosen, 'language_chosen');
     registerForRestoration(_scrollOffset, 'scroll_offset');
     registerForRestoration(_promptRotation, 'prompt_rotation');
+    registerForRestoration(_dismissedPromptDay, 'dismissed_prompt_day');
+    registerForRestoration(_forYouOnly, 'for_you_only');
+    registerForRestoration(_searchOpen, 'search_open');
+    registerForRestoration(_search, 'room_search');
     _restoreScrollAfterLoad = _scrollOffset.value > 0;
   }
 
@@ -68,6 +83,10 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     _languageChosen.dispose();
     _scrollOffset.dispose();
     _promptRotation.dispose();
+    _dismissedPromptDay.dispose();
+    _forYouOnly.dispose();
+    _searchOpen.dispose();
+    _search.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -94,11 +113,68 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     _languageChosen.value = true;
   }
 
+  String get _query =>
+      _searchOpen.value ? _search.value.text.trim().toLowerCase() : '';
+
+  void _toggleSearch() {
+    setState(() {
+      _searchOpen.value = !_searchOpen.value;
+      _scrollingRooms = null;
+      if (!_searchOpen.value) _search.value.clear();
+    });
+    if (_searchOpen.value && _scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+    if (!_searchOpen.value) _loadNextPageIfNeeded();
+  }
+
+  void _searchChanged() {
+    setState(() => _scrollingRooms = null);
+    if (_query.isEmpty) _loadNextPageIfNeeded();
+  }
+
+  void _setDiscoveryMode(bool forYou) {
+    if (_forYouOnly.value == forYou) return;
+    setState(() {
+      _forYouOnly.value = forYou;
+      _scrollingRooms = null;
+      _restoreScrollAfterLoad = false;
+    });
+    final preferred = ref.read(memberProfileProvider).asData?.value?.learning;
+    final selected = _selectedLanguage.value;
+    if (forYou &&
+        selected != null &&
+        !(preferred?.contains(selected) ?? false)) {
+      _selectLanguage(null);
+    } else {
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
+      _loadNextPageIfNeeded();
+    }
+  }
+
+  void _onBrowsingScroll(UserScrollNotification notice) {
+    if (notice.depth != 0) return;
+    _userScrolling = notice.direction != ScrollDirection.idle;
+    if (_userScrolling) {
+      if (_displayed.isNotEmpty) _scrollingRooms ??= _displayed;
+    } else if (_scrollingRooms != null) {
+      // Scroll notifications are delivered after layout.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _userScrolling || _scrollingRooms == null) return;
+        setState(() => _scrollingRooms = null);
+        _loadNextPageIfNeeded();
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    }
+  }
+
   void _captureScrollOffset() {
     if (!_scrollController.hasClients) return;
     final position = _scrollController.position;
     if (!_restoreScrollAfterLoad) _scrollOffset.value = position.pixels;
-    if (position.extentAfter < 520) unawaited(_loadNextPage());
+    if (_scrollingRooms == null && position.extentAfter < 520) {
+      unawaited(_loadNextPage());
+    }
   }
 
   void _restoreScrollOffsetAfterLoad() {
@@ -126,6 +202,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
       if (!mounted ||
           !_scrollController.hasClients ||
           _restoreScrollAfterLoad ||
+          _scrollingRooms != null ||
           _loadMoreError != null ||
           _scrollController.position.extentAfter >= 520) {
         return;
@@ -139,6 +216,17 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     setState(() {
       _selectedLanguage.value = language;
       _languageChosen.value = true;
+      _scrollingRooms = null;
+      if (language != null &&
+          !(ref
+                  .read(memberProfileProvider)
+                  .asData
+                  ?.value
+                  ?.learning
+                  .contains(language) ??
+              false)) {
+        _forYouOnly.value = false;
+      }
       _scrollOffset.value = 0;
       _restoreScrollAfterLoad = false;
     });
@@ -150,6 +238,9 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     final reload = _selectedLanguage.value != null;
     setState(() {
       _hiddenRoomIds.clear();
+      _forYouOnly.value = false;
+      _search.value.clear();
+      _scrollingRooms = null;
       _selectedLanguage.value = null;
       _languageChosen.value = true;
       _scrollOffset.value = 0;
@@ -215,7 +306,8 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   Future<void> _loadNextPage({bool retry = false}) async {
     final afterCreatedAt = _afterCreatedAt;
     final afterId = _afterId;
-    if (_loading ||
+    if (_query.isNotEmpty ||
+        _loading ||
         _loadingMore ||
         (_loadMoreError != null && !retry) ||
         !_hasNextPage ||
@@ -271,6 +363,8 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
 
   Future<void> _openRoom(ListedRoom room) async {
     if (_joiningRoomId != null) return;
+    final latest = ref.read(liveDirectoryProvider(_selectedLanguage.value));
+    if (latest.asData?.value.closedRoomIds.contains(room.id) ?? false) return;
     setState(() => _joiningRoomId = room.id);
     try {
       await context.push('/room/${Uri.encodeComponent(room.id)}');
@@ -302,13 +396,17 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
 
   void _togglePin(String roomId) {
     setState(() {
+      _scrollingRooms = null;
       if (_pinnedRoomOrder.remove(roomId)) return;
       _pinnedRoomOrder.insert(0, roomId);
     });
   }
 
   void _hideRoom(String roomId) {
-    setState(() => _hiddenRoomIds.add(roomId));
+    setState(() {
+      _scrollingRooms = null;
+      _hiddenRoomIds.add(roomId);
+    });
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -336,8 +434,11 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
         profile?.learning.firstOrNull ??
         profile?.nativeLanguage ??
         'en';
+    final now = DateTime.now();
+    final promptDay = DateUtils.dateOnly(now).toIso8601String();
     final prompt = DailyConversationPrompt.forLanguage(
       promptLanguage,
+      now: now,
       interests: profile?.details.interests ?? const [],
       learningObjectives: profile?.details.learningObjectives ?? const [],
       rotation: _promptRotation.value,
@@ -377,30 +478,76 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
 
           return order(left).compareTo(order(right));
         });
-        final visibleRooms = allRooms
+        final learningLanguages = profile?.learning.toSet() ?? const <String>{};
+        final forYou = _forYouOnly.value && learningLanguages.isNotEmpty;
+        final query = _query;
+        final unhidden = allRooms
             .where((room) => !_hiddenRoomIds.contains(room.id))
             .toList();
-        final learningLanguages = profile?.learning.toSet() ?? const <String>{};
+        bool matches(ListedRoom room) {
+          if (forYou && !learningLanguages.contains(room.language))
+            return false;
+          if (query.isEmpty) return true;
+          return [
+            room.title,
+            room.topic,
+            room.host ?? '',
+            languageLabel(context, room.language),
+            room.language,
+          ].join(' ').toLowerCase().contains(query);
+        }
+
+        final frozen = _scrollingRooms;
+        final visibleRooms = frozen == null
+            ? unhidden.where(matches).toList()
+            : [
+                for (final room in frozen)
+                  if (!_hiddenRoomIds.contains(room.id))
+                    roomsById[room.id] ?? room,
+              ];
+        final endedRoomIds = liveUpdate?.closedRoomIds ?? const <String>{};
+        final unlistedRoomIds = {
+          for (final room in visibleRooms)
+            if (!roomsById.containsKey(room.id)) room.id,
+        };
+        final preferredIds = {
+          for (final room in frozen ?? visibleRooms)
+            if (learningLanguages.contains(room.language)) room.id,
+        };
         final recommendedRooms = visibleRooms
-            .where((room) => learningLanguages.contains(room.language))
+            .where((room) => preferredIds.contains(room.id))
             .toList();
         final recommendedIds = recommendedRooms.map((room) => room.id).toSet();
         final otherRooms = visibleRooms
             .where((room) => !recommendedIds.contains(room.id))
             .toList();
+        _displayed = [...recommendedRooms, ...otherRooms];
         final canStartRoom =
             voice.roomId == null && !voice.busy && _joiningRoomId == null;
 
         return LiveDiscoveryView(
           scrollController: _scrollController,
-          quickLanguages: _quickLanguages(profile, visibleRooms, language),
+          quickLanguages: _quickLanguages(profile, unhidden, language),
+          onBrowsingScroll: _onBrowsingScroll,
+          forYouOnly: forYou,
+          onDiscoveryModeChanged: _setDiscoveryMode,
+          searchOpen: _searchOpen.value,
+          searchController: _search.value,
+          onToggleSearch: _toggleSearch,
+          onSearchChanged: _searchChanged,
+          hasQuery: query.isNotEmpty,
+          endedRoomIds: endedRoomIds,
+          unlistedRoomIds: unlistedRoomIds,
           preferredLanguages: learningLanguages,
           selectedLanguage: language,
           prompt: prompt,
+          promptDismissed: _dismissedPromptDay.value == promptDay,
+          onDismissPrompt: () =>
+              setState(() => _dismissedPromptDay.value = promptDay),
           recommendedRooms: recommendedRooms,
           otherRooms: otherRooms,
           hasRooms: visibleRooms.isNotEmpty,
-          hasHiddenRooms: allRooms.isNotEmpty && visibleRooms.isEmpty,
+          hasHiddenRooms: allRooms.isNotEmpty && unhidden.isEmpty,
           loading: _loading,
           loadingMore: _loadingMore,
           liveDirectoryLoading: liveDirectory.isLoading && _rooms.isEmpty,
@@ -412,7 +559,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
           canStartRoom: canStartRoom,
           currentRoomId: voice.roomId,
           joiningRoomId: _joiningRoomId,
-          availabilityUnknown: liveDirectory.hasError,
+          availabilityUnknown: liveDirectory.hasError || _loadError != null,
           pinnedRoomIds: _pinnedRoomOrder.toSet(),
           imageOrigin: imageOrigin,
           onSelectLanguage: _selectLanguage,

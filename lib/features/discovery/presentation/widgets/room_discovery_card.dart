@@ -13,6 +13,8 @@ class RoomDiscoveryCard extends StatelessWidget {
     required this.currentRoom,
     required this.availabilityUnknown,
     required this.joining,
+    this.ended = false,
+    this.joinBlocked = false,
     required this.pinned,
     required this.onAction,
     required this.onTogglePin,
@@ -26,6 +28,8 @@ class RoomDiscoveryCard extends StatelessWidget {
   final bool currentRoom;
   final bool availabilityUnknown;
   final bool joining;
+  final bool ended;
+  final bool joinBlocked;
   final bool pinned;
   final VoidCallback onAction;
   final VoidCallback onTogglePin;
@@ -99,7 +103,9 @@ class RoomDiscoveryCard extends StatelessWidget {
     final titleColor = currentRoom
         ? context.colors.onPrimaryContainer
         : context.colors.onSurface;
-    final status = availabilityUnknown
+    final status = ended
+        ? context.l.roomEnded
+        : availabilityUnknown
         ? context.l.liveStatusUnknown
         : currentRoom
         ? context.l.inThisRoom
@@ -133,7 +139,7 @@ class RoomDiscoveryCard extends StatelessWidget {
       style: FilledButton.styleFrom(
         minimumSize: const Size.square(Space.xxxxl),
       ),
-      onPressed: joining ? null : onAction,
+      onPressed: joining || ended || joinBlocked ? null : onAction,
       child: Semantics(
         liveRegion: joining,
         child: Text(
