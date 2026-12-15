@@ -8,6 +8,8 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/core/network/server_events.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/profile/models/language_matrix.dart';
+import 'package:sadafm_mobile/features/profile/models/profile_creation.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 
 void main() {
@@ -107,7 +109,7 @@ void main() {
             'nativeLanguage': 'fr',
             'gender': 'FEMALE',
             'learningLanguages': [
-              {'languageCode': 'ar'},
+              {'languageCode': 'ar', 'proficiencyLevel': 'BEGINNER'},
             ],
           });
           throw http.ClientException('Lost response');
@@ -148,7 +150,14 @@ void main() {
       expect(await container.read(memberProfileProvider.future), isNull);
       await container
           .read(memberProfileProvider.notifier)
-          .create('Sam', 'fr', 'FEMALE', 'ar');
+          .create(
+            const ProfileCreation(
+              name: 'Sam',
+              nativeLanguage: 'fr',
+              gender: 'FEMALE',
+              learning: [LearningLanguageEntry('ar', 'BEGINNER')],
+            ),
+          );
       expect(writes, 1);
       expect(container.read(memberProfileProvider).requireValue!.id, 'person');
     },

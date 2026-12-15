@@ -85,7 +85,9 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
   late final TextEditingController _topic;
   bool _submitting = false;
   bool _settingsExpanded = false;
+  bool _suggestionsExpanded = false;
   int _topicRotation = 0;
+  int _swapRevision = 0;
   int _maxStageSeats = _defaultStageSeats;
   String? _practiceLanguage;
   String? _speakerLanguage;
@@ -219,20 +221,52 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                     ),
                     validator: _validateTitle,
                     buildCounter: _titleCounter,
-                    decoration: InputDecoration(
-                      labelText: context.l.roomTopicTitle,
-                      hintText: context.l.roomTopicHint,
+                    decoration:
+                        _roomInputDecoration(
+                          context,
+                          shape: SadaShapes.medium,
+                          label: context.l.roomTopicTitle,
+                          hint: context.l.roomTopicHint,
+                        ).copyWith(
+                          suffixIcon: suggestion == null
+                              ? null
+                              : IconButton(
+                                  tooltip: context.l.needTopic,
+                                  isSelected: _suggestionsExpanded,
+                                  selectedIcon: const Icon(Icons.lightbulb),
+                                  icon: const Icon(Icons.lightbulb_outline),
+                                  onPressed: isBusy
+                                      ? null
+                                      : () => setState(
+                                          () => _suggestionsExpanded =
+                                              !_suggestionsExpanded,
+                                        ),
+                                ),
+                        ),
+                  ),
+                  if (suggestion != null && _suggestionsExpanded) ...[
+                    const SizedBox(height: Space.md),
+                    ConversationStarterSuggestion(
+                      title: context.l.needTopic,
+                      conversationTitle: suggestion.topic,
+                      isCurrentRoomTitle:
+                          _title.text.trim() == suggestion.topic,
+                      selectedLabel: context.l.conversationStarterUsedAsTitle,
+                      useAsTitleLabel: context.l.useAsRoomTitle,
+                      showAnotherLabel: context.l.showAnotherTopic,
+                      onUseAsTitle: isBusy
+                          ? null
+                          : () => _useSuggestion(suggestion.topic),
+                      onShowAnother: isBusy
+                          ? null
+                          : () => setState(() => _topicRotation++),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: Space.md),
-                  Text(
-                    context.l.languageExchange,
-                    style: context.text.titleSmall,
-                  ),
-                  const SizedBox(height: Space.xs),
                   LanguageExchangeChoices(
                     practiceLanguage: practiceLanguage,
                     speakerLanguage: speakerLanguage,
+                    swapRevision: _swapRevision,
                     onChoosePractice: isBusy
                         ? null
                         : () => _openLanguagePicker(
@@ -254,24 +288,6 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                         : () =>
                               _swapLanguages(practiceLanguage, speakerLanguage),
                   ),
-                  if (suggestion != null) ...[
-                    const SizedBox(height: Space.md),
-                    ConversationStarterSuggestion(
-                      title: context.l.needTopic,
-                      conversationTitle: suggestion.topic,
-                      isCurrentRoomTitle:
-                          _title.text.trim() == suggestion.topic,
-                      selectedLabel: context.l.conversationStarterUsedAsTitle,
-                      useAsTitleLabel: context.l.useAsRoomTitle,
-                      showAnotherLabel: context.l.showAnotherTopic,
-                      onUseAsTitle: isBusy
-                          ? null
-                          : () => _useSuggestion(suggestion.topic),
-                      onShowAnother: isBusy
-                          ? null
-                          : () => setState(() => _topicRotation++),
-                    ),
-                  ],
                   const SizedBox(height: Space.md),
                   _roomSettings(context, enabled: !isBusy),
                   if (_submissionError != null) ...[
@@ -324,105 +340,291 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       summaryTopic,
       _maxStageSeats,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          button: true,
-          expanded: _settingsExpanded,
-          label: '${context.l.roomSettings}, $summary',
-          onTap: enabled
-              ? () => setState(() => _settingsExpanded = !_settingsExpanded)
-              : null,
-          child: ExcludeSemantics(
-            child: Material(
-              color: context.colors.surfaceContainerHigh,
-              shape: SadaShapes.large,
-              clipBehavior: Clip.antiAlias,
+    final colors = context.colors;
+    return Material(
+      color: colors.surfaceContainer,
+      shape: SadaShapes.surface,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            enabled: enabled,
+            expanded: _settingsExpanded,
+            label: _settingsExpanded
+                ? context.l.roomSettings
+                : '${context.l.roomSettings}, $summary',
+            onTap: enabled ? _toggleRoomSettings : null,
+            child: ExcludeSemantics(
               child: InkWell(
                 key: const ValueKey('create-room-settings-toggle'),
-                onTap: enabled
-                    ? () =>
-                          setState(() => _settingsExpanded = !_settingsExpanded)
-                    : null,
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    Space.md,
-                    Space.sm,
-                    Space.sm,
-                    Space.sm,
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.tune),
-                      const SizedBox(width: Space.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              context.l.roomSettings,
-                              style: context.text.titleSmall,
-                            ),
-                            const SizedBox(height: Space.xs),
-                            Text(
-                              summary,
-                              style: context.text.bodySmall?.copyWith(
-                                color: context.colors.onSurfaceVariant,
+                onTap: enabled ? _toggleRoomSettings : null,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: Space.xxxxl),
+                  child: Padding(
+                    padding: const EdgeInsets.all(Space.md),
+                    child: Row(
+                      children: [
+                        Icon(Icons.tune, color: colors.primary),
+                        const SizedBox(width: Space.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.l.roomSettings,
+                                style: context.text.titleSmall,
                               ),
-                            ),
-                          ],
+                              if (!_settingsExpanded) ...[
+                                const SizedBox(height: Space.xs),
+                                Text(
+                                  summary,
+                                  style: context.text.bodySmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
-                      ),
-                      Icon(
-                        _settingsExpanded
-                            ? Icons.expand_less
-                            : Icons.expand_more,
-                      ),
-                    ],
+                        Icon(
+                          _settingsExpanded
+                              ? Icons.expand_less
+                              : Icons.expand_more,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-        if (_settingsExpanded) ...[
-          const SizedBox(height: Space.sm),
-          TextFormField(
-            key: const ValueKey('create-room-topic'),
-            controller: _topic,
-            enabled: enabled,
-            maxLength: _maximumTopicLength,
-            maxLines: 2,
-            minLines: 1,
-            textCapitalization: TextCapitalization.sentences,
-            onChanged: (_) => setState(() {}),
-            buildCounter: _topicCounter,
-            decoration: InputDecoration(
-              labelText: context.l.createRoomTopic,
-              hintText: _defaultRoomTopic,
-            ),
-          ),
-          const SizedBox(height: Space.xs),
-          DropdownButtonFormField<int>(
-            key: const ValueKey('create-room-stage-seats'),
-            initialValue: _maxStageSeats,
-            decoration: InputDecoration(labelText: context.l.stageSeats),
-            items: [
-              for (
-                var seats = _minimumStageSeats;
-                seats <= _maximumStageSeats;
-                seats++
-              )
-                DropdownMenuItem(value: seats, child: Text('$seats')),
-            ],
-            onChanged: !enabled
-                ? null
-                : (value) {
-                    if (value != null) setState(() => _maxStageSeats = value);
-                  },
+          AnimatedSize(
+            alignment: Alignment.topCenter,
+            duration: SadaMotion.duration(context, SadaMotion.emphasized),
+            curve: SadaMotion.spatialCurve,
+            child: _settingsExpanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.md,
+                      0,
+                      Space.md,
+                      Space.md,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Divider(height: 1, color: colors.outlineVariant),
+                        const SizedBox(height: Space.md),
+                        ExcludeSemantics(
+                          child: Text(
+                            context.l.createRoomTopic,
+                            style: context.text.titleSmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: Space.sm),
+                        Semantics(
+                          label: context.l.createRoomTopic,
+                          child: TextFormField(
+                            key: const ValueKey('create-room-topic'),
+                            controller: _topic,
+                            enabled: enabled,
+                            maxLength: _maximumTopicLength,
+                            maxLines: 2,
+                            minLines: 1,
+                            textCapitalization: TextCapitalization.sentences,
+                            onChanged: (_) => setState(() {}),
+                            buildCounter: _topicCounter,
+                            decoration: _roomInputDecoration(
+                              context,
+                              shape: SadaShapes.extraLarge,
+                              hint: _defaultRoomTopic,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: Space.md),
+                        _stageSeats(context, enabled: enabled),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
           ),
         ],
+      ),
+    );
+  }
+
+  InputDecoration _roomInputDecoration(
+    BuildContext context, {
+    required RoundedRectangleBorder shape,
+    required String hint,
+    String? label,
+  }) {
+    final radius = shape.borderRadius.resolve(Directionality.of(context));
+    OutlineInputBorder border(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: color, width: width),
+        );
+    final colors = context.colors;
+    return InputDecoration(
+      filled: false,
+      labelText: label,
+      hintText: hint,
+      enabledBorder: border(colors.outline),
+      disabledBorder: border(colors.outlineVariant),
+      focusedBorder: border(colors.primary, 2),
+      errorBorder: border(colors.error),
+      focusedErrorBorder: border(colors.error, 2),
+    );
+  }
+
+  void _toggleRoomSettings() =>
+      setState(() => _settingsExpanded = !_settingsExpanded);
+
+  void _setStageSeats(int seats) {
+    if (_submitting || !_validSeatCount(seats)) return;
+    setState(() => _maxStageSeats = seats);
+  }
+
+  Widget _stageSeats(BuildContext context, {required bool enabled}) {
+    final colors = context.colors;
+    final count = _maxStageSeats;
+    final buttonStyle = IconButton.styleFrom(
+      backgroundColor: colors.primaryContainer,
+      foregroundColor: colors.onPrimaryContainer,
+      minimumSize: const Size.square(Space.xxxxl),
+    );
+    final stepper = Material(
+      color: colors.surfaceContainerLowest,
+      shape: SadaShapes.pill,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.xs),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton.filledTonal(
+              key: const ValueKey('create-room-seat-decrease'),
+              tooltip: context.l.removeStageSeat,
+              style: buttonStyle,
+              onPressed: enabled && count > _minimumStageSeats
+                  ? () => _setStageSeats(count - 1)
+                  : null,
+              icon: const Icon(Icons.remove),
+            ),
+            PopupMenuButton<int>(
+              key: const ValueKey('create-room-stage-seats'),
+              tooltip: context.l.chooseStageSeats(count),
+              enabled: enabled,
+              initialValue: count,
+              onSelected: _setStageSeats,
+              itemBuilder: (_) => [
+                for (
+                  var seats = _minimumStageSeats;
+                  seats <= _maximumStageSeats;
+                  seats++
+                )
+                  PopupMenuItem(value: seats, child: Text('$seats')),
+              ],
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  minWidth: Space.xxxxl,
+                  minHeight: Space.xxxxl,
+                ),
+                child: Align(
+                  alignment: Alignment.center,
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    '$count',
+                    style: context.text.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            IconButton.filledTonal(
+              key: const ValueKey('create-room-seat-increase'),
+              tooltip: context.l.addStageSeat,
+              style: buttonStyle,
+              onPressed: enabled && count < _maximumStageSeats
+                  ? () => _setStageSeats(count + 1)
+                  : null,
+              icon: const Icon(Icons.add),
+            ),
+          ],
+        ),
+      ),
+    );
+    final labels = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(context.l.roomStageSeats, style: context.text.titleSmall),
+        Text(
+          context.l.stageSeatsIncludingYou,
+          style: context.text.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) =>
+              constraints.maxWidth >= 248 &&
+                  !SadaLayout.stacksForLargeText(context, at: 20)
+              ? Row(
+                  children: [
+                    Expanded(child: labels),
+                    const SizedBox(width: Space.sm),
+                    stepper,
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    labels,
+                    const SizedBox(height: Space.sm),
+                    stepper,
+                  ],
+                ),
+        ),
+        const SizedBox(height: Space.sm),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: Space.xs,
+          children: [
+            for (final seats in const [4, 6, 8, 12])
+              Semantics(
+                selected: count == seats,
+                child: TextButton(
+                  key: ValueKey('create-room-seat-preset-$seats'),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size.square(Space.xxxxl),
+                    padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+                    backgroundColor: count == seats
+                        ? colors.primaryContainer
+                        : null,
+                    foregroundColor: count == seats
+                        ? colors.onPrimaryContainer
+                        : colors.onSurface,
+                    shape: SadaShapes.pill,
+                  ),
+                  onPressed: enabled ? () => _setStageSeats(seats) : null,
+                  child: Text(
+                    '$seats',
+                    semanticsLabel: context.l.stageSeatPreset(seats),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -437,9 +639,14 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
     child: Row(
       children: [
         Expanded(
-          child: Text(context.l.startARoom, style: context.text.titleLarge),
+          child: Text(context.l.startARoom, style: context.text.headlineSmall),
         ),
-        IconButton(
+        IconButton.filledTonal(
+          style: IconButton.styleFrom(
+            backgroundColor: context.colors.surfaceContainer,
+            foregroundColor: context.colors.onSurfaceVariant,
+            minimumSize: const Size.square(Space.xxxxl),
+          ),
           tooltip: context.l.close,
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.close),
@@ -456,48 +663,67 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
     LiveVoice voice,
     String? roomId,
     bool isBusy,
-  ) => Padding(
-    padding: const EdgeInsetsDirectional.fromSTEB(
-      Space.lg,
-      Space.xs,
-      Space.lg,
-      Space.sm,
-    ),
-    child: SafeArea(
-      top: false,
-      child: SizedBox(
-        width: double.infinity,
-        child: roomId != null && !widget.allowRoomSwitch
-            ? FilledButton.tonal(
-                onPressed: () => Navigator.pop(context, roomId),
-                child: Text(context.l.returnRoom),
-              )
-            : FilledButton.icon(
-                onPressed: isBusy
-                    ? null
-                    : () => _startRoom(myId, practiceLanguage, speakerLanguage),
-                icon: const Icon(Icons.mic_none),
-                label: isBusy
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          ),
-                          const SizedBox(width: Space.sm),
-                          Text(context.l.startingRoom),
-                        ],
-                      )
-                    : Text(
-                        roomId == null
-                            ? context.l.startRoomAction
-                            : context.l.createRoomSwitchAction,
-                      ),
-              ),
+  ) {
+    // A user decision may still be pending while the form is locked.
+    final opening = voice.busy || (_submitting && roomId == null);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        Space.lg,
+        Space.xs,
+        Space.lg,
+        Space.sm,
       ),
-    ),
-  );
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          width: double.infinity,
+          child: roomId != null && !widget.allowRoomSwitch
+              ? FilledButton.tonal(
+                  onPressed: () => Navigator.pop(context, roomId),
+                  child: Text(context.l.returnRoom),
+                )
+              : FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: context.colors.inverseSurface,
+                    foregroundColor: context.colors.onInverseSurface,
+                    minimumSize: const Size(0, 56),
+                    shape: SadaShapes.pill,
+                  ),
+                  onPressed: isBusy
+                      ? null
+                      : () =>
+                            _startRoom(myId, practiceLanguage, speakerLanguage),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (opening)
+                        SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: context.colors.onSurfaceVariant,
+                          ),
+                        )
+                      else
+                        const Icon(Icons.graphic_eq),
+                      const SizedBox(width: Space.sm),
+                      Flexible(
+                        child: Text(
+                          opening
+                              ? context.l.startingRoom
+                              : roomId == null
+                              ? context.l.startRoomAction
+                              : context.l.createRoomSwitchAction,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
 
   Widget _loading(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
@@ -650,6 +876,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
 
   void _swapLanguages(String practiceLanguage, String speakerLanguage) {
     setState(() {
+      _swapRevision++;
       _practiceLanguage = speakerLanguage;
       _speakerLanguage = practiceLanguage;
       _submissionError = null;

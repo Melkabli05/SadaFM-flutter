@@ -243,6 +243,9 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('Used as room title'), findsNothing);
+    await tester.tap(find.byTooltip('Need a topic?'));
+    await tester.pumpAndSettle();
     expect(find.text('Used as room title'), findsOneWidget);
     expect(find.text('Use as room title'), findsNothing);
     expect(
@@ -268,8 +271,8 @@ void main() {
     );
     await tester.tap(find.byTooltip('Swap languages'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Start room'));
-    await tester.tap(find.text('Start room'));
+    await tester.ensureVisible(find.text('Open room'));
+    await tester.tap(find.text('Open room'));
     await tester.pumpAndSettle();
 
     expect(voice.calls.single, (
@@ -362,8 +365,8 @@ void main() {
           .text,
       'Draft survives language selection',
     );
-    await tester.ensureVisible(find.text('Start room'));
-    await tester.tap(find.text('Start room'));
+    await tester.ensureVisible(find.text('Open room'));
+    await tester.tap(find.text('Open room'));
     await tester.pumpAndSettle();
 
     expect(voice.calls.single, (
@@ -526,6 +529,9 @@ void main() {
     await tester.pumpWidget(_app(voice, initialLanguage: 'fr'));
     await tester.tap(find.text('Open room form'));
     await tester.pumpAndSettle();
+    expect(find.text('Need a topic?'), findsNothing);
+    await tester.tap(find.byTooltip('Need a topic?'));
+    await tester.pumpAndSettle();
     expect(find.text('Need a topic?'), findsOneWidget);
     expect(find.byType(ActionChip), findsNothing);
 
@@ -593,11 +599,17 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('create-room-stage-seats')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('12').last);
+    await tester.tap(find.widgetWithText(PopupMenuItem<int>, '12'));
     await tester.pumpAndSettle();
-    expect(find.text('Travel stories · 12 stage seats'), findsOneWidget);
-    await tester.ensureVisible(find.text('Start room'));
-    await tester.tap(find.text('Start room'));
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('create-room-stage-seats')),
+        matching: find.text('12'),
+      ),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(find.text('Open room'));
+    await tester.tap(find.text('Open room'));
     await tester.pumpAndSettle();
 
     expect(voice.calls.single, (
@@ -610,6 +622,87 @@ void main() {
     expect(find.text('result:room-created'), findsOneWidget);
   });
 
+  testWidgets(
+    'reference layout keeps language roles and exposes all seat controls',
+    (tester) async {
+      _useCompactViewport(tester, width: 320);
+      final voice = _Voice();
+      addTearDown(voice.dispose);
+
+      await tester.pumpWidget(
+        _app(voice, initialLanguage: 'ar', initialNativeLanguage: 'en'),
+      );
+      await tester.tap(find.text('Open room form'));
+      await tester.pumpAndSettle();
+
+      final practice = find.byKey(const ValueKey('practice-language-choice'));
+      final speakers = find.byKey(const ValueKey('speaker-language-choice'));
+      expect(tester.getTopLeft(practice).dy, tester.getTopLeft(speakers).dy);
+      expect(
+        find.descendant(of: practice, matching: find.text('AR')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: speakers, matching: find.text('EN')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Practise Arabic with English speakers'),
+        findsOneWidget,
+      );
+      expect(find.byType(PopupMenuButton<int>), findsNothing);
+
+      await tester.tap(find.byTooltip('Swap languages'));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: practice, matching: find.text('EN')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: speakers, matching: find.text('AR')),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Practise English with Arabic speakers'),
+        findsOneWidget,
+      );
+
+      final settings = find.byKey(
+        const ValueKey('create-room-settings-toggle'),
+      );
+      await tester.ensureVisible(settings);
+      await tester.tap(settings);
+      await tester.pumpAndSettle();
+      final stepper = find.byKey(const ValueKey('create-room-stage-seats'));
+      final add = find.byKey(const ValueKey('create-room-seat-increase'));
+      final remove = find.byKey(const ValueKey('create-room-seat-decrease'));
+      Future<void> tapVisible(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      await tapVisible(
+        find.byKey(const ValueKey('create-room-seat-preset-12')),
+      );
+      expect(tester.widget<IconButton>(add).onPressed, isNull);
+      await tapVisible(remove);
+      expect(
+        find.descendant(of: stepper, matching: find.text('11')),
+        findsOneWidget,
+      );
+      await tapVisible(stepper);
+      await tapVisible(find.widgetWithText(PopupMenuItem<int>, '2'));
+      expect(tester.widget<IconButton>(remove).onPressed, isNull);
+      await tapVisible(add);
+      expect(
+        find.descendant(of: stepper, matching: find.text('3')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('required title validation is contextual and makes no request', (
     tester,
   ) async {
@@ -619,8 +712,8 @@ void main() {
     await tester.pumpWidget(_app(voice));
     await tester.tap(find.text('Open room form'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Start room'));
-    await tester.tap(find.text('Start room'));
+    await tester.ensureVisible(find.text('Open room'));
+    await tester.tap(find.text('Open room'));
     await tester.pumpAndSettle();
 
     expect(find.text('Add a room title.'), findsOneWidget);
@@ -656,10 +749,10 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('create-room-stage-seats')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('10').last);
+    await tester.tap(find.widgetWithText(PopupMenuItem<int>, '10'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Start room'));
-    await tester.tap(find.text('Start room'));
+    await tester.ensureVisible(find.text('Open room'));
+    await tester.tap(find.text('Open room'));
     await tester.pumpAndSettle();
 
     expect(find.text("Couldn't start your room. Try again."), findsOneWidget);
@@ -681,11 +774,17 @@ void main() {
           .text,
       'Food and travel',
     );
-    expect(find.text('Food and travel · 10 stage seats'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('create-room-stage-seats')),
+        matching: find.text('10'),
+      ),
+      findsOneWidget,
+    );
     expect(voice.attempts, 1);
 
     voice.fail = false;
-    await tester.tap(find.text('Start room'));
+    await tester.tap(find.text('Open room'));
     await tester.pumpAndSettle();
     expect(voice.calls, [
       ('A retryable room', 'Food and travel', 'fr', 'ar', 10),
@@ -736,7 +835,9 @@ void main() {
 
       await tester.tap(find.text('Leave and create'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Leave and create'));
+      final confirmation = find.text('Leave and create').hitTestable();
+      expect(confirmation, findsOneWidget);
+      await tester.tap(confirmation);
       await tester.pumpAndSettle();
       expect(voice.departures, 1);
       expect(voice.attempts, 1);
@@ -796,7 +897,7 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 320);
     await tester.pumpAndSettle();
 
-    final startButton = find.widgetWithText(FilledButton, 'Start room');
+    final startButton = find.widgetWithText(FilledButton, 'Open room');
     expect(tester.getRect(startButton).bottom, lessThanOrEqualTo(480));
     await tester.tap(startButton);
     await tester.pumpAndSettle();
@@ -818,14 +919,14 @@ void main() {
       find.byKey(const ValueKey('create-room-title')),
       'One conversation',
     );
-    await tester.ensureVisible(find.text('Start room'));
-    await tester.tap(find.text('Start room'));
+    await tester.ensureVisible(find.text('Open room'));
+    await tester.tap(find.text('Open room'));
     await tester.pump();
-    await tester.tap(find.widgetWithText(FilledButton, 'Starting room…'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Opening…'));
     await tester.pump();
 
     expect(voice.attempts, 1);
-    expect(find.text('Starting room…'), findsOneWidget);
+    expect(find.text('Opening…'), findsOneWidget);
     expect(
       tester.widget<FilledButton>(find.byType(FilledButton).last).onPressed,
       isNull,
