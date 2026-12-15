@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_details.dart';
@@ -249,9 +250,9 @@ class _AudiencePreview extends StatelessWidget {
   }
 
   Future<void> _showAudience(BuildContext context) =>
-      showModalBottomSheet<void>(
+      showRoomSessionSheet<void>(
         context: context,
-        useSafeArea: true,
+        voice: voice,
         isScrollControlled: true,
         builder: (_) => RoomAudienceSheet(
           voice: voice,

@@ -114,6 +114,7 @@ class LiveVoice extends ChangeNotifier {
   bool _pendingMute = false;
   Object? error;
   String? roomId;
+  ({String roomId, bool ended})? unavailableRoom;
   String? soloRoomIdleWarningTargetUserId;
   MicroMicInvite? microMicInvite;
   JoinedRoom? joined;
@@ -121,6 +122,15 @@ class LiveVoice extends ChangeNotifier {
   String draft = '';
   List<RoomCommentMention> draftMentions = [];
   RoomMessage? draftReplyTo;
+  ({String roomId, String activityId, String? prompt, String? turnUserId})?
+  activityDraftKey;
+  String activityDraft = '';
+
+  void clearActivityDraft() {
+    activityDraftKey = null;
+    activityDraft = '';
+  }
+
   bool get connected => _media?.connectionState == lk.ConnectionState.connected;
   bool get reconnecting =>
       _media?.connectionState == lk.ConnectionState.reconnecting;
@@ -218,6 +228,7 @@ class LiveVoice extends ChangeNotifier {
     if (busy || (roomId != null && roomId != id) || connected) return;
     busy = true;
     error = null;
+    unavailableRoom = null;
     if (roomId != id) {
       soloRoomIdleWarningTargetUserId = null;
       _serverClockOffsetMillis = 0;
@@ -235,6 +246,7 @@ class LiveVoice extends ChangeNotifier {
     } catch (e) {
       error = e;
       if (e is ApiFailure && [403, 404].contains(e.status) && joined == null) {
+        unavailableRoom = (roomId: id, ended: _isClosedRoom(e));
         roomId = null;
       }
       await _releaseMedia();
@@ -460,6 +472,10 @@ class LiveVoice extends ChangeNotifier {
       );
       if (_closed || roomId != id || media != _media || !connected) return;
       joined = result;
+      if (activityDraftKey != null &&
+          activityDraftKey != result.activityDraftKey) {
+        clearActivityDraft();
+      }
       final serverNow = result.snapshot['engagement']?['serverNow'];
       if (serverNow is num) {
         _serverClockOffsetMillis =
@@ -496,6 +512,8 @@ class LiveVoice extends ChangeNotifier {
       error = e;
       if (e is ApiFailure && [403, 404].contains(e.status)) {
         await _releaseMedia();
+        if (roomId != id) return;
+        unavailableRoom = (roomId: id, ended: _isClosedRoom(e));
         roomId = null;
         joined = null;
         soloRoomIdleWarningTargetUserId = null;
@@ -503,6 +521,7 @@ class LiveVoice extends ChangeNotifier {
         draft = '';
         draftMentions = [];
         draftReplyTo = null;
+        clearActivityDraft();
       }
     } finally {
       _fetching = false;
@@ -835,6 +854,7 @@ class LiveVoice extends ChangeNotifier {
       draft = '';
       draftMentions = [];
       draftReplyTo = null;
+      clearActivityDraft();
     } catch (e) {
       error = e;
     } finally {
@@ -958,6 +978,7 @@ class LiveVoice extends ChangeNotifier {
         error = closeError;
         throw closeError;
       }
+      unavailableRoom = (roomId: id, ended: true);
       await _releaseClosedRoomSession();
     } catch (e) {
       error = e;
@@ -1005,6 +1026,7 @@ class LiveVoice extends ChangeNotifier {
     draft = '';
     draftMentions = [];
     draftReplyTo = null;
+    clearActivityDraft();
   }
 
   Future<bool> transferHost(String member) async {

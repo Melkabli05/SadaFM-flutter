@@ -41,6 +41,7 @@ class LiveRoomMainContent extends StatefulWidget {
 }
 
 class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
+  bool _compactConversationStage = false;
   final _stageKey = GlobalKey();
   final _activityKey = GlobalKey();
   final _conversationKey = GlobalKey();
@@ -58,7 +59,9 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
           SadaLayout.windowMode(context) == SadaWindowMode.expanded &&
           !widget.keyboardOpen;
       final compactStage =
-          widget.keyboardOpen || focus != LiveRoomFocus.conversation;
+          widget.keyboardOpen ||
+          focus != LiveRoomFocus.conversation ||
+          _compactConversationStage;
       // Reserve a small readable comments viewport, then let the stage size
       // itself within the remainder. Large system text increases this floor.
       final minimumComments =
@@ -72,16 +75,15 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final hasActivity = room.activity != null;
 
       final activity = Visibility(
-        visible: !commentsFocus,
+        visible: !commentsFocus || stageBudget >= Space.xxxxl,
         maintainState: true,
         child: LiveActivityPanel(
           widget.voice,
           room,
           widget.currentUserId,
           key: _activityKey,
-          expandedForFocus: focus == LiveRoomFocus.activity,
           showActivityControls: activityFocus,
-          onOpenFocus: focus == LiveRoomFocus.activity
+          onOpenFocus: activityFocus
               ? null
               : () => widget.onFocusChanged(LiveRoomFocus.activity),
         ),
@@ -89,6 +91,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final stage = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (commentsFocus) activity,
           Visibility(
             visible: showPresence,
             maintainState: true,
@@ -102,17 +105,30 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
             ),
           ),
           if (showStageTools) ...[
-            if (compactStage)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  key: const ValueKey('room-show-full-stage'),
-                  onPressed: () =>
-                      widget.onFocusChanged(LiveRoomFocus.conversation),
-                  icon: const Icon(Icons.groups_outlined),
-                  label: Text(context.l.roomShowFullStage),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: ValueKey(
+                  compactStage
+                      ? 'room-show-full-stage'
+                      : 'room-show-compact-stage',
+                ),
+                onPressed: () {
+                  if (focus != LiveRoomFocus.conversation) {
+                    widget.onFocusChanged(LiveRoomFocus.conversation);
+                  }
+                  setState(() => _compactConversationStage = !compactStage);
+                },
+                icon: Icon(
+                  compactStage ? Icons.unfold_more : Icons.unfold_less,
+                ),
+                label: Text(
+                  compactStage
+                      ? context.l.roomShowFullStage
+                      : context.l.roomCompactStage,
                 ),
               ),
+            ),
             StagePeople(
               voice: widget.voice,
               room: room,
@@ -134,7 +150,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
             ),
           if (!commentsFocus && (hasActivity || activityFocus))
             const SizedBox(height: Space.xs),
-          activity,
+          if (!commentsFocus) activity,
         ],
       );
       final fullComments = wide || !activityFocus;

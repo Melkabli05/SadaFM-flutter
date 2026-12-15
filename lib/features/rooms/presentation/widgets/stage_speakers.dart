@@ -43,12 +43,25 @@ class _StageSpeakersState extends State<StageSpeakers> {
       if (widget.compact) {
         return KeyedSubtree(
           key: const ValueKey('room-speaker-stage-compact'),
-          child: _CompactStageSummary(
-            voice: widget.voice,
-            room: room,
-            speaker: speakers.first,
-            currentUserId: widget.currentUserId,
-            imageOrigin: widget.imageOrigin,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _CompactStageSummary(
+                voice: widget.voice,
+                room: room,
+                speaker: speakers.first,
+                currentUserId: widget.currentUserId,
+                imageOrigin: widget.imageOrigin,
+              ),
+              if (speakers.length > 1)
+                _StagePreview(
+                  voice: widget.voice,
+                  room: room,
+                  speakers: speakers.skip(1).toList(),
+                  currentUserId: widget.currentUserId,
+                  imageOrigin: widget.imageOrigin,
+                ),
+            ],
           ),
         );
       }
@@ -157,6 +170,12 @@ class _CompactStageSummary extends StatelessWidget {
           : muted
           ? context.l.micOff
           : context.l.micOn;
+      final hasTurn = speaker.id == room.activityTurnUserId;
+      final turn = hasTurn
+          ? (speaker.id == currentUserId
+                ? context.l.activityYourTurn
+                : context.l.activityTurn)
+          : null;
       final presence = context.l.roomStagePresence(
         room.speakers.length,
         room.audienceCount,
@@ -164,7 +183,7 @@ class _CompactStageSummary extends StatelessWidget {
 
       return Semantics(
         button: true,
-        label: [name, ?role, ?status, presence].join(', '),
+        label: [name, ?role, ?status, ?turn, presence].join(', '),
         child: InkWell(
           key: ValueKey('room-speaker-profile-${speaker.id}'),
           borderRadius: BorderRadius.circular(28),
@@ -223,6 +242,7 @@ class _CompactStageSummary extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (hasTurn) const _StageTurnMark(),
                   if (status != null)
                     Icon(
                       speaking
@@ -242,6 +262,89 @@ class _CompactStageSummary extends StatelessWidget {
         ),
       );
     },
+  );
+}
+
+class _StageTurnMark extends StatelessWidget {
+  const _StageTurnMark();
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    Icons.interests_outlined,
+    key: const ValueKey('room-activity-turn-mark'),
+    color: context.colors.tertiary,
+    size: 18,
+  );
+}
+
+class _StagePreview extends StatelessWidget {
+  const _StagePreview({
+    required this.voice,
+    required this.room,
+    required this.speakers,
+    required this.currentUserId,
+    required this.imageOrigin,
+  });
+
+  final LiveVoice voice;
+  final JoinedRoom room;
+  final List<RoomSpeaker> speakers;
+  final String currentUserId;
+  final Uri? imageOrigin;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: Space.xs,
+    children: [
+      for (final speaker in speakers.take(3))
+        ListenableBuilder(
+          listenable: voice.participantListenable(speaker.id) ?? voice,
+          builder: (context, _) {
+            final name = speaker.name ?? context.l.participant;
+            final speaking = voice.participantIsSpeaking(speaker.id) == true;
+            final turn = room.activityTurnUserId == speaker.id;
+            return IconButton(
+              key: ValueKey('room-compact-speaker-${speaker.id}'),
+              tooltip: [
+                name,
+                if (speaking) context.l.speaking,
+                if (turn)
+                  speaker.id == currentUserId
+                      ? context.l.activityYourTurn
+                      : context.l.activityTurn,
+              ].join(', '),
+              icon: Badge(
+                isLabelVisible: turn || speaking,
+                backgroundColor: turn
+                    ? context.colors.tertiaryContainer
+                    : context.colors.primaryContainer,
+                label: Icon(
+                  turn ? Icons.interests_outlined : Icons.graphic_eq,
+                  size: 12,
+                  color: turn
+                      ? context.colors.onTertiaryContainer
+                      : context.colors.onPrimaryContainer,
+                ),
+                child: PersonAvatar(
+                  name,
+                  radius: 15,
+                  imageUrl: speaker.avatarUrl,
+                  imageOrigin: imageOrigin,
+                ),
+              ),
+              onPressed: () => showRoomParticipantQuickSheet(
+                context,
+                voice: voice,
+                room: room,
+                participant: speaker,
+                currentUserId: currentUserId,
+                imageOrigin: imageOrigin,
+                onStage: true,
+              ),
+            );
+          },
+        ),
+    ],
   );
 }
 
@@ -279,6 +382,12 @@ class _StageParticipant extends StatelessWidget {
           : context.l.micOn;
       final name = speaker.name ?? context.l.participant;
       final avatarSize = avatarRadius * 2;
+      final hasTurn = speaker.id == room.activityTurnUserId;
+      final turn = hasTurn
+          ? (speaker.id == currentUserId
+                ? context.l.activityYourTurn
+                : context.l.activityTurn)
+          : null;
 
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -286,7 +395,7 @@ class _StageParticipant extends StatelessWidget {
           Semantics(
             key: ValueKey('room-speaker-status-${speaker.id}'),
             button: true,
-            label: [name, ?role, ?status].join(', '),
+            label: [name, ?role, ?status, ?turn].join(', '),
             child: InkWell(
               key: ValueKey('room-speaker-profile-${speaker.id}'),
               borderRadius: BorderRadius.circular(avatarRadius + Space.sm),
@@ -340,6 +449,7 @@ class _StageParticipant extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: context.text.labelLarge,
                       ),
+                      if (hasTurn) const _StageTurnMark(),
                       if (role != null || status != null)
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,

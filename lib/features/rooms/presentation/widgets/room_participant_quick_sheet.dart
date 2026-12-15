@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_details.dart';
@@ -15,9 +16,9 @@ Future<void> showRoomParticipantQuickSheet(
   required String currentUserId,
   required Uri? imageOrigin,
   required bool onStage,
-}) => showModalBottomSheet<void>(
+}) => showRoomSessionSheet<void>(
   context: context,
-  useSafeArea: true,
+  voice: voice,
   showDragHandle: true,
   builder: (sheetContext) => RoomParticipantQuickSheet(
     voice: voice,

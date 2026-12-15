@@ -598,5 +598,14 @@
   "matchReasonObjectives": "Vous apprenez pour la même raison : {items}",
   "@matchReasonObjectives": {"placeholders": {"items": {"type": "String"}}},
   "matchReasonAvailability": "{hours, plural, one{Vous êtes souvent libres en même temps, environ une heure par semaine} other{Vous êtes souvent libres en même temps, environ # heures par semaine}}",
-  "@matchReasonAvailability": {"placeholders": {"hours": {"type": "int"}}}
+  "@matchReasonAvailability": {"placeholders": {"hours": {"type": "int"}}},
+  "activityYourTurn": "À vous de jouer",
+  "activityTurn": "Tour de jeu",
+  "activityAnswerSubmitted": "Réponse envoyée",
+  "roomCompactStage": "Scène compacte",
+  "activityConnect": "Briser la glace",
+  "activityPractise": "Pratiquer ensemble",
+  "activityCreate": "Créer ensemble",
+  "activityDecide": "Faire un choix",
+  "activityEndedNotice": "Activité terminée"
 }

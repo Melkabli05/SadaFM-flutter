@@ -735,5 +735,14 @@
   "matchReasonObjectives": "Learning for the same reason: {items}",
   "@matchReasonObjectives": {"placeholders": {"items": {"type": "String"}}},
   "matchReasonAvailability": "{hours, plural, one{Usually free at the same time, about one hour a week} other{Usually free at the same time, about # hours a week}}",
-  "@matchReasonAvailability": {"placeholders": {"hours": {"type": "int"}}}
+  "@matchReasonAvailability": {"placeholders": {"hours": {"type": "int"}}},
+  "activityYourTurn": "Your turn",
+  "activityTurn": "Activity turn",
+  "activityAnswerSubmitted": "Answer submitted",
+  "roomCompactStage": "Compact stage",
+  "activityConnect": "Break the ice",
+  "activityPractise": "Practise together",
+  "activityCreate": "Be creative",
+  "activityDecide": "Make a choice",
+  "activityEndedNotice": "Activity ended"
 }

@@ -111,8 +111,38 @@ class _EditState extends ConsumerState<ActivityEditor> {
     });
   }
 
+  String? _quickPrompt() {
+    final topic = widget.roomTopic.trim();
+    return widget.modes.contains(RoomActivity.hotSeat) &&
+            topic.isNotEmpty &&
+            topic.characters.length <= 200
+        ? topic
+        : null;
+  }
+
+  void _selectMode(RoomActivity next, {String? prompt}) {
+    setState(() {
+      if (next != mode) {
+        mode = next;
+        answer = null;
+        error = null;
+        for (final field in fields) {
+          field.clear();
+        }
+      }
+      if (prompt != null) fields.first.text = prompt;
+    });
+  }
+
   @override
   Widget build(BuildContext c) {
+    final quickPrompt = _quickPrompt();
+    final groups = [
+      (c.l.activityConnect, [RoomActivity.hotSeat, RoomActivity.truths]),
+      (c.l.activityPractise, [RoomActivity.quiz, RoomActivity.word]),
+      (c.l.activityCreate, [RoomActivity.story]),
+      (c.l.activityDecide, [RoomActivity.poll]),
+    ];
     final choices = mode == RoomActivity.quiz || mode == RoomActivity.poll;
     final truths = mode == RoomActivity.truths;
     final labels = truths
@@ -134,46 +164,62 @@ class _EditState extends ConsumerState<ActivityEditor> {
             children: [
               Text(c.l.activities, style: c.text.headlineSmall),
               const SizedBox(height: 12),
-              if (widget.modes.length > 1)
-                Wrap(
-                  spacing: Space.sm,
-                  runSpacing: Space.xs,
-                  children: [
-                    for (final option in widget.modes)
-                      ChoiceChip(
-                        label: Text(option.label(c)),
-                        selected: mode == option,
-                        materialTapTargetSize: MaterialTapTargetSize.padded,
-                        onSelected: busy
-                            ? null
-                            : (selected) {
-                                if (!selected || option == mode) return;
-                                setState(() {
-                                  mode = option;
-                                  answer = null;
-                                  error = null;
-                                  for (final field in fields) {
-                                    field.clear();
-                                  }
-                                });
-                              },
-                      ),
-                  ],
-                )
-              else
-                Text(mode.label(c), style: c.text.titleMedium),
-              if (mode == RoomActivity.hotSeat &&
-                  widget.roomTopic.trim().isNotEmpty &&
-                  widget.roomTopic.trim().characters.length <= 200)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    onPressed: busy
-                        ? null
-                        : () => fields.first.text = widget.roomTopic.trim(),
-                    child: Text(c.l.activityUseRoomTopic),
+              if (quickPrompt != null && widget.modes.length > 1)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  enabled: !busy,
+                  onTap: busy
+                      ? null
+                      : () => _selectMode(
+                          RoomActivity.hotSeat,
+                          prompt: quickPrompt,
+                        ),
+                  leading: const Icon(Icons.bolt_outlined),
+                  title: Text(c.l.activityUseRoomTopic),
+                  subtitle: Text(
+                    quickPrompt,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
+              if (widget.modes.length > 1) ...[
+                for (final (label, options) in groups)
+                  if (options.any(widget.modes.contains)) ...[
+                    Text(label, style: c.text.labelMedium),
+                    Wrap(
+                      spacing: Space.sm,
+                      runSpacing: Space.xs,
+                      children: [
+                        for (final option in options.where(
+                          widget.modes.contains,
+                        ))
+                          ChoiceChip(
+                            label: Text(option.label(c)),
+                            selected: mode == option,
+                            materialTapTargetSize: MaterialTapTargetSize.padded,
+                            onSelected: busy
+                                ? null
+                                : (selected) {
+                                    if (selected) _selectMode(option);
+                                  },
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Space.sm),
+                  ],
+              ] else ...[
+                Text(mode.label(c), style: c.text.titleMedium),
+                if (quickPrompt != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      onPressed: busy
+                          ? null
+                          : () => _selectMode(mode, prompt: quickPrompt),
+                      child: Text(c.l.activityUseRoomTopic),
+                    ),
+                  ),
+              ],
               const SizedBox(height: Space.sm),
               for (var i = 0; i < labels.length; i++)
                 TextFormField(

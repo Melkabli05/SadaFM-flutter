@@ -598,5 +598,14 @@
   "matchReasonObjectives": "تتعلمان للسبب نفسه: {items}",
   "@matchReasonObjectives": {"placeholders": {"items": {"type": "String"}}},
   "matchReasonAvailability": "{hours, plural, zero{غالبًا ما تكونان متاحين في الوقت نفسه، نحو صفر ساعة أسبوعيًا} one{غالبًا ما تكونان متاحين في الوقت نفسه، نحو ساعة واحدة أسبوعيًا} two{غالبًا ما تكونان متاحين في الوقت نفسه، نحو ساعتين أسبوعيًا} few{غالبًا ما تكونان متاحين في الوقت نفسه، نحو # ساعات أسبوعيًا} many{غالبًا ما تكونان متاحين في الوقت نفسه، نحو # ساعة أسبوعيًا} other{غالبًا ما تكونان متاحين في الوقت نفسه، نحو # ساعة أسبوعيًا}}",
-  "@matchReasonAvailability": {"placeholders": {"hours": {"type": "int"}}}
+  "@matchReasonAvailability": {"placeholders": {"hours": {"type": "int"}}},
+  "activityYourTurn": "دورك الآن",
+  "activityTurn": "دور النشاط",
+  "activityAnswerSubmitted": "تم إرسال الإجابة",
+  "roomCompactStage": "عرض مصغّر للمنصّة",
+  "activityConnect": "كسر الجليد",
+  "activityPractise": "تدرّبوا معًا",
+  "activityCreate": "أبدعوا معًا",
+  "activityDecide": "اختاروا معًا",
+  "activityEndedNotice": "انتهى النشاط"
 }

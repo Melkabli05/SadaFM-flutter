@@ -22,6 +22,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invi
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_output_control.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_bluetooth_permission_notice.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_leave_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_invite_sheet.dart';
@@ -101,9 +102,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         await session.refresh();
         return;
       }
-      final result = await showModalBottomSheet<String>(
+      final result = await showRoomSessionSheet<String>(
         context: context,
-        useSafeArea: true,
+        voice: session,
         builder: (sheetContext) => RoomHostLeaveSheet(
           successors: guests.values.toList(),
           onSelect: (userId) => Navigator.pop(sheetContext, userId),
@@ -138,9 +139,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     LiveVoice voice,
     JoinedRoom joined,
   ) async {
-    await showModalBottomSheet<void>(
+    await showRoomSessionSheet<void>(
       context: context,
-      useSafeArea: true,
+      voice: voice,
       isScrollControlled: true,
       builder: (context) => RoomHostSettingsSheet(
         room: joined,
@@ -241,6 +242,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         _ => false,
       };
 
+  void _selectFocus(LiveRoomFocus focus) {
+    if (focus == LiveRoomFocus.activity && _commentFocusNode.hasFocus) {
+      _commentFocusNode.unfocus();
+    }
+    setState(() => _focus = focus);
+  }
+
   @override
   Widget build(BuildContext context) {
     final voice = ref.watch(liveVoiceProvider);
@@ -265,7 +273,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     if (!_joinAttemptScheduled && details.asData?.value != null) {
       _joinAttemptScheduled = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || voice.unavailableRoom?.roomId == id) return;
         if (voice.roomId == null ||
             (voice.roomId == id && !voice.connected && !voice.busy)) {
           unawaited(voice.connect(id));
@@ -275,6 +283,23 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     return ListenableBuilder(
       listenable: voice,
       builder: (context, _) {
+        final unavailable = voice.unavailableRoom;
+        if (unavailable?.roomId == id) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: Center(
+              child: Semantics(
+                liveRegion: true,
+                child: EmptyContent(
+                  icon: Icons.headset_off_outlined,
+                  text: unavailable!.ended
+                      ? context.l.roomEnded
+                      : context.l.roomUnavailable,
+                ),
+              ),
+            ),
+          );
+        }
         final isHere = voice.roomId == id;
         final joined = isHere ? voice.joined : null;
         final replyTo = _replyTo ?? (isHere ? voice.draftReplyTo : null);
@@ -347,9 +372,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                   tooltip: context.l.inviteSomeone,
                   onPressed: voice.busy || !voice.connected || !voice.fresh
                       ? null
-                      : () => showModalBottomSheet<void>(
+                      : () => showRoomSessionSheet<void>(
                           context: context,
-                          useSafeArea: true,
+                          voice: voice,
                           isScrollControlled: true,
                           builder: (context) => RoomInviteSheet(
                             myId: myId,
@@ -399,7 +424,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     height: (MediaQuery.textScalerOf(context).scale(16) + 40)
                         .clamp(64.0, 128.0)
                         .toDouble(),
-                    onSelected: (focus) => setState(() => _focus = focus),
+                    onSelected: _selectFocus,
                   )
                 : null,
           ),
@@ -639,8 +664,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                         nativeLanguage: nativeLanguage,
                         imageOrigin: imageOrigin,
                         focus: _focus,
-                        onFocusChanged: (focus) =>
-                            setState(() => _focus = focus),
+                        onFocusChanged: _selectFocus,
                         onReplySelected: onReplySelected,
                         keyboardOpen: keyboardOpen,
                         commentTyping:

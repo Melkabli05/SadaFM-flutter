@@ -31,6 +31,18 @@ class _ConnectedVoice extends LiveVoice {
 
   @override
   bool get connected => true;
+
+  void updateRoom(Map<String, dynamic> data) {
+    joined = JoinedRoom.fromJson(data);
+    notifyListeners();
+  }
+
+  void endRoom() {
+    unavailableRoom = (roomId: roomId!, ended: true);
+    roomId = null;
+    joined = null;
+    notifyListeners();
+  }
 }
 
 Map<String, dynamic> _roomJson() => {
@@ -203,11 +215,8 @@ void main() {
       expect(find.text('Comment 5'), findsOneWidget);
       expect(find.text('Comment 4'), findsNothing);
       expect(
-        tester
-            .widget<ExpansionTile>(find.byType(ExpansionTile))
-            .controller!
-            .isExpanded,
-        isTrue,
+        find.byKey(const ValueKey('room-expanded-activity')),
+        findsOneWidget,
       );
       expect(
         tester.widget<TextField>(composer).controller!.text,
@@ -319,7 +328,11 @@ void main() {
       await tester.enterText(composer, 'Comment draft');
       tester.view.viewInsets = const FakeViewPadding(bottom: 270);
       await tester.pumpAndSettle();
-      expect(strip, findsNothing);
+      expect(
+        find.byKey(const ValueKey('room-expanded-activity')),
+        findsNothing,
+      );
+      expect(tester.widget<TextField>(composer).focusNode!.hasFocus, isTrue);
       expect(voice.draft, 'Comment draft');
 
       tester.view.viewInsets = FakeViewPadding.zero;
@@ -356,6 +369,97 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('a realtime activity does not take focus from a comment', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient(
+        (_) async => http.Response(jsonEncode(_roomJson()), 200),
+      ),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(_joinedRoomJson());
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(_roomApp(api: api, voice: voice));
+    await tester.pumpAndSettle();
+    final composer = find.descendant(
+      of: find.byType(RoomCommentComposer),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(composer, 'Still writing');
+    final micWasOn = voice.micOn;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 235);
+    await tester.pumpAndSettle();
+    voice.updateRoom(
+      _joinedRoomJson(
+        activity: {
+          'id': 'hot-1',
+          'type': 'HOT_SEAT',
+          'speakerUserId': 'host',
+          'prompt': 'What are you learning?',
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<TextField>(composer).focusNode!.hasFocus, isTrue);
+    expect(voice.draft, 'Still writing');
+    expect(voice.micOn, micWasOn);
+    expect(find.byKey(const ValueKey('room-expanded-activity')), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    final strip = find.byKey(const ValueKey('room-activity-strip'));
+    expect(
+      find.descendant(of: strip, matching: find.text('Your turn')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('room-activity-turn-mark')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('room termination dismisses its host sheet and explains exit', (
+    tester,
+  ) async {
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient(
+        (_) async => http.Response(jsonEncode(_roomJson()), 200),
+      ),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(_joinedRoomJson());
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(_roomApp(api: api, voice: voice));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Room settings'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+
+    voice.endRoom();
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.text('Room ended'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Arabic focus selector supports 320dp and enlarged text', (
     tester,

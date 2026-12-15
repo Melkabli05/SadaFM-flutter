@@ -184,6 +184,28 @@ class JoinedRoom {
       snapshot['engagement']?['poll'] as Map<String, dynamic>?;
   Map<String, dynamic>? get activity =>
       snapshot['engagement']?['activity'] as Map<String, dynamic>?;
+  String? get activityTurnUserId {
+    final active = activity;
+    if (active?['type'] != 'HOT_SEAT' && active?['type'] != 'FINISH_SENTENCE') {
+      return null;
+    }
+    final userId = active?['speakerUserId'];
+    return userId is String && userId.isNotEmpty ? userId : null;
+  }
+
+  ({String roomId, String activityId, String? prompt, String? turnUserId})?
+  get activityDraftKey {
+    final active = activity;
+    final activityId = active?['id'];
+    if (activityId is! String || activityId.isEmpty) return null;
+    return (
+      roomId: room.id,
+      activityId: activityId,
+      prompt: active?['prompt'] as String?,
+      turnUserId: activityTurnUserId,
+    );
+  }
+
   List<RoomMessage> get messages => (snapshot['chat']['comments'] as List)
       .cast<Map<String, dynamic>>()
       .map(RoomMessage.fromJson)
