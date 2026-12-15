@@ -1,17 +1,25 @@
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 
 class RoomSpeaker {
-  const RoomSpeaker(this.id, this.name, this.avatarUrl, {this.nativeLanguage});
+  const RoomSpeaker(
+    this.id,
+    this.name,
+    this.avatarUrl, {
+    this.nativeLanguage,
+    this.username,
+  });
   factory RoomSpeaker.fromJson(Map<String, dynamic> data) => RoomSpeaker(
     data['userId'] as String,
     data['displayName'] as String?,
     data['avatarUrl'] as String?,
     nativeLanguage: data['nativeLanguage'] as String?,
+    username: data['username'] as String?,
   );
   final String id;
   final String? name;
   final String? avatarUrl;
   final String? nativeLanguage;
+  final String? username;
 }
 
 class RoomAudiencePage {
@@ -28,10 +36,86 @@ class RoomAudiencePage {
   final String? nextCursor;
 }
 
+class RoomCommentMention {
+  const RoomCommentMention({
+    required this.userId,
+    required this.offset,
+    required this.length,
+    this.username,
+    this.displayName,
+  });
+
+  factory RoomCommentMention.fromJson(Map<String, dynamic> data) =>
+      RoomCommentMention(
+        userId: data['userId'] as String,
+        offset: data['offset'] as int,
+        length: data['length'] as int,
+        username: data['username'] as String?,
+        displayName: data['displayName'] as String?,
+      );
+
+  final String userId;
+  final int offset;
+  final int length;
+  final String? username;
+  final String? displayName;
+
+  Map<String, Object?> toJson() => {
+    'userId': userId,
+    'offset': offset,
+    'length': length,
+    if (username != null) 'username': username,
+    if (displayName != null) 'displayName': displayName,
+  };
+}
+
 class RoomMessage {
-  const RoomMessage(this.id, this.author, this.content, this.type, this.pinned);
+  const RoomMessage({
+    required this.id,
+    required this.author,
+    required this.content,
+    required this.type,
+    required this.pinned,
+    this.createdAt,
+    this.pinnedAt,
+    this.correctedContent,
+    this.correctionStatus,
+    this.correctionForAuthorId,
+    this.replyTo,
+    this.tip,
+    this.mentions = const [],
+    this.width,
+    this.height,
+  });
+
+  factory RoomMessage.fromJson(Map<String, dynamic> data) => RoomMessage(
+    id: data['id'] as String,
+    author: data['authorId'] as String,
+    content: data['content'] as String,
+    type: data['type'] as String,
+    pinned: data['pinnedAt'] != null,
+    createdAt: DateTime.tryParse(data['createdAt'] as String? ?? ''),
+    pinnedAt: DateTime.tryParse(data['pinnedAt'] as String? ?? ''),
+    correctedContent: data['correctedContent'] as String?,
+    correctionStatus: data['correctionStatus'] as String?,
+    correctionForAuthorId: data['correctionForAuthorId'] as String?,
+    replyTo: data['replyTo'] as String?,
+    tip: data['tip'] as String?,
+    mentions: (data['mentions'] as List? ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(RoomCommentMention.fromJson)
+        .toList(),
+    width: data['width'] as int?,
+    height: data['height'] as int?,
+  );
+
   final String id, author, content, type;
   final bool pinned;
+  final DateTime? createdAt, pinnedAt;
+  final String? correctedContent, correctionStatus, correctionForAuthorId;
+  final String? replyTo, tip;
+  final List<RoomCommentMention> mentions;
+  final int? width, height;
 }
 
 class JoinedRoom {
@@ -100,16 +184,10 @@ class JoinedRoom {
       snapshot['engagement']?['poll'] as Map<String, dynamic>?;
   Map<String, dynamic>? get activity =>
       snapshot['engagement']?['activity'] as Map<String, dynamic>?;
-  List<RoomMessage> get messages => [
-    for (final m in snapshot['chat']['comments'] as List)
-      RoomMessage(
-        m['id'] as String,
-        m['authorId'] as String,
-        m['content'] as String,
-        m['type'] as String,
-        m['pinnedAt'] != null,
-      ),
-  ];
+  List<RoomMessage> get messages => (snapshot['chat']['comments'] as List)
+      .cast<Map<String, dynamic>>()
+      .map(RoomMessage.fromJson)
+      .toList();
   String? get chatTopic => snapshot['chat']['topic'] as String?;
   List<String> get mutedCommenters =>
       (snapshot['chat']['mutedUsers'] as List? ?? const []).cast<String>();

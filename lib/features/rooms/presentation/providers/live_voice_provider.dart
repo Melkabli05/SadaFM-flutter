@@ -119,6 +119,8 @@ class LiveVoice extends ChangeNotifier {
   JoinedRoom? joined;
   List<RoomReactionBurst> reactionBursts = [];
   String draft = '';
+  List<RoomCommentMention> draftMentions = [];
+  RoomMessage? draftReplyTo;
   bool get connected => _media?.connectionState == lk.ConnectionState.connected;
   bool get reconnecting =>
       _media?.connectionState == lk.ConnectionState.reconnecting;
@@ -499,6 +501,8 @@ class LiveVoice extends ChangeNotifier {
         soloRoomIdleWarningTargetUserId = null;
         _pendingMute = false;
         draft = '';
+        draftMentions = [];
+        draftReplyTo = null;
       }
     } finally {
       _fetching = false;
@@ -829,6 +833,8 @@ class LiveVoice extends ChangeNotifier {
       soloRoomIdleWarningTargetUserId = null;
       _pendingMute = false;
       draft = '';
+      draftMentions = [];
+      draftReplyTo = null;
     } catch (e) {
       error = e;
     } finally {
@@ -997,6 +1003,8 @@ class LiveVoice extends ChangeNotifier {
     soloRoomIdleWarningTargetUserId = null;
     _pendingMute = false;
     draft = '';
+    draftMentions = [];
+    draftReplyTo = null;
   }
 
   Future<bool> transferHost(String member) async {

@@ -44,6 +44,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
 
   bool _joinAttemptScheduled = false;
   LiveRoomFocus _focus = LiveRoomFocus.conversation;
+  RoomMessage? _replyTo;
 
   @override
   void didUpdateWidget(covariant LiveRoomScreen oldWidget) {
@@ -51,6 +52,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     if (oldWidget.id != widget.id) {
       _joinAttemptScheduled = false;
       _focus = LiveRoomFocus.conversation;
+      _replyTo = null;
     }
   }
 
@@ -238,7 +240,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         ),
       );
     }
-    final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
+    final configuration = ref.watch(configurationProvider);
+    final imageOrigin = Uri.parse(configuration.userOrigin);
     final details = ref.watch(roomDetailsProvider(id));
     if (!_joinAttemptScheduled && details.asData?.value != null) {
       _joinAttemptScheduled = true;
@@ -255,6 +258,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       builder: (context, _) {
         final isHere = voice.roomId == id;
         final joined = isHere ? voice.joined : null;
+        final replyTo = _replyTo ?? (isHere ? voice.draftReplyTo : null);
         final room = joined?.room ?? details.asData?.value;
         if (room == null) {
           final failure = details.error;
@@ -382,85 +386,100 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           ),
           body: SafeArea(
             top: false,
-            child: PageBody(
-              children: [
-                RoomContextHeader(room: room),
-                const SizedBox(height: Space.lg),
-                if (_hasBluetoothPermissionNotice(voice)) ...[
-                  RoomBluetoothPermissionNotice(
-                    state: voice.bluetoothPermissionState,
-                    busy: voice.bluetoothPermissionBusy,
-                    onRetry: voice.retryBluetoothPermission,
-                    onOpenSettings: () => _openAppSettings(context),
-                  ),
-                  const SizedBox(height: Space.md),
-                ],
-                if ((isHere || voice.roomId == null) && voice.error != null)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(switch (voice.error) {
-                      MicrophoneFailure.permissionDenied =>
-                        context.l.micPermissionHelp,
-                      MicrophoneFailure.unavailable => context.l.micUnavailable,
-                      _ => requestMessage(context, voice.error!),
-                    }),
-                  ),
-                if (voice.busy) const LinearProgressIndicator(),
-                if (isHere && joined != null)
-                  SoloRoomKeepalive(voice: voice, room: joined, myId: myId),
-                if (isHere && joined?.role == 'LISTENER')
-                  MicroMicInvitePrompt(voice: voice),
-                if (!isHere || !voice.connected) ...[
-                  const SizedBox(height: 16),
-                  if (voice.busy)
-                    FilledButton.icon(
-                      onPressed: null,
-                      icon: const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                      label: Text(context.l.joining),
-                    )
-                  else if (voice.roomId == null || isHere)
-                    FilledButton.icon(
-                      onPressed: voice.busy ? null : () => voice.connect(id),
-                      icon: const Icon(Icons.headphones),
-                      label: Text(
-                        isHere ? context.l.reconnect : context.l.joinMuted,
-                      ),
-                    ),
-                  if (voice.roomId != null && !isHere)
-                    FilledButton.icon(
-                      onPressed: voice.busy
-                          ? null
-                          : () => switchRoom(context, voice, myId),
-                      icon: const Icon(Icons.swap_horiz),
-                      label: Text(context.l.switchLiveRoom),
-                    ),
-                ],
-                if (isHere && !voice.connected && voice.micOn)
-                  FilledButton.icon(
-                    onPressed: () => voice.microphone(false),
-                    icon: const Icon(Icons.mic_off),
-                    label: Text(context.l.mute),
-                  ),
-                if (isHere && voice.connected && !voice.fresh)
-                  TextButton(
-                    onPressed: voice.refresh,
-                    child: Text(context.l.tryAgain),
-                  ),
-                if (isHere && voice.connected && joined != null)
-                  LiveRoomMainContent(
+            child: isHere && voice.connected && joined != null
+                ? _activeRoomBody(
+                    context,
                     voice: voice,
                     room: joined,
-                    currentUserId: myId,
+                    myId: myId,
+                    nativeLanguage: profile.value!.nativeLanguage,
                     imageOrigin: imageOrigin,
-                    focus: _focus,
-                    onFocusChanged: (focus) => setState(() => _focus = focus),
-                    keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
+                    gifApiKey: configuration.klipyApiKey,
+                    replyTo: replyTo,
+                    onReplySelected: (message) {
+                      voice.draftReplyTo = message;
+                      setState(() => _replyTo = message);
+                    },
+                  )
+                : PageBody(
+                    children: [
+                      RoomContextHeader(room: room),
+                      const SizedBox(height: Space.lg),
+                      if (_hasBluetoothPermissionNotice(voice)) ...[
+                        RoomBluetoothPermissionNotice(
+                          state: voice.bluetoothPermissionState,
+                          busy: voice.bluetoothPermissionBusy,
+                          onRetry: voice.retryBluetoothPermission,
+                          onOpenSettings: () => _openAppSettings(context),
+                        ),
+                        const SizedBox(height: Space.md),
+                      ],
+                      if ((isHere || voice.roomId == null) &&
+                          voice.error != null)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(switch (voice.error) {
+                            MicrophoneFailure.permissionDenied =>
+                              context.l.micPermissionHelp,
+                            MicrophoneFailure.unavailable =>
+                              context.l.micUnavailable,
+                            _ => requestMessage(context, voice.error!),
+                          }),
+                        ),
+                      if (voice.busy) const LinearProgressIndicator(),
+                      if (isHere && joined != null)
+                        SoloRoomKeepalive(
+                          voice: voice,
+                          room: joined,
+                          myId: myId,
+                        ),
+                      if (isHere && joined?.role == 'LISTENER')
+                        MicroMicInvitePrompt(voice: voice),
+                      if (!isHere || !voice.connected) ...[
+                        const SizedBox(height: 16),
+                        if (voice.busy)
+                          FilledButton.icon(
+                            onPressed: null,
+                            icon: const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            label: Text(context.l.joining),
+                          )
+                        else if (voice.roomId == null || isHere)
+                          FilledButton.icon(
+                            onPressed: voice.busy
+                                ? null
+                                : () => voice.connect(id),
+                            icon: const Icon(Icons.headphones),
+                            label: Text(
+                              isHere
+                                  ? context.l.reconnect
+                                  : context.l.joinMuted,
+                            ),
+                          ),
+                        if (voice.roomId != null && !isHere)
+                          FilledButton.icon(
+                            onPressed: voice.busy
+                                ? null
+                                : () => switchRoom(context, voice, myId),
+                            icon: const Icon(Icons.swap_horiz),
+                            label: Text(context.l.switchLiveRoom),
+                          ),
+                      ],
+                      if (isHere && !voice.connected && voice.micOn)
+                        FilledButton.icon(
+                          onPressed: () => voice.microphone(false),
+                          icon: const Icon(Icons.mic_off),
+                          label: Text(context.l.mute),
+                        ),
+                      if (isHere && voice.connected && !voice.fresh)
+                        TextButton(
+                          onPressed: voice.refresh,
+                          child: Text(context.l.tryAgain),
+                        ),
+                    ],
                   ),
-              ],
-            ),
           ),
           bottomNavigationBar: isHere && voice.connected && joined != null
               ? AnimatedPadding(
@@ -483,7 +502,24 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            RoomCommentComposer(voice: voice, room: joined),
+                            RoomCommentComposer(
+                              key: ValueKey('room-composer-${joined.room.id}'),
+                              voice: voice,
+                              room: joined,
+                              myId: myId,
+                              nativeLanguage: profile.value!.nativeLanguage,
+                              participants: [
+                                ...joined.speakers,
+                                ...joined.audience,
+                              ],
+                              imageOrigin: imageOrigin,
+                              gifApiKey: configuration.klipyApiKey,
+                              replyTo: replyTo,
+                              onClearReply: () {
+                                voice.draftReplyTo = null;
+                                setState(() => _replyTo = null);
+                              },
+                            ),
                             const SizedBox(height: Space.xs),
                             _buildStageActions(context, voice, joined, myId),
                             if (MediaQuery.viewInsetsOf(context).bottom ==
@@ -517,6 +553,90 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       },
     );
   }
+
+  Widget _activeRoomBody(
+    BuildContext context, {
+    required LiveVoice voice,
+    required JoinedRoom room,
+    required String myId,
+    required String nativeLanguage,
+    required Uri imageOrigin,
+    required String gifApiKey,
+    required RoomMessage? replyTo,
+    required ValueChanged<RoomMessage> onReplySelected,
+  }) => LayoutBuilder(
+    builder: (context, constraints) {
+      final horizontalPadding =
+          constraints.maxWidth >
+              SadaBreakpoints.contentMaxWidth + 2 * Space.page
+          ? (constraints.maxWidth - SadaBreakpoints.contentMaxWidth) / 2
+          : constraints.maxWidth < SadaBreakpoints.extraCompact
+          ? Space.lg
+          : Space.page;
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.sm),
+              child: RoomContextHeader(room: room.room),
+            ),
+            if (_hasBluetoothPermissionNotice(voice)) ...[
+              RoomBluetoothPermissionNotice(
+                state: voice.bluetoothPermissionState,
+                busy: voice.bluetoothPermissionBusy,
+                onRetry: voice.retryBluetoothPermission,
+                onOpenSettings: () => _openAppSettings(context),
+              ),
+              const SizedBox(height: Space.xs),
+            ],
+            if (voice.error != null)
+              Semantics(
+                liveRegion: true,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: Space.xs),
+                  child: Text(switch (voice.error) {
+                    MicrophoneFailure.permissionDenied =>
+                      context.l.micPermissionHelp,
+                    MicrophoneFailure.unavailable => context.l.micUnavailable,
+                    _ => requestMessage(context, voice.error!),
+                  }),
+                ),
+              ),
+            if (voice.busy) const LinearProgressIndicator(),
+            if (room.role == 'HOST')
+              SoloRoomKeepalive(voice: voice, room: room, myId: myId),
+            if (room.role == 'LISTENER') MicroMicInvitePrompt(voice: voice),
+            if (voice.connected && !voice.fresh)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: voice.refresh,
+                  child: Text(context.l.tryAgain),
+                ),
+              ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: Space.sm),
+                child: LiveRoomMainContent(
+                  voice: voice,
+                  room: room,
+                  currentUserId: myId,
+                  nativeLanguage: nativeLanguage,
+                  imageOrigin: imageOrigin,
+                  focus: _focus,
+                  onFocusChanged: (focus) => setState(() => _focus = focus),
+                  onReplySelected: onReplySelected,
+                  keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }
 
 class _RoomFocusSelector extends StatelessWidget

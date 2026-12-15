@@ -12,6 +12,7 @@ class MobileConfiguration {
     this.userOrigin,
     this.roomOrigin, {
     this.localDevelopment = false,
+    this.klipyApiKey = '',
   });
   const MobileConfiguration.environment()
     : this(
@@ -21,10 +22,12 @@ class MobileConfiguration {
         const String.fromEnvironment('USER_API_ORIGIN'),
         const String.fromEnvironment('LIVE_API_ORIGIN'),
         localDevelopment: const bool.fromEnvironment('LOCAL_DEVELOPMENT'),
+        klipyApiKey: const String.fromEnvironment('KLIPY_API_KEY'),
       );
 
   final String domain, clientId, audience, userOrigin, roomOrigin;
   final bool localDevelopment;
+  final String klipyApiKey;
   static const scheme = 'com.sadafm.mobile';
 
   bool get configured {

@@ -213,13 +213,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Comment 1'), findsOneWidget);
       expect(find.text('Comment 5'), findsOneWidget);
-      expect(
-        tester
-            .widget<ExpansionTile>(find.byType(ExpansionTile))
-            .controller!
-            .isExpanded,
-        isFalse,
-      );
+      expect(find.byType(ExpansionTile), findsNothing);
       expect(
         find.byKey(const ValueKey('room-show-full-stage')),
         findsOneWidget,

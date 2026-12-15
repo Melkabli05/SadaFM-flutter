@@ -15,9 +15,11 @@ class LiveRoomMainContent extends StatelessWidget {
     required this.voice,
     required this.room,
     required this.currentUserId,
+    required this.nativeLanguage,
     required this.imageOrigin,
     required this.focus,
     required this.onFocusChanged,
+    required this.onReplySelected,
     required this.keyboardOpen,
     super.key,
   });
@@ -25,9 +27,11 @@ class LiveRoomMainContent extends StatelessWidget {
   final LiveVoice voice;
   final JoinedRoom room;
   final String currentUserId;
+  final String nativeLanguage;
   final Uri imageOrigin;
   final LiveRoomFocus focus;
   final ValueChanged<LiveRoomFocus> onFocusChanged;
+  final ValueChanged<RoomMessage> onReplySelected;
   final bool keyboardOpen;
 
   @override
@@ -83,33 +87,86 @@ class LiveRoomMainContent extends StatelessWidget {
       maxVisibleComments: switch (focus) {
         LiveRoomFocus.conversation => keyboardOpen ? 1 : 3,
         LiveRoomFocus.activity => 1,
-        LiveRoomFocus.comments => keyboardOpen ? 1 : null,
+        LiveRoomFocus.comments => null,
       },
+      expandedComments: focus == LiveRoomFocus.comments,
       onViewAllComments: keyboardOpen
           ? null
           : () => onFocusChanged(LiveRoomFocus.comments),
+      nativeLanguage: nativeLanguage,
+      onReplySelected: onReplySelected,
     );
 
-    if (SadaLayout.windowMode(context) == SadaWindowMode.expanded) {
-      return Row(
-        key: const ValueKey('live-room-expanded-content'),
-        crossAxisAlignment: CrossAxisAlignment.start,
+    if (focus == LiveRoomFocus.comments) {
+      final compactStageSummary = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: stage),
-          const SizedBox(width: Space.lg),
+          StageSpeakers(
+            voice: voice,
+            room: room,
+            currentUserId: currentUserId,
+            imageOrigin: imageOrigin,
+            compact: true,
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('room-show-full-stage'),
+              onPressed: () {
+                if (keyboardOpen) FocusManager.instance.primaryFocus?.unfocus();
+                onFocusChanged(LiveRoomFocus.conversation);
+              },
+              icon: const Icon(Icons.groups_outlined),
+              label: Text(context.l.roomShowFullStage),
+            ),
+          ),
+        ],
+      );
+      if (SadaLayout.windowMode(context) == SadaWindowMode.expanded) {
+        return Row(
+          key: const ValueKey('live-room-expanded-comments'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: compactStageSummary),
+            const SizedBox(width: Space.lg),
+            Expanded(child: conversation),
+          ],
+        );
+      }
+      return Column(
+        key: const ValueKey('live-room-comments-focus'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          compactStageSummary,
           Expanded(child: conversation),
         ],
       );
     }
 
-    return Column(
-      key: const ValueKey('live-room-stacked-content'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        stage,
-        const SizedBox(height: Space.md),
-        conversation,
-      ],
+    if (SadaLayout.windowMode(context) == SadaWindowMode.expanded) {
+      return SingleChildScrollView(
+        child: Row(
+          key: const ValueKey('live-room-expanded-content'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: stage),
+            const SizedBox(width: Space.lg),
+            Expanded(child: conversation),
+          ],
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      child: Column(
+        key: const ValueKey('live-room-stacked-content'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          stage,
+          const SizedBox(height: Space.md),
+          conversation,
+        ],
+      ),
     );
   }
 }

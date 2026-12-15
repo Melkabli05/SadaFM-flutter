@@ -1,4 +1,5 @@
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 
 class RoomApi {
   const RoomApi(this.http);
@@ -77,10 +78,31 @@ class RoomApi {
     _room(id, ['reactions']),
     body: {'reaction': reaction},
   );
-  Future<ApiResponse> comment(String id, String text) => http.request(
+  Future<ApiResponse> comment(
+    String id, {
+    required String type,
+    required String content,
+    String? correctedContent,
+    String? replyTo,
+    String? tip,
+    List<RoomCommentMention>? mentions,
+    int? width,
+    int? height,
+  }) => http.request(
     'POST',
     _room(id, ['comments']),
-    body: {'type': 'TEXT', 'content': text},
+    body: {
+      'type': type,
+      'content': content,
+      'correctedContent': ?correctedContent,
+      'replyTo': ?replyTo,
+      'tip': ?(tip?.isNotEmpty == true ? tip : null),
+      'mentions': ?(mentions?.isNotEmpty == true
+          ? mentions!.map((mention) => mention.toJson()).toList()
+          : null),
+      'width': ?width,
+      'height': ?height,
+    },
   );
   Future<ApiResponse> react(String id, String commentId, String? reaction) =>
       http.request(
@@ -107,6 +129,24 @@ class RoomApi {
         pinned ? 'PUT' : 'DELETE',
         _room(id, ['comments', commentId, 'pin']),
       );
+  Future<ApiResponse> resolveCorrection(
+    String id,
+    String commentId,
+    String status,
+  ) => http.request(
+    'PUT',
+    _room(id, ['comments', commentId, 'correction-resolution']),
+    body: {'status': status},
+  );
+  Future<ApiResponse> translateComment(
+    String id,
+    String commentId,
+    String targetLanguage,
+  ) => http.request(
+    'POST',
+    _room(id, ['comments', commentId, 'translation']),
+    body: {'targetLanguage': targetLanguage},
+  );
   Future<ApiResponse> acceptInvite(String id) =>
       http.request('POST', _room(id, ['stage', 'invite', 'accept']));
   Future<ApiResponse> microMic(String id, bool enabled) => http.request(

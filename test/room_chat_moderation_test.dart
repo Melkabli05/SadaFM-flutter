@@ -187,13 +187,13 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Comment actions'));
+    await tester.tap(find.text('Good morning'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pin comment'));
     await tester.pumpAndSettle();
     expect(voice.joined!.messages.single.pinned, isTrue);
 
-    await tester.tap(find.byTooltip('Comment actions'));
+    await tester.tap(find.text('Good morning'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mute in chat'));
     await tester.pumpAndSettle();
@@ -204,11 +204,13 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Mute'));
     await tester.pumpAndSettle();
     expect(voice.joined!.mutedCommenters, ['bob']);
+    await tester.tap(find.text('Muted people'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Allow comments'));
     await tester.pumpAndSettle();
     expect(voice.joined!.mutedCommenters, isEmpty);
 
-    await tester.tap(find.byTooltip('Comment actions'));
+    await tester.tap(find.text('Good morning'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete comment'));
     await tester.pumpAndSettle();
@@ -242,7 +244,7 @@ void main() {
     expect(voice.joined!.chatTopic, 'Practice the past tense');
     expect(find.text('Practice the past tense'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Comment actions'));
+    await tester.tap(find.text('Good morning'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete comment'));
     await tester.pumpAndSettle();
@@ -416,9 +418,7 @@ void main() {
       findsOneWidget,
     );
 
-    final composer = find.byType(TextField);
-    await tester.drag(find.byType(ListView), const Offset(0, -900));
-    await tester.pumpAndSettle();
+    final composer = find.byKey(const ValueKey('room-comment-composer-room'));
     expect(composer, findsOneWidget);
     expect(tester.getRect(composer).bottom, lessThan(544));
 
