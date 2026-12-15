@@ -63,20 +63,15 @@ class _RoomCommentsState extends State<RoomComments> {
   @override
   void didUpdateWidget(covariant RoomComments oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.expanded) {
-      _newComments = 0;
-      return;
-    }
-    if (!oldWidget.expanded) return;
     final oldIds = oldWidget.room.messages.map((message) => message.id).toSet();
     final additions = widget.room.messages
         .where((message) => !oldIds.contains(message.id))
         .length;
     if (additions == 0) return;
-    if (_nearLatest) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToLatest());
-    } else {
+    if (!_nearLatest) {
       _newComments += additions;
+    } else if (oldWidget.expanded && widget.expanded) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToLatest());
     }
   }
 
@@ -98,11 +93,17 @@ class _RoomCommentsState extends State<RoomComments> {
 
   void _jumpToLatest() {
     if (!_scrollController.hasClients) return;
-    _scrollController.animateTo(
-      _scrollController.position.minScrollExtent,
-      duration: SadaMotion.duration(context, SadaMotion.standard),
-      curve: SadaMotion.spatialCurve,
-    );
+    final duration = SadaMotion.duration(context, SadaMotion.standard);
+    final latest = _scrollController.position.minScrollExtent;
+    if (duration == Duration.zero) {
+      _scrollController.jumpTo(latest);
+    } else {
+      _scrollController.animateTo(
+        latest,
+        duration: duration,
+        curve: SadaMotion.spatialCurve,
+      );
+    }
     setState(() {
       _nearLatest = true;
       _newComments = 0;
@@ -341,6 +342,13 @@ class _RoomCommentsState extends State<RoomComments> {
               Space.lg,
             ),
             itemCount: messages.length,
+            findChildIndexCallback: (key) {
+              if (key is! ValueKey<String>) return null;
+              final index = messages.indexWhere(
+                (message) => message.id == key.value,
+              );
+              return index < 0 ? null : messages.length - 1 - index;
+            },
             itemBuilder: (context, index) =>
                 _buildItem(context, messages, messages.length - 1 - index),
           ),

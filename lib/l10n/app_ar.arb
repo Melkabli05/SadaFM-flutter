@@ -197,6 +197,8 @@
   "noRoomsInLanguage": "لا توجد غرف باللغة {language} الآن",
   "@noRoomsInLanguage": {"placeholders": {"language": {"type": "String"}}},
   "startARoom": "ابدأ غرفة",
+  "activityUseRoomTopic": "استخدام موضوع الغرفة",
+  "activityResultsReady": "النتائج جاهزة",
   "startActivity": "بدء نشاط",
   "chooseActivity": "اختر لعبة لمعاينتها",
   "quickStart": "بدء سريع",

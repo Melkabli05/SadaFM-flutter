@@ -16,6 +16,8 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_main_content.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comments.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 class _ProfileController extends MemberProfileController {
@@ -165,23 +167,26 @@ void main() {
       await tester.pumpWidget(_roomApp(api: api, voice: voice));
       await tester.pumpAndSettle();
 
-      final composer = find.byType(TextField);
+      final composer = find.descendant(
+        of: find.byType(RoomCommentComposer),
+        matching: find.byType(TextField),
+      );
       await tester.enterText(composer, 'Keep this draft');
       expect(voice.draft, 'Keep this draft');
-      expect(find.text('Comment 1'), findsNothing);
-      expect(find.text('Comment 3'), findsOneWidget);
-      expect(find.text('Comment 5'), findsOneWidget);
       expect(
-        tester
-            .widget<ExpansionTile>(find.byType(ExpansionTile))
-            .controller!
-            .isExpanded,
-        isFalse,
+        tester.widget<RoomComments>(find.byType(RoomComments)).expanded,
+        isTrue,
       );
+      expect(find.text('Comment 5'), findsOneWidget);
+      final strip = find.byKey(const ValueKey('room-activity-strip'));
+      expect(strip, findsOneWidget);
+      expect(find.byType(ExpansionTile), findsNothing);
 
       final microphoneWasOn = voice.micOn;
       final requestsBeforeFocusChanges = requests.length;
-      await tester.tap(find.text('Activity'));
+      await tester.ensureVisible(strip);
+      await tester.pumpAndSettle();
+      await tester.tap(strip);
       await tester.pumpAndSettle();
       expect(
         tester
@@ -211,7 +216,10 @@ void main() {
 
       await tester.tap(find.text('Comments'));
       await tester.pumpAndSettle();
-      expect(find.text('Comment 1'), findsOneWidget);
+      expect(
+        tester.widget<RoomComments>(find.byType(RoomComments)).expanded,
+        isTrue,
+      );
       expect(find.text('Comment 5'), findsOneWidget);
       expect(find.byType(ExpansionTile), findsNothing);
       expect(
@@ -219,6 +227,7 @@ void main() {
         findsOneWidget,
       );
 
+      await tester.tap(composer);
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       await tester.pumpAndSettle();
       expect(
@@ -229,13 +238,20 @@ void main() {
             .selected,
         {LiveRoomFocus.comments},
       );
-      expect(find.text('Comment 1'), findsNothing);
+      expect(
+        tester.widget<RoomComments>(find.byType(RoomComments)).expanded,
+        isTrue,
+      );
       expect(find.text('Comment 5'), findsOneWidget);
+      expect(find.byKey(const ValueKey('room-show-full-stage')), findsNothing);
       expect(tester.takeException(), isNull);
 
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pumpAndSettle();
-      expect(find.text('Comment 1'), findsOneWidget);
+      expect(
+        tester.widget<RoomComments>(find.byType(RoomComments)).expanded,
+        isTrue,
+      );
 
       await tester.tap(find.text('Show full stage'));
       await tester.pumpAndSettle();
@@ -256,6 +272,88 @@ void main() {
         'Keep this draft',
       );
       expect(requests, hasLength(requestsBeforeFocusChanges));
+    },
+  );
+
+  testWidgets(
+    'an activity keyboard and temporary collapse preserve a word guess',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      final api = ApiClient(
+        origin: Uri.https('rooms.test'),
+        client: MockClient(
+          (request) async => http.Response(jsonEncode(_roomJson()), 200),
+        ),
+        accessToken: () async => 'token',
+      );
+      addTearDown(api.client.close);
+      final voice = _ConnectedVoice(RoomApi(api))
+        ..roomId = 'room'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(
+          _joinedRoomJson(
+            activity: {
+              'id': 'word-1',
+              'type': 'WORD_CHALLENGE',
+              'authorId': 'other',
+              'prompt': 'A fruit that grows in bunches',
+              'wordMask': '_ _ _ _ _',
+            },
+          ),
+        );
+      addTearDown(voice.dispose);
+
+      await tester.pumpWidget(_roomApp(api: api, voice: voice));
+      await tester.pumpAndSettle();
+      final composer = find.descendant(
+        of: find.byType(RoomCommentComposer),
+        matching: find.byType(TextField),
+      );
+      final strip = find.byKey(const ValueKey('room-activity-strip'));
+
+      // Typing a room comment must neither open nor display the activity panel.
+      await tester.enterText(composer, 'Comment draft');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 270);
+      await tester.pumpAndSettle();
+      expect(strip, findsNothing);
+      expect(voice.draft, 'Comment draft');
+
+      tester.view.viewInsets = FakeViewPadding.zero;
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(strip);
+      await tester.tap(strip);
+      await tester.pumpAndSettle();
+
+      final wordField = find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.decoration?.labelText == 'Your guess',
+      );
+      await tester.enterText(wordField, 'grape');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 270);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(wordField).controller!.text, 'grape');
+
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      final back = find.byKey(const ValueKey('room-return-to-conversation'));
+      await tester.ensureVisible(back);
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      expect(wordField, findsNothing);
+      await tester.ensureVisible(strip);
+      await tester.tap(strip);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<TextField>(wordField).controller!.text, 'grape');
+      expect(voice.draft, 'Comment draft');
+      expect(voice.joined!.activity!['id'], 'word-1');
+      expect(voice.roomId, 'room');
+      expect(tester.takeException(), isNull);
     },
   );
 

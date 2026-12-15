@@ -569,79 +569,93 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     required String gifApiKey,
     required RoomMessage? replyTo,
     required ValueChanged<RoomMessage> onReplySelected,
-  }) => LayoutBuilder(
-    builder: (context, constraints) {
-      final horizontalPadding =
-          constraints.maxWidth >
-              SadaBreakpoints.contentMaxWidth + 2 * Space.page
-          ? (constraints.maxWidth - SadaBreakpoints.contentMaxWidth) / 2
-          : constraints.maxWidth < SadaBreakpoints.extraCompact
-          ? Space.lg
-          : Space.page;
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.sm),
-              child: RoomContextHeader(room: room.room),
-            ),
-            if (_hasBluetoothPermissionNotice(voice)) ...[
-              RoomBluetoothPermissionNotice(
-                state: voice.bluetoothPermissionState,
-                busy: voice.bluetoothPermissionBusy,
-                onRetry: voice.retryBluetoothPermission,
-                onOpenSettings: () => _openAppSettings(context),
-              ),
-              const SizedBox(height: Space.xs),
-            ],
-            if (voice.error != null)
-              Semantics(
-                liveRegion: true,
+  }) {
+    // Read from the room shell; Scaffold may remove keyboard insets from its body.
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final horizontalPadding =
+            constraints.maxWidth >
+                SadaBreakpoints.contentMaxWidth + 2 * Space.page
+            ? (constraints.maxWidth - SadaBreakpoints.contentMaxWidth) / 2
+            : constraints.maxWidth < SadaBreakpoints.extraCompact
+            ? Space.lg
+            : Space.page;
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!keyboardOpen)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                  child: RoomContextHeader(room: room.room),
+                ),
+              if (_hasBluetoothPermissionNotice(voice)) ...[
+                RoomBluetoothPermissionNotice(
+                  state: voice.bluetoothPermissionState,
+                  busy: voice.bluetoothPermissionBusy,
+                  onRetry: voice.retryBluetoothPermission,
+                  onOpenSettings: () => _openAppSettings(context),
+                ),
+                const SizedBox(height: Space.xs),
+              ],
+              if (voice.error != null)
+                Semantics(
+                  liveRegion: true,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: Space.xs),
+                    child: Text(switch (voice.error) {
+                      MicrophoneFailure.permissionDenied =>
+                        context.l.micPermissionHelp,
+                      MicrophoneFailure.unavailable => context.l.micUnavailable,
+                      _ => requestMessage(context, voice.error!),
+                    }),
+                  ),
+                ),
+              if (voice.busy) const LinearProgressIndicator(),
+              if (room.role == 'HOST')
+                SoloRoomKeepalive(voice: voice, room: room, myId: myId),
+              if (room.role == 'LISTENER') MicroMicInvitePrompt(voice: voice),
+              if (voice.connected && !voice.fresh)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: voice.refresh,
+                    child: Text(context.l.tryAgain),
+                  ),
+                ),
+              Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: Space.xs),
-                  child: Text(switch (voice.error) {
-                    MicrophoneFailure.permissionDenied =>
-                      context.l.micPermissionHelp,
-                    MicrophoneFailure.unavailable => context.l.micUnavailable,
-                    _ => requestMessage(context, voice.error!),
-                  }),
+                  padding: const EdgeInsets.only(bottom: Space.sm),
+                  child: ListenableBuilder(
+                    listenable: _commentFocusNode,
+                    builder: (context, _) {
+                      return LiveRoomMainContent(
+                        key: ValueKey(room.room.id),
+                        voice: voice,
+                        room: room,
+                        currentUserId: myId,
+                        nativeLanguage: nativeLanguage,
+                        imageOrigin: imageOrigin,
+                        focus: _focus,
+                        onFocusChanged: (focus) =>
+                            setState(() => _focus = focus),
+                        onReplySelected: onReplySelected,
+                        keyboardOpen: keyboardOpen,
+                        commentTyping:
+                            keyboardOpen && _commentFocusNode.hasFocus,
+                      );
+                    },
+                  ),
                 ),
               ),
-            if (voice.busy) const LinearProgressIndicator(),
-            if (room.role == 'HOST')
-              SoloRoomKeepalive(voice: voice, room: room, myId: myId),
-            if (room.role == 'LISTENER') MicroMicInvitePrompt(voice: voice),
-            if (voice.connected && !voice.fresh)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  onPressed: voice.refresh,
-                  child: Text(context.l.tryAgain),
-                ),
-              ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: Space.sm),
-                child: LiveRoomMainContent(
-                  voice: voice,
-                  room: room,
-                  currentUserId: myId,
-                  nativeLanguage: nativeLanguage,
-                  imageOrigin: imageOrigin,
-                  focus: _focus,
-                  onFocusChanged: (focus) => setState(() => _focus = focus),
-                  onReplySelected: onReplySelected,
-                  keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    },
-  );
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _RoomFocusSelector extends StatelessWidget

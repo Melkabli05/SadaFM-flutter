@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
@@ -26,9 +27,15 @@ enum RoomActivity {
 }
 
 class ActivityEditor extends ConsumerStatefulWidget {
-  const ActivityEditor(this.voice, this.modes, {super.key});
+  const ActivityEditor(
+    this.voice,
+    this.modes, {
+    this.roomTopic = '',
+    super.key,
+  });
   final LiveVoice voice;
   final List<RoomActivity> modes;
+  final String roomTopic;
   @override
   ConsumerState<ActivityEditor> createState() => _EditState();
 }
@@ -127,23 +134,47 @@ class _EditState extends ConsumerState<ActivityEditor> {
             children: [
               Text(c.l.activities, style: c.text.headlineSmall),
               const SizedBox(height: 12),
-              DropdownButtonFormField<RoomActivity>(
-                initialValue: mode,
-                items: [
-                  for (final v in widget.modes)
-                    DropdownMenuItem(value: v, child: Text(v.label(c))),
-                ],
-                onChanged: busy
-                    ? null
-                    : (v) => setState(() {
-                        mode = v!;
-                        answer = null;
-                        error = null;
-                        for (final f in fields) {
-                          f.clear();
-                        }
-                      }),
-              ),
+              if (widget.modes.length > 1)
+                Wrap(
+                  spacing: Space.sm,
+                  runSpacing: Space.xs,
+                  children: [
+                    for (final option in widget.modes)
+                      ChoiceChip(
+                        label: Text(option.label(c)),
+                        selected: mode == option,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: busy
+                            ? null
+                            : (selected) {
+                                if (!selected || option == mode) return;
+                                setState(() {
+                                  mode = option;
+                                  answer = null;
+                                  error = null;
+                                  for (final field in fields) {
+                                    field.clear();
+                                  }
+                                });
+                              },
+                      ),
+                  ],
+                )
+              else
+                Text(mode.label(c), style: c.text.titleMedium),
+              if (mode == RoomActivity.hotSeat &&
+                  widget.roomTopic.trim().isNotEmpty &&
+                  widget.roomTopic.trim().characters.length <= 200)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: busy
+                        ? null
+                        : () => fields.first.text = widget.roomTopic.trim(),
+                    child: Text(c.l.activityUseRoomTopic),
+                  ),
+                ),
+              const SizedBox(height: Space.sm),
               for (var i = 0; i < labels.length; i++)
                 TextFormField(
                   controller: fields[i],

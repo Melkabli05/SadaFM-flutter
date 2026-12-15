@@ -14,6 +14,7 @@ class StagePeople extends StatelessWidget {
     required this.room,
     required this.currentUserId,
     this.imageOrigin,
+    this.compact = false,
     super.key,
   });
 
@@ -21,6 +22,7 @@ class StagePeople extends StatelessWidget {
   final JoinedRoom room;
   final String currentUserId;
   final Uri? imageOrigin;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +43,7 @@ class StagePeople extends StatelessWidget {
           ),
         if (room.audienceCount > 0)
           _AudiencePreview(
+            compact: compact,
             voice: voice,
             room: room,
             currentUserId: currentUserId,
@@ -71,8 +74,13 @@ class _RaisedHands extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExpansionTile(
     key: PageStorageKey('room-raised-hands-${room.room.id}'),
-    initiallyExpanded: true,
-    title: Text(context.l.raisedHands),
+    title: Row(
+      children: [
+        Expanded(child: Text(context.l.raisedHands)),
+        const SizedBox(width: Space.xs),
+        Badge.count(count: members.length),
+      ],
+    ),
     children: [
       for (final member in members)
         RoomParticipantTile(
@@ -124,15 +132,30 @@ class _AudiencePreview extends StatelessWidget {
     required this.room,
     required this.currentUserId,
     required this.imageOrigin,
+    required this.compact,
   });
 
   final LiveVoice voice;
   final JoinedRoom room;
   final String currentUserId;
   final Uri? imageOrigin;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
+    if (compact) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          style: TextButton.styleFrom(
+            minimumSize: const Size.square(Space.xxxxl),
+          ),
+          onPressed: () => _showAudience(context),
+          icon: const Icon(Icons.groups_outlined),
+          label: Text(context.l.viewAllListeners),
+        ),
+      );
+    }
     final visibleMembers = room.audience.take(5).toList();
     final overflow = (room.audienceCount - visibleMembers.length)
         .clamp(0, room.audienceCount)

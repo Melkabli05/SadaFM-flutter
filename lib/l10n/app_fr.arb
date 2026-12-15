@@ -197,6 +197,8 @@
   "noRoomsInLanguage": "Aucun salon en {language} pour le moment",
   "@noRoomsInLanguage": {"placeholders": {"language": {"type": "String"}}},
   "startARoom": "Démarrer un salon",
+  "activityUseRoomTopic": "Utiliser le sujet du salon",
+  "activityResultsReady": "Résultats disponibles",
   "startActivity": "Lancer une activité",
   "chooseActivity": "Choisissez un jeu à découvrir",
   "quickStart": "Démarrage rapide",

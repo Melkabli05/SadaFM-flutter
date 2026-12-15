@@ -14,6 +14,7 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
     this.me, {
     this.expandedForFocus = false,
     this.showActivityControls = true,
+    this.onOpenFocus,
     super.key,
   });
   final LiveVoice voice;
@@ -21,6 +22,7 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
   final String me;
   final bool expandedForFocus;
   final bool showActivityControls;
+  final VoidCallback? onOpenFocus;
   @override
   ConsumerState<LiveActivityPanel> createState() => _PanelState();
 }
@@ -130,6 +132,40 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     final activityForeground = socialActivity
         ? c.colors.onSecondaryContainer
         : c.colors.onTertiaryContainer;
+    final activityTitle =
+        RoomActivity.values
+            .where((v) => v.code == type)
+            .firstOrNull
+            ?.label(c) ??
+        c.l.roomActivity;
+    if (widget.onOpenFocus case final open?) {
+      if (a == null) return const SizedBox.shrink();
+      return Material(
+        color: activityBackground,
+        shape: SadaShapes.expressiveSurface,
+        child: ListTile(
+          key: const ValueKey('room-activity-strip'),
+          minTileHeight: Space.xxxxl,
+          contentPadding: const EdgeInsetsDirectional.symmetric(
+            horizontal: Space.md,
+          ),
+          leading: Icon(Icons.interests_outlined, color: activityForeground),
+          textColor: activityForeground,
+          title: Text(activityTitle),
+          subtitle: activitySummary == null && !hasAnswer
+              ? null
+              : Text(
+                  hasAnswer ? c.l.activityResultsReady : activitySummary!,
+                  maxLines: SadaLayout.stacksForLargeText(c) ? null : 1,
+                  overflow: SadaLayout.stacksForLargeText(c)
+                      ? null
+                      : TextOverflow.ellipsis,
+                ),
+          trailing: Icon(Icons.open_in_full, color: activityForeground),
+          onTap: open,
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -141,15 +177,18 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
               key: PageStorageKey('room-activity-${room.room.id}'),
               controller: expansionController,
               maintainState: true,
+              onExpansionChanged: (_) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) setState(() {});
+                });
+                WidgetsBinding.instance.ensureVisualUpdate();
+              },
               title: Text(
-                RoomActivity.values
-                        .where((v) => v.code == type)
-                        .firstOrNull
-                        ?.label(c) ??
-                    c.l.roomActivity,
+                activityTitle,
                 style: c.text.titleMedium?.copyWith(color: activityForeground),
               ),
-              subtitle: activitySummary != null
+              subtitle:
+                  !expansionController.isExpanded && activitySummary != null
                   ? Text(
                       activitySummary,
                       maxLines: 1,
@@ -171,9 +210,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (a['prompt'] is String &&
-                          a['prompt'] != activitySummary)
-                        Text(a['prompt'] as String),
+                      if (a['prompt'] is String) Text(a['prompt'] as String),
                       if (a['wordMask'] is String)
                         Text(
                           a['wordMask'] as String,
@@ -182,9 +219,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                       if (wordChain != null)
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
-                          child: Text(
-                            '${wordChain['categoryLabel']} · ${c.l.wordChainProgress(wordChain['currentNumber'] as int, wordChain['totalCount'] as int, wordChain['remainingCount'] as int)}',
-                          ),
+                          child: Text(activitySummary!),
                         ),
                       if (options != null)
                         Wrap(
@@ -322,7 +357,11 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                       context: c,
                       isScrollControlled: true,
                       useSafeArea: true,
-                      builder: (_) => ActivityEditor(voice, modes),
+                      builder: (_) => ActivityEditor(
+                        voice,
+                        modes,
+                        roomTopic: room.room.topic,
+                      ),
                     )
                   : null,
             ),

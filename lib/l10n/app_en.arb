@@ -206,6 +206,8 @@
   "noRoomsInLanguage": "No {language} rooms right now",
   "@noRoomsInLanguage": {"placeholders": {"language": {"type": "String"}}},
   "startARoom": "Start a room",
+  "activityUseRoomTopic": "Use room topic",
+  "activityResultsReady": "Results ready",
   "startActivity": "Start an activity",
   "chooseActivity": "Choose a game to preview",
   "quickStart": "Quick start",

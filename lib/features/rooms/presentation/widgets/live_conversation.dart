@@ -19,6 +19,9 @@ class LiveConversation extends StatelessWidget {
     this.imageOrigin,
     this.maxVisibleComments,
     this.expandedComments = false,
+    this.showPoll = true,
+    this.showContext = true,
+    this.commentsKey,
     this.onViewAllComments,
     this.onReplySelected,
     super.key,
@@ -31,6 +34,9 @@ class LiveConversation extends StatelessWidget {
   final Uri? imageOrigin;
   final int? maxVisibleComments;
   final bool expandedComments;
+  final bool showPoll;
+  final bool showContext;
+  final Key? commentsKey;
   final VoidCallback? onViewAllComments;
   final ValueChanged<RoomMessage>? onReplySelected;
 
@@ -57,67 +63,86 @@ class LiveConversation extends StatelessWidget {
       for (final participant in [...room.speakers, ...room.audience])
         participant.id: participant,
     };
+    final poll = room.poll;
+    final contextControls = [
+      if (showPoll && poll != null)
+        _buildPoll(context, poll, canSendRoomActions),
+      if (showContext && (room.chatTopic != null || isHost))
+        _buildTopic(context, canSendRoomActions, isHost),
+      if (showContext && isHost && room.mutedCommenters.isNotEmpty)
+        _buildMutedCommenters(context, {
+          for (final entry in participants.entries) entry.key: entry.value.name,
+        }, canSendRoomActions),
+    ];
+    final comments = RoomComments(
+      key: commentsKey ?? ValueKey('room-comments-${room.room.id}'),
+      voice: voice,
+      room: room,
+      myId: myId,
+      nativeLanguage: nativeLanguage,
+      imageOrigin: imageOrigin,
+      maxVisibleComments: maxVisibleComments,
+      expanded: expandedComments,
+      onReplySelected: onReplySelected,
+    );
+    if (expandedComments) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final commentsFloor =
+              MediaQuery.textScalerOf(context).scale(16) * 2 + Space.md;
+          final contextLimit = (constraints.maxHeight - commentsFloor)
+              .clamp(0.0, constraints.maxHeight)
+              .toDouble();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (contextControls.isNotEmpty && contextLimit > 0)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: contextLimit),
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.manual,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: contextControls,
+                    ),
+                  ),
+                ),
+              Expanded(child: comments),
+            ],
+          );
+        },
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (room.poll case final poll?)
-          _buildPoll(context, poll, canSendRoomActions),
-        if (!expandedComments) const SizedBox(height: Space.md),
-        if (!expandedComments)
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.l.roomComments,
-                  style: context.text.titleMedium,
-                ),
+        ...contextControls,
+        const SizedBox(height: Space.md),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.l.roomComments,
+                style: context.text.titleMedium,
               ),
-              if (maxVisibleComments != null &&
-                  room.messages.length > maxVisibleComments! &&
-                  onViewAllComments != null)
-                IconButton(
-                  key: const ValueKey('room-view-all-comments'),
-                  tooltip: context.l.roomViewAllComments,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 48,
-                    height: 48,
-                  ),
-                  onPressed: onViewAllComments,
-                  icon: const Icon(Icons.open_in_full),
-                ),
-            ],
-          ),
-        if (room.chatTopic != null || isHost)
-          _buildTopic(context, canSendRoomActions, isHost),
-        if (isHost && room.mutedCommenters.isNotEmpty)
-          _buildMutedCommenters(context, {
-            for (final entry in participants.entries)
-              entry.key: entry.value.name,
-          }, canSendRoomActions),
-        if (expandedComments)
-          Expanded(
-            child: RoomComments(
-              key: ValueKey('room-comments-${room.room.id}'),
-              voice: voice,
-              room: room,
-              myId: myId,
-              nativeLanguage: nativeLanguage,
-              imageOrigin: imageOrigin,
-              expanded: true,
-              onReplySelected: onReplySelected,
             ),
-          )
-        else
-          RoomComments(
-            key: ValueKey('room-comments-${room.room.id}'),
-            voice: voice,
-            room: room,
-            myId: myId,
-            nativeLanguage: nativeLanguage,
-            maxVisibleComments: maxVisibleComments,
-            imageOrigin: imageOrigin,
-            onReplySelected: onReplySelected,
-          ),
+            if (maxVisibleComments != null &&
+                room.messages.length > maxVisibleComments! &&
+                onViewAllComments != null)
+              IconButton(
+                key: const ValueKey('room-view-all-comments'),
+                tooltip: context.l.roomViewAllComments,
+                constraints: const BoxConstraints.tightFor(
+                  width: Space.xxxxl,
+                  height: Space.xxxxl,
+                ),
+                onPressed: onViewAllComments,
+                icon: const Icon(Icons.open_in_full),
+              ),
+          ],
+        ),
+        comments,
       ],
     );
   }
