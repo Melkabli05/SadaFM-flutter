@@ -186,12 +186,9 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byKey(const ValueKey('room-audience-preview')));
+      await tester.tap(find.byTooltip('View all listeners'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('View all listeners'));
-      await tester.tap(find.text('View all listeners'));
-      await tester.pumpAndSettle();
-      expect(find.text('Listener 1'), findsNWidgets(2));
+      expect(find.text('Listener 1'), findsOneWidget);
 
       await tester.drag(find.byType(ListView).last, const Offset(0, -1600));
       await tester.pumpAndSettle();
@@ -281,9 +278,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const ValueKey('room-audience-preview')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('عرض جميع المستمعين'));
+    await tester.tap(find.byTooltip('عرض جميع المستمعين'));
     await tester.pumpAndSettle();
 
     final loadMore = find.text('تحميل المزيد');
@@ -367,7 +362,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const ValueKey('room-audience-preview')));
+    await tester.tap(find.byTooltip('View all listeners'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Manage Listener 1').last);
     await tester.pumpAndSettle();
@@ -480,20 +475,11 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const ValueKey('room-audience-preview')));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('View all listeners'));
-
-    final viewAll = find.ancestor(
-      of: find.text('View all listeners'),
-      matching: find.byType(TextButton),
-    );
-    expect(tester.widget<TextButton>(viewAll).onPressed, isNotNull);
-    await tester.tap(viewAll);
+    await tester.tap(find.byTooltip('View all listeners'));
     await tester.pumpAndSettle();
 
     expect(find.byType(RoomAudienceSheet), findsOneWidget);
-    expect(find.text('Listener 1'), findsNWidgets(2));
+    expect(find.text('Listener 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

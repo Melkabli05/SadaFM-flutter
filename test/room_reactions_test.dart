@@ -72,7 +72,9 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('React'));
+    final control = find.byTooltip('React');
+    expect(tester.getSize(control), const Size(48, 48));
+    await tester.tap(control);
     await tester.pumpAndSettle();
     expect(find.text('React to the room'), findsOneWidget);
     await tester.tap(find.byTooltip('Applause'));

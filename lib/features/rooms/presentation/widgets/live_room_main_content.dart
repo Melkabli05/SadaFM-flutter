@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -27,8 +26,6 @@ class LiveRoomMainContent extends StatelessWidget {
     final stage = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeading(context.l.stage),
-        const SizedBox(height: Space.md),
         StageSpeakers(
           voice: voice,
           room: room,
@@ -41,6 +38,7 @@ class LiveRoomMainContent extends StatelessWidget {
           currentUserId: currentUserId,
           imageOrigin: imageOrigin,
         ),
+        const SizedBox(height: Space.xs),
         LiveActivityPanel(voice, room, currentUserId),
       ],
     );
@@ -49,6 +47,7 @@ class LiveRoomMainContent extends StatelessWidget {
       voice: voice,
       room: room,
       myId: currentUserId,
+      imageOrigin: imageOrigin,
     );
 
     if (SadaLayout.windowMode(context) == SadaWindowMode.expanded) {
@@ -57,7 +56,7 @@ class LiveRoomMainContent extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(child: stage),
-          const SizedBox(width: Space.xl),
+          const SizedBox(width: Space.lg),
           Expanded(child: conversation),
         ],
       );
@@ -68,7 +67,7 @@ class LiveRoomMainContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         stage,
-        const SizedBox(height: Space.xl),
+        const SizedBox(height: Space.md),
         conversation,
       ],
     );

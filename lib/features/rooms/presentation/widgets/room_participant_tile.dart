@@ -8,6 +8,7 @@ class RoomParticipantTile extends StatelessWidget {
     required this.imageOrigin,
     this.subtitle,
     this.trailing,
+    this.onTap,
     this.contentPadding,
     super.key,
   });
@@ -16,6 +17,7 @@ class RoomParticipantTile extends StatelessWidget {
   final Uri? imageOrigin;
   final Widget? subtitle;
   final Widget? trailing;
+  final VoidCallback? onTap;
   final EdgeInsetsGeometry? contentPadding;
 
   @override
@@ -31,6 +33,7 @@ class RoomParticipantTile extends StatelessWidget {
       title: Text(name),
       subtitle: subtitle,
       trailing: trailing,
+      onTap: onTap,
     );
   }
 }

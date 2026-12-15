@@ -62,6 +62,20 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     ];
     final type = a?['type'], turn = a?['speakerUserId'] == me;
     final wordChain = a?['wordChain'] as Map<String, dynamic>?;
+    final categoryLabel = wordChain?['categoryLabel'];
+    final chainProgress = wordChain == null
+        ? null
+        : c.l.wordChainProgress(
+            wordChain['currentNumber'] as int,
+            wordChain['totalCount'] as int,
+            wordChain['remainingCount'] as int,
+          );
+    final String? activitySummary;
+    if (wordChain == null) {
+      activitySummary = a?['prompt'] as String?;
+    } else {
+      activitySummary = '$categoryLabel · $chainProgress';
+    }
     final hasAnswer =
         a?['oddIndex'] != null ||
         a?['answerIndex'] != null ||
@@ -92,147 +106,168 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
           Material(
             color: activityBackground,
             shape: SadaShapes.expressiveSurface,
-            child: Padding(
-              padding: const EdgeInsets.all(Space.lg),
-              child: DefaultTextStyle.merge(
-                style: TextStyle(color: activityForeground),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      RoomActivity.values
-                              .where((v) => v.code == type)
-                              .firstOrNull
-                              ?.label(c) ??
-                          c.l.roomActivity,
-                      style: c.text.titleLarge,
-                    ),
-                    if (a['prompt'] is String) Text(a['prompt'] as String),
-                    if (a['wordMask'] is String)
-                      Text(
-                        a['wordMask'] as String,
-                        style: c.text.headlineSmall,
+            child: ExpansionTile(
+              key: PageStorageKey('room-activity-${room.room.id}'),
+              maintainState: true,
+              title: Text(
+                RoomActivity.values
+                        .where((v) => v.code == type)
+                        .firstOrNull
+                        ?.label(c) ??
+                    c.l.roomActivity,
+                style: c.text.titleMedium?.copyWith(color: activityForeground),
+              ),
+              subtitle: activitySummary != null
+                  ? Text(
+                      activitySummary,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: c.text.bodySmall?.copyWith(
+                        color: activityForeground,
                       ),
-                    if (wordChain != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          '${wordChain['categoryLabel']} · ${c.l.wordChainProgress(wordChain['currentNumber'] as int, wordChain['totalCount'] as int, wordChain['remainingCount'] as int)}',
+                    )
+                  : null,
+              childrenPadding: const EdgeInsetsDirectional.fromSTEB(
+                Space.md,
+                0,
+                Space.md,
+                Space.md,
+              ),
+              children: [
+                DefaultTextStyle.merge(
+                  style: TextStyle(color: activityForeground),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (a['prompt'] is String) Text(a['prompt'] as String),
+                      if (a['wordMask'] is String)
+                        Text(
+                          a['wordMask'] as String,
+                          style: c.text.headlineSmall,
                         ),
-                      ),
-                    if (options != null)
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          for (var i = 0; i < options.length; i++)
-                            ChoiceChip(
-                              label: Text(options[i] as String),
-                              selected: hasAnswer
-                                  ? (a['answerIndex'] ?? a['oddIndex']) == i
-                                  : room.snapshot['engagement']?['myGuess'] ==
-                                        i,
-                              onSelected:
-                                  enabled &&
-                                      !hasAnswer &&
-                                      (type != 'TWO_TRUTHS' ||
-                                          a['authorId'] != me)
-                                  ? (_) => actions.guess(a['id'] as String, i)
-                                  : null,
-                            ),
-                        ],
-                      ),
-                    if (a['answerText'] is String)
-                      Text(a['answerText'] as String),
-                    for (final line in a['storyLines'] as List? ?? [])
-                      Text('${line['author']} · ${line['text']}'),
-                    if (storyTurn || canGuess)
-                      TextField(
-                        controller: text,
-                        onChanged: (_) => setState(() {}),
-                        maxLength: storyTurn ? 300 : 120,
-                        decoration: InputDecoration(
-                          labelText: storyTurn ? c.l.storyLine : c.l.yourGuess,
-                          suffixIcon: IconButton(
-                            tooltip: c.l.send,
-                            icon: const Icon(Icons.send),
-                            onPressed: !enabled || text.text.trim().isEmpty
-                                ? null
-                                : () async {
-                                    final value = text.text.trim();
-                                    final ok = storyTurn
-                                        ? await actions.storyLine(value)
-                                        : await actions.wordGuess(value);
-                                    if (ok &&
-                                        mounted &&
-                                        text.text.trim() == value) {
-                                      setState(text.clear);
-                                    }
-                                  },
+                      if (wordChain != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            '${wordChain['categoryLabel']} · ${c.l.wordChainProgress(wordChain['currentNumber'] as int, wordChain['totalCount'] as int, wordChain['remainingCount'] as int)}',
                           ),
                         ),
-                      ),
-                    if ((type == 'HOT_SEAT' || type == 'FINISH_SENTENCE') &&
-                        (room.canManage || turn))
-                      TextButton(
-                        onPressed: enabled
-                            ? () => actions.nextTurn(a['id'] as String)
-                            : null,
-                        child: Text(c.l.nextTurn),
-                      ),
-                    if (type == 'WORD_CHALLENGE' &&
-                        room.canManage &&
-                        a['canRevealWordHint'] == true)
-                      TextButton(
-                        onPressed: enabled
-                            ? () => actions.hint(a['id'] as String)
-                            : null,
-                        child: Text(c.l.wordHint),
-                      ),
-                    if (wordChain != null &&
-                        room.canManage &&
-                        (wordChain['remainingCount'] as int) > 0)
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          if (hasAnswer)
+                      if (options != null)
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            for (var i = 0; i < options.length; i++)
+                              ChoiceChip(
+                                label: Text(options[i] as String),
+                                selected: hasAnswer
+                                    ? (a['answerIndex'] ?? a['oddIndex']) == i
+                                    : room.snapshot['engagement']?['myGuess'] ==
+                                          i,
+                                onSelected:
+                                    enabled &&
+                                        !hasAnswer &&
+                                        (type != 'TWO_TRUTHS' ||
+                                            a['authorId'] != me)
+                                    ? (_) => actions.guess(a['id'] as String, i)
+                                    : null,
+                              ),
+                          ],
+                        ),
+                      if (a['answerText'] is String)
+                        Text(a['answerText'] as String),
+                      for (final line in a['storyLines'] as List? ?? [])
+                        Text('${line['author']} · ${line['text']}'),
+                      if (storyTurn || canGuess)
+                        TextField(
+                          controller: text,
+                          onChanged: (_) => setState(() {}),
+                          maxLength: storyTurn ? 300 : 120,
+                          decoration: InputDecoration(
+                            labelText: storyTurn
+                                ? c.l.storyLine
+                                : c.l.yourGuess,
+                            suffixIcon: IconButton(
+                              tooltip: c.l.send,
+                              icon: const Icon(Icons.send),
+                              onPressed: !enabled || text.text.trim().isEmpty
+                                  ? null
+                                  : () async {
+                                      final value = text.text.trim();
+                                      final ok = storyTurn
+                                          ? await actions.storyLine(value)
+                                          : await actions.wordGuess(value);
+                                      if (ok &&
+                                          mounted &&
+                                          text.text.trim() == value) {
+                                        setState(text.clear);
+                                      }
+                                    },
+                            ),
+                          ),
+                        ),
+                      if ((type == 'HOT_SEAT' || type == 'FINISH_SENTENCE') &&
+                          (room.canManage || turn))
+                        TextButton(
+                          onPressed: enabled
+                              ? () => actions.nextTurn(a['id'] as String)
+                              : null,
+                          child: Text(c.l.nextTurn),
+                        ),
+                      if (type == 'WORD_CHALLENGE' &&
+                          room.canManage &&
+                          a['canRevealWordHint'] == true)
+                        TextButton(
+                          onPressed: enabled
+                              ? () => actions.hint(a['id'] as String)
+                              : null,
+                          child: Text(c.l.wordHint),
+                        ),
+                      if (wordChain != null &&
+                          room.canManage &&
+                          (wordChain['remainingCount'] as int) > 0)
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            if (hasAnswer)
+                              TextButton(
+                                onPressed: enabled
+                                    ? () => actions.advanceWordChain(
+                                        a['id'] as String,
+                                      )
+                                    : null,
+                                child: Text(c.l.nextWordInChain),
+                              ),
                             TextButton(
                               onPressed: enabled
-                                  ? () => actions.advanceWordChain(
+                                  ? () => stopWordChain(
+                                      c,
+                                      actions,
                                       a['id'] as String,
                                     )
                                   : null,
-                              child: Text(c.l.nextWordInChain),
+                              child: Text(c.l.stopWordChain),
                             ),
-                          TextButton(
-                            onPressed: enabled
-                                ? () => stopWordChain(
-                                    c,
-                                    actions,
-                                    a['id'] as String,
-                                  )
-                                : null,
-                            child: Text(c.l.stopWordChain),
-                          ),
-                        ],
-                      ),
-                    if (type != 'QUIZ_ROUND' &&
-                        (type == 'TWO_TRUTHS' || type == 'WORD_CHALLENGE') &&
-                        !hasAnswer &&
-                        (room.canManage || a['authorId'] == me))
-                      TextButton(
-                        onPressed: enabled
-                            ? () => actions.reveal(a['id'] as String)
-                            : null,
-                        child: Text(c.l.revealAnswer),
-                      ),
-                    if (room.canManage)
-                      TextButton(
-                        onPressed: enabled ? actions.clearActivity : null,
-                        child: Text(c.l.endActivity),
-                      ),
-                  ],
+                          ],
+                        ),
+                      if (type != 'QUIZ_ROUND' &&
+                          (type == 'TWO_TRUTHS' || type == 'WORD_CHALLENGE') &&
+                          !hasAnswer &&
+                          (room.canManage || a['authorId'] == me))
+                        TextButton(
+                          onPressed: enabled
+                              ? () => actions.reveal(a['id'] as String)
+                              : null,
+                          child: Text(c.l.revealAnswer),
+                        ),
+                      if (room.canManage)
+                        TextButton(
+                          onPressed: enabled ? actions.clearActivity : null,
+                          child: Text(c.l.endActivity),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         if (poll?['status'] == 'OPEN' && room.canManage)

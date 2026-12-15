@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_details.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_tile.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
 
 class RoomAudienceSheet extends StatefulWidget {
   const RoomAudienceSheet({
@@ -82,33 +83,41 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680),
-        child: SizedBox(
-          height: MediaQuery.sizeOf(context).height * .8,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
-                child: Text(
-                  context.l.listeners,
-                  style: context.text.headlineSmall,
+  Widget build(BuildContext context) {
+    final availableHeight =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom -
+        24;
+    final sheetHeight = (availableHeight * .86).clamp(240.0, 720.0).toDouble();
+
+    return SafeArea(
+      top: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: SizedBox(
+            height: sheetHeight,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+                  child: Text(
+                    context.l.listeners,
+                    style: context.text.titleLarge,
+                  ),
                 ),
-              ),
-              Expanded(child: _buildAudienceList(context)),
-              if (_loadError != null) _buildLoadError(context),
-              if (_loadError != null || _hasMoreMembers)
-                _buildPaginationControl(context),
-            ],
+                Expanded(child: _buildAudienceList(context)),
+                if (_loadError != null) _buildLoadError(context),
+                if (_loadError != null || _hasMoreMembers)
+                  _buildPaginationControl(context),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _buildAudienceList(BuildContext context) {
     if (_audienceMembers.isEmpty && _isLoading) {
@@ -130,6 +139,15 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
           participant: member,
           imageOrigin: widget.imageOrigin,
           subtitle: roomMemberNativeLanguageSubtitle(context, member),
+          onTap: () => showRoomParticipantQuickSheet(
+            context,
+            voice: widget.voice,
+            room: widget.room,
+            participant: member,
+            currentUserId: widget.currentUserId,
+            imageOrigin: widget.imageOrigin,
+            onStage: false,
+          ),
           trailing: RoomMemberActions(
             voice: widget.voice,
             room: widget.room,

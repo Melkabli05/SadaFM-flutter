@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart'
     show openAppSettings;
@@ -36,6 +37,8 @@ class LiveRoomScreen extends ConsumerStatefulWidget {
   ConsumerState<LiveRoomScreen> createState() => _LiveRoomScreenState();
 }
 
+enum _RoomMenuAction { leave }
+
 class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
   String get id => widget.id;
 
@@ -52,6 +55,15 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     if (voice.busy) return context.l.roomJoiningStatus(roomTitle);
     if (voice.error != null) return null;
     return context.l.roomDisconnectedStatus(roomTitle);
+  }
+
+  String? _connectionLabel(BuildContext context, LiveVoice voice) {
+    if (voice.roomId != id) return null;
+    if (voice.reconnecting) return context.l.reconnecting;
+    if (voice.connected) return context.l.connected;
+    if (voice.busy) return context.l.joining;
+    if (voice.error != null) return null;
+    return context.l.reconnect;
   }
 
   Future<void> leave(
@@ -259,16 +271,40 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           );
         }
         final connectionStatus = _connectionStatus(context, voice, room.title);
+        final connectionLabel = _connectionLabel(context, voice);
         return Scaffold(
           appBar: AppBar(
+            leading: IconButton(
+              tooltip: context.l.minimize,
+              icon: const Icon(Icons.keyboard_arrow_down),
+              onPressed: () =>
+                  context.canPop() ? context.pop() : context.go('/rooms'),
+            ),
             title: Semantics(
               liveRegion: connectionStatus != null,
               label: connectionStatus ?? room.title,
               child: ExcludeSemantics(
-                child: Text(
-                  room.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      room.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (connectionLabel != null)
+                      Text(
+                        connectionLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.labelSmall?.copyWith(
+                          color: voice.reconnecting
+                              ? context.colors.secondary
+                              : context.colors.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -306,6 +342,22 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                       ? null
                       : () => showHostSettings(context, ref, voice, joined!),
                   icon: const Icon(Icons.tune),
+                ),
+              if (isHere && joined != null)
+                PopupMenuButton<_RoomMenuAction>(
+                  tooltip: context.l.moreActions,
+                  enabled: !voice.busy,
+                  onSelected: (action) {
+                    if (action == _RoomMenuAction.leave) {
+                      unawaited(leave(context, voice, myId));
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: _RoomMenuAction.leave,
+                      child: Text(context.l.leave),
+                    ),
+                  ],
                 ),
             ],
           ),
@@ -384,13 +436,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     room: joined,
                     currentUserId: myId,
                     imageOrigin: imageOrigin,
-                  ),
-                if (isHere)
-                  OutlinedButton(
-                    onPressed: voice.busy
-                        ? null
-                        : () => leave(context, voice, myId),
-                    child: Text(context.l.leave),
                   ),
               ],
             ),

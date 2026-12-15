@@ -75,7 +75,8 @@ class RoomReactions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
     children: [
       if (voice.reactionBursts.isNotEmpty)
         AnimatedSize(
@@ -99,15 +100,13 @@ class RoomReactions extends StatelessWidget {
             ],
           ),
         ),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: FilledButton.tonalIcon(
-          icon: const Icon(Icons.add_reaction_outlined),
-          label: Text(context.l.reaction),
-          onPressed: voice.connected && voice.fresh && !voice.busy
-              ? () => openPicker(context)
-              : null,
-        ),
+      IconButton.filledTonal(
+        tooltip: context.l.reaction,
+        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+        onPressed: voice.connected && voice.fresh && !voice.busy
+            ? () => openPicker(context)
+            : null,
+        icon: const Icon(Icons.add_reaction_outlined),
       ),
     ],
   );

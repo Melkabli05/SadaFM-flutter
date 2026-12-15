@@ -661,6 +661,10 @@ void main() {
       );
       expect(voice.joined?.canModerate('speaker', 'guest'), isTrue);
       expect(voice.isMicroMicSeat('guest'), isTrue);
+      await tester.tap(
+        find.byKey(const ValueKey('room-speaker-profile-guest')),
+      );
+      await tester.pumpAndSettle();
       expect(find.byTooltip('إدارة Guest'), findsOneWidget);
 
       await tester.tap(find.byTooltip('إدارة Guest'));

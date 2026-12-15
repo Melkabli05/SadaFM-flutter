@@ -192,6 +192,12 @@ void main() {
     );
 
     Future<void> chooseHost() async {
+      if (find.byTooltip('Manage Sam').evaluate().isEmpty) {
+        await tester.tap(
+          find.byKey(const ValueKey('room-speaker-profile-sam')),
+        );
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byTooltip('Manage Sam'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Make host'));

@@ -11,11 +11,13 @@ class LiveConversation extends StatefulWidget {
     required this.voice,
     required this.room,
     required this.myId,
+    this.imageOrigin,
     super.key,
   });
   final LiveVoice voice;
   final JoinedRoom room;
   final String myId;
+  final Uri? imageOrigin;
   @override
   State<LiveConversation> createState() => _ConversationState();
 }
@@ -102,9 +104,9 @@ class _ConversationState extends State<LiveConversation> {
   Widget build(BuildContext context) {
     final canSendRoomActions = voice.fresh && !voice.busy;
     final isHost = room.role == 'HOST';
-    final participantNames = {
+    final participants = {
       for (final participant in [...room.speakers, ...room.audience])
-        participant.id: participant.name,
+        participant.id: participant,
     };
     final reactionsByComment = {
       for (final reaction in room.snapshot['chat']['reactions'] as List)
@@ -116,25 +118,31 @@ class _ConversationState extends State<LiveConversation> {
       children: [
         if (room.poll case final poll?)
           _buildPoll(context, poll, canSendRoomActions),
-        const SizedBox(height: 20),
-        Text(context.l.roomComments, style: context.text.titleLarge),
+        const SizedBox(height: Space.md),
+        Text(context.l.roomComments, style: context.text.titleMedium),
         if (room.chatTopic != null || isHost)
           _buildTopic(context, canSendRoomActions, isHost),
         ..._buildMutedCommenters(
           context,
-          participantNames,
+          {
+            for (final entry in participants.entries)
+              entry.key: entry.value.name,
+          },
           canSendRoomActions,
           isHost,
         ),
         if (room.messages.isEmpty) _buildEmptyState(context),
-        for (final message in room.messages)
+        for (var index = 0; index < room.messages.length; index++)
           _buildComment(
             context,
-            message,
-            participantNames,
+            room.messages[index],
+            participants[room.messages[index].author],
             reactionsByComment,
             canSendRoomActions,
             isHost,
+            showAuthor:
+                index == 0 ||
+                room.messages[index - 1].author != room.messages[index].author,
           ),
       ],
     );
@@ -177,17 +185,26 @@ class _ConversationState extends State<LiveConversation> {
     BuildContext context,
     bool canSendRoomActions,
     bool isHost,
-  ) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: const Icon(Icons.push_pin_outlined),
-    title: Text(
-      room.chatTopic ?? context.l.setChatTopic,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-    ),
-    subtitle: room.chatTopic == null ? null : Text(context.l.pinnedChatTopic),
-    trailing: isHost
-        ? IconButton(
+  ) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.sm),
+    child: Row(
+      children: [
+        Icon(
+          Icons.push_pin_outlined,
+          size: 18,
+          color: context.colors.onSurfaceVariant,
+        ),
+        const SizedBox(width: Space.sm),
+        Expanded(
+          child: Text(
+            room.chatTopic ?? context.l.setChatTopic,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodyMedium,
+          ),
+        ),
+        if (isHost)
+          IconButton(
             tooltip: room.chatTopic == null
                 ? context.l.setChatTopic
                 : context.l.editChatTopic,
@@ -195,8 +212,9 @@ class _ConversationState extends State<LiveConversation> {
                 ? () => editTopic(context, room.chatTopic)
                 : null,
             icon: const Icon(Icons.edit_outlined),
-          )
-        : null,
+          ),
+      ],
+    ),
   );
 
   List<Widget> _buildMutedCommenters(
@@ -240,44 +258,133 @@ class _ConversationState extends State<LiveConversation> {
   Widget _buildComment(
     BuildContext context,
     RoomMessage message,
-    Map<String, String?> participantNames,
+    RoomSpeaker? participant,
     Map<String, dynamic> reactionsByComment,
     bool canSendRoomActions,
-    bool isHost,
-  ) {
+    bool isHost, {
+    required bool showAuthor,
+  }) {
     final reaction = reactionsByComment[message.id];
     final hasReacted = reaction?['mine'] == 'HEART';
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(
-        message.author == widget.myId
-            ? context.l.you
-            : participantNames[message.author] ?? context.l.participant,
-        style: context.text.labelLarge,
-      ),
-      subtitle: Text(message.type == 'GIF' ? 'GIF' : message.content),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
+    final counts = reaction?['counts'] as Map<String, dynamic>?;
+    final heartCount = counts?['HEART'] as int? ?? 0;
+    final author = message.author == widget.myId
+        ? context.l.you
+        : participant?.name ?? context.l.participant;
+    final authorRole = message.author == room.hostId
+        ? context.l.host
+        : room.moderators.contains(message.author)
+        ? context.l.moderatorRole
+        : null;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.sm),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconButton(
-            tooltip: context.l.reaction,
-            onPressed: canSendRoomActions && !room.chatMuted
-                ? () => voice.perform(
-                    (roomId) => voice.api.react(
-                      roomId,
-                      message.id,
-                      hasReacted ? null : 'HEART',
+          SizedBox(
+            width: 32,
+            child: showAuthor
+                ? Padding(
+                    padding: const EdgeInsets.only(top: Space.xs),
+                    child: PersonAvatar(
+                      author,
+                      radius: 15,
+                      imageUrl: participant?.avatarUrl,
+                      imageOrigin: widget.imageOrigin,
                     ),
                   )
                 : null,
-            icon: Icon(hasReacted ? Icons.favorite : Icons.favorite_border),
           ),
-          if (isHost) _buildCommentMenu(context, message, canSendRoomActions),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (showAuthor)
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          author,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelLarge,
+                        ),
+                      ),
+                      if (authorRole != null) ...[
+                        const SizedBox(width: Space.xs),
+                        Text(
+                          authorRole,
+                          style: context.text.labelSmall?.copyWith(
+                            color: context.colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      if (message.pinned) ...[
+                        const SizedBox(width: Space.xs),
+                        Icon(
+                          Icons.push_pin_outlined,
+                          size: 14,
+                          color: context.colors.onSurfaceVariant,
+                        ),
+                      ],
+                      const Spacer(),
+                      if (isHost)
+                        _buildCommentMenu(context, message, canSendRoomActions),
+                    ],
+                  ),
+                Text(
+                  message.type == 'GIF' ? 'GIF' : message.content,
+                  style: context.text.bodyMedium,
+                ),
+                if (heartCount > 0 || hasReacted)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.sm,
+                        ),
+                      ),
+                      onPressed: canSendRoomActions && !room.chatMuted
+                          ? () => voice.perform(
+                              (roomId) => voice.api.react(
+                                roomId,
+                                message.id,
+                                hasReacted ? null : 'HEART',
+                              ),
+                            )
+                          : null,
+                      icon: Icon(
+                        hasReacted ? Icons.favorite : Icons.favorite_border,
+                        size: 16,
+                      ),
+                      label: Text('$heartCount'),
+                    ),
+                  )
+                else
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 48,
+                    ),
+                    tooltip: context.l.reaction,
+                    onPressed: canSendRoomActions && !room.chatMuted
+                        ? () => voice.perform(
+                            (roomId) =>
+                                voice.api.react(roomId, message.id, 'HEART'),
+                          )
+                        : null,
+                    icon: const Icon(Icons.favorite_border, size: 18),
+                  ),
+              ],
+            ),
+          ),
         ],
       ),
-      leading: message.pinned
-          ? const Icon(Icons.push_pin_outlined, size: 18)
-          : null,
     );
   }
 

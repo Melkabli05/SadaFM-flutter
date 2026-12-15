@@ -114,6 +114,12 @@ void main() {
         ),
       );
       Future<void> tapMenu(String action) async {
+        if (find.byTooltip('Manage sam').evaluate().isEmpty) {
+          await tester.tap(
+            find.byKey(const ValueKey('room-speaker-profile-sam')),
+          );
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.byTooltip('Manage sam'));
         await tester.pumpAndSettle();
         await tester.tap(find.text(action));

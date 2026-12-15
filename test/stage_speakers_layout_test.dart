@@ -111,11 +111,50 @@ void main() {
       final speakerStatus = tester.getSemantics(
         find.byKey(const ValueKey('room-speaker-status-host')),
       );
-      expect(speakerStatus.label, 'Speaking');
+      expect(speakerStatus.label, contains('Speaking'));
       expect(speakerStatus.flagsCollection.isLiveRegion, isFalse);
       semantics.dispose();
     },
   );
+
+  testWidgets('stage participants are light and open a quick profile', (
+    tester,
+  ) async {
+    final voice = _SpeakingVoice(
+      RoomApi(
+        ApiClient(
+          origin: Uri.https('rooms.test'),
+          client: MockClient((_) async => throw StateError('Unexpected call')),
+          accessToken: () async => 'token',
+        ),
+      ),
+    );
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: StageSpeakers(
+            voice: voice,
+            room: _room(),
+            currentUserId: 'listener',
+          ),
+        ),
+      ),
+    );
+
+    expect(find.byType(Card), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('room-speaker-profile-host')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('مريم'), findsNWidgets(2));
+    expect(find.text('Host'), findsNWidgets(2));
+    expect(find.text('Profile'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('stage adapts to narrow Arabic text without clipping speakers', (
     tester,

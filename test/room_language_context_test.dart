@@ -64,7 +64,7 @@ LiveVoice _voice() => LiveVoice(
 )..joined = _room();
 
 void main() {
-  testWidgets('room people show native languages across stage and audience', (
+  testWidgets('room people show language context in quick profiles', (
     tester,
   ) async {
     final voice = _voice();
@@ -95,9 +95,16 @@ void main() {
       ),
     );
 
-    expect(find.text('Native language: French'), findsOneWidget);
+    expect(find.text('Native language: French'), findsNothing);
     expect(find.text('Native language: Arabic'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('room-audience-preview')));
+    await tester.tap(find.byKey(const ValueKey('room-speaker-profile-host')));
+    await tester.pumpAndSettle();
+    expect(find.text('Native language: French'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('room-audience-profile-listener')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Native language: English'), findsOneWidget);
   });
@@ -135,8 +142,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('اللغة الأم: الفرنسية'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('room-audience-preview')));
+    expect(find.text('اللغة الأم: الفرنسية'), findsNothing);
+    expect(find.text('اللغة الأم: العربية'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey('room-audience-profile-listener')),
+    );
     await tester.pumpAndSettle();
     expect(find.text('اللغة الأم: الإنجليزية'), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -51,17 +51,20 @@ class StageActions extends StatelessWidget {
     final Widget? primaryAction;
     if (invited) {
       primaryAction = FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size(64, 52)),
         onPressed: canAct ? onAcceptInvite : null,
         child: Text(context.l.acceptInvite),
       );
     } else if (isListener && room.canManage && room.hasSeat) {
       primaryAction = FilledButton.icon(
+        style: FilledButton.styleFrom(minimumSize: const Size(64, 52)),
         onPressed: canAct ? onJoinStage : null,
         icon: const Icon(Icons.record_voice_over),
         label: Text(context.l.joinStage),
       );
     } else if (isListener) {
       primaryAction = FilledButton.tonalIcon(
+        style: FilledButton.styleFrom(minimumSize: const Size(64, 52)),
         onPressed: canAct ? onToggleRaisedHand : null,
         icon: const Icon(Icons.back_hand_outlined),
         label: Text(
