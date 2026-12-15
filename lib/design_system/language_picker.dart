@@ -332,11 +332,21 @@ class _LanguagePickerContentState extends State<LanguagePickerContent> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Space.md),
           ),
-          leading: CircleAvatar(
-            radius: 18,
-            backgroundColor: context.colors.surfaceContainerHighest,
-            foregroundColor: context.colors.onSurfaceVariant,
-            child: Text(code.toUpperCase(), style: context.text.labelSmall),
+          leading: DecoratedBox(
+            decoration: BoxDecoration(
+              color: context.colors.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(Space.md),
+            ),
+            child: SizedBox(
+              width: 40,
+              height: 40,
+              child: Center(
+                child: Text(
+                  languageFlagForCode(code),
+                  style: const TextStyle(fontSize: 24),
+                ),
+              ),
+            ),
           ),
           title: Text(entry.label),
           subtitle: entry.nativeName == null

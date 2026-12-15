@@ -290,6 +290,9 @@ void main() {
     expect(find.text('I want to practise'), findsOneWidget);
     expect(find.text('Your languages'), findsOneWidget);
     expect(find.byKey(const ValueKey('language-option-fr')), findsOneWidget);
+    expect(find.text('🇫🇷'), findsOneWidget);
+    expect(find.text('🇸🇦'), findsOneWidget);
+    expect(find.text('🇬🇧'), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('language-picker-search')),
       'francais',
