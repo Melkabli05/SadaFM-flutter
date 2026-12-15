@@ -4,8 +4,9 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class RoomReactions extends StatelessWidget {
-  const RoomReactions(this.voice, {super.key});
+  const RoomReactions(this.voice, {this.showBursts = true, super.key});
   final LiveVoice voice;
+  final bool showBursts;
 
   static const reactions = [
     ('THUMBS_UP', '👍'),
@@ -20,19 +21,20 @@ class RoomReactions extends StatelessWidget {
     ('THANKS', '🙏'),
   ];
 
-  String label(BuildContext context, String reaction) => switch (reaction) {
-    'THUMBS_UP' => context.l.reactionThumbsUp,
-    'HEART' => context.l.reactionHeart,
-    'LAUGH' => context.l.reactionLaugh,
-    'CLAP' => context.l.reactionClap,
-    'FIRE' => context.l.reactionFire,
-    'PARTY' => context.l.reactionParty,
-    'SMILE' => context.l.reactionSmile,
-    'SPARKLES' => context.l.reactionSparkles,
-    'WOW' => context.l.reactionWow,
-    'THANKS' => context.l.reactionThanks,
-    _ => context.l.reaction,
-  };
+  static String label(BuildContext context, String reaction) =>
+      switch (reaction) {
+        'THUMBS_UP' => context.l.reactionThumbsUp,
+        'HEART' => context.l.reactionHeart,
+        'LAUGH' => context.l.reactionLaugh,
+        'CLAP' => context.l.reactionClap,
+        'FIRE' => context.l.reactionFire,
+        'PARTY' => context.l.reactionParty,
+        'SMILE' => context.l.reactionSmile,
+        'SPARKLES' => context.l.reactionSparkles,
+        'WOW' => context.l.reactionWow,
+        'THANKS' => context.l.reactionThanks,
+        _ => context.l.reaction,
+      };
 
   Future<void> openPicker(BuildContext context) async {
     final reaction = await showModalBottomSheet<String>(
@@ -74,38 +76,49 @@ class RoomReactions extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (voice.reactionBursts.isNotEmpty)
-        AnimatedSize(
-          duration: SadaMotion.duration(context, SadaMotion.standard),
-          curve: SadaMotion.spatialCurve,
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final burst in voice.reactionBursts)
-                Semantics(
-                  label: label(context, burst.reaction),
-                  child: Text(
-                    burst.emoji,
-                    key: ValueKey(burst.id),
-                    style: context.text.headlineSmall,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      IconButton.filledTonal(
-        tooltip: context.l.reaction,
-        constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-        onPressed: voice.connected && voice.fresh && !voice.busy
-            ? () => openPicker(context)
-            : null,
-        icon: const Icon(Icons.add_reaction_outlined),
+  Widget build(BuildContext context) {
+    final trigger = IconButton.filledTonal(
+      tooltip: context.l.reaction,
+      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+      onPressed: voice.connected && voice.fresh && !voice.busy
+          ? () => openPicker(context)
+          : null,
+      icon: const Icon(Icons.add_reaction_outlined),
+    );
+    if (!showBursts || voice.reactionBursts.isEmpty) return trigger;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [RoomReactionBursts(voice), trigger],
+    );
+  }
+}
+
+class RoomReactionBursts extends StatelessWidget {
+  const RoomReactionBursts(this.voice, {super.key});
+  final LiveVoice voice;
+
+  @override
+  Widget build(BuildContext context) {
+    if (voice.reactionBursts.isEmpty) return const SizedBox.shrink();
+    return AnimatedSize(
+      duration: SadaMotion.duration(context, SadaMotion.standard),
+      curve: SadaMotion.spatialCurve,
+      child: Wrap(
+        spacing: Space.sm,
+        runSpacing: Space.xs,
+        children: [
+          for (final burst in voice.reactionBursts)
+            Semantics(
+              label: RoomReactions.label(context, burst.reaction),
+              child: Text(
+                burst.emoji,
+                key: ValueKey(burst.id),
+                style: context.text.headlineSmall,
+              ),
+            ),
+        ],
       ),
-    ],
-  );
+    );
+  }
 }

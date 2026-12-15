@@ -5,7 +5,7 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
 
-class StageSpeakers extends StatelessWidget {
+class StageSpeakers extends StatefulWidget {
   const StageSpeakers({
     required this.voice,
     required this.room,
@@ -22,19 +22,33 @@ class StageSpeakers extends StatelessWidget {
   final bool compact;
 
   @override
+  State<StageSpeakers> createState() => _StageSpeakersState();
+}
+
+class _StageSpeakersState extends State<StageSpeakers> {
+  bool _showAll = false;
+
+  @override
+  void didUpdateWidget(covariant StageSpeakers oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.room.room.id != widget.room.room.id) _showAll = false;
+  }
+
+  @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final room = widget.room;
       final speakers = room.speakers;
       if (speakers.isEmpty) return const SizedBox.shrink();
-      if (compact) {
+      if (widget.compact) {
         return KeyedSubtree(
           key: const ValueKey('room-speaker-stage-compact'),
           child: _CompactStageSummary(
-            voice: voice,
+            voice: widget.voice,
             room: room,
             speaker: speakers.first,
-            currentUserId: currentUserId,
-            imageOrigin: imageOrigin,
+            currentUserId: widget.currentUserId,
+            imageOrigin: widget.imageOrigin,
           ),
         );
       }
@@ -45,29 +59,56 @@ class StageSpeakers extends StatelessWidget {
         speakers.length,
         largeText,
       );
-      final spacing = Space.xs;
+      const spacing = Space.xs;
       final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
       final avatarRadius = (width * .36).clamp(24.0, 32.0).toDouble();
+      final previewLimit = columns * 2;
 
-      return Wrap(
-        key: const ValueKey('room-speaker-stage-full'),
+      Widget tiles(Iterable<RoomSpeaker> visible) => Wrap(
         alignment: WrapAlignment.center,
         spacing: spacing,
         runSpacing: Space.md,
         children: [
-          for (final speaker in speakers)
+          for (final speaker in visible)
             SizedBox(
               width: width,
               child: _StageParticipant(
                 key: ValueKey('room-speaker-${speaker.id}'),
-                voice: voice,
+                voice: widget.voice,
                 room: room,
                 speaker: speaker,
-                currentUserId: currentUserId,
-                imageOrigin: imageOrigin,
+                currentUserId: widget.currentUserId,
+                imageOrigin: widget.imageOrigin,
                 avatarRadius: avatarRadius,
               ),
             ),
+        ],
+      );
+
+      return Column(
+        key: const ValueKey('room-speaker-stage-full'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          tiles(speakers.take(previewLimit)),
+          if (speakers.length > previewLimit) ...[
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('room-toggle-speaker-preview'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size.square(Space.xxxxl),
+                ),
+                onPressed: () => setState(() => _showAll = !_showAll),
+                icon: Icon(_showAll ? Icons.expand_less : Icons.expand_more),
+                label: Text(
+                  _showAll
+                      ? context.l.roomShowFewerSpeakers
+                      : context.l.roomSeeAllSpeakers,
+                ),
+              ),
+            ),
+            if (_showAll) tiles(speakers.skip(previewLimit)),
+          ],
         ],
       );
     },
@@ -243,8 +284,8 @@ class _StageParticipant extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Semantics(
+            key: ValueKey('room-speaker-status-${speaker.id}'),
             button: true,
-            explicitChildNodes: true,
             label: [name, ?role, ?status].join(', '),
             child: InkWell(
               key: ValueKey('room-speaker-profile-${speaker.id}'),
@@ -258,85 +299,81 @@ class _StageParticipant extends StatelessWidget {
                 imageOrigin: imageOrigin,
                 onStage: true,
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.xs,
-                  vertical: Space.xs,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedContainer(
-                      duration: SadaMotion.duration(context, SadaMotion.fast),
-                      curve: SadaMotion.effectsCurve,
-                      width: avatarSize + Space.xs,
-                      height: avatarSize + Space.xs,
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: speaking
-                            ? Border.all(
-                                color: context.colors.primary,
-                                width: 2,
-                              )
-                            : null,
+              child: ExcludeSemantics(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.xs,
+                    vertical: Space.xs,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AnimatedContainer(
+                        duration: SadaMotion.duration(context, SadaMotion.fast),
+                        curve: SadaMotion.effectsCurve,
+                        width: avatarSize + Space.xs,
+                        height: avatarSize + Space.xs,
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: speaking
+                              ? Border.all(
+                                  color: context.colors.primary,
+                                  width: 2,
+                                )
+                              : null,
+                        ),
+                        child: PersonAvatar(
+                          name,
+                          radius: avatarRadius,
+                          imageUrl: speaker.avatarUrl,
+                          imageOrigin: imageOrigin,
+                        ),
                       ),
-                      child: PersonAvatar(
+                      const SizedBox(height: Space.xs),
+                      Text(
                         name,
-                        radius: avatarRadius,
-                        imageUrl: speaker.avatarUrl,
-                        imageOrigin: imageOrigin,
+                        textAlign: TextAlign.center,
+                        maxLines: SadaLayout.stacksForLargeText(context)
+                            ? 2
+                            : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.labelLarge,
                       ),
-                    ),
-                    const SizedBox(height: Space.xs),
-                    Text(
-                      name,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.labelLarge,
-                    ),
-                    if (role != null || status != null)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (role != null)
-                            Flexible(
-                              child: Text(
-                                role,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.text.labelSmall?.copyWith(
-                                  color: context.colors.onSurfaceVariant,
+                      if (role != null || status != null)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (role != null)
+                              Flexible(
+                                child: Text(
+                                  role,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.text.labelSmall?.copyWith(
+                                    color: context.colors.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
-                            ),
-                          if (role != null && status != null)
-                            const SizedBox(width: Space.xs),
-                          if (status != null)
-                            Semantics(
-                              key: ValueKey(
-                                'room-speaker-status-${speaker.id}',
+                            if (role != null && status != null)
+                              const SizedBox(width: Space.xs),
+                            if (status != null)
+                              Icon(
+                                speaking
+                                    ? Icons.graphic_eq
+                                    : microphoneMuted == true
+                                    ? Icons.mic_off_outlined
+                                    : Icons.mic_none_outlined,
+                                size: 16,
+                                color: speaking
+                                    ? context.colors.primary
+                                    : context.colors.onSurfaceVariant,
                               ),
-                              label: status,
-                              child: ExcludeSemantics(
-                                child: Icon(
-                                  speaking
-                                      ? Icons.graphic_eq
-                                      : microphoneMuted == true
-                                      ? Icons.mic_off_outlined
-                                      : Icons.mic_none_outlined,
-                                  size: 16,
-                                  color: speaking
-                                      ? context.colors.primary
-                                      : context.colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                  ],
+                          ],
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 class RoomAudioOutputControl extends StatelessWidget {
   const RoomAudioOutputControl({
@@ -20,6 +21,10 @@ class RoomAudioOutputControl extends StatelessWidget {
     if (!available) return const SizedBox.shrink();
 
     return IconButton.filledTonal(
+      constraints: const BoxConstraints.tightFor(
+        width: Space.xxxxl,
+        height: Space.xxxxl,
+      ),
       tooltip: speakerPreferred
           ? context.l.usePhoneEarpiece
           : context.l.useSpeaker,

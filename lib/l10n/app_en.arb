@@ -215,6 +215,10 @@
   "roomFocusActivity": "Activity",
   "roomFocusComments": "Comments",
   "roomViewAllComments": "View all comments",
+  "stageAtCapacity": "Stage is full",
+  "disableMicroMic": "Disable Micro-Mic",
+  "roomSeeAllSpeakers": "See all speakers",
+  "roomShowFewerSpeakers": "Show fewer speakers",
   "roomShowFullStage": "Show full stage",
   "roomStagePresence": "{speakers, plural, =0{No speakers} =1{1 speaker} other{{speakers} speakers}} · {listeners, plural, =0{No listeners} =1{1 person listening} other{{listeners} listening}}",
   "@roomStagePresence": {

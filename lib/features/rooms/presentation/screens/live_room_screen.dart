@@ -188,6 +188,18 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         voice.perform((roomId) => voice.api.joinMicroMic(roomId)),
     onToggleMicroMic: (enabled) =>
         voice.perform((roomId) => voice.api.microMic(roomId, enabled)),
+    mediaControls: [
+      if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
+        RoomReactions(voice, showBursts: false),
+        if (voice.canSwitchAudioOutput)
+          RoomAudioOutputControl(
+            available: voice.canSwitchAudioOutput,
+            speakerPreferred: voice.speakerOutputPreferred,
+            busy: voice.audioOutputBusy,
+            onPressed: () => _toggleAudioOutput(context, voice),
+          ),
+      ],
+    ],
   );
 
   Future<void> _extendMicroMic(
@@ -512,6 +524,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            if (MediaQuery.viewInsetsOf(context).bottom == 0)
+                              RoomReactionBursts(voice),
                             RoomCommentComposer(
                               key: ValueKey('room-composer-${joined.room.id}'),
                               voice: voice,
@@ -533,26 +547,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                             ),
                             const SizedBox(height: Space.xs),
                             _buildStageActions(context, voice, joined, myId),
-                            if (MediaQuery.viewInsetsOf(context).bottom ==
-                                0) ...[
-                              const SizedBox(height: Space.xs),
-                              Row(
-                                children: [
-                                  Expanded(child: RoomReactions(voice)),
-                                  if (voice.canSwitchAudioOutput) ...[
-                                    const SizedBox(width: Space.xs),
-                                    RoomAudioOutputControl(
-                                      available: voice.canSwitchAudioOutput,
-                                      speakerPreferred:
-                                          voice.speakerOutputPreferred,
-                                      busy: voice.audioOutputBusy,
-                                      onPressed: () =>
-                                          _toggleAudioOutput(context, voice),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ],
                           ],
                         ),
                       ),

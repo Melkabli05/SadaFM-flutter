@@ -20,7 +20,7 @@ Map<String, dynamic> _speaker(String id, String name) => {
   'nativeLanguage': 'ar',
 };
 
-JoinedRoom _room() => JoinedRoom.fromJson({
+JoinedRoom _room({int extraSpeakers = 0}) => JoinedRoom.fromJson({
   'role': 'LISTENER',
   'isModerator': false,
   'room': {
@@ -29,8 +29,8 @@ JoinedRoom _room() => JoinedRoom.fromJson({
     'topic': '',
     'hostId': 'host',
     'targetLanguage': 'fr',
-    'maxStageSeats': 8,
-    'participantCount': 4,
+    'maxStageSeats': extraSpeakers == 0 ? 8 : 12,
+    'participantCount': 4 + extraSpeakers,
     'host': {'userId': 'host', 'displayName': 'مريم'},
   },
   'snapshot': {
@@ -39,6 +39,8 @@ JoinedRoom _room() => JoinedRoom.fromJson({
       _speaker('speaker-2', 'سلمى'),
       _speaker('speaker-3', 'ياسين'),
       _speaker('speaker-4', 'ليلى'),
+      for (var index = 5; index < 5 + extraSpeakers; index++)
+        _speaker('speaker-$index', 'Guest $index'),
     ],
     'audienceCount': 0,
     'audience': {
@@ -215,6 +217,63 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'voice stage previews eight and keeps the remaining speakers reachable',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final voice = LiveVoice(
+        RoomApi(
+          ApiClient(
+            origin: Uri.https('rooms.test'),
+            client: MockClient(
+              (_) async => throw StateError('Unexpected call'),
+            ),
+            accessToken: () async => 'token',
+          ),
+        ),
+      );
+      addTearDown(voice.dispose);
+      final room = _room(extraSpeakers: 6);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: StageSpeakers(
+                voice: voice,
+                room: room,
+                currentUserId: 'listener',
+              ),
+            ),
+          ),
+        ),
+      );
+      final eighth = find.byKey(const ValueKey('room-speaker-speaker-8'));
+      final ninth = find.byKey(const ValueKey('room-speaker-speaker-9'));
+      final host = find.byKey(const ValueKey('room-speaker-host'));
+      final position = tester.getTopLeft(host);
+      expect(eighth, findsOneWidget);
+      expect(ninth, findsNothing);
+
+      await tester.tap(find.text('See all speakers'));
+      await tester.pumpAndSettle();
+      expect(ninth, findsOneWidget);
+      expect(tester.getTopLeft(host), position);
+      expect(room.speakers, hasLength(10));
+
+      await tester.tap(find.text('Show fewer speakers'));
+      await tester.pumpAndSettle();
+      expect(ninth, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('stage speaker layout remains scrollable in landscape', (
     tester,
