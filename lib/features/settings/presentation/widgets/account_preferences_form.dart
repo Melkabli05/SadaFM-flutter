@@ -17,64 +17,115 @@ class AccountPreferencesForm extends StatelessWidget {
     required this.preferences,
     required this.isSaving,
     required this.onUpdate,
-    required this.onRestore,
+    required this.onOpenBlocked,
     super.key,
   });
 
   final AccountPreferences preferences;
   final bool isSaving;
   final AccountPreferenceUpdate onUpdate;
-  final VoidCallback onRestore;
+  final VoidCallback onOpenBlocked;
 
   @override
   Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _buildAppearanceSection(context),
-      const SizedBox(height: 24),
-      _buildLanguageSection(context),
-      const SizedBox(height: 24),
-      _buildPrivacySection(context),
-      const SizedBox(height: 24),
-      _buildNotificationSection(context),
-      const SizedBox(height: 8),
-      Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(
-          onPressed: isSaving ? null : onRestore,
-          icon: const Icon(Icons.settings_backup_restore),
-          label: Text(context.l.restorePreferences),
-        ),
+      SettingsSection(
+        key: const PageStorageKey('settings-appearance'),
+        title: context.l.appearance,
+        summary: context.l.settingsAppearanceSummary,
+        icon: Icons.palette_outlined,
+        tone: context.colors.tertiaryContainer,
+        onTone: context.colors.onTertiaryContainer,
+        shape: _topShape,
+        children: [
+          _buildAppearanceSection(context),
+          const SizedBox(height: Space.lg),
+          _buildLanguageSection(context),
+        ],
+      ),
+      const SizedBox(height: 2),
+      SettingsSection(
+        key: const PageStorageKey('settings-notifications'),
+        title: context.l.alertPreferences,
+        summary: context.l.settingsNotificationsSummary,
+        icon: Icons.notifications_outlined,
+        tone: context.colors.secondaryContainer,
+        onTone: context.colors.onSecondaryContainer,
+        shape: SadaShapes.extraSmall,
+        children: [_buildNotificationSection(context)],
+      ),
+      const SizedBox(height: 2),
+      SettingsSection(
+        key: const PageStorageKey('settings-privacy'),
+        title: context.l.privacy,
+        summary: context.l.settingsPrivacySummary,
+        icon: Icons.shield_outlined,
+        tone: context.colors.primaryContainer,
+        onTone: context.colors.onPrimaryContainer,
+        shape: _bottomShape,
+        children: [_buildPrivacySection(context)],
       ),
     ],
   );
 
-  Widget _buildAppearanceSection(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(context.l.appearance, style: context.text.titleLarge),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
+  Widget _buildAppearanceSection(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final preferredWidth = (constraints.maxWidth - 2 * Space.xs) / 3;
+      final minimumWidth = MediaQuery.textScalerOf(context).scale(96);
+      return Wrap(
+        spacing: Space.xs,
         runSpacing: Space.xs,
         children: [
-          for (final (mode, label) in [
-            (ThemeMode.system, context.l.system),
-            (ThemeMode.light, context.l.light),
-            (ThemeMode.dark, context.l.dark),
+          for (final (mode, label, icon) in [
+            (ThemeMode.system, context.l.system, Icons.settings_brightness),
+            (ThemeMode.light, context.l.light, Icons.light_mode),
+            (ThemeMode.dark, context.l.dark, Icons.dark_mode),
           ])
-            ChoiceChip(
-              label: Text(label),
-              selected: preferences.theme == mode,
-              onSelected: isSaving
-                  ? null
-                  : (selected) {
-                      if (selected) onUpdate(theme: mode);
-                    },
+            SizedBox(
+              width: preferredWidth < minimumWidth
+                  ? constraints.maxWidth
+                  : preferredWidth,
+              child: Semantics(
+                selected: preferences.theme == mode,
+                child: FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 72),
+                    padding: const EdgeInsets.all(Space.sm),
+                    shape: SadaShapes.large,
+                    backgroundColor: preferences.theme == mode
+                        ? context.colors.primaryContainer
+                        : context.colors.surfaceContainerHighest,
+                    foregroundColor: preferences.theme == mode
+                        ? context.colors.onPrimaryContainer
+                        : context.colors.onSurface,
+                  ),
+                  onPressed: isSaving
+                      ? null
+                      : () {
+                          if (preferences.theme != mode) onUpdate(theme: mode);
+                        },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon),
+                      const SizedBox(height: Space.xs),
+                      Text(label, textAlign: TextAlign.center),
+                      const SizedBox(height: Space.xs),
+                      SizedBox(
+                        height: 16,
+                        child: preferences.theme == mode
+                            ? const Icon(Icons.check_circle_outline, size: 16)
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
         ],
-      ),
-    ],
+      );
+    },
   );
 
   Widget _buildLanguageSection(BuildContext context) => Column(
@@ -107,7 +158,6 @@ class AccountPreferencesForm extends StatelessWidget {
   Widget _buildPrivacySection(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(context.l.privacy, style: context.text.titleLarge),
       ListTile(
         contentPadding: EdgeInsets.zero,
         title: Text(context.l.roomInviteAccess),
@@ -136,13 +186,18 @@ class AccountPreferencesForm extends StatelessWidget {
             ? null
             : (value) => onUpdate(showOnlineStatus: value),
       ),
+      ListTile(
+        leading: const Icon(Icons.block),
+        title: Text(context.l.blockedPeople),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onOpenBlocked,
+      ),
     ],
   );
 
   Widget _buildNotificationSection(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(context.l.alertPreferences, style: context.text.titleLarge),
       for (final (key, label, enabled) in [
         (
           'hostWentLive',
@@ -170,5 +225,76 @@ class AccountPreferencesForm extends StatelessWidget {
               : (value) => onUpdate(notification: key, enabled: value),
         ),
     ],
+  );
+}
+
+const _topShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.vertical(
+    top: Radius.circular(Space.xl),
+    bottom: Radius.circular(Space.xs),
+  ),
+);
+
+const _bottomShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.vertical(
+    top: Radius.circular(Space.xs),
+    bottom: Radius.circular(Space.xl),
+  ),
+);
+
+/// One connected Settings row. The platform tile owns expansion and semantics.
+class SettingsSection extends StatelessWidget {
+  const SettingsSection({
+    required this.title,
+    required this.summary,
+    required this.icon,
+    required this.tone,
+    required this.onTone,
+    required this.children,
+    this.shape = SadaShapes.surface,
+    super.key,
+  });
+
+  final String title;
+  final String summary;
+  final IconData icon;
+  final Color tone;
+  final Color onTone;
+  final List<Widget> children;
+  final ShapeBorder shape;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.colors.surfaceContainerLow,
+    shape: shape,
+    clipBehavior: Clip.antiAlias,
+    child: ExpansionTile(
+      key: key,
+      shape: shape,
+      collapsedShape: shape,
+      title: Text(title, style: context.text.titleMedium),
+      subtitle: Text(
+        summary,
+        style: context.text.bodySmall?.copyWith(
+          color: context.colors.onSurfaceVariant,
+        ),
+      ),
+      minTileHeight: 72,
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: ShapeDecoration(color: tone, shape: SadaShapes.large),
+        child: Icon(icon, color: onTone),
+      ),
+      tilePadding: const EdgeInsets.symmetric(horizontal: Space.md),
+      childrenPadding: const EdgeInsets.fromLTRB(
+        Space.md,
+        Space.xs,
+        Space.md,
+        Space.md,
+      ),
+      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
   );
 }

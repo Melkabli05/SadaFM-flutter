@@ -590,6 +590,13 @@ Future<void> accountJourney(WidgetTester tester) async {
   expect(profile!['learningLanguages'], isEmpty);
   await tester.tap(find.byTooltip('Settings'));
   await tester.pumpAndSettle();
+  final privacySettings = find
+      .byKey(const PageStorageKey('settings-privacy'))
+      .first;
+  await waitFor(privacySettings);
+  await tester.ensureVisible(privacySettings);
+  await tester.tap(find.text('Privacy & safety'));
+  await tester.pumpAndSettle();
   await waitFor(find.text('Who can invite you'));
   await tester.tap(find.text('Everyone').last);
   await tester.pumpAndSettle();
@@ -608,6 +615,9 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tapText('Everyone');
   expect(preferences['privacy']['allowRoomInvites'], 'EVERYONE');
+  await tester.ensureVisible(find.text('Notifications'));
+  await tester.tap(find.text('Notifications'));
+  await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Mentions'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Mentions'));
@@ -619,6 +629,9 @@ Future<void> accountJourney(WidgetTester tester) async {
   expect(preferenceWrites[3]['privacy'], {'allowRoomInvites': 'EVERYONE'});
   expect(preferenceWrites[4]['notifications'], {'commentMentions': false});
   await tester.drag(find.byType(ListView).last, const Offset(0, -1100));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Account'));
+  await tester.tap(find.text('Account'));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Restore default settings'));
   await tester.tap(find.text('Restore default settings'));

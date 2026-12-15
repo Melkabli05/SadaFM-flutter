@@ -3,6 +3,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/match_reason_label.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_detail_labels.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class MemberDirectoryItem extends StatelessWidget {
@@ -39,7 +40,9 @@ class MemberDirectoryItem extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
     );
     final identity = Text(
-      '@${member.username} · ${languageLabel(context, member.language)}',
+      isMatchCard
+          ? '@${member.username}'
+          : '@${member.username} · ${languageLabel(context, member.language)}',
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );
@@ -59,7 +62,20 @@ class MemberDirectoryItem extends StatelessWidget {
       );
     }
 
-    final matchReason = member.matchExplanation?.reasons;
+    final match = member.matchExplanation;
+    final reasons = match?.reasons.where(
+      (reason) => matchReasonText(context, reason).isNotEmpty,
+    );
+    final matchReason =
+        reasons
+            ?.where(
+              (reason) =>
+                  reason.code != 'NATIVE_TARGET_MATCH' &&
+                  reason.code != 'TARGET_NATIVE_MATCH',
+            )
+            .firstOrNull ??
+        reasons?.firstOrNull;
+    final colors = context.colors;
     return Card(
       color: context.colors.surfaceContainerLow,
       child: Padding(
@@ -79,22 +95,35 @@ class MemberDirectoryItem extends StatelessWidget {
               onTap: onOpenProfile,
               trailing: _actions(context),
             ),
-            const SizedBox(height: Space.md),
-            _LanguageSummary(
-              icon: Icons.record_voice_over_outlined,
-              label: context.l.theySpeak,
-              languages: member.nativeLanguages,
+            const SizedBox(height: Space.xs),
+            Wrap(
+              spacing: Space.xs,
+              runSpacing: Space.xs,
+              children: [
+                _LanguageSummary(
+                  label: context.l.theySpeak,
+                  languages: member.nativeLanguages,
+                  background: colors.primaryContainer,
+                  foreground: colors.onPrimaryContainer,
+                ),
+                if (member.learningLanguages.isNotEmpty)
+                  _LanguageSummary(
+                    label: context.l.theyAreLearning,
+                    languages: member.learningLanguages,
+                    background: colors.secondaryContainer,
+                    foreground: colors.onSecondaryContainer,
+                  ),
+              ],
             ),
-            if (member.learningLanguages.isNotEmpty) ...[
-              const SizedBox(height: Space.xs),
-              _LanguageSummary(
-                icon: Icons.translate_outlined,
-                label: context.l.theyAreLearning,
-                languages: member.learningLanguages,
+            if (matchReason != null) MatchReasonLabel(matchReason),
+            if (match?.score case final score?)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: Space.sm),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                title: Text(context.l.partnerMatchDetails),
+                children: [Text(context.l.partnerMatchScore(score))],
               ),
-            ],
-            if (matchReason != null && matchReason.isNotEmpty)
-              MatchReasonLabel(matchReason.first),
             if (member.liveRoomId != null) ...[
               const SizedBox(height: Space.xs),
               Align(
@@ -151,41 +180,39 @@ class MemberDirectoryItem extends StatelessWidget {
 
 class _LanguageSummary extends StatelessWidget {
   const _LanguageSummary({
-    required this.icon,
     required this.label,
     required this.languages,
+    required this.background,
+    required this.foreground,
   });
 
-  final IconData icon;
   final String label;
   final List<String> languages;
+  final Color background;
+  final Color foreground;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Icon(icon, size: 18, color: context.colors.onSurfaceVariant),
-      const SizedBox(width: Space.sm),
-      Expanded(
-        child: Text.rich(
-          TextSpan(
-            style: context.text.bodyMedium,
-            children: [
-              TextSpan(
-                text: '$label · ',
-                style: TextStyle(color: context.colors.onSurfaceVariant),
-              ),
-              TextSpan(
-                text: languages
-                    .map((code) => languageLabel(context, code))
-                    .join(', '),
-              ),
-            ],
-          ),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: ShapeDecoration(color: background, shape: SadaShapes.medium),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.sm,
+        vertical: Space.xs,
+      ),
+      child: Text.rich(
+        TextSpan(
+          style: context.text.bodySmall?.copyWith(color: foreground),
+          children: [
+            TextSpan(text: '$label · '),
+            TextSpan(
+              text: languages
+                  .map((code) => languageLabel(context, code))
+                  .join(', '),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ],
         ),
       ),
-    ],
+    ),
   );
 }

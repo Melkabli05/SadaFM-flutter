@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
@@ -14,6 +15,7 @@ class MemberDirectoryFilterSheet extends StatefulWidget {
     required this.learningOptions,
     required this.spokenLanguage,
     required this.learningLanguage,
+    this.resizeForKeyboard = true,
     super.key,
   });
 
@@ -21,96 +23,240 @@ class MemberDirectoryFilterSheet extends StatefulWidget {
   final List<LanguageOption> learningOptions;
   final String? spokenLanguage;
   final String? learningLanguage;
+  final bool resizeForKeyboard;
 
   @override
   State<MemberDirectoryFilterSheet> createState() =>
       _MemberDirectoryFilterSheetState();
 }
 
+enum _LanguageRole { spoken, learning }
+
 class _MemberDirectoryFilterSheetState
     extends State<MemberDirectoryFilterSheet> {
+  static const _visibleOptions = 5;
   late String? _spokenLanguage = widget.spokenLanguage;
   late String? _learningLanguage = widget.learningLanguage;
+  _LanguageRole? _picking;
+
+  void _select(_LanguageRole role, String? language) {
+    setState(() {
+      if (role == _LanguageRole.spoken) {
+        _spokenLanguage = language;
+      } else {
+        _learningLanguage = language;
+      }
+      _picking = null;
+    });
+  }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(
-        Space.page,
-        Space.md,
-        Space.page,
-        Space.page,
+  Widget build(BuildContext context) {
+    final picking = _picking;
+    return PopScope<PeopleFiltersSelection>(
+      canPop: picking == null,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _picking != null) setState(() => _picking = null);
+      },
+      child: AnimatedPadding(
+        duration: SadaMotion.duration(context, SadaMotion.fast),
+        curve: SadaMotion.spatialCurve,
+        padding: EdgeInsets.only(
+          bottom: widget.resizeForKeyboard
+              ? MediaQuery.viewInsetsOf(context).bottom
+              : 0,
+        ),
+        child: SafeArea(
+          top: false,
+          child: picking == null
+              ? _buildFilters(context)
+              : _buildLanguagePicker(context, picking),
+        ),
       ),
+    );
+  }
+
+  Widget _buildFilters(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Space.page,
+          Space.md,
+          Space.sm,
+          Space.xs,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.l.peopleFilters,
+                style: context.text.headlineSmall,
+              ),
+            ),
+            IconButton(
+              tooltip: context.l.close,
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      ),
+      Flexible(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: Space.page),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _group(context, _LanguageRole.spoken),
+              const SizedBox(height: Space.md),
+              Divider(color: context.colors.outlineVariant),
+              const SizedBox(height: Space.md),
+              _group(context, _LanguageRole.learning),
+            ],
+          ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Space.page,
+          Space.md,
+          Space.page,
+          Space.page,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final reset = OutlinedButton(
+              onPressed: _spokenLanguage == null && _learningLanguage == null
+                  ? null
+                  : () => setState(() {
+                      _spokenLanguage = null;
+                      _learningLanguage = null;
+                    }),
+              child: Text(context.l.resetPeopleFilters),
+            );
+            final apply = FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: context.colors.inverseSurface,
+                foregroundColor: context.colors.onInverseSurface,
+                shape: SadaShapes.pill,
+              ),
+              onPressed: () => Navigator.pop<PeopleFiltersSelection>(context, (
+                spokenLanguage: _spokenLanguage,
+                learningLanguage: _learningLanguage,
+              )),
+              child: Text(
+                context.l.applyPeopleFilters,
+                textAlign: TextAlign.center,
+              ),
+            );
+            if (constraints.maxWidth < 240 ||
+                SadaLayout.stacksForLargeText(context, at: 16)) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  reset,
+                  const SizedBox(height: Space.xs),
+                  apply,
+                ],
+              );
+            }
+            return Row(
+              children: [
+                reset,
+                const SizedBox(width: Space.sm),
+                Expanded(child: apply),
+              ],
+            );
+          },
+        ),
+      ),
+    ],
+  );
+
+  Widget _group(BuildContext context, _LanguageRole role) {
+    final spoken = role == _LanguageRole.spoken;
+    final options = spoken ? widget.spokenOptions : widget.learningOptions;
+    final selection = spoken ? _spokenLanguage : _learningLanguage;
+    final title = spoken ? context.l.theySpeak : context.l.theyAreLearning;
+    final colors = context.colors;
+    final ink = spoken
+        ? colors.onPrimaryContainer
+        : colors.onSecondaryContainer;
+    final active = spoken ? colors.primaryContainer : colors.secondaryContainer;
+
+    Widget choice(String? code, String label) => ChoiceChip(
+      key: ValueKey('people-filter-${role.name}-${code ?? "all"}'),
+      label: Text(label),
+      labelStyle: TextStyle(color: selection == code ? ink : colors.onSurface),
+      selected: selection == code,
+      selectedColor: active,
+      backgroundColor: colors.surfaceContainer,
+      checkmarkColor: ink,
+      showCheckmark: true,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      visualDensity: VisualDensity.standard,
+      side: BorderSide.none,
+      shape: selection == code ? SadaShapes.large : SadaShapes.pill,
+      onSelected: (_) => _select(role, code),
+    );
+
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
       child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.l.filterPartners, style: context.text.titleLarge),
-          const SizedBox(height: Space.lg),
-          _LanguageDropdown(
-            label: context.l.theySpeak,
-            value: _spokenLanguage,
-            options: widget.spokenOptions,
-            onChanged: (value) => setState(() => _spokenLanguage = value),
-          ),
-          const SizedBox(height: Space.md),
-          _LanguageDropdown(
-            label: context.l.theyAreLearning,
-            value: _learningLanguage,
-            options: widget.learningOptions,
-            onChanged: (value) => setState(() => _learningLanguage = value),
-          ),
-          const SizedBox(height: Space.xl),
           Row(
             children: [
-              TextButton(
-                onPressed: () => setState(() {
-                  _spokenLanguage = null;
-                  _learningLanguage = null;
-                }),
-                child: Text(context.l.clearFilters),
+              Icon(
+                spoken ? Icons.graphic_eq : Icons.school_outlined,
+                color: spoken ? colors.primary : colors.secondary,
               ),
-              const Spacer(),
-              FilledButton(
-                onPressed: () =>
-                    Navigator.pop<PeopleFiltersSelection>(context, (
-                      spokenLanguage: _spokenLanguage,
-                      learningLanguage: _learningLanguage,
-                    )),
-                child: Text(context.l.apply),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(title, style: context.text.titleMedium),
+                ),
               ),
+            ],
+          ),
+          const SizedBox(height: Space.xs),
+          Wrap(
+            spacing: Space.xs,
+            children: [
+              choice(null, context.l.anyLanguage),
+              for (final (index, option) in options.indexed)
+                if (index < _visibleOptions || option.code == selection)
+                  choice(option.code, option.label),
+              if (options.length > _visibleOptions)
+                TextButton.icon(
+                  onPressed: () => setState(() => _picking = role),
+                  icon: const Icon(Icons.search),
+                  label: Text(context.l.searchLanguages),
+                ),
             ],
           ),
         ],
       ),
-    ),
-  );
-}
+    );
+  }
 
-class _LanguageDropdown extends StatelessWidget {
-  const _LanguageDropdown({
-    required this.label,
-    required this.value,
-    required this.options,
-    required this.onChanged,
-  });
-
-  final String label;
-  final String? value;
-  final List<LanguageOption> options;
-  final ValueChanged<String?> onChanged;
-
-  @override
-  Widget build(BuildContext context) => DropdownButtonFormField<String>(
-    initialValue: value ?? '',
-    isExpanded: true,
-    decoration: InputDecoration(labelText: label),
-    items: [
-      DropdownMenuItem<String>(value: '', child: Text(context.l.anyLanguage)),
-      for (final option in options)
-        DropdownMenuItem<String>(value: option.code, child: Text(option.label)),
-    ],
-    onChanged: (value) =>
-        onChanged(value == null || value.isEmpty ? null : value),
-  );
+  Widget _buildLanguagePicker(BuildContext context, _LanguageRole role) {
+    final spoken = role == _LanguageRole.spoken;
+    final options = spoken ? widget.spokenOptions : widget.learningOptions;
+    final codes = options.map((option) => option.code).toList(growable: false);
+    return LanguagePickerContent(
+      key: ValueKey(role),
+      title: spoken ? context.l.theySpeak : context.l.theyAreLearning,
+      selectedLanguage: spoken ? _spokenLanguage : _learningLanguage,
+      preferredLanguages: codes,
+      allowedLanguages: codes,
+      allowAll: false,
+      onSelected: (code) => _select(role, code),
+      onClose: () => setState(() => _picking = null),
+    );
+  }
 }

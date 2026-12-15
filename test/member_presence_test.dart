@@ -8,10 +8,12 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/people/presentation/screens/member_directory_screen.dart';
+import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
 import 'package:sadafm_mobile/features/profile/models/language_matrix.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
@@ -39,6 +41,7 @@ Widget _app({
   required ApiClient roomApi,
   Locale locale = const Locale('en'),
   String initialLocation = '/people',
+  double scale = 1,
 }) {
   final router = GoRouter(
     restorationScopeId: 'router',
@@ -47,6 +50,10 @@ Widget _app({
       GoRoute(
         path: '/people',
         builder: (_, _) => const MemberDirectoryScreen(),
+      ),
+      GoRoute(
+        path: '/following',
+        builder: (_, _) => const Scaffold(body: Text('Following route')),
       ),
       GoRoute(
         path: '/room/:id',
@@ -99,6 +106,11 @@ Widget _app({
     ],
     child: MaterialApp.router(
       restorationScopeId: 'app',
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(scale)),
+        child: child!,
+      ),
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -164,15 +176,14 @@ void main() {
       isTrue,
     );
 
-    await tester.tap(find.byTooltip('Filters, 1'));
+    await tester.tap(find.byKey(const ValueKey('people-filter-trigger')));
     await tester.pumpAndSettle();
-    final dropdowns = find.byType(DropdownButtonFormField<String>);
-    expect(dropdowns, findsNWidgets(2));
-    await tester.tap(dropdowns.last);
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    final pending = requests.length;
+    await tester.tap(find.byKey(const ValueKey('people-filter-learning-en')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('English').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Apply'));
+    expect(requests, hasLength(pending));
+    await tester.tap(find.text('Apply filters'));
     await tester.pumpAndSettle();
     expect(
       requests.any(
@@ -184,10 +195,8 @@ void main() {
       isTrue,
     );
 
-    final exploreSegment = find.descendant(
-      of: find.byType(SegmentedButton<String>),
-      matching: find.text('Explore people'),
-    );
+    expect(find.byType(InputChip), findsNWidgets(2));
+    final exploreSegment = find.byKey(const ValueKey('people-mode-1'));
     await tester.tap(exploreSegment);
     await tester.pumpAndSettle();
     expect(
@@ -198,6 +207,25 @@ void main() {
       ),
       isTrue,
     );
+    await tester.tap(find.byKey(const ValueKey('people-filter-trigger')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    final countBeforeCancel = requests.length;
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(requests, hasLength(countBeforeCancel));
+    expect(find.byType(InputChip), findsNWidgets(2));
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('people-applied-learning')),
+        matching: find.byIcon(Icons.close),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(InputChip), findsOneWidget);
+    expect(requests.last.url.queryParameters['learningLang'], isNull);
     expect(tester.takeException(), isNull);
   });
 
@@ -254,6 +282,22 @@ void main() {
       hasLength(1),
     );
 
+    await tester.tap(find.byKey(const ValueKey('people-mode-0')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('people-mode-1')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, 'Hana');
+
+    await tester.tap(find.byKey(const ValueKey('people-mode-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Following'));
+    await tester.pumpAndSettle();
+    expect(find.text('Following route'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, 'Hana');
+
     final scrollable = find
         .descendant(
           of: find.byType(PageBody),
@@ -265,6 +309,13 @@ void main() {
     final offset = tester.state<ScrollableState>(scrollable).position.pixels;
     expect(offset, greaterThan(0));
 
+    final searchesBeforeRestart = requests
+        .where(
+          (request) =>
+              request.url.path.endsWith('/search') &&
+              request.url.queryParameters['q'] == 'Hana',
+        )
+        .length;
     await tester.restartAndRestore();
     await tester.pumpAndSettle();
 
@@ -286,8 +337,107 @@ void main() {
             request.url.path == '/api/v1/users/search' &&
             request.url.queryParameters['q'] == 'Hana',
       ),
-      hasLength(2),
+      hasLength(searchesBeforeRestart + 1),
     );
+  });
+
+  testWidgets('the filter surface adapts to wide and enlarged Arabic windows', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(820, 800);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    final transport = MockClient(
+      (_) async =>
+          http.Response(jsonEncode({'content': [], 'hasNext': false}), 200),
+    );
+    addTearDown(transport.close);
+
+    await tester.pumpWidget(
+      _app(userApi: _api(transport), roomApi: _api(transport)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('people-filter-trigger')));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+
+    tester.view.physicalSize = const Size(320, 760);
+    await tester.pumpWidget(
+      _app(
+        userApi: _api(transport),
+        roomApi: _api(transport),
+        locale: const Locale('ar'),
+        scale: 2,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('people-filter-trigger')));
+    await tester.pumpAndSettle();
+    expect(find.byType(MemberDirectoryFilterSheet), findsOneWidget);
+    expect(find.byType(Dialog), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a longer filter list searches inside the same native sheet', (
+    tester,
+  ) async {
+    PeopleFiltersSelection? value;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                value = await showModalBottomSheet<PeopleFiltersSelection>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (context) => const SizedBox(
+                    height: 600,
+                    child: MemberDirectoryFilterSheet(
+                      spokenOptions: [
+                        (code: 'fr', label: 'French'),
+                        (code: 'es', label: 'Spanish'),
+                        (code: 'ar', label: 'Arabic'),
+                        (code: 'en', label: 'English'),
+                        (code: 'de', label: 'German'),
+                        (code: 'ja', label: 'Japanese'),
+                      ],
+                      learningOptions: [],
+                      spokenLanguage: null,
+                      learningLanguage: null,
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Open test filters'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open test filters'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Search languages'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LanguagePickerContent), findsOneWidget);
+    expect(find.byType(LanguagePickerScreen), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('language-picker-search')),
+      'nihongo',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('language-option-ja')));
+    await tester.pumpAndSettle();
+    expect(value, isNull);
+    await tester.tap(find.text('Apply filters'));
+    await tester.pumpAndSettle();
+    expect(value?.spokenLanguage, 'ja');
   });
 
   testWidgets('a visible live room can be joined from the people list', (

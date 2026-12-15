@@ -33,13 +33,19 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
   Timer? _searchDebounce;
   final RestorableString _searchTerm = RestorableString('');
   final RestorableString _directoryView = RestorableString('for-you');
+  final RestorableString _exploreDraft = RestorableString('');
   final RestorableString _spokenLanguageFilter = RestorableString('');
   final RestorableString _learningLanguageFilter = RestorableString('');
   final RestorableTextEditingController _searchController =
       RestorableTextEditingController();
   final RestorableDouble _scrollOffset = RestorableDouble(0);
+  final RestorableDouble _exploreScrollOffset = RestorableDouble(0);
   final ScrollController _scrollController = ScrollController();
-  final List<MemberQuery> _nextPages = [];
+  final Map<String, List<MemberQuery>> _pagesByMode = {};
+  List<MemberQuery> get _nextPages =>
+      _pagesByMode.putIfAbsent(_directoryView.value, () => []);
+  RestorableDouble get _activeScrollOffset =>
+      _directoryView.value == 'explore' ? _exploreScrollOffset : _scrollOffset;
   final Set<String> _membersBeingUpdated = {};
   bool _restoreScrollAfterData = false;
 
@@ -56,13 +62,19 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
   void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
     registerForRestoration(_searchTerm, 'search_term');
     registerForRestoration(_directoryView, 'directory_view');
+    registerForRestoration(_exploreDraft, 'explore_draft');
     registerForRestoration(_spokenLanguageFilter, 'spoken_language_filter');
     registerForRestoration(_learningLanguageFilter, 'learning_language_filter');
     registerForRestoration(_searchController, 'search_controller');
     registerForRestoration(_scrollOffset, 'scroll_offset');
+    registerForRestoration(_exploreScrollOffset, 'explore_scroll_offset');
     _searchTerm.value = _searchController.value.text.trim();
+    if (widget.list == 'matches' && _searchTerm.value.isNotEmpty) {
+      _exploreDraft.value = _searchController.value.text;
+      _directoryView.value = 'explore';
+    }
     if (_directoryView.value != 'explore') _directoryView.value = 'for-you';
-    _restoreScrollAfterData = _scrollOffset.value > 0;
+    _restoreScrollAfterData = _activeScrollOffset.value > 0;
   }
 
   @override
@@ -77,9 +89,11 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
     _searchController.dispose();
     _searchTerm.dispose();
     _directoryView.dispose();
+    _exploreDraft.dispose();
     _spokenLanguageFilter.dispose();
     _learningLanguageFilter.dispose();
     _scrollOffset.dispose();
+    _exploreScrollOffset.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -91,8 +105,8 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
               ? 'explore'
               : 'matches'
         : widget.list,
-    spokenLanguage: _spokenFilter,
-    learningLanguage: _learningFilter,
+    spokenLanguage: _searchTerm.value.isEmpty ? _spokenFilter : null,
+    learningLanguage: _searchTerm.value.isEmpty ? _learningFilter : null,
     afterTime: null,
     afterId: null,
     page: 0,
@@ -100,15 +114,21 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
 
   void _captureScrollOffset() {
     if (_restoreScrollAfterData || !_scrollController.hasClients) return;
-    _scrollOffset.value = _scrollController.position.pixels;
+    _activeScrollOffset.value = _scrollController.position.pixels;
   }
 
   void _restoreScrollOffsetAfterData() {
     if (!_restoreScrollAfterData) return;
+    final requestedView = _directoryView.value;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
+      if (!mounted ||
+          !_restoreScrollAfterData ||
+          !_scrollController.hasClients ||
+          _directoryView.value != requestedView) {
+        return;
+      }
       final position = _scrollController.position;
-      final offset = _scrollOffset.value
+      final offset = _activeScrollOffset.value
           .clamp(position.minScrollExtent, position.maxScrollExtent)
           .toDouble();
       _scrollController.jumpTo(offset);
@@ -126,7 +146,9 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
     final members = <MemberSummary>[
       for (final pageState in pageStates) ...?pageState.asData?.value.members,
     ];
-    if (rootState.hasValue) _restoreScrollOffsetAfterData();
+    if (pageStates.every((state) => !state.isLoading)) {
+      _restoreScrollOffsetAfterData();
+    }
 
     Object? moreError;
     var isLoadingMore = false;
@@ -176,9 +198,12 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
       onSearch: _searchMembers,
       onClearSearch: _clearSearch,
       onSelectView: _selectView,
+      onOpenConnections: _openConnections,
       onOpenFilters: () => _openFilters(spokenOptions, learningOptions),
       onSelectSpokenLanguage: _selectSpokenLanguage,
       onClearFilters: _clearFilters,
+      onRemoveSpokenFilter: () => _setLanguageFilters(null, _learningFilter),
+      onRemoveLearningFilter: () => _setLanguageFilters(_spokenFilter, null),
       onRefresh: _refresh,
       onRetry: _retry,
       onLoadMore: _loadMore,
@@ -221,11 +246,27 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
       );
     }
     _searchDebounce?.cancel();
+    if (widget.list == 'matches' && _directoryView.value == 'explore') {
+      _exploreDraft.value = bounded;
+    }
     _searchDebounce = Timer(_searchDelay, () {
       if (!mounted) return;
+      final term = bounded.trim();
+      if (term == _searchTerm.value) return;
+      if (widget.list == 'matches' &&
+          term.isNotEmpty &&
+          _directoryView.value != 'explore') {
+        _captureScrollOffset();
+      }
       setState(() {
-        _searchTerm.value = bounded.trim();
+        if (widget.list == 'matches' && term.isNotEmpty) {
+          _directoryView.value = 'explore';
+          _exploreDraft.value = bounded;
+        }
+        _searchTerm.value = term;
         _nextPages.clear();
+        _activeScrollOffset.value = 0;
+        _restoreScrollAfterData = true;
       });
     });
   }
@@ -237,25 +278,42 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
 
   void _selectView(String view) {
     if (view == _directoryView.value) return;
+    _searchDebounce?.cancel();
+    _captureScrollOffset();
+    if (_directoryView.value == 'explore') {
+      _exploreDraft.value = _searchController.value.text;
+    }
     setState(() {
       _directoryView.value = view;
-      _nextPages.clear();
+      final text = view == 'explore' ? _exploreDraft.value : '';
+      _searchController.value.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      final term = text.trim();
+      if (view == 'explore' &&
+          term.isNotEmpty &&
+          _nextPages.any((page) => page.term != term)) {
+        _nextPages.clear();
+      }
+      _searchTerm.value = term;
+      _restoreScrollAfterData = true;
     });
   }
 
-  void _selectSpokenLanguage(String? language) {
-    if (_spokenFilter == language) return;
-    setState(() {
-      _spokenLanguageFilter.value = language ?? '';
-      _nextPages.clear();
-    });
-  }
+  void _selectSpokenLanguage(String? language) =>
+      _setLanguageFilters(language, _learningFilter);
 
-  void _clearFilters() {
+  void _clearFilters() => _setLanguageFilters(null, null);
+
+  void _setLanguageFilters(String? spoken, String? learning) {
+    if (_spokenFilter == spoken && _learningFilter == learning) return;
     setState(() {
-      _spokenLanguageFilter.value = '';
-      _learningLanguageFilter.value = '';
-      _nextPages.clear();
+      _spokenLanguageFilter.value = spoken ?? '';
+      _learningLanguageFilter.value = learning ?? '';
+      _pagesByMode.clear();
+      _activeScrollOffset.value = 0;
+      _restoreScrollAfterData = true;
     });
   }
 
@@ -263,23 +321,80 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
     List<LanguageOption> spokenOptions,
     List<LanguageOption> learningOptions,
   ) async {
-    final selection = await showModalBottomSheet<PeopleFiltersSelection>(
+    FocusManager.instance.primaryFocus?.unfocus();
+    final size = MediaQuery.sizeOf(context);
+    final selection = size.width < SadaBreakpoints.medium
+        ? await showModalBottomSheet<PeopleFiltersSelection>(
+            context: context,
+            useSafeArea: true,
+            isScrollControlled: true,
+            backgroundColor: context.colors.surface,
+            shape: SadaShapes.sheet,
+            constraints: BoxConstraints(
+              maxHeight: size.height * .92,
+              maxWidth: SadaBreakpoints.modalMaxWidth,
+            ),
+            builder: (_) => MemberDirectoryFilterSheet(
+              spokenOptions: spokenOptions,
+              learningOptions: learningOptions,
+              spokenLanguage: _spokenFilter,
+              learningLanguage: _learningFilter,
+            ),
+          )
+        : await showDialog<PeopleFiltersSelection>(
+            context: context,
+            builder: (_) => Dialog(
+              backgroundColor: context.colors.surface,
+              shape: SadaShapes.extraLarge,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: 440,
+                  maxHeight: size.height * .82,
+                ),
+                child: MemberDirectoryFilterSheet(
+                  spokenOptions: spokenOptions,
+                  learningOptions: learningOptions,
+                  spokenLanguage: _spokenFilter,
+                  learningLanguage: _learningFilter,
+                  resizeForKeyboard: false,
+                ),
+              ),
+            ),
+          );
+    if (!mounted || selection == null) return;
+    _setLanguageFilters(selection.spokenLanguage, selection.learningLanguage);
+  }
+
+  Future<void> _openConnections() async {
+    final location = await showModalBottomSheet<String>(
       context: context,
       useSafeArea: true,
-      isScrollControlled: true,
-      builder: (_) => MemberDirectoryFilterSheet(
-        spokenOptions: spokenOptions,
-        learningOptions: learningOptions,
-        spokenLanguage: _spokenFilter,
-        learningLanguage: _learningFilter,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(Space.page),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(context.l.connections, style: context.text.titleLarge),
+              const SizedBox(height: Space.sm),
+              ListTile(
+                title: Text(context.l.following),
+                leading: const Icon(Icons.person_add_alt),
+                onTap: () => Navigator.pop(sheetContext, '/following'),
+              ),
+              ListTile(
+                title: Text(context.l.followers),
+                leading: const Icon(Icons.people_outline),
+                onTap: () => Navigator.pop(sheetContext, '/followers'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
-    if (!mounted || selection == null) return;
-    setState(() {
-      _spokenLanguageFilter.value = selection.spokenLanguage ?? '';
-      _learningLanguageFilter.value = selection.learningLanguage ?? '';
-      _nextPages.clear();
-    });
+    if (mounted && location != null) context.push(location);
   }
 
   void _refresh() {

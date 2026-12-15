@@ -29,9 +29,12 @@ class MemberDirectoryView extends StatelessWidget {
     required this.onSearch,
     required this.onClearSearch,
     required this.onSelectView,
+    required this.onOpenConnections,
     required this.onOpenFilters,
     required this.onSelectSpokenLanguage,
     required this.onClearFilters,
+    required this.onRemoveSpokenFilter,
+    required this.onRemoveLearningFilter,
     required this.onRefresh,
     required this.onRetry,
     required this.onLoadMore,
@@ -65,9 +68,12 @@ class MemberDirectoryView extends StatelessWidget {
   final ValueChanged<String> onSearch;
   final VoidCallback onClearSearch;
   final ValueChanged<String> onSelectView;
+  final VoidCallback onOpenConnections;
   final VoidCallback onOpenFilters;
   final ValueChanged<String?> onSelectSpokenLanguage;
   final VoidCallback onClearFilters;
+  final VoidCallback onRemoveSpokenFilter;
+  final VoidCallback onRemoveLearningFilter;
   final VoidCallback onRefresh;
   final VoidCallback onRetry;
   final ValueChanged<MemberQuery> onLoadMore;
@@ -84,8 +90,6 @@ class MemberDirectoryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filterCount =
-        (spokenLanguage == null ? 0 : 1) + (learningLanguage == null ? 0 : 1);
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
@@ -109,68 +113,94 @@ class MemberDirectoryView extends StatelessWidget {
           scrollController: scrollController,
           children: [
             if (_isDirectory) ...[
-              SectionHeading(
-                _isForYou ? context.l.findPartner : context.l.explorePeople,
-                subtitle: _isForYou
-                    ? context.l.peopleSubtitle
-                    : context.l.explorePeopleSubtitle,
+              _PeopleModes(
+                view: view,
+                onSelectView: onSelectView,
+                onOpenConnections: onOpenConnections,
               ),
               const SizedBox(height: Space.md),
-              SegmentedButton<String>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: 'for-you',
-                    label: Text(context.l.forYou),
-                  ),
-                  ButtonSegment(
-                    value: 'explore',
-                    label: Text(context.l.explorePeople),
-                  ),
-                ],
-                selected: {view},
-                onSelectionChanged: (values) => onSelectView(values.first),
-              ),
-              const SizedBox(height: Space.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: SearchBar(
-                      controller: searchController,
-                      hintText: context.l.peopleSearchPlaceholder,
-                      leading: const Icon(Icons.search),
-                      trailing: [
-                        if (searchController.text.isNotEmpty)
-                          IconButton(
-                            tooltip: context.l.clearSearch,
-                            onPressed: onClearSearch,
-                            icon: const Icon(Icons.clear),
+              ListenableBuilder(
+                listenable: searchController,
+                builder: (context, _) {
+                  final browsing = searchController.text.trim().isEmpty;
+                  final filterCount =
+                      (spokenLanguage == null ? 0 : 1) +
+                      (learningLanguage == null ? 0 : 1);
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: SearchBar(
+                              controller: searchController,
+                              elevation: const WidgetStatePropertyAll(0),
+                              backgroundColor: WidgetStatePropertyAll(
+                                context.colors.surfaceContainer,
+                              ),
+                              hintText: context.l.searchPeople,
+                              leading: const Icon(Icons.search),
+                              trailing: [
+                                if (searchController.text.isNotEmpty)
+                                  IconButton(
+                                    tooltip: context.l.clearSearch,
+                                    onPressed: onClearSearch,
+                                    icon: const Icon(Icons.clear),
+                                  ),
+                              ],
+                              onChanged: onSearch,
+                            ),
                           ),
+                          if (browsing) ...[
+                            const SizedBox(width: Space.sm),
+                            _FilterButton(
+                              selectedCount: filterCount,
+                              enabled:
+                                  filterCount > 0 ||
+                                  spokenOptions.isNotEmpty ||
+                                  learningOptions.isNotEmpty,
+                              onPressed: onOpenFilters,
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (browsing && filterCount > 0) ...[
+                        const SizedBox(height: Space.xs),
+                        Wrap(
+                          spacing: Space.sm,
+                          children: [
+                            if (spokenLanguage case final code?)
+                              _AppliedLanguage(
+                                options: spokenOptions,
+                                code: code,
+                                spoken: true,
+                                onRemove: onRemoveSpokenFilter,
+                              ),
+                            if (learningLanguage case final code?)
+                              _AppliedLanguage(
+                                options: learningOptions,
+                                code: code,
+                                spoken: false,
+                                onRemove: onRemoveLearningFilter,
+                              ),
+                          ],
+                        ),
                       ],
-                      onChanged: onSearch,
-                    ),
-                  ),
-                  const SizedBox(width: Space.sm),
-                  _FilterButton(
-                    selectedCount: filterCount,
-                    enabled:
-                        spokenOptions.isNotEmpty || learningOptions.isNotEmpty,
-                    onPressed: onOpenFilters,
-                  ),
-                ],
+                      if (browsing &&
+                          _isForYou &&
+                          spokenOptions.isNotEmpty) ...[
+                        const SizedBox(height: Space.sm),
+                        _QuickLanguageFilters(
+                          options: spokenOptions.take(3).toList(),
+                          value: spokenLanguage,
+                          onChanged: onSelectSpokenLanguage,
+                        ),
+                      ],
+                    ],
+                  );
+                },
               ),
-              if (_isForYou && spokenOptions.isNotEmpty) ...[
-                const SizedBox(height: Space.md),
-                _QuickLanguageFilters(
-                  options: spokenOptions.take(3).toList(),
-                  value: spokenLanguage,
-                  onChanged: onSelectSpokenLanguage,
-                ),
-              ],
-              const SizedBox(height: Space.lg),
-              SectionHeading(
-                _isForYou ? context.l.forYou : context.l.explorePeople,
-              ),
+              const SizedBox(height: Space.md),
             ],
             if (!_isDirectory)
               SectionHeading(
@@ -333,6 +363,109 @@ class MemberDirectoryView extends StatelessWidget {
   );
 }
 
+class _PeopleModes extends StatelessWidget {
+  const _PeopleModes({
+    required this.view,
+    required this.onSelectView,
+    required this.onOpenConnections,
+  });
+
+  final String view;
+  final ValueChanged<String> onSelectView;
+  final VoidCallback onOpenConnections;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final selectedIndex = view == 'explore' ? 1 : 0;
+    final options = [
+      (label: context.l.forYou, action: () => onSelectView('for-you')),
+      (
+        label: context.l.explorePeopleTab,
+        action: () => onSelectView('explore'),
+      ),
+      (label: context.l.connections, action: onOpenConnections),
+    ];
+
+    Widget item(int index, {required bool stacked}) {
+      final selected = index == selectedIndex;
+      return Semantics(
+        selected: selected,
+        child: TextButton(
+          key: ValueKey('people-mode-$index'),
+          onPressed: options[index].action,
+          style: TextButton.styleFrom(
+            foregroundColor: selected
+                ? colors.onPrimaryContainer
+                : colors.onSurfaceVariant,
+            backgroundColor: stacked && selected
+                ? colors.primaryContainer
+                : Colors.transparent,
+            minimumSize: const Size(Space.xxxxl, Space.xxxxl),
+            padding: const EdgeInsets.all(Space.xs),
+            shape: SadaShapes.pill,
+          ),
+          child: Text(options[index].label, textAlign: TextAlign.center),
+        ),
+      );
+    }
+
+    return Material(
+      color: colors.surfaceContainer,
+      shape: SadaShapes.surface,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.xs),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final stacked =
+                bounds.maxWidth < 240 ||
+                SadaLayout.stacksForLargeText(context, at: 16);
+            if (stacked) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var index = 0; index < options.length; index++)
+                    item(index, stacked: true),
+                ],
+              );
+            }
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: AnimatedAlign(
+                    alignment: AlignmentDirectional(selectedIndex - 1.0, 0),
+                    duration: SadaMotion.duration(context, SadaMotion.standard),
+                    curve: SadaMotion.spatialCurve,
+                    child: FractionallySizedBox(
+                      widthFactor: 1 / options.length,
+                      heightFactor: 1,
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          color: colors.primaryContainer,
+                          shape: SadaShapes.pill,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var index = 0; index < options.length; index++)
+                        Expanded(child: item(index, stacked: false)),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 class _FilterButton extends StatelessWidget {
   const _FilterButton({
     required this.selectedCount,
@@ -345,17 +478,105 @@ class _FilterButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => Badge(
-    isLabelVisible: selectedCount > 0,
-    label: Text('$selectedCount'),
-    child: IconButton.filledTonal(
-      tooltip: selectedCount > 0
-          ? '${context.l.peopleFilters}, $selectedCount'
-          : context.l.peopleFilters,
-      onPressed: enabled ? onPressed : null,
-      icon: const Icon(Icons.tune),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final active = selectedCount > 0;
+    final label = active
+        ? context.l.peopleFilterCount(selectedCount)
+        : context.l.peopleFilters;
+    final ink = active ? colors.onPrimary : colors.onPrimaryContainer;
+
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        label: label,
+        onTap: enabled ? onPressed : null,
+        child: ExcludeSemantics(
+          child: AnimatedContainer(
+            duration: SadaMotion.duration(context, SadaMotion.fast),
+            curve: SadaMotion.effectsCurve,
+            decoration: ShapeDecoration(
+              color: enabled
+                  ? active
+                        ? colors.primary
+                        : colors.primaryContainer
+                  : colors.surfaceContainer,
+              shape: active ? SadaShapes.large : SadaShapes.pill,
+            ),
+            child: TextButton(
+              key: const ValueKey('people-filter-trigger'),
+              style: TextButton.styleFrom(
+                foregroundColor: ink,
+                padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+                minimumSize: const Size.square(Space.xxxxl),
+                shape: active ? SadaShapes.large : SadaShapes.pill,
+              ),
+              onPressed: enabled ? onPressed : null,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.tune),
+                  if (active) ...[
+                    const SizedBox(width: Space.xs),
+                    Text('$selectedCount'),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AppliedLanguage extends StatelessWidget {
+  const _AppliedLanguage({
+    required this.options,
+    required this.code,
+    required this.spoken,
+    required this.onRemove,
+  });
+
+  final List<LanguageOption> options;
+  final String code;
+  final bool spoken;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final name =
+        options.where((option) => option.code == code).firstOrNull?.label ??
+        code;
+    final colors = context.colors;
+    return InputChip(
+      key: ValueKey(
+        spoken ? 'people-applied-spoken' : 'people-applied-learning',
+      ),
+      deleteIcon: const Icon(Icons.close),
+      label: Text(
+        spoken
+            ? context.l.peopleSpeaksLabel(name)
+            : context.l.peopleLearningLabel(name),
+      ),
+      deleteButtonTooltipMessage: spoken
+          ? context.l.removePeopleSpokenFilter(name)
+          : context.l.removePeopleLearningFilter(name),
+      onDeleted: onRemove,
+      backgroundColor: spoken
+          ? colors.primaryContainer
+          : colors.secondaryContainer,
+      labelStyle: TextStyle(
+        color: spoken ? colors.onPrimaryContainer : colors.onSecondaryContainer,
+      ),
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      visualDensity: VisualDensity.standard,
+      side: BorderSide.none,
+    );
+  }
 }
 
 class _QuickLanguageFilters extends StatelessWidget {
@@ -370,19 +591,20 @@ class _QuickLanguageFilters extends StatelessWidget {
   final ValueChanged<String?> onChanged;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(
-      children: [
-        for (final option in options) ...[
-          if (option != options.first) const SizedBox(width: Space.xs),
-          FilterChip(
-            label: Text(option.label),
-            selected: value == option.code,
-            onSelected: (selected) => onChanged(selected ? option.code : null),
-          ),
-        ],
-      ],
-    ),
+  Widget build(BuildContext context) => Wrap(
+    spacing: Space.xs,
+    children: [
+      FilterChip(
+        label: Text(context.l.all),
+        selected: value == null,
+        onSelected: (_) => onChanged(null),
+      ),
+      for (final option in options)
+        FilterChip(
+          label: Text(option.label),
+          selected: value == option.code,
+          onSelected: (selected) => onChanged(selected ? option.code : null),
+        ),
+    ],
   );
 }

@@ -58,17 +58,19 @@ class ProfileDetails {
 }
 
 class MatchExplanation {
-  const MatchExplanation(this.reasons);
+  const MatchExplanation(this.reasons, {this.score});
 
   factory MatchExplanation.fromJson(Object? value) {
     final data = value as Map<String, dynamic>;
+    final score = data['score'];
     return MatchExplanation([
       for (final reason in data['reasons'] as List? ?? const [])
         if (reason is Map<String, dynamic>) MatchReason.fromJson(reason),
-    ]);
+    ], score: score is int && score >= 0 && score <= 100 ? score : null);
   }
 
   final List<MatchReason> reasons;
+  final int? score;
 }
 
 class MatchReason {
