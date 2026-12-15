@@ -8,25 +8,54 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class LiveActivityPanel extends ConsumerStatefulWidget {
-  const LiveActivityPanel(this.voice, this.room, this.me, {super.key});
+  const LiveActivityPanel(
+    this.voice,
+    this.room,
+    this.me, {
+    this.expandedForFocus = false,
+    this.showActivityControls = true,
+    super.key,
+  });
   final LiveVoice voice;
   final JoinedRoom room;
   final String me;
+  final bool expandedForFocus;
+  final bool showActivityControls;
   @override
   ConsumerState<LiveActivityPanel> createState() => _PanelState();
 }
 
 class _PanelState extends ConsumerState<LiveActivityPanel> {
   final text = TextEditingController();
+  late final ExpansibleController expansionController;
+
+  @override
+  void initState() {
+    super.initState();
+    expansionController = ExpansibleController();
+    if (widget.expandedForFocus) expansionController.expand();
+  }
+
   @override
   void didUpdateWidget(LiveActivityPanel old) {
     super.didUpdateWidget(old);
     if (old.room.activity?['id'] != widget.room.activity?['id']) text.clear();
+    if (old.expandedForFocus != widget.expandedForFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (widget.expandedForFocus) {
+          expansionController.expand();
+        } else {
+          expansionController.collapse();
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
     text.dispose();
+    expansionController.dispose();
     super.dispose();
   }
 
@@ -52,13 +81,15 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     final actions = ref.read(liveActivityActionsProvider(voice)),
         a = room.activity,
         poll = room.poll;
+    final showControls = widget.showActivityControls;
     final enabled = voice.fresh && !voice.busy;
     final modes = [
-      if (a == null && room.canManage)
+      if (showControls && a == null && room.canManage)
         ...RoomActivity.values.where((v) => v != RoomActivity.poll)
-      else if (a == null && room.role == 'SPEAKER')
+      else if (showControls && a == null && room.role == 'SPEAKER')
         RoomActivity.truths,
-      if (room.canManage && poll?['status'] != 'OPEN') RoomActivity.poll,
+      if (showControls && room.canManage && poll?['status'] != 'OPEN')
+        RoomActivity.poll,
     ];
     final type = a?['type'], turn = a?['speakerUserId'] == me;
     final wordChain = a?['wordChain'] as Map<String, dynamic>?;
@@ -108,6 +139,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
             shape: SadaShapes.expressiveSurface,
             child: ExpansionTile(
               key: PageStorageKey('room-activity-${room.room.id}'),
+              controller: expansionController,
               maintainState: true,
               title: Text(
                 RoomActivity.values
@@ -139,7 +171,9 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (a['prompt'] is String) Text(a['prompt'] as String),
+                      if (a['prompt'] is String &&
+                          a['prompt'] != activitySummary)
+                        Text(a['prompt'] as String),
                       if (a['wordMask'] is String)
                         Text(
                           a['wordMask'] as String,
@@ -270,7 +304,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
               ],
             ),
           ),
-        if (poll?['status'] == 'OPEN' && room.canManage)
+        if (showControls && poll?['status'] == 'OPEN' && room.canManage)
           TextButton(
             onPressed: enabled
                 ? () => actions.closePoll(poll!['id'] as String)

@@ -15,6 +15,7 @@ import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_main_content.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 class _ProfileController extends MemberProfileController {
@@ -41,7 +42,10 @@ Map<String, dynamic> _roomJson() => {
   'host': {'userId': 'host', 'displayName': 'Host'},
 };
 
-Map<String, dynamic> _joinedRoomJson() => {
+Map<String, dynamic> _joinedRoomJson({
+  List<Map<String, dynamic>> comments = const [],
+  Map<String, dynamic>? activity,
+}) => {
   'role': 'HOST',
   'isModerator': false,
   'room': _roomJson(),
@@ -61,17 +65,257 @@ Map<String, dynamic> _joinedRoomJson() => {
     'handRaiseQueue': [],
     'pendingInvites': [],
     'chat': {
-      'comments': [],
+      'comments': comments,
       'topic': null,
       'muted': false,
       'mutedUsers': [],
       'reactions': [],
     },
-    'engagement': {},
+    'engagement': {'activity': activity},
   },
 };
 
+Map<String, dynamic> _commentJson(int index) => {
+  'id': 'comment-$index',
+  'authorId': 'listener-$index',
+  'type': 'TEXT',
+  'content': 'Comment $index',
+  'pinnedAt': null,
+};
+
+Widget _roomApp({
+  required ApiClient api,
+  required LiveVoice voice,
+  Locale locale = const Locale('en'),
+  double textScale = 1,
+}) => ProviderScope(
+  overrides: [
+    roomClientProvider.overrideWithValue(api),
+    liveVoiceProvider.overrideWithValue(voice),
+    memberProfileProvider.overrideWith(_ProfileController.new),
+    configurationProvider.overrideWithValue(
+      const MobileConfiguration(
+        '',
+        '',
+        '',
+        'https://users.test',
+        'https://rooms.test',
+      ),
+    ),
+  ],
+  child: MaterialApp(
+    locale: locale,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: textScale == 1
+        ? null
+        : (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
+    home: const LiveRoomScreen('room'),
+  ),
+);
+
 void main() {
+  testWidgets(
+    'room focus changes presentation without changing the voice session or draft',
+    (tester) async {
+      tester.view.physicalSize = const Size(411, 914);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      final requests = <http.Request>[];
+      final api = ApiClient(
+        origin: Uri.https('rooms.test'),
+        client: MockClient((request) async {
+          requests.add(request);
+          if (request.method == 'GET' && request.url.path.endsWith('/room')) {
+            return http.Response(
+              jsonEncode(_roomJson()),
+              200,
+              headers: {'content-type': 'application/json'},
+            );
+          }
+          return http.Response('', 204);
+        }),
+        accessToken: () async => 'token',
+      );
+      addTearDown(api.client.close);
+      final voice = _ConnectedVoice(RoomApi(api))
+        ..roomId = 'room'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(
+          _joinedRoomJson(
+            comments: [
+              for (var index = 1; index <= 5; index++) _commentJson(index),
+            ],
+            activity: {
+              'id': 'activity-1',
+              'type': 'QUIZ_ROUND',
+              'prompt': 'Which expression starts a conversation?',
+              'options': ['Break the ice', 'Hit the road', 'Under the weather'],
+            },
+          ),
+        );
+      addTearDown(voice.dispose);
+
+      await tester.pumpWidget(_roomApp(api: api, voice: voice));
+      await tester.pumpAndSettle();
+
+      final composer = find.byType(TextField);
+      await tester.enterText(composer, 'Keep this draft');
+      expect(voice.draft, 'Keep this draft');
+      expect(find.text('Comment 1'), findsNothing);
+      expect(find.text('Comment 3'), findsOneWidget);
+      expect(find.text('Comment 5'), findsOneWidget);
+      expect(
+        tester
+            .widget<ExpansionTile>(find.byType(ExpansionTile))
+            .controller!
+            .isExpanded,
+        isFalse,
+      );
+
+      final microphoneWasOn = voice.micOn;
+      final requestsBeforeFocusChanges = requests.length;
+      await tester.tap(find.text('Activity'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SegmentedButton<LiveRoomFocus>>(
+              find.byType(SegmentedButton<LiveRoomFocus>),
+            )
+            .selected,
+        {LiveRoomFocus.activity},
+      );
+      expect(
+        find.byKey(const ValueKey('room-speaker-stage-compact')),
+        findsOneWidget,
+      );
+      expect(find.text('Comment 5'), findsOneWidget);
+      expect(find.text('Comment 4'), findsNothing);
+      expect(
+        tester
+            .widget<ExpansionTile>(find.byType(ExpansionTile))
+            .controller!
+            .isExpanded,
+        isTrue,
+      );
+      expect(
+        tester.widget<TextField>(composer).controller!.text,
+        'Keep this draft',
+      );
+
+      await tester.tap(find.text('Comments'));
+      await tester.pumpAndSettle();
+      expect(find.text('Comment 1'), findsOneWidget);
+      expect(find.text('Comment 5'), findsOneWidget);
+      expect(
+        tester
+            .widget<ExpansionTile>(find.byType(ExpansionTile))
+            .controller!
+            .isExpanded,
+        isFalse,
+      );
+      expect(
+        find.byKey(const ValueKey('room-show-full-stage')),
+        findsOneWidget,
+      );
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SegmentedButton<LiveRoomFocus>>(
+              find.byType(SegmentedButton<LiveRoomFocus>),
+            )
+            .selected,
+        {LiveRoomFocus.comments},
+      );
+      expect(find.text('Comment 1'), findsNothing);
+      expect(find.text('Comment 5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(find.text('Comment 1'), findsOneWidget);
+
+      await tester.tap(find.text('Show full stage'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('room-speaker-stage-full')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('room-speaker-stage-compact')),
+        findsNothing,
+      );
+      expect(voice.roomId, 'room');
+      expect(voice.connected, isTrue);
+      expect(voice.micOn, microphoneWasOn);
+      expect(voice.draft, 'Keep this draft');
+      expect(
+        tester.widget<TextField>(composer).controller!.text,
+        'Keep this draft',
+      );
+      expect(requests, hasLength(requestsBeforeFocusChanges));
+    },
+  );
+
+  testWidgets('Arabic focus selector supports 320dp and enlarged text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient((request) async {
+        if (request.method == 'GET' && request.url.path.endsWith('/room')) {
+          return http.Response(
+            jsonEncode(_roomJson()),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('', 204);
+      }),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(_joinedRoomJson());
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(
+      _roomApp(
+        api: api,
+        voice: voice,
+        locale: const Locale('ar'),
+        textScale: 2,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    expect(find.text('المحادثة'), findsOneWidget);
+    await tester.drag(
+      find.byKey(const ValueKey('room-focus-scroll')),
+      const Offset(-500, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('التعليقات'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(voice.roomId, 'room');
+    expect(voice.connected, isTrue);
+  });
+
   testWidgets(
     'minimizing returns to the previous route and keeps LiveKit state',
     (tester) async {

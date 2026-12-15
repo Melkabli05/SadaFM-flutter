@@ -12,12 +12,16 @@ class LiveConversation extends StatefulWidget {
     required this.room,
     required this.myId,
     this.imageOrigin,
+    this.maxVisibleComments,
+    this.onViewAllComments,
     super.key,
   });
   final LiveVoice voice;
   final JoinedRoom room;
   final String myId;
   final Uri? imageOrigin;
+  final int? maxVisibleComments;
+  final VoidCallback? onViewAllComments;
   @override
   State<LiveConversation> createState() => _ConversationState();
 }
@@ -112,6 +116,12 @@ class _ConversationState extends State<LiveConversation> {
       for (final reaction in room.snapshot['chat']['reactions'] as List)
         reaction['commentId'] as String: reaction,
     };
+    final visibleCommentStart = widget.maxVisibleComments == null
+        ? 0
+        : (room.messages.length - widget.maxVisibleComments!)
+              .clamp(0, room.messages.length)
+              .toInt();
+    final visibleMessages = room.messages.skip(visibleCommentStart).toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -119,30 +129,56 @@ class _ConversationState extends State<LiveConversation> {
         if (room.poll case final poll?)
           _buildPoll(context, poll, canSendRoomActions),
         const SizedBox(height: Space.md),
-        Text(context.l.roomComments, style: context.text.titleMedium),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                context.l.roomComments,
+                style: context.text.titleMedium,
+              ),
+            ),
+            if (widget.maxVisibleComments != null &&
+                room.messages.length > widget.maxVisibleComments! &&
+                widget.onViewAllComments != null)
+              IconButton(
+                key: const ValueKey('room-view-all-comments'),
+                tooltip: context.l.roomViewAllComments,
+                constraints: const BoxConstraints.tightFor(
+                  width: 48,
+                  height: 48,
+                ),
+                onPressed: widget.onViewAllComments,
+                icon: const Icon(Icons.open_in_full),
+              ),
+          ],
+        ),
         if (room.chatTopic != null || isHost)
           _buildTopic(context, canSendRoomActions, isHost),
-        ..._buildMutedCommenters(
-          context,
-          {
-            for (final entry in participants.entries)
-              entry.key: entry.value.name,
-          },
-          canSendRoomActions,
-          isHost,
-        ),
-        if (room.messages.isEmpty) _buildEmptyState(context),
-        for (var index = 0; index < room.messages.length; index++)
+        if (widget.maxVisibleComments == null)
+          ..._buildMutedCommenters(
+            context,
+            {
+              for (final entry in participants.entries)
+                entry.key: entry.value.name,
+            },
+            canSendRoomActions,
+            isHost,
+          ),
+        if (visibleMessages.isEmpty) _buildEmptyState(context),
+        for (var index = 0; index < visibleMessages.length; index++)
           _buildComment(
             context,
-            room.messages[index],
-            participants[room.messages[index].author],
+            visibleMessages[index],
+            participants[visibleMessages[index].author],
             reactionsByComment,
             canSendRoomActions,
             isHost,
-            showAuthor:
-                index == 0 ||
-                room.messages[index - 1].author != room.messages[index].author,
+            showAuthor: index == 0
+                ? visibleCommentStart == 0 ||
+                      room.messages[visibleCommentStart - 1].author !=
+                          visibleMessages[index].author
+                : visibleMessages[index - 1].author !=
+                      visibleMessages[index].author,
           ),
       ],
     );

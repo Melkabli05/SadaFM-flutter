@@ -43,6 +43,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
   String get id => widget.id;
 
   bool _joinAttemptScheduled = false;
+  LiveRoomFocus _focus = LiveRoomFocus.conversation;
+
+  @override
+  void didUpdateWidget(covariant LiveRoomScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.id != widget.id) {
+      _joinAttemptScheduled = false;
+      _focus = LiveRoomFocus.conversation;
+    }
+  }
 
   String? _connectionStatus(
     BuildContext context,
@@ -360,6 +370,15 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                   ],
                 ),
             ],
+            bottom: isHere && voice.connected && joined != null
+                ? _RoomFocusSelector(
+                    selected: _focus,
+                    height: (MediaQuery.textScalerOf(context).scale(16) + 40)
+                        .clamp(64.0, 128.0)
+                        .toDouble(),
+                    onSelected: (focus) => setState(() => _focus = focus),
+                  )
+                : null,
           ),
           body: SafeArea(
             top: false,
@@ -436,6 +455,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     room: joined,
                     currentUserId: myId,
                     imageOrigin: imageOrigin,
+                    focus: _focus,
+                    onFocusChanged: (focus) => setState(() => _focus = focus),
+                    keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
                   ),
               ],
             ),
@@ -495,4 +517,85 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       },
     );
   }
+}
+
+class _RoomFocusSelector extends StatelessWidget
+    implements PreferredSizeWidget {
+  const _RoomFocusSelector({
+    required this.selected,
+    required this.onSelected,
+    required this.height,
+  });
+
+  final LiveRoomFocus selected;
+  final ValueChanged<LiveRoomFocus> onSelected;
+  final double height;
+
+  @override
+  Size get preferredSize => Size.fromHeight(height);
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: height,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        Space.lg,
+        Space.xs,
+        Space.lg,
+        Space.sm,
+      ),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final scrollable =
+                constraints.maxWidth < 360 ||
+                MediaQuery.textScalerOf(context).scale(16) > 20;
+            final segments = SegmentedButton<LiveRoomFocus>(
+              showSelectedIcon: false,
+              expandedInsets: scrollable ? null : EdgeInsets.zero,
+              style: ButtonStyle(
+                backgroundColor: WidgetStateProperty.resolveWith((states) {
+                  if (states.contains(WidgetState.selected)) {
+                    return context.colors.primaryContainer;
+                  }
+                  return null;
+                }),
+                foregroundColor: WidgetStateProperty.resolveWith((states) {
+                  if (states.contains(WidgetState.selected)) {
+                    return context.colors.onPrimaryContainer;
+                  }
+                  return null;
+                }),
+              ),
+              segments: [
+                ButtonSegment(
+                  value: LiveRoomFocus.conversation,
+                  label: Text(context.l.roomFocusConversation),
+                ),
+                ButtonSegment(
+                  value: LiveRoomFocus.activity,
+                  label: Text(context.l.roomFocusActivity),
+                ),
+                ButtonSegment(
+                  value: LiveRoomFocus.comments,
+                  label: Text(context.l.roomFocusComments),
+                ),
+              ],
+              selected: {selected},
+              onSelectionChanged: (selection) {
+                if (selection.isNotEmpty) onSelected(selection.first);
+              },
+            );
+            if (!scrollable) return segments;
+            return SingleChildScrollView(
+              key: const ValueKey('room-focus-scroll'),
+              scrollDirection: Axis.horizontal,
+              child: segments,
+            );
+          },
+        ),
+      ),
+    ),
+  );
 }

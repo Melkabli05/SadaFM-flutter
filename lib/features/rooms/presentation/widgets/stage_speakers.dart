@@ -11,6 +11,7 @@ class StageSpeakers extends StatelessWidget {
     required this.room,
     required this.currentUserId,
     this.imageOrigin,
+    this.compact = false,
     super.key,
   });
 
@@ -18,12 +19,25 @@ class StageSpeakers extends StatelessWidget {
   final JoinedRoom room;
   final String currentUserId;
   final Uri? imageOrigin;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final speakers = room.speakers;
       if (speakers.isEmpty) return const SizedBox.shrink();
+      if (compact) {
+        return KeyedSubtree(
+          key: const ValueKey('room-speaker-stage-compact'),
+          child: _CompactStageSummary(
+            voice: voice,
+            room: room,
+            speaker: speakers.first,
+            currentUserId: currentUserId,
+            imageOrigin: imageOrigin,
+          ),
+        );
+      }
 
       final largeText = SadaLayout.stacksForLargeText(context);
       final columns = _columnCount(
@@ -36,6 +50,7 @@ class StageSpeakers extends StatelessWidget {
       final avatarRadius = (width * .36).clamp(24.0, 32.0).toDouble();
 
       return Wrap(
+        key: const ValueKey('room-speaker-stage-full'),
         alignment: WrapAlignment.center,
         spacing: spacing,
         runSpacing: Space.md,
@@ -65,6 +80,128 @@ class StageSpeakers extends StatelessWidget {
     if (participantCount <= 6) return width < 260 ? 2 : 3;
     return width < 270 ? 3 : 4;
   }
+}
+
+class _CompactStageSummary extends StatelessWidget {
+  const _CompactStageSummary({
+    required this.voice,
+    required this.room,
+    required this.speaker,
+    required this.currentUserId,
+    required this.imageOrigin,
+  });
+
+  final LiveVoice voice;
+  final JoinedRoom room;
+  final RoomSpeaker speaker;
+  final String currentUserId;
+  final Uri? imageOrigin;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: voice.participantListenable(speaker.id) ?? voice,
+    builder: (context, _) {
+      final name = speaker.name ?? context.l.participant;
+      final speaking = voice.participantIsSpeaking(speaker.id) == true;
+      final muted = voice.participantIsMuted(speaker.id);
+      final role = speaker.id == room.hostId
+          ? context.l.host
+          : room.moderators.contains(speaker.id)
+          ? context.l.moderatorRole
+          : null;
+      final status = speaking
+          ? context.l.speaking
+          : muted == null
+          ? null
+          : muted
+          ? context.l.micOff
+          : context.l.micOn;
+      final presence = context.l.roomStagePresence(
+        room.speakers.length,
+        room.audienceCount,
+      );
+
+      return Semantics(
+        button: true,
+        label: [name, ?role, ?status, presence].join(', '),
+        child: InkWell(
+          key: ValueKey('room-speaker-profile-${speaker.id}'),
+          borderRadius: BorderRadius.circular(28),
+          onTap: () => showRoomParticipantQuickSheet(
+            context,
+            voice: voice,
+            room: room,
+            participant: speaker,
+            currentUserId: currentUserId,
+            imageOrigin: imageOrigin,
+            onStage: true,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.sm),
+            child: ExcludeSemantics(
+              child: Row(
+                children: [
+                  AnimatedContainer(
+                    duration: SadaMotion.duration(context, SadaMotion.fast),
+                    curve: SadaMotion.curve,
+                    width: 44,
+                    height: 44,
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: speaking
+                          ? Border.all(color: context.colors.primary, width: 2)
+                          : null,
+                    ),
+                    child: PersonAvatar(
+                      name,
+                      radius: 20,
+                      imageUrl: speaker.avatarUrl,
+                      imageOrigin: imageOrigin,
+                    ),
+                  ),
+                  const SizedBox(width: Space.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          status == null ? name : '$name · $status',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.titleSmall,
+                        ),
+                        Text(
+                          presence,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodySmall?.copyWith(
+                            color: context.colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (status != null)
+                    Icon(
+                      speaking
+                          ? Icons.graphic_eq
+                          : muted == true
+                          ? Icons.mic_off_outlined
+                          : Icons.mic_none_outlined,
+                      size: 20,
+                      color: speaking
+                          ? context.colors.primary
+                          : context.colors.onSurfaceVariant,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class _StageParticipant extends StatelessWidget {

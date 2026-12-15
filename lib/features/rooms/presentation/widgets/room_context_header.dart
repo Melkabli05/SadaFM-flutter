@@ -50,10 +50,13 @@ class _RoomContextItem extends StatelessWidget {
         children: [
           Icon(icon, size: 18, color: context.colors.onSurfaceVariant),
           const SizedBox(width: Space.xs),
-          Text(
-            label,
-            style: context.text.labelLarge?.copyWith(
-              color: context.colors.onSurfaceVariant,
+          Flexible(
+            child: Text(
+              label,
+              softWrap: true,
+              style: context.text.labelLarge?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
             ),
           ),
         ],
