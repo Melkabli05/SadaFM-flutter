@@ -20,7 +20,6 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_main_content.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_output_control.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_bluetooth_permission_notice.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
@@ -30,6 +29,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_invite_sh
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/solo_room_keepalive.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
 
 class LiveRoomScreen extends ConsumerStatefulWidget {
   const LiveRoomScreen(this.id, {super.key});
@@ -188,41 +188,141 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         voice.perform((roomId) => voice.api.joinMicroMic(roomId)),
     onToggleMicroMic: (enabled) =>
         voice.perform((roomId) => voice.api.microMic(roomId, enabled)),
-    mediaControls: [
-      if (MediaQuery.viewInsetsOf(context).bottom == 0) ...[
-        RoomReactions(voice, showBursts: false),
-        if (joined.activity != null ||
-            availableRoomActivities(joined).isNotEmpty)
-          IconButton.filledTonal(
-            key: const ValueKey('room-play'),
-            tooltip: joined.activity == null
-                ? context.l.startActivity
-                : _focus == LiveRoomFocus.activity
-                ? context.l.roomFocusConversation
-                : context.l.roomFocusActivity,
-            isSelected: _focus == LiveRoomFocus.activity,
-            selectedIcon: const Icon(Icons.close_fullscreen),
-            icon: const Icon(Icons.interests_outlined),
-            onPressed: joined.activity != null
-                ? () => _selectFocus(
-                    _focus == LiveRoomFocus.activity
-                        ? LiveRoomFocus.conversation
-                        : LiveRoomFocus.activity,
-                  )
-                : (!voice.fresh || voice.busy)
-                ? null
-                : () => showRoomActivityPicker(context, voice, joined),
-          ),
-        if (voice.canSwitchAudioOutput)
-          RoomAudioOutputControl(
-            available: voice.canSwitchAudioOutput,
-            speakerPreferred: voice.speakerOutputPreferred,
-            busy: voice.audioOutputBusy,
-            onPressed: () => _toggleAudioOutput(context, voice),
-          ),
-      ],
+    onLeaveRoom: voice.busy
+        ? null
+        : () => unawaited(leave(context, voice, myId)),
+    reactionAction: RoomReactions(voice, showBursts: false, tonal: false),
+    activityAction: _activityButton(context, voice, joined),
+    presentMoreSheet: (context, builder) => showRoomSessionSheet<VoidCallback>(
+      context: context,
+      voice: voice,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: builder,
+    ),
+    secondaryActions: [
+      if (joined.canManage && joined.queue.isNotEmpty)
+        (
+          label: context.l.raisedHands,
+          icon: Icons.back_hand_outlined,
+          onPressed: () => _showRaisedHands(context, voice),
+        ),
+      if (voice.canSwitchAudioOutput)
+        (
+          label: voice.speakerOutputPreferred
+              ? context.l.usePhoneEarpiece
+              : context.l.useSpeaker,
+          icon: voice.speakerOutputPreferred ? Icons.hearing : Icons.volume_up,
+          onPressed: voice.audioOutputBusy
+              ? null
+              : () => _toggleAudioOutput(context, voice),
+        ),
+      (
+        label: context.l.inviteSomeone,
+        icon: Icons.person_add_alt_1_outlined,
+        onPressed: voice.fresh && !voice.busy
+            ? () => _inviteSomeone(context, voice, myId)
+            : null,
+      ),
+      if (joined.role == 'HOST')
+        (
+          label: context.l.roomSettings,
+          icon: Icons.tune,
+          onPressed: voice.fresh && !voice.busy
+              ? () => showHostSettings(context, ref, voice, joined)
+              : null,
+        ),
     ],
   );
+
+  Widget _activityButton(
+    BuildContext context,
+    LiveVoice voice,
+    JoinedRoom room,
+  ) {
+    final active = room.activity;
+    final selected = _focus == LiveRoomFocus.activity;
+    return IconButton(
+      key: const ValueKey('room-play'),
+      tooltip: selected
+          ? context.l.roomFocusConversation
+          : active == null
+          ? context.l.startActivity
+          : RoomActivity.values
+                    .where((activity) => activity.code == active['type'])
+                    .firstOrNull
+                    ?.label(context) ??
+                context.l.roomFocusActivity,
+      isSelected: selected,
+      selectedIcon: const Icon(Icons.close_fullscreen),
+      icon: const Icon(Icons.sports_esports_outlined),
+      style: active == null
+          ? null
+          : IconButton.styleFrom(
+              backgroundColor: context.colors.tertiaryContainer,
+              foregroundColor: context.colors.onTertiaryContainer,
+              shape: SadaShapes.large,
+            ),
+      onPressed: active != null
+          ? () => _selectFocus(
+              selected ? LiveRoomFocus.conversation : LiveRoomFocus.activity,
+            )
+          : (!voice.fresh ||
+                voice.busy ||
+                availableRoomActivities(room).isEmpty)
+          ? null
+          : () => showRoomActivityPicker(context, voice, room),
+    );
+  }
+
+  Future<void> _inviteSomeone(
+    BuildContext context,
+    LiveVoice voice,
+    String myId,
+  ) => showRoomSessionSheet<void>(
+    context: context,
+    voice: voice,
+    isScrollControlled: true,
+    builder: (_) => RoomInviteSheet(
+      myId: myId,
+      onInvite: (memberId) async {
+        final invited = await voice.perform(
+          (roomId) => voice.api.inviteToRoom(roomId, memberId),
+        );
+        if (!invited) throw voice.error ?? StateError('Room invitation failed');
+      },
+    ),
+  );
+
+  Future<void> _showRaisedHands(BuildContext context, LiveVoice voice) =>
+      showRoomSessionSheet<void>(
+        context: context,
+        voice: voice,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (_) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: ListenableBuilder(
+              listenable: voice,
+              builder: (context, _) {
+                final room = voice.joined;
+                if (room == null || !room.canManage)
+                  return const SizedBox.shrink();
+                return RoomRaisedHands(
+                  voice: voice,
+                  room: room,
+                  members: room.queue,
+                  canManageRoom: voice.fresh && !voice.busy,
+                  imageOrigin: Uri.parse(
+                    ref.read(configurationProvider).userOrigin,
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
 
   Future<void> _extendMicroMic(
     BuildContext context,
@@ -399,47 +499,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                 ),
               ),
               actions: [
-                if (isHere && joined != null)
-                  IconButton(
-                    tooltip: context.l.inviteSomeone,
-                    onPressed: voice.busy || !voice.connected || !voice.fresh
-                        ? null
-                        : () => showRoomSessionSheet<void>(
-                            context: context,
-                            voice: voice,
-                            isScrollControlled: true,
-                            builder: (context) => RoomInviteSheet(
-                              myId: myId,
-                              onInvite: (memberId) async {
-                                final invited = await voice.perform((
-                                  roomId,
-                                ) async {
-                                  await voice.api.inviteToRoom(
-                                    roomId,
-                                    memberId,
-                                  );
-                                });
-                                if (!invited) {
-                                  throw voice.error ??
-                                      StateError('Room invitation failed');
-                                }
-                              },
-                            ),
-                          ),
-                    icon: const Icon(Icons.person_add_alt_1_outlined),
-                  ),
-                if (isHere && joined?.role == 'HOST')
-                  IconButton(
-                    tooltip: context.l.roomSettings,
-                    onPressed: voice.busy || !voice.connected || !voice.fresh
-                        ? null
-                        : () => showHostSettings(context, ref, voice, joined!),
-                    icon: const Icon(Icons.tune),
-                  ),
-                if (isHere && joined != null)
+                if (isHere && joined != null && !voice.connected)
                   IconButton(
                     tooltip: context.l.leave,
-                    icon: const Icon(Icons.logout),
+                    icon: const Icon(Icons.call_end_outlined),
                     onPressed: voice.busy
                         ? null
                         : () => unawaited(leave(context, voice, myId)),
@@ -558,7 +621,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     child: SafeArea(
                       top: false,
                       child: Material(
-                        color: context.colors.surfaceContainerLow,
+                        color: context.colors.surface,
                         child: Padding(
                           padding: const EdgeInsetsDirectional.fromSTEB(
                             Space.lg,
@@ -592,7 +655,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                                   setState(() => _replyTo = null);
                                 },
                               ),
-                              const SizedBox(height: Space.xs),
+                              const SizedBox(height: Space.sm),
                               _buildStageActions(context, voice, joined, myId),
                             ],
                           ),

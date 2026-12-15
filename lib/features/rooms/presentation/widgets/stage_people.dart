@@ -26,76 +26,45 @@ class StagePeople extends StatelessWidget {
   final bool compact;
 
   @override
-  Widget build(BuildContext context) {
-    final raisedHands = room.queue;
-    final canManageRoom = voice.fresh && !voice.busy;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (room.canManage && raisedHands.isNotEmpty)
-          _RaisedHands(
-            voice: voice,
-            room: room,
-            members: raisedHands,
-            currentUserId: currentUserId,
-            canManageRoom: canManageRoom,
-            imageOrigin: imageOrigin,
-          ),
-        if (room.audienceCount > 0)
-          _AudiencePreview(
-            compact: compact,
-            voice: voice,
-            room: room,
-            currentUserId: currentUserId,
-            imageOrigin: imageOrigin,
-          ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => room.audienceCount == 0
+      ? const SizedBox.shrink()
+      : _AudiencePreview(
+          compact: compact,
+          voice: voice,
+          room: room,
+          currentUserId: currentUserId,
+          imageOrigin: imageOrigin,
+        );
 }
 
-class _RaisedHands extends StatelessWidget {
-  const _RaisedHands({
+class RoomRaisedHands extends StatelessWidget {
+  const RoomRaisedHands({
     required this.voice,
     required this.room,
     required this.members,
-    required this.currentUserId,
     required this.canManageRoom,
     required this.imageOrigin,
+    super.key,
   });
 
   final LiveVoice voice;
   final JoinedRoom room;
   final List<RoomSpeaker> members;
-  final String currentUserId;
   final bool canManageRoom;
   final Uri? imageOrigin;
 
   @override
-  Widget build(BuildContext context) => ExpansionTile(
-    key: PageStorageKey('room-raised-hands-${room.room.id}'),
-    title: Row(
-      children: [
-        Expanded(child: Text(context.l.raisedHands)),
-        const SizedBox(width: Space.xs),
-        Badge.count(count: members.length),
-      ],
-    ),
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
     children: [
+      ListTile(
+        title: Text(context.l.raisedHands),
+        trailing: Badge.count(count: members.length),
+      ),
       for (final member in members)
         RoomParticipantTile(
           participant: member,
           imageOrigin: imageOrigin,
-          onTap: () => showRoomParticipantQuickSheet(
-            context,
-            voice: voice,
-            room: room,
-            participant: member,
-            currentUserId: currentUserId,
-            imageOrigin: imageOrigin,
-            onStage: false,
-          ),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

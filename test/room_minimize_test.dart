@@ -490,7 +490,9 @@ void main() {
     addTearDown(voice.dispose);
     await tester.pumpWidget(_roomApp(api: api, voice: voice));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Room settings'));
+    await tester.tap(find.byKey(const ValueKey('room-toolbar-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Room settings'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
 

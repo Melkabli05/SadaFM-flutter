@@ -4,9 +4,15 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class RoomReactions extends StatelessWidget {
-  const RoomReactions(this.voice, {this.showBursts = true, super.key});
+  const RoomReactions(
+    this.voice, {
+    this.showBursts = true,
+    this.tonal = true,
+    super.key,
+  });
   final LiveVoice voice;
   final bool showBursts;
+  final bool tonal;
 
   static const reactions = [
     ('THUMBS_UP', '👍'),
@@ -77,14 +83,21 @@ class RoomReactions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final trigger = IconButton.filledTonal(
-      tooltip: context.l.reaction,
-      constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-      onPressed: voice.connected && voice.fresh && !voice.busy
-          ? () => openPicker(context)
-          : null,
-      icon: const Icon(Icons.add_reaction_outlined),
-    );
+    final VoidCallback? react = voice.connected && voice.fresh && !voice.busy
+        ? () => openPicker(context)
+        : null;
+    final trigger = tonal
+        ? IconButton.filledTonal(
+            tooltip: context.l.reaction,
+            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+            onPressed: react,
+            icon: const Icon(Icons.add_reaction_outlined),
+          )
+        : IconButton(
+            tooltip: context.l.reaction,
+            onPressed: react,
+            icon: const Icon(Icons.sentiment_satisfied_alt_outlined),
+          );
     if (!showBursts || voice.reactionBursts.isEmpty) return trigger;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

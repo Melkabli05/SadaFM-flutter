@@ -79,6 +79,10 @@ Use `SadaShapes` by purpose:
 
 Use standard circles for people, neutral shapes for chat and settings, and expressive shapes only where they communicate the feature. Avoid borders and nested cards when tonal surfaces or spacing are enough.
 
+### Voice-room action toolbar
+
+Use one floating Material capsule for participation, reactions, activities and More. The separate Leave control uses the error-container pair without changing the departure flow. Keep the 56 dp participation/Leave targets and 48 dp secondary targets fixed as media state changes; the capsule is 64 dp at ordinary insets and removes its vertical padding while typing. Use SadaShapes and SadaMotion for the confirmed mic/raised-hand transition. The toolbar is an action surface, not app navigation, and never auto-hides while reading comments. Secondary audio and moderation actions live in a native contextual sheet.
+
 ## Motion
 
 The official Expressive button variants supply their Material interaction feedback. `SadaMotion` defines one shared timing scale: instant (0 ms), fast (100 ms), standard (200 ms), emphasized (300 ms) and extended (450 ms). Local transitions use `spatialCurve` for position and size changes or `effectsCurve` for color and icon changes. Each duration passes through `SadaMotion.duration`, which respects Android's remove-animations and iOS Reduce Motion settings. Navigation, sheets and dialogs keep Flutter's native platform transitions. Material's new spring-token system is currently marked unavailable for Flutter, so the app does not copy Compose values or guess custom spring parameters. Do not animate audio, progress or game outcomes from guesses; render authoritative server state.

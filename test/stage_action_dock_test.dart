@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/expressive_toolbar.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
@@ -75,16 +76,22 @@ Widget _dock(
         onExtendMicroMic: () {},
         onJoinMicroMic: () {},
         onToggleMicroMic: (_) {},
-        mediaControls: [
-          IconButton(
-            tooltip: 'Reaction fixture',
-            onPressed: () {},
-            icon: const Icon(Icons.add_reaction_outlined),
-          ),
-          IconButton(
-            tooltip: 'Audio fixture',
-            onPressed: () {},
-            icon: const Icon(Icons.hearing),
+        onLeaveRoom: () => onAction?.call('leave-room'),
+        reactionAction: IconButton(
+          tooltip: 'Reaction fixture',
+          onPressed: () {},
+          icon: const Icon(Icons.add_reaction_outlined),
+        ),
+        activityAction: IconButton(
+          tooltip: 'Activity fixture',
+          onPressed: () {},
+          icon: const Icon(Icons.sports_esports_outlined),
+        ),
+        secondaryActions: [
+          (
+            label: 'Audio fixture',
+            icon: Icons.hearing,
+            onPressed: () => onAction?.call('audio'),
           ),
         ],
       ),
@@ -101,14 +108,14 @@ void main() {
       _dock(_room(manager: true, full: true), onAction: actions.add),
     );
     expect(find.text('Stage is full'), findsOneWidget);
-    expect(find.text('Raise hand'), findsNothing);
-    expect(find.text('Unmute'), findsNothing);
+    expect(find.byTooltip('Raise hand'), findsNothing);
+    expect(find.byTooltip('Unmute'), findsNothing);
     expect(actions, isEmpty);
 
     await tester.pumpWidget(_dock(_room(manager: true), onAction: actions.add));
-    await tester.tap(find.text('Join the stage'));
+    await tester.tap(find.byTooltip('Join the stage'));
     expect(actions, ['join']);
-    expect(find.text('Unmute'), findsNothing);
+    expect(find.byTooltip('Unmute'), findsNothing);
   });
 
   testWidgets(
@@ -118,13 +125,16 @@ void main() {
       await tester.pumpWidget(
         _dock(_room(raised: true, full: true), onAction: actions.add),
       );
-      await tester.tap(find.text('Lower hand'));
+      await tester.tap(find.byTooltip('Lower hand'));
       expect(actions, ['hand']);
       await tester.pumpWidget(
         _dock(_room(invited: true), onAction: actions.add),
       );
-      expect(find.text('Unmute'), findsNothing);
+      expect(find.byTooltip('Unmute'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('room-toolbar-more')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Decline'));
+      await tester.pumpAndSettle();
       expect(actions, ['hand', 'decline']);
     },
   );
@@ -142,7 +152,7 @@ void main() {
         onAction: actions.add,
       ),
     );
-    await tester.tap(find.text('Mute'));
+    await tester.tap(find.byTooltip('Mute'));
     expect(actions, ['microphone']);
   });
 
@@ -159,14 +169,43 @@ void main() {
     );
     final dock = find.byType(StageActions);
     final locale = AppLocalizations.of(tester.element(dock))!;
-    final primary = find.widgetWithText(FilledButton, locale.unmute);
-    final audio = find.byTooltip('Audio fixture');
+    final primary = find.byTooltip(locale.unmute);
+    final leave = find.byKey(const ValueKey('room-toolbar-leave'));
+    final more = find.byKey(const ValueKey('room-toolbar-more'));
     expect(Directionality.of(tester.element(dock)), TextDirection.rtl);
     expect(tester.getSize(primary).height, greaterThanOrEqualTo(48));
-    expect(
-      tester.getTopLeft(audio).dy,
-      greaterThan(tester.getTopLeft(primary).dy),
-    );
+    expect(find.byType(SadaExpressiveToolbar), findsOneWidget);
+    expect(tester.getCenter(leave).dy, tester.getCenter(primary).dy);
+    expect(tester.getSize(leave), const Size(56, 56));
+    expect(tester.getSize(more), const Size(48, 48));
+    expect(tester.getCenter(leave).dx, lessThan(tester.getCenter(primary).dx));
     expect(tester.takeException(), isNull);
+  });
+  testWidgets('shape follows confirmed mute state without moving the target', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_dock(_room(seated: true)));
+    final primary = find.byKey(const ValueKey('room-participation'));
+    final surface = find.byKey(const ValueKey('room-primary-shape'));
+    final rect = tester.getRect(primary);
+    expect(tester.widget<Material>(surface).shape, isA<CircleBorder>());
+    await tester.pumpWidget(_dock(_room(seated: true), microphoneOn: true));
+    expect(tester.widget<Material>(surface).shape, SadaShapes.large);
+    expect(tester.widget<Material>(surface).animationDuration, Duration.zero);
+    expect(tester.getRect(primary), rect);
+  });
+
+  testWidgets('audio is in More and Leave is a separate action', (
+    tester,
+  ) async {
+    final actions = <String>[];
+    await tester.pumpWidget(_dock(_room(seated: true), onAction: actions.add));
+    expect(find.text('Audio fixture'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('room-toolbar-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Audio fixture'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('room-toolbar-leave')));
+    expect(actions, ['audio', 'leave-room']);
   });
 }
