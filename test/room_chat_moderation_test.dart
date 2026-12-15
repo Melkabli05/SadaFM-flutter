@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -13,6 +14,7 @@ import 'package:sadafm_mobile/features/profile/presentation/providers/member_pro
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
@@ -187,13 +189,13 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Good morning'));
+    await tester.longPress(find.text('Good morning'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pin comment'));
     await tester.pumpAndSettle();
     expect(voice.joined!.messages.single.pinned, isTrue);
 
-    await tester.tap(find.text('Good morning'));
+    await tester.longPress(find.text('Good morning'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mute in chat'));
     await tester.pumpAndSettle();
@@ -210,7 +212,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(voice.joined!.mutedCommenters, isEmpty);
 
-    await tester.tap(find.text('Good morning'));
+    await tester.longPress(find.text('Good morning'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete comment'));
     await tester.pumpAndSettle();
@@ -244,7 +246,7 @@ void main() {
     expect(voice.joined!.chatTopic, 'Practice the past tense');
     expect(find.text('Practice the past tense'), findsOneWidget);
 
-    await tester.tap(find.text('Good morning'));
+    await tester.longPress(find.text('Good morning'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete comment'));
     await tester.pumpAndSettle();
@@ -320,6 +322,181 @@ void main() {
 
     expect(find.byTooltip('Comment actions'), findsNothing);
     expect(find.byTooltip('Set topic'), findsNothing);
+  });
+
+  testWidgets('comment reply swipe follows LTR and RTL direction', (
+    tester,
+  ) async {
+    final snapshot = jsonEncode(
+      _snapshot(
+        role: 'SPEAKER',
+        comments: [
+          {
+            'id': 'comment',
+            'authorId': 'bob',
+            'type': 'TEXT',
+            'content': 'Good morning',
+            'pinnedAt': null,
+          },
+        ],
+        mutedUsers: const [],
+      ),
+    );
+
+    for (final direction in [TextDirection.ltr, TextDirection.rtl]) {
+      final voice =
+          _ConnectedVoice(
+              RoomApi(
+                ApiClient(
+                  origin: Uri.https('rooms.test'),
+                  client: MockClient((_) async => http.Response(snapshot, 200)),
+                  accessToken: () async => 'token',
+                ),
+              ),
+            )
+            ..roomId = 'room'
+            ..fresh = true;
+      addTearDown(voice.dispose);
+      await voice.refresh();
+      final replies = <String>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Directionality(
+            textDirection: direction,
+            child: Scaffold(
+              body: LiveConversation(
+                voice: voice,
+                room: voice.joined!,
+                myId: 'host',
+                onReplySelected: (message) => replies.add(message.id),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final comment = find.text('Good morning');
+      final center = tester.getCenter(comment);
+      final positiveDirection = direction == TextDirection.ltr ? 1.0 : -1.0;
+      await tester.dragFrom(center, Offset(positiveDirection * 30, 0));
+      await tester.pumpAndSettle();
+      expect(replies, isEmpty);
+
+      final width = tester.getSize(find.byType(Scaffold)).width;
+      final edgeStart = Offset(
+        direction == TextDirection.ltr ? 10 : width - 10,
+        center.dy,
+      );
+      await tester.dragFrom(edgeStart, Offset(positiveDirection * 76, 0));
+      await tester.pumpAndSettle();
+      expect(replies, isEmpty);
+
+      await tester.dragFrom(center, Offset(positiveDirection * 76, 0));
+      await tester.pumpAndSettle();
+      expect(replies, ['comment']);
+    }
+  });
+
+  testWidgets('comment actions remain reachable with enlarged text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+
+    final voice =
+        _ConnectedVoice(
+            RoomApi(
+              ApiClient(
+                origin: Uri.https('rooms.test'),
+                client: MockClient(
+                  (_) async => http.Response(
+                    jsonEncode(
+                      _snapshot(
+                        comments: [
+                          {
+                            'id': 'comment',
+                            'authorId': 'bob',
+                            'type': 'TEXT',
+                            'content': 'Good morning',
+                            'pinnedAt': null,
+                          },
+                        ],
+                        mutedUsers: const [],
+                      ),
+                    ),
+                    200,
+                  ),
+                ),
+                accessToken: () async => 'token',
+              ),
+            ),
+          )
+          ..roomId = 'room'
+          ..fresh = true;
+    addTearDown(voice.dispose);
+    await voice.refresh();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(1.8)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: LiveConversation(
+              voice: voice,
+              room: voice.joined!,
+              myId: 'host',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final semantics = tester.ensureSemantics();
+    final commentNode = find.bySemanticsLabel('Bob. Good morning');
+    expect(commentNode, findsOneWidget);
+    RendererBinding.instance.renderViews.first.owner!.semanticsOwner!
+        .performAction(
+          tester.getSemantics(commentNode).id,
+          SemanticsAction.customAction,
+          CustomSemanticsAction.getIdentifier(
+            CustomSemanticsAction(label: 'Comment actions'),
+          ),
+        );
+    await tester.pumpAndSettle();
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+    await tester.pumpAndSettle();
+    expect(find.text('Copy message'), findsOneWidget);
+    expect(find.text('Report'), findsNothing);
+    final deleteAction = find.text('Delete comment');
+    expect(deleteAction, findsOneWidget);
+    await tester.ensureVisible(deleteAction);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(deleteAction).bottom, lessThanOrEqualTo(400));
+    expect(tester.takeException(), isNull);
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(Scaffold))).pop();
+    await tester.pumpAndSettle();
+    final author = find.byKey(const ValueKey('comment-author-name-comment'));
+    await tester.ensureVisible(author);
+    await tester.tap(author);
+    await tester.pumpAndSettle();
+    expect(find.byType(RoomParticipantQuickSheet), findsOneWidget);
+    semantics.dispose();
   });
 
   testWidgets('a failed room comment keeps its draft until retry succeeds', (
@@ -438,6 +615,19 @@ void main() {
     expect(voice.draft, draft);
     expect(voice.fresh, isTrue);
     expect(voice.busy, isFalse);
+    expect(tester.widget<TextField>(composer).controller!.text, draft);
+    await tester.longPress(find.text('Existing room comment 11'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reply'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Clear reply'), findsOneWidget);
+    expect(tester.widget<TextField>(composer).controller!.text, draft);
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+      isTrue,
+    );
+    await tester.tap(find.byTooltip('Clear reply'));
+    await tester.pumpAndSettle();
     expect(tester.widget<TextField>(composer).controller!.text, draft);
     final sendButton = find.ancestor(
       of: find.byIcon(Icons.send),

@@ -45,6 +45,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
   bool _joinAttemptScheduled = false;
   LiveRoomFocus _focus = LiveRoomFocus.conversation;
   RoomMessage? _replyTo;
+  final FocusNode _commentFocusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _commentFocusNode.dispose();
+    super.dispose();
+  }
 
   @override
   void didUpdateWidget(covariant LiveRoomScreen oldWidget) {
@@ -399,6 +406,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     onReplySelected: (message) {
                       voice.draftReplyTo = message;
                       setState(() => _replyTo = message);
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) _commentFocusNode.requestFocus();
+                      });
                     },
                   )
                 : PageBody(
@@ -514,6 +524,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                               ],
                               imageOrigin: imageOrigin,
                               gifApiKey: configuration.klipyApiKey,
+                              focusNode: _commentFocusNode,
                               replyTo: replyTo,
                               onClearReply: () {
                                 voice.draftReplyTo = null;

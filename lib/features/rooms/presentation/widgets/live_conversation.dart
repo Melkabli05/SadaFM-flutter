@@ -290,6 +290,7 @@ class RoomCommentComposer extends StatefulWidget {
     required this.gifApiKey,
     this.replyTo,
     this.onClearReply,
+    this.focusNode,
     super.key,
   });
 
@@ -302,6 +303,7 @@ class RoomCommentComposer extends StatefulWidget {
   final String gifApiKey;
   final RoomMessage? replyTo;
   final VoidCallback? onClearReply;
+  final FocusNode? focusNode;
 
   @override
   State<RoomCommentComposer> createState() => _RoomCommentComposerState();
@@ -586,6 +588,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
               child: TextField(
                 key: ValueKey('room-comment-composer-${widget.room.room.id}'),
                 controller: _controller,
+                focusNode: widget.focusNode,
                 maxLength: 500,
                 minLines: 1,
                 maxLines: 3,

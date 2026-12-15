@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +9,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
 
 const _commentReactions = <String, (String, String)>{
   'HEART': ('❤️', 'reactionHeart'),
@@ -50,6 +54,7 @@ class _RoomCommentsState extends State<RoomComments> {
   final ScrollController _scrollController = ScrollController();
   bool _nearLatest = true;
   int _newComments = 0;
+  String? _selectedMessageId;
   final Map<String, String> _translations = {};
 
   JoinedRoom get room => widget.room;
@@ -106,10 +111,14 @@ class _RoomCommentsState extends State<RoomComments> {
 
   Future<void> _openActions(RoomMessage message) async {
     final participant = _participants[message.author];
+    setState(() => _selectedMessageId = message.id);
+    unawaited(HapticFeedback.lightImpact());
     final result = await showModalBottomSheet<_CommentActionResult>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
+      showDragHandle: true,
+      barrierColor: context.colors.scrim.withValues(alpha: 0.3),
       builder: (context) => _CommentActionsSheet(
         author: message.author == widget.myId
             ? context.l.you
@@ -119,8 +128,11 @@ class _RoomCommentsState extends State<RoomComments> {
         canReact: voice.fresh && !voice.busy && !room.chatMuted,
       ),
     );
-    if (!mounted || result == null) return;
+    if (!mounted) return;
+    setState(() => _selectedMessageId = null);
+    if (result == null) return;
     if (result.reaction != null) {
+      await HapticFeedback.selectionClick();
       await _react(message, result.reaction!);
       return;
     }
@@ -176,12 +188,12 @@ class _RoomCommentsState extends State<RoomComments> {
   }
 
   List<_CommentAction> _availableActions(RoomMessage message) => [
-    _CommentAction.copy,
     if (widget.onReplySelected != null) _CommentAction.reply,
     if (voice.fresh && !voice.busy && message.type == 'TEXT' && !room.chatMuted)
       _CommentAction.correct,
     if (voice.fresh && !voice.busy && message.type != 'GIF')
       _CommentAction.translate,
+    _CommentAction.copy,
     if (voice.fresh && !voice.busy && room.canManage) ...[
       message.pinned ? _CommentAction.unpin : _CommentAction.pin,
       if (message.author != room.hostId)
@@ -353,10 +365,11 @@ class _RoomCommentsState extends State<RoomComments> {
     int index,
   ) {
     final message = messages[index];
+    final participant = _participants[message.author];
     return _CommentItem(
       key: ValueKey(message.id),
       message: message,
-      participant: _participants[message.author],
+      participant: participant,
       imageOrigin: widget.imageOrigin,
       author: message.author == widget.myId
           ? context.l.you
@@ -372,6 +385,23 @@ class _RoomCommentsState extends State<RoomComments> {
       canResolve: voice.fresh && !voice.busy,
       onReaction: (reaction) => _react(message, reaction),
       canReact: voice.fresh && !voice.busy && !room.chatMuted,
+      selected: _selectedMessageId == message.id,
+      onAuthorTap: participant == null
+          ? null
+          : () => showRoomParticipantQuickSheet(
+              context,
+              voice: voice,
+              room: room,
+              participant: participant,
+              currentUserId: widget.myId,
+              imageOrigin: widget.imageOrigin,
+              onStage: room.speakers.any(
+                (speaker) => speaker.id == participant.id,
+              ),
+            ),
+      onReplySelected: widget.onReplySelected == null
+          ? null
+          : () => widget.onReplySelected!(message),
     );
   }
 
@@ -411,7 +441,7 @@ class _RoomCommentsState extends State<RoomComments> {
   }
 }
 
-class _CommentItem extends StatelessWidget {
+class _CommentItem extends StatefulWidget {
   const _CommentItem({
     required this.message,
     required this.participant,
@@ -428,6 +458,9 @@ class _CommentItem extends StatelessWidget {
     required this.canResolve,
     required this.onReaction,
     required this.canReact,
+    required this.selected,
+    required this.onAuthorTap,
+    required this.onReplySelected,
     super.key,
   });
 
@@ -446,189 +479,358 @@ class _CommentItem extends StatelessWidget {
   final bool canResolve;
   final ValueChanged<String> onReaction;
   final bool canReact;
+  final bool selected;
+  final VoidCallback? onAuthorTap;
+  final VoidCallback? onReplySelected;
+
+  @override
+  State<_CommentItem> createState() => _CommentItemState();
+}
+
+class _CommentItemState extends State<_CommentItem> {
+  static const _replyDistance = 72.0;
+  static const _replyThreshold = 52.0;
+  static const _systemGestureInset = 28.0;
+
+  double _replyDrag = 0;
+  double? _pointerDownGlobalX;
+  bool _dragStartedAwayFromSystemEdge = false;
+  bool _thresholdFeedbackSent = false;
+
+  void _startReplyDrag(DragStartDetails details) {
+    final width = MediaQuery.sizeOf(context).width;
+    final globalX = _pointerDownGlobalX ?? details.globalPosition.dx;
+    final systemInsets = MediaQuery.systemGestureInsetsOf(context);
+    final startInset = systemInsets.left > _systemGestureInset
+        ? systemInsets.left
+        : _systemGestureInset;
+    final endInset = systemInsets.right > _systemGestureInset
+        ? systemInsets.right
+        : _systemGestureInset;
+    _dragStartedAwayFromSystemEdge =
+        globalX >= startInset && width - globalX >= endInset;
+    _thresholdFeedbackSent = false;
+  }
+
+  void _updateReplyDrag(DragUpdateDetails details) {
+    if (!_dragStartedAwayFromSystemEdge || widget.onReplySelected == null) {
+      return;
+    }
+    final delta = Directionality.of(context).name == 'ltr'
+        ? details.delta.dx
+        : -details.delta.dx;
+    final next = (_replyDrag + delta).clamp(0.0, _replyDistance);
+    if (next == _replyDrag) return;
+    setState(() => _replyDrag = next);
+    if (!_thresholdFeedbackSent && next >= _replyThreshold) {
+      _thresholdFeedbackSent = true;
+      unawaited(HapticFeedback.selectionClick());
+    } else if (_thresholdFeedbackSent && next < _replyThreshold) {
+      _thresholdFeedbackSent = false;
+    }
+  }
+
+  void _endReplyDrag(DragEndDetails details) {
+    if (_dragStartedAwayFromSystemEdge && _replyDrag >= _replyThreshold) {
+      widget.onReplySelected?.call();
+    }
+    _resetReplyDrag();
+  }
+
+  void _cancelReplyDrag() => _resetReplyDrag();
+
+  void _resetReplyDrag() {
+    _dragStartedAwayFromSystemEdge = false;
+    _thresholdFeedbackSent = false;
+    if (_replyDrag != 0 && mounted) setState(() => _replyDrag = 0);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final counts = reaction?['counts'] as Map<String, dynamic>? ?? const {};
-    final mine = reaction?['mine'] as String?;
+    final message = widget.message;
+    final counts =
+        widget.reaction?['counts'] as Map<String, dynamic>? ?? const {};
+    final mine = widget.reaction?['mine'] as String?;
     final correction = message.type == 'CORRECTION';
     final pendingForMe =
         correction &&
-        correctionForMe &&
+        widget.correctionForMe &&
         (message.correctionStatus == null ||
             message.correctionStatus == 'PENDING');
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    final timestamp = message.createdAt == null
+        ? null
+        : DateFormat.Hm(locale).format(message.createdAt!.toLocal());
+    final author = widget.authorRole == null
+        ? widget.author
+        : '${widget.author}, ${widget.authorRole}';
+    final content = switch (message.type) {
+      'CORRECTION' =>
+        '${message.content}. ${context.l.suggestedCorrection}: ${message.correctedContent ?? ''}',
+      'GIF' => context.l.gif,
+      _ => message.content,
+    };
+    final action = CustomSemanticsAction(label: context.l.commentActions);
+
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      button: true,
-      label: '$author: ${message.content}',
+      label: [author, timestamp, content].whereType<String>().join('. '),
       hint: context.l.commentActions,
-      onTap: onOpenActions,
-      onLongPress: onOpenActions,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onOpenActions,
-        onLongPress: onOpenActions,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(0, 0, 0, Space.sm),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      customSemanticsActions: {action: widget.onOpenActions},
+      child: Listener(
+        onPointerDown: (event) => _pointerDownGlobalX = event.position.dx,
+        onPointerUp: (_) => _pointerDownGlobalX = null,
+        onPointerCancel: (_) => _pointerDownGlobalX = null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onLongPress: () {
+            widget.onOpenActions();
+          },
+          onHorizontalDragStart: widget.onReplySelected == null
+              ? null
+              : _startReplyDrag,
+          onHorizontalDragUpdate: widget.onReplySelected == null
+              ? null
+              : _updateReplyDrag,
+          onHorizontalDragEnd: widget.onReplySelected == null
+              ? null
+              : _endReplyDrag,
+          onHorizontalDragCancel: widget.onReplySelected == null
+              ? null
+              : _cancelReplyDrag,
+          child: Stack(
+            alignment: AlignmentDirectional.centerStart,
             children: [
-              SizedBox(
-                width: 32,
-                child: showAuthor
-                    ? PersonAvatar(
-                        author,
-                        radius: 16,
-                        imageUrl: participant?.avatarUrl,
-                        imageOrigin: imageOrigin,
-                      )
-                    : null,
+              PositionedDirectional(
+                start: Space.md,
+                child: Opacity(
+                  opacity: (_replyDrag / _replyThreshold).clamp(0, 1),
+                  child: Icon(
+                    Icons.reply,
+                    color: context.colors.primary,
+                    size: 20,
+                  ),
+                ),
               ),
-              const SizedBox(width: Space.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (showAuthor)
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              author,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.labelLarge,
-                            ),
-                          ),
-                          if (authorRole != null) ...[
-                            const SizedBox(width: Space.xs),
-                            Text(
-                              authorRole!,
-                              style: context.text.labelSmall?.copyWith(
-                                color: context.colors.primary,
-                              ),
-                            ),
-                          ],
-                          if (message.pinned) ...[
-                            const SizedBox(width: Space.xs),
-                            Icon(
-                              Icons.push_pin_outlined,
-                              size: 14,
-                              color: context.colors.onSurfaceVariant,
-                            ),
-                          ],
-                          const Spacer(),
-                          if (message.createdAt != null)
-                            Text(
-                              DateFormat.Hm(
-                                Localizations.localeOf(context).toLanguageTag(),
-                              ).format(message.createdAt!.toLocal()),
-                              style: context.text.labelSmall?.copyWith(
-                                color: context.colors.onSurfaceVariant,
-                              ),
-                            ),
-                        ],
-                      ),
-                    if (message.replyTo != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: Space.xs),
-                        child: Text(
-                          replyPreview == null
-                              ? context.l.replyingToComment
-                              : context.l.replyingTo(replyPreview!),
-                          style: context.text.labelSmall?.copyWith(
-                            color: context.colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    if (correction)
-                      _CorrectionCard(
-                        message: message,
-                        pendingForMe: pendingForMe,
-                      )
-                    else if (message.type == 'GIF')
-                      _GifComment(message: message)
-                    else
-                      _MentionText(message: message),
-                    if (message.tip?.isNotEmpty == true && correction)
-                      Padding(
-                        padding: const EdgeInsets.only(top: Space.xs),
-                        child: Text(
-                          message.tip!,
-                          style: context.text.bodySmall?.copyWith(
-                            color: context.colors.onTertiaryContainer,
-                          ),
-                        ),
-                      ),
-                    if (pendingForMe)
-                      Wrap(
-                        spacing: Space.xs,
-                        children: [
-                          TextButton(
-                            onPressed: canResolve
-                                ? () => onResolve('ACCEPTED')
-                                : null,
-                            child: Text(context.l.acceptCorrection),
-                          ),
-                          TextButton(
-                            onPressed: canResolve
-                                ? () => onResolve('DISMISSED')
-                                : null,
-                            child: Text(context.l.dismissCorrection),
-                          ),
-                        ],
-                      )
-                    else if (correction && message.correctionStatus != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: Space.xs),
-                        child: Text(
-                          message.correctionStatus == 'ACCEPTED'
-                              ? context.l.correctionAccepted
-                              : message.correctionStatus == 'DISMISSED'
-                              ? context.l.correctionDismissed
-                              : context.l.correctionPending,
-                          style: context.text.labelSmall,
-                        ),
-                      ),
-                    if (translatedText != null)
-                      Container(
-                        margin: const EdgeInsets.only(top: Space.xs),
-                        padding: const EdgeInsets.all(Space.sm),
-                        decoration: BoxDecoration(
-                          color: context.colors.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(translatedText!),
-                      ),
-                    if (counts.isNotEmpty)
-                      Wrap(
-                        spacing: Space.xs,
-                        children: [
-                          for (final entry in counts.entries)
-                            if (entry.value is int && (entry.value as int) > 0)
-                              Semantics(
-                                label: context.l.reactionCount(
-                                  _commentReactions[entry.key]?.$1 ?? '✨',
-                                  entry.value as int,
-                                ),
-                                selected: mine == entry.key,
-                                child: InputChip(
-                                  visualDensity: VisualDensity.compact,
-                                  selected: mine == entry.key,
-                                  label: Text(
-                                    '${_commentReactions[entry.key]?.$1 ?? '✨'} ${entry.value}',
+              AnimatedContainer(
+                duration: _replyDrag == 0
+                    ? SadaMotion.duration(context, SadaMotion.fast)
+                    : Duration.zero,
+                curve: SadaMotion.curve,
+                transform: Matrix4.translationValues(
+                  Directionality.of(context).name == 'ltr'
+                      ? _replyDrag
+                      : -_replyDrag,
+                  0,
+                  0,
+                ),
+                decoration: BoxDecoration(
+                  color: widget.selected
+                      ? context.colors.surfaceContainerHigh
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(bottom: Space.sm),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 48,
+                        height: 48,
+                        child: widget.showAuthor
+                            ? Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  key: ValueKey(
+                                    'comment-author-avatar-${message.id}',
                                   ),
-                                  onPressed: canReact
-                                      ? () => onReaction(entry.key)
-                                      : null,
+                                  onTap: widget.onAuthorTap,
+                                  customBorder: const CircleBorder(),
+                                  child: Center(
+                                    child: PersonAvatar(
+                                      widget.author,
+                                      radius: 16,
+                                      imageUrl: widget.participant?.avatarUrl,
+                                      imageOrigin: widget.imageOrigin,
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: Space.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (widget.showAuthor)
+                              Row(
+                                children: [
+                                  Flexible(
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(
+                                        minHeight: 48,
+                                      ),
+                                      child: TextButton(
+                                        key: ValueKey(
+                                          'comment-author-name-${message.id}',
+                                        ),
+                                        onPressed: widget.onAuthorTap,
+                                        style: TextButton.styleFrom(
+                                          minimumSize: const Size(0, 48),
+                                          padding: EdgeInsets.zero,
+                                          alignment:
+                                              AlignmentDirectional.centerStart,
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        child: Text(
+                                          widget.author,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: context.text.labelLarge,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (widget.authorRole != null) ...[
+                                    const SizedBox(width: Space.xs),
+                                    Text(
+                                      widget.authorRole!,
+                                      style: context.text.labelSmall?.copyWith(
+                                        color: context.colors.primary,
+                                      ),
+                                    ),
+                                  ],
+                                  if (message.pinned) ...[
+                                    const SizedBox(width: Space.xs),
+                                    Icon(
+                                      Icons.push_pin_outlined,
+                                      size: 14,
+                                      color: context.colors.onSurfaceVariant,
+                                    ),
+                                  ],
+                                  const Spacer(),
+                                  if (timestamp != null)
+                                    Text(
+                                      timestamp,
+                                      style: context.text.labelSmall?.copyWith(
+                                        color: context.colors.onSurfaceVariant,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            if (message.replyTo != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: Space.xs),
+                                child: Text(
+                                  widget.replyPreview == null
+                                      ? context.l.replyingToComment
+                                      : context.l.replyingTo(
+                                          widget.replyPreview!,
+                                        ),
+                                  style: context.text.labelSmall?.copyWith(
+                                    color: context.colors.onSurfaceVariant,
+                                  ),
                                 ),
                               ),
-                        ],
+                            if (correction)
+                              _CorrectionCard(
+                                message: message,
+                                pendingForMe: pendingForMe,
+                              )
+                            else if (message.type == 'GIF')
+                              _GifComment(message: message)
+                            else
+                              _MentionText(message: message),
+                            if (message.tip?.isNotEmpty == true && correction)
+                              Padding(
+                                padding: const EdgeInsets.only(top: Space.xs),
+                                child: Text(
+                                  message.tip!,
+                                  style: context.text.bodySmall?.copyWith(
+                                    color: context.colors.onTertiaryContainer,
+                                  ),
+                                ),
+                              ),
+                            if (pendingForMe)
+                              Wrap(
+                                spacing: Space.xs,
+                                children: [
+                                  TextButton(
+                                    onPressed: widget.canResolve
+                                        ? () => widget.onResolve('ACCEPTED')
+                                        : null,
+                                    child: Text(context.l.acceptCorrection),
+                                  ),
+                                  TextButton(
+                                    onPressed: widget.canResolve
+                                        ? () => widget.onResolve('DISMISSED')
+                                        : null,
+                                    child: Text(context.l.dismissCorrection),
+                                  ),
+                                ],
+                              )
+                            else if (correction &&
+                                message.correctionStatus != null)
+                              Padding(
+                                padding: const EdgeInsets.only(top: Space.xs),
+                                child: Text(
+                                  message.correctionStatus == 'ACCEPTED'
+                                      ? context.l.correctionAccepted
+                                      : message.correctionStatus == 'DISMISSED'
+                                      ? context.l.correctionDismissed
+                                      : context.l.correctionPending,
+                                  style: context.text.labelSmall,
+                                ),
+                              ),
+                            if (widget.translatedText != null)
+                              Container(
+                                margin: const EdgeInsets.only(top: Space.xs),
+                                padding: const EdgeInsets.all(Space.sm),
+                                decoration: BoxDecoration(
+                                  color: context.colors.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(widget.translatedText!),
+                              ),
+                            if (counts.isNotEmpty)
+                              Wrap(
+                                spacing: Space.xs,
+                                children: [
+                                  for (final entry in counts.entries)
+                                    if (entry.value is int &&
+                                        (entry.value as int) > 0)
+                                      Semantics(
+                                        label: context.l.reactionCount(
+                                          _commentReactions[entry.key]?.$1 ??
+                                              '✨',
+                                          entry.value as int,
+                                        ),
+                                        selected: mine == entry.key,
+                                        child: InputChip(
+                                          visualDensity: VisualDensity.compact,
+                                          selected: mine == entry.key,
+                                          label: Text(
+                                            '${_commentReactions[entry.key]?.$1 ?? '✨'} ${entry.value}',
+                                          ),
+                                          onPressed: widget.canReact
+                                              ? () =>
+                                                    widget.onReaction(entry.key)
+                                              : null,
+                                        ),
+                                      ),
+                                ],
+                              ),
+                            if (mine != null && !counts.containsKey(mine))
+                              Text(_commentReactions[mine]?.$1 ?? '✨'),
+                          ],
+                        ),
                       ),
-                    if (mine != null && !counts.containsKey(mine))
-                      Text(_commentReactions[mine]?.$1 ?? '✨'),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -804,62 +1006,72 @@ class _CommentActionsSheet extends StatelessWidget {
   final bool canReact;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(
-      Space.lg,
-      Space.md,
-      Space.lg,
-      MediaQuery.viewInsetsOf(context).bottom + Space.lg,
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Center(
-          child: Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: context.colors.outlineVariant,
-              borderRadius: BorderRadius.circular(2),
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight:
+            (MediaQuery.sizeOf(context).height -
+                    MediaQuery.viewInsetsOf(context).bottom)
+                .clamp(0.0, MediaQuery.sizeOf(context).height)
+                .toDouble() *
+            0.82,
+      ),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          Space.lg,
+          Space.md,
+          Space.lg,
+          MediaQuery.viewInsetsOf(context).bottom + Space.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(author, style: context.text.titleSmall),
             ),
-          ),
+            const SizedBox(height: Space.xs),
+            Text(content, maxLines: 4, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: Space.sm),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final entry in _commentReactions.entries)
+                    IconButton(
+                      constraints: const BoxConstraints.tightFor(
+                        width: 48,
+                        height: 48,
+                      ),
+                      tooltip: _reactionLabel(context, entry.value.$2),
+                      onPressed: canReact
+                          ? () => Navigator.pop(
+                              context,
+                              _CommentActionResult.reaction(entry.key),
+                            )
+                          : null,
+                      icon: Text(
+                        entry.value.$1,
+                        style: const TextStyle(fontSize: 24),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const Divider(),
+            for (final action in actions)
+              ListTile(
+                minTileHeight: 48,
+                leading: Icon(_actionIcon(action)),
+                title: Text(_actionLabel(context, action)),
+                onTap: () =>
+                    Navigator.pop(context, _CommentActionResult.action(action)),
+              ),
+          ],
         ),
-        const SizedBox(height: Space.md),
-        Text(author, style: context.text.labelLarge),
-        const SizedBox(height: Space.xs),
-        Text(content, maxLines: 3, overflow: TextOverflow.ellipsis),
-        const SizedBox(height: Space.sm),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final entry in _commentReactions.entries)
-                IconButton(
-                  tooltip: _reactionLabel(context, entry.value.$2),
-                  onPressed: canReact
-                      ? () => Navigator.pop(
-                          context,
-                          _CommentActionResult.reaction(entry.key),
-                        )
-                      : null,
-                  icon: Text(
-                    entry.value.$1,
-                    style: const TextStyle(fontSize: 24),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const Divider(),
-        for (final action in actions)
-          ListTile(
-            leading: Icon(_actionIcon(action)),
-            title: Text(_actionLabel(context, action)),
-            onTap: () =>
-                Navigator.pop(context, _CommentActionResult.action(action)),
-          ),
-      ],
+      ),
     ),
   );
 }
