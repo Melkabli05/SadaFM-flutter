@@ -1,105 +1,300 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 
-class LiveAlertRow extends StatelessWidget {
+class LiveAlertRow extends ConsumerStatefulWidget {
   const LiveAlertRow({
     required this.item,
     required this.title,
     required this.imageOrigin,
     required this.busy,
+    required this.relationshipBusy,
+    required this.action,
+    required this.roomStatus,
     required this.onOpen,
     required this.onOpenProfile,
     required this.onMarkRead,
     required this.onRemove,
+    required this.onFollowBack,
+    required this.onUnfollow,
+    required this.onToggleLiveAlerts,
+    this.compact = false,
+    this.first = true,
+    this.last = true,
     super.key,
   });
 
   final InboxItem item;
   final String title;
   final Uri imageOrigin;
-  final bool busy;
-  final VoidCallback onOpen;
-  final VoidCallback onOpenProfile;
-  final VoidCallback onMarkRead;
-  final VoidCallback onRemove;
+  final bool busy, relationshipBusy, compact, first, last;
+  final AlertAction action;
+  final AlertRoomStatus roomStatus;
+  final VoidCallback onOpen, onOpenProfile, onMarkRead, onRemove;
+  final VoidCallback onFollowBack, onUnfollow;
+  final ValueChanged<bool> onToggleLiveAlerts;
+
+  @override
+  ConsumerState<LiveAlertRow> createState() => _LiveAlertRowState();
+}
+
+class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
+  bool _menuOpen = false;
 
   @override
   Widget build(BuildContext context) {
-    final avatar = item.actor?.trim().isNotEmpty == true
-        ? PersonAvatar(
-            item.actor!,
-            imageUrl: item.actorAvatarUrl,
-            imageOrigin: imageOrigin,
-          )
-        : CircleAvatar(
-            backgroundColor: context.colors.secondaryContainer,
-            foregroundColor: context.colors.onSecondaryContainer,
-            child: Icon(_typeIcon(item.type)),
-          );
+    final item = widget.item;
+    final actorId = item.actorId;
+    final relationship = actorId == null || item.type != 'NEW_FOLLOWER'
+        ? null
+        : ref.watch(memberRelationshipProvider(actorId));
+    final known = relationship?.asData?.value;
+    final error = relationship?.error;
+    final canOpenProfile =
+        actorId?.isNotEmpty == true &&
+        !(error is ApiFailure && (error.status == 404 || error.status == 403));
+    final muted = _menuOpen && actorId != null && item.type == 'HOST_WENT_LIVE'
+        ? ref.watch(alertLiveMuteProvider(actorId)).asData?.value
+        : null;
+    final radius = BorderRadius.vertical(
+      top: Radius.circular(widget.first ? Space.lg : Space.xs),
+      bottom: Radius.circular(widget.last ? Space.lg : Space.xs),
+    );
     final createdAt = DateTime.tryParse(item.createdAt)?.toLocal();
     final time = createdAt == null
         ? ''
         : DateFormat.MMMd(Localizations.localeOf(context).toLanguageTag())
               .format(createdAt);
+    final status = switch (widget.roomStatus) {
+      AlertRoomStatus.ended => context.l.roomEnded,
+      AlertRoomStatus.unavailable => context.l.roomUnavailable,
+      AlertRoomStatus.live when widget.action == AlertAction.join =>
+        context.l.alertLiveNow,
+      _ => '',
+    };
+    final action = widget.action == AlertAction.profile && !canOpenProfile
+        ? AlertAction.none
+        : widget.action;
+    final actionLabel = alertActionLabel(context, action);
+    final icon = switch (item.type) {
+      'NEW_FOLLOWER' => Icons.person_add_alt_outlined,
+      'HOST_WENT_LIVE' => Icons.graphic_eq,
+      'ROOM_DIRECT_INVITE' => Icons.headphones_outlined,
+      'COMMENT_MENTION' => Icons.alternate_email,
+      'COMMENT_REPLY' => Icons.reply_outlined,
+      _ => Icons.notifications_none,
+    };
+    final tones = context.colors;
+    final avatar = item.actor?.trim().isNotEmpty == true
+        ? PersonAvatar(
+            item.actor!,
+            radius: 20,
+            imageUrl: item.actorAvatarUrl,
+            imageOrigin: widget.imageOrigin,
+          )
+        : CircleAvatar(
+            radius: 20,
+            backgroundColor: item.type == 'NEW_FOLLOWER'
+                ? tones.secondaryContainer
+                : tones.primaryContainer,
+            child: Icon(icon),
+          );
 
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      isThreeLine: item.body?.trim().isNotEmpty == true,
-      leading: Semantics(
-        button: item.actorId != null,
-        label: item.actorId == null ? null : context.l.profile,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Space.xxl),
-          onTap: busy || item.actorId == null ? null : onOpenProfile,
-          child: avatar,
-        ),
-      ),
-      title: Text(
-        title,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-        style: item.read ? null : context.text.titleMedium,
-      ),
-      subtitle: item.body?.trim().isNotEmpty == true || time.isNotEmpty
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (item.body?.trim().isNotEmpty == true)
-                  Text(
-                    item.body!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+    return Semantics(
+      container: true,
+      label: item.read ? null : context.l.unread,
+      child: Material(
+        color: item.type == 'ROOM_DIRECT_INVITE' && action == AlertAction.join
+            ? tones.tertiaryContainer
+            : item.read
+            ? tones.surfaceContainerLow
+            : tones.primaryContainer.withValues(alpha: 0.42),
+        borderRadius: radius,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            Space.sm,
+            Space.xs,
+            Space.xs,
+            Space.xs,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (!widget.compact)
+                    if (canOpenProfile)
+                      IconButton(
+                        tooltip: context.l.profile,
+                        onPressed: widget.busy ? null : widget.onOpenProfile,
+                        icon: avatar,
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.all(Space.xs),
+                        child: avatar,
+                      )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.all(Space.sm),
+                      child: ExcludeSemantics(child: Icon(icon, size: 20)),
+                    ),
+                  const SizedBox(width: Space.xs),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.title,
+                            style: context.text.bodyMedium?.copyWith(
+                              fontWeight: item.read
+                                  ? FontWeight.w500
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                          if (!widget.compact &&
+                              item.body?.trim().isNotEmpty == true)
+                            Text(item.body!, style: context.text.bodyMedium),
+                          if (time.isNotEmpty || status.isNotEmpty)
+                            Text(
+                              [
+                                time,
+                                status,
+                              ].where((part) => part.isNotEmpty).join(' · '),
+                              style: context.text.bodySmall?.copyWith(
+                                color: tones.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
-                if (time.isNotEmpty) Text(time, style: context.text.bodySmall),
-              ],
-            )
-          : null,
-      onTap: busy || (item.destination == null && item.read) ? null : onOpen,
-      trailing: PopupMenuButton<String>(
-        tooltip: context.l.moreActions,
-        enabled: !busy,
-        onSelected: (action) {
-          if (action == 'read') onMarkRead();
-          if (action == 'remove') onRemove();
-        },
-        itemBuilder: (context) => [
-          if (!item.read)
-            PopupMenuItem(value: 'read', child: Text(context.l.markOneRead)),
-          PopupMenuItem(value: 'remove', child: Text(context.l.remove)),
-        ],
+                  if (!item.read)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.md),
+                      child: ExcludeSemantics(
+                        child: SizedBox.square(
+                          dimension: 8,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: tones.primary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  MenuAnchor(
+                    onOpen: () => setState(() => _menuOpen = true),
+                    onClose: () => setState(() => _menuOpen = false),
+                    builder: (context, controller, child) => IconButton(
+                      tooltip: context.l.moreActions,
+                      onPressed: widget.busy
+                          ? null
+                          : () {
+                              if (controller.isOpen) {
+                                controller.close();
+                              } else {
+                                controller.open();
+                              }
+                            },
+                      icon: const Icon(Icons.more_horiz),
+                    ),
+                    menuChildren: [
+                      if (!item.read)
+                        MenuItemButton(
+                          onPressed: widget.onMarkRead,
+                          child: Text(context.l.markOneRead),
+                        ),
+                      if (canOpenProfile)
+                        MenuItemButton(
+                          onPressed: widget.onOpenProfile,
+                          child: Text(context.l.profile),
+                        ),
+                      if (known?.following == true)
+                        MenuItemButton(
+                          onPressed: widget.relationshipBusy
+                              ? null
+                              : widget.onUnfollow,
+                          child: Text(context.l.unfollow),
+                        ),
+                      if (muted != null)
+                        MenuItemButton(
+                          onPressed: widget.relationshipBusy
+                              ? null
+                              : () => widget.onToggleLiveAlerts(muted),
+                          child: Text(
+                            muted ? context.l.alertUnmute : context.l.alertMute,
+                          ),
+                        ),
+                      MenuItemButton(
+                        onPressed: widget.onRemove,
+                        child: Text(context.l.remove),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              if (known?.following == true ||
+                  (known?.followsMe == true && known?.following == false) ||
+                  (actionLabel != null && action != AlertAction.profile))
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    end: Space.sm,
+                    bottom: Space.xs,
+                  ),
+                  child: Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: Space.sm,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (known?.following == true)
+                        Chip(
+                          avatar: const Icon(Icons.check, size: 16),
+                          label: Text(context.l.following),
+                        )
+                      else if (known?.followsMe == true &&
+                          known?.following == false)
+                        FilledButton.tonal(
+                          onPressed: widget.relationshipBusy
+                              ? null
+                              : widget.onFollowBack,
+                          child: Text(context.l.alertFollowBack),
+                        ),
+                      if (actionLabel != null && action != AlertAction.profile)
+                        FilledButton.tonal(
+                          onPressed:
+                              widget.busy || action == AlertAction.joining
+                              ? null
+                              : widget.onOpen,
+                          child: Text(actionLabel),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
-
-  IconData _typeIcon(String type) => switch (type) {
-    'NEW_FOLLOWER' => Icons.person_add_alt_outlined,
-    'HOST_WENT_LIVE' => Icons.graphic_eq,
-    'ROOM_DIRECT_INVITE' => Icons.headphones_outlined,
-    'COMMENT_MENTION' => Icons.alternate_email,
-    'COMMENT_REPLY' => Icons.reply_outlined,
-    _ => Icons.notifications_none,
-  };
 }
+
+String? alertActionLabel(BuildContext context, AlertAction action) =>
+    switch (action) {
+      AlertAction.none => null,
+      AlertAction.join => context.l.join,
+      AlertAction.joining => context.l.joining,
+      AlertAction.returnToRoom => context.l.returnRoom,
+      AlertAction.discussion => context.l.alertOpenConversation,
+      AlertAction.profile => context.l.profile,
+    };

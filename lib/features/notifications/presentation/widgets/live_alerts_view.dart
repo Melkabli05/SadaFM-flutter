@@ -4,6 +4,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/live_alert_row.dart';
 
 class LiveAlertsView extends StatelessWidget {
@@ -21,6 +22,12 @@ class LiveAlertsView extends StatelessWidget {
     required this.nextCursor,
     required this.onSetFilter,
     required this.onOpen,
+    required this.actionFor,
+    required this.roomStatusFor,
+    required this.relationshipBusyIds,
+    required this.onFollowBack,
+    required this.onUnfollow,
+    required this.onToggleLiveAlerts,
     required this.onOpenProfile,
     required this.onMarkRead,
     required this.onMarkAllRead,
@@ -47,9 +54,14 @@ class LiveAlertsView extends StatelessWidget {
   final InboxCursor? nextCursor;
   final ValueChanged<NotificationFilter> onSetFilter;
   final ValueChanged<InboxItem> onOpen;
+  final AlertAction Function(InboxItem) actionFor;
+  final AlertRoomStatus Function(InboxItem) roomStatusFor;
+  final Set<String> relationshipBusyIds;
+  final ValueChanged<InboxItem> onFollowBack, onUnfollow;
+  final void Function(InboxItem, bool) onToggleLiveAlerts;
   final ValueChanged<InboxItem> onOpenProfile;
   final ValueChanged<InboxItem> onMarkRead;
-  final VoidCallback onMarkAllRead;
+  final VoidCallback? onMarkAllRead;
   final ValueChanged<InboxItem> onRemove;
   final VoidCallback onClearHistory;
   final VoidCallback onOpenSettings;
@@ -72,12 +84,12 @@ class LiveAlertsView extends StatelessWidget {
             tooltip: context.l.moreActions,
             enabled: !busy,
             onSelected: (action) {
-              if (action == 'read') onMarkAllRead();
+              if (action == 'read') onMarkAllRead?.call();
               if (action == 'settings') onOpenSettings();
               if (action == 'clear') onClearHistory();
             },
             itemBuilder: (context) => [
-              if ((unreadCount ?? 0) > 0)
+              if ((unreadCount ?? 0) > 0 && onMarkAllRead != null)
                 PopupMenuItem(value: 'read', child: Text(context.l.markRead)),
               PopupMenuItem(
                 value: 'settings',
@@ -97,43 +109,7 @@ class LiveAlertsView extends StatelessWidget {
           children: [
             if (streamError != null)
               RequestFeedback(streamError!, onRetryStream),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SegmentedButton<NotificationFilter>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(
-                    value: NotificationFilter.all,
-                    label: Text(context.l.all),
-                  ),
-                  ButtonSegment(
-                    value: NotificationFilter.unread,
-                    label: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(context.l.unread),
-                        if ((unreadCount ?? 0) > 0) ...[
-                          const SizedBox(width: Space.xs),
-                          Badge(label: Text('$unreadCount')),
-                        ],
-                      ],
-                    ),
-                  ),
-                  ButtonSegment(
-                    value: NotificationFilter.live,
-                    label: Text(context.l.rooms),
-                  ),
-                  ButtonSegment(
-                    value: NotificationFilter.social,
-                    label: Text(context.l.social),
-                  ),
-                ],
-                selected: {filter},
-                onSelectionChanged: busy
-                    ? null
-                    : (values) => onSetFilter(values.first),
-              ),
-            ),
+            _buildFilters(context),
             const SizedBox(height: Space.md),
             if (error != null && items.isEmpty)
               RequestFeedback(error!, onRetry)
@@ -145,18 +121,7 @@ class LiveAlertsView extends StatelessWidget {
             else if (visibleItems.isEmpty)
               _buildEmptyState(context)
             else ...[
-              for (final item in visibleItems)
-                LiveAlertRow(
-                  key: ValueKey(item.id),
-                  item: item,
-                  title: _title(context, item),
-                  imageOrigin: imageOrigin,
-                  busy: busy,
-                  onOpen: () => onOpen(item),
-                  onOpenProfile: () => onOpenProfile(item),
-                  onMarkRead: () => onMarkRead(item),
-                  onRemove: () => onRemove(item),
-                ),
+              ..._buildInbox(context, visibleItems),
               if (error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: Space.md),
@@ -191,6 +156,181 @@ class LiveAlertsView extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildFilters(BuildContext context) {
+    final labels = {
+      NotificationFilter.all: context.l.all,
+      NotificationFilter.unread: (unreadCount ?? 0) > 0
+          ? '${context.l.unread} · $unreadCount'
+          : context.l.unread,
+      NotificationFilter.live: context.l.rooms,
+      NotificationFilter.social: context.l.social,
+    };
+    return Wrap(
+      spacing: Space.xs,
+      runSpacing: Space.xs,
+      children: [
+        for (final entry in labels.entries)
+          ChoiceChip(
+            key: ValueKey(entry.key),
+            label: Text(entry.value),
+            selected: filter == entry.key,
+            onSelected: busy ? null : (_) => onSetFilter(entry.key),
+          ),
+      ],
+    );
+  }
+
+  Iterable<Widget> _buildInbox(
+    BuildContext context,
+    List<InboxItem> items,
+  ) sync* {
+    final now = DateTime.now();
+    for (final day in AlertDay.values) {
+      final entries = items.where((item) => alertDay(item, now) == day);
+      final groups = groupAlerts(entries);
+      if (groups.isEmpty) continue;
+      yield Padding(
+        padding: const EdgeInsets.only(top: Space.md, bottom: Space.sm),
+        child: Semantics(
+          header: true,
+          child: Text(switch (day) {
+            AlertDay.today => context.l.today,
+            AlertDay.yesterday => context.l.alertYesterday,
+            AlertDay.earlier => context.l.earlier,
+          }, style: context.text.labelLarge),
+        ),
+      );
+      for (final (index, group) in groups.indexed) {
+        if (index != 0) yield const SizedBox(height: Space.xs);
+        if (group.length == 1) {
+          yield _row(
+            context,
+            group.first,
+            first: index == 0,
+            last: index == groups.length - 1,
+          );
+        } else {
+          yield _buildGroup(context, group);
+        }
+      }
+    }
+  }
+
+  Widget _row(
+    BuildContext context,
+    InboxItem item, {
+    bool first = true,
+    bool last = true,
+    bool compact = false,
+  }) => LiveAlertRow(
+    key: ValueKey(item.id),
+    item: item,
+    title: compact && item.body?.trim().isNotEmpty == true
+        ? item.body!
+        : _title(context, item),
+    imageOrigin: imageOrigin,
+    busy: busy,
+    relationshipBusy: relationshipBusyIds.contains(item.actorId),
+    action: actionFor(item),
+    roomStatus: roomStatusFor(item),
+    onOpen: () => onOpen(item),
+    onOpenProfile: () => onOpenProfile(item),
+    onMarkRead: () => onMarkRead(item),
+    onRemove: () => onRemove(item),
+    onFollowBack: () => onFollowBack(item),
+    onUnfollow: () => onUnfollow(item),
+    onToggleLiveAlerts: (previous) => onToggleLiveAlerts(item, previous),
+    first: first,
+    last: last,
+    compact: compact,
+  );
+
+  Widget _buildGroup(BuildContext context, List<InboxItem> items) {
+    final first = items.first;
+    final unread = items.where((item) => !item.read).length;
+    final actor = first.actor?.trim().isNotEmpty == true
+        ? first.actor!
+        : context.l.someone;
+    final title = switch (first.type) {
+      'NEW_FOLLOWER' => context.l.alertGroupedFollowers(items.length),
+      'HOST_WENT_LIVE' => context.l.alertGroupedRooms(actor, items.length),
+      _ => context.l.alertGroupedComments(actor, items.length),
+    };
+    final live = <String, InboxItem>{};
+    if (first.type == 'HOST_WENT_LIVE') {
+      for (final item in items) {
+        final action = actionFor(item);
+        if (item.referenceId != null &&
+            (action == AlertAction.join ||
+                action == AlertAction.returnToRoom)) {
+          live.putIfAbsent(item.referenceId!, () => item);
+        }
+      }
+    }
+    final shortcut = live.length == 1 ? live.values.first : null;
+    return Material(
+      color: unread == 0
+          ? context.colors.surfaceContainerLow
+          : context.colors.primaryContainer,
+      shape: SadaShapes.surface,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ExpansionTile(
+            key: PageStorageKey('alert-digest-${items.last.id}'),
+            title: Text(title),
+            subtitle: unread == 0 && live.length < 2
+                ? null
+                : Text(
+                    [
+                      if (unread > 0) context.l.navUnreadAlerts(unread),
+                      if (live.length > 1) context.l.alertViewLiveRooms,
+                    ].join(' · '),
+                  ),
+            shape: const Border(),
+            collapsedShape: const Border(),
+            leading: const Icon(Icons.dynamic_feed_outlined),
+            childrenPadding: const EdgeInsets.symmetric(
+              horizontal: Space.sm,
+              vertical: Space.xs,
+            ),
+            children: [
+              for (final (index, item) in items.indexed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Space.xs),
+                  child: _row(
+                    context,
+                    item,
+                    first: index == 0,
+                    last: index == items.length - 1,
+                    compact: first.type != 'NEW_FOLLOWER',
+                  ),
+                ),
+            ],
+          ),
+          if (shortcut != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(
+                end: Space.sm,
+                bottom: Space.xs,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: FilledButton.tonal(
+                  onPressed: busy ? null : () => onOpen(shortcut),
+                  child: Text(
+                    alertActionLabel(context, actionFor(shortcut)) ??
+                        context.l.join,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

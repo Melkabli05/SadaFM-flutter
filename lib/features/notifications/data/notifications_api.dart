@@ -15,8 +15,10 @@ class NotificationsApi {
       http.request('GET', ['notifications', 'unread-count']);
   Future<ApiResponse> read(String id) =>
       http.request('PATCH', ['notifications', id, 'read']);
-  Future<ApiResponse> readAll() =>
-      http.request('POST', ['notifications', 'mark-all-read']);
+  Future<ApiResponse> readThrough(String notificationId) => http.request(
+    'POST',
+    ['notifications', 'mark-read-through', notificationId],
+  );
   Future<ApiResponse> removeNotification(String id) =>
       http.request('DELETE', ['notifications', id]);
   Future<ApiResponse> clearNotifications(NotificationFilter filter) =>

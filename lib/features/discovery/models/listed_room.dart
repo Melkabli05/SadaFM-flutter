@@ -1,3 +1,33 @@
+/// Public, server-authored engagement summary; never exposes activity content.
+class ListedRoomEngagement {
+  const ListedRoomEngagement({
+    required this.revision,
+    required this.activity,
+    required this.pollOpen,
+    required this.pollEndsAtMillis,
+  });
+
+  static ListedRoomEngagement? tryParse(Object? json) {
+    if (json is! Map<String, dynamic> || json['revision'] is! int) return null;
+    return ListedRoomEngagement(
+      revision: json['revision'] as int,
+      activity: json['activity'] is String ? json['activity'] as String : null,
+      pollOpen: json['pollOpen'] == true,
+      pollEndsAtMillis: json['pollEndsAt'] is int
+          ? json['pollEndsAt'] as int
+          : null,
+    );
+  }
+
+  final int revision;
+  final String? activity;
+  final bool pollOpen;
+  final int? pollEndsAtMillis;
+
+  bool hasOpenPoll(int nowMillis) =>
+      pollOpen && (pollEndsAtMillis == null || pollEndsAtMillis! > nowMillis);
+}
+
 class RoomSpeakerPreview {
   const RoomSpeakerPreview(this.id, this.name, this.avatarUrl);
 
@@ -24,6 +54,7 @@ class ListedRoom {
     this.hostAvatarUrl,
     this.speakerProfiles = const [],
     this.hostId,
+    this.engagement,
   ]);
   factory ListedRoom.fromJson(Map<String, dynamic> data) => ListedRoom(
     data['id'] as String,
@@ -38,24 +69,36 @@ class ListedRoom {
         .map(RoomSpeakerPreview.fromJson)
         .toList(),
     data['hostId'] as String?,
+    ListedRoomEngagement.tryParse(data['engagement']),
   );
   final String id, title, topic, language;
   final String? host;
   final String? hostAvatarUrl;
   final List<RoomSpeakerPreview> speakerProfiles;
   final String? hostId;
+  final ListedRoomEngagement? engagement;
   final int count;
-  ListedRoom withCount(int value) => ListedRoom(
-    id,
-    title,
-    topic,
-    language,
-    host,
-    value,
-    hostAvatarUrl,
-    speakerProfiles,
-    hostId,
-  );
+  ListedRoom withCount(int value) => _copy(count: value);
+
+  ListedRoom withEngagement(ListedRoomEngagement? summary) =>
+      summary == null ||
+          (engagement != null && summary.revision <= engagement!.revision)
+      ? this
+      : _copy(engagement: summary);
+
+  ListedRoom _copy({int? count, ListedRoomEngagement? engagement}) =>
+      ListedRoom(
+        id,
+        title,
+        topic,
+        language,
+        host,
+        count ?? this.count,
+        hostAvatarUrl,
+        speakerProfiles,
+        hostId,
+        engagement ?? this.engagement,
+      );
 }
 
 class RoomDirectoryPage {
@@ -117,19 +160,30 @@ class RoomDirectory {
         final list = (event['rooms'] as List).cast<Map<String, dynamic>>().map(
           ListedRoom.fromJson,
         );
-        _rooms = {for (final room in list) room.id: room};
+        final previous = _rooms;
+        _rooms = {
+          for (final room in list)
+            room.id: room.withEngagement(previous?[room.id]?.engagement),
+        };
         _closedRoomIds.clear();
         _participantCounts.clear();
       case 'ROOM_OPENED' || 'ROOM_UPDATED':
         final room = ListedRoom.fromJson(event['room'] as Map<String, dynamic>);
         _closedRoomIds.remove(room.id);
         _participantCounts.remove(room.id);
-        _rooms?[room.id] = room;
+        _rooms?[room.id] = room.withEngagement(_rooms?[room.id]?.engagement);
       case 'ROOM_CLOSED':
         final id = event['roomId'] as String;
         _closedRoomIds.add(id);
         _participantCounts.remove(id);
         _rooms?.remove(id);
+      case 'ROOM_ENGAGEMENT':
+        final room = _rooms?[event['roomId']];
+        final summary = ListedRoomEngagement.tryParse(event['engagement']);
+        if (room == null || summary == null) return null;
+        final updated = room.withEngagement(summary);
+        if (identical(room, updated)) return null;
+        _rooms![room.id] = updated;
       case 'ROOM_STATS':
         final id = event['roomId'] as String;
         final count = event['live']['participantCount'] as int;

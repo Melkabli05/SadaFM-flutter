@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/daily_conversation_card.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/discovery_language_filters.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/room_discovery_card.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/last_room_summary_card.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class LiveDiscoveryView extends StatelessWidget {
@@ -24,13 +25,16 @@ class LiveDiscoveryView extends StatelessWidget {
     required this.endedRoomIds,
     required this.unlistedRoomIds,
     required this.preferredLanguages,
+    required this.followedHosts,
     required this.selectedLanguage,
     required this.prompt,
+    required this.featuredRoom,
     required this.promptDismissed,
     required this.onDismissPrompt,
     required this.recommendedRooms,
     required this.otherRooms,
     required this.hasRooms,
+    required this.nowMillis,
     required this.hasHiddenRooms,
     required this.loading,
     required this.loadingMore,
@@ -72,13 +76,16 @@ class LiveDiscoveryView extends StatelessWidget {
   final Set<String> endedRoomIds;
   final Set<String> unlistedRoomIds;
   final Set<String> preferredLanguages;
+  final Set<String> followedHosts;
   final String? selectedLanguage;
   final DailyConversationPrompt prompt;
+  final ListedRoom? featuredRoom;
   final bool promptDismissed;
   final VoidCallback onDismissPrompt;
   final List<ListedRoom> recommendedRooms;
   final List<ListedRoom> otherRooms;
   final bool hasRooms;
+  final int nowMillis;
   final bool hasHiddenRooms;
   final bool loading;
   final bool loadingMore;
@@ -174,45 +181,25 @@ class LiveDiscoveryView extends StatelessWidget {
                     ),
                     sliver: SliverList.list(
                       children: [
-                        LayoutBuilder(
-                          builder: (context, constraints) {
-                            final stacked =
-                                constraints.maxWidth < 340 ||
-                                SadaLayout.stacksForLargeText(context);
-                            final title = Semantics(
-                              header: true,
-                              child: Text(
-                                context.l.liveConversations,
-                                style: context.text.headlineSmall,
-                                maxLines: stacked ? 2 : 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            );
-                            final descriptor = Text(
-                              context.l.audioOnly,
-                              style: context.text.bodyMedium?.copyWith(
-                                color: context.colors.onSurfaceVariant,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            );
-                            if (stacked) {
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [title, descriptor],
-                              );
-                            }
-                            return Row(
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Flexible(fit: FlexFit.loose, child: title),
-                                const SizedBox(width: Space.sm),
-                                descriptor,
-                              ],
-                            );
-                          },
+                        Semantics(
+                          header: true,
+                          child: Text(
+                            context.l.liveConversations,
+                            style: context.text.headlineSmall,
+                          ),
                         ),
+                        if (featuredRoom case final room?) ...[
+                          const SizedBox(height: Space.sm),
+                          _FeaturedRoomBanner(
+                            room: room,
+                            followedHost: followedHosts.contains(room.hostId),
+                            joining: joiningRoomId == room.id,
+                            onJoin: joiningRoomId == null
+                                ? () => onOpenRoom(room)
+                                : null,
+                          ),
+                        ],
+                        if (!hasQuery) const LastRoomSummaryCard(),
                         if (searchOpen) ...[
                           const SizedBox(height: Space.sm),
                           TextField(
@@ -276,7 +263,6 @@ class LiveDiscoveryView extends StatelessWidget {
                         ),
                         child: DiscoveryLanguageFilters(
                           languages: quickLanguages,
-                          preferredLanguages: preferredLanguages,
                           selectedLanguage: selectedLanguage,
                           onSelected: onSelectLanguage,
                           onMore: onOpenLanguagePicker,
@@ -542,17 +528,88 @@ class LiveDiscoveryView extends StatelessWidget {
     room: room,
     imageOrigin: imageOrigin,
     currentRoom: room.id == currentRoomId,
+    nowMillis: nowMillis,
+    recommended: preferredLanguages.contains(room.language),
+    followedHost: followedHosts.contains(room.hostId),
     availabilityUnknown:
         availabilityUnknown || unlistedRoomIds.contains(room.id),
     ended: endedRoomIds.contains(room.id),
     joinBlocked: joiningRoomId != null || unlistedRoomIds.contains(room.id),
     joining: joiningRoomId == room.id,
     pinned: pinnedRoomIds.contains(room.id),
-    onAction: () => onOpenRoom(room),
+    onAction: () {
+      if (availabilityUnknown && room.id != currentRoomId) {
+        onRetryRooms();
+      } else {
+        onOpenRoom(room);
+      }
+    },
     onTogglePin: () => onTogglePin(room.id),
     onHide: () => onHideRoom(room.id),
     onOpenProfile: onOpenProfile,
   );
+}
+
+class _FeaturedRoomBanner extends StatelessWidget {
+  const _FeaturedRoomBanner({
+    required this.room,
+    required this.followedHost,
+    required this.joining,
+    required this.onJoin,
+  });
+
+  final ListedRoom room;
+  final bool followedHost;
+  final bool joining;
+  final VoidCallback? onJoin;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = followedHost
+        ? context.colors.onSecondaryContainer
+        : context.colors.onPrimaryContainer;
+    return Card(
+      key: const ValueKey('discovery-featured-room'),
+      margin: EdgeInsets.zero,
+      color: followedHost
+          ? context.colors.secondaryContainer
+          : context.colors.primaryContainer,
+      shape: SadaShapes.surface,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              followedHost
+                  ? context.l.roomRecommendationFollowedHost
+                  : context.l.forYouLanguage(
+                      languageLabel(context, room.language),
+                    ),
+              style: context.text.labelMedium?.copyWith(color: foreground),
+            ),
+            const SizedBox(height: Space.xs),
+            Text(
+              room.title,
+              style: context.text.titleLarge?.copyWith(color: foreground),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FilledButton(
+                onPressed: onJoin,
+                child: Text(
+                  joining ? context.l.joining : context.l.join,
+                  semanticsLabel: joining
+                      ? context.l.roomJoiningStatus(room.title)
+                      : context.l.roomJoinNamed(room.title),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _RoomsLoadingState extends StatelessWidget {

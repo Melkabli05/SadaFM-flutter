@@ -92,7 +92,7 @@ class _MemberDirectoryFilterSheetState
             Expanded(
               child: Text(
                 context.l.peopleFilters,
-                style: context.text.headlineSmall,
+                style: context.text.dialogTitle,
               ),
             ),
             IconButton(

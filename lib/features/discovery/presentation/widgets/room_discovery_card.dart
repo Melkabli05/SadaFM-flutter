@@ -10,6 +10,9 @@ class RoomDiscoveryCard extends StatelessWidget {
   const RoomDiscoveryCard({
     required this.room,
     required this.imageOrigin,
+    this.nowMillis = 0,
+    this.recommended = false,
+    this.followedHost = false,
     required this.currentRoom,
     required this.availabilityUnknown,
     required this.joining,
@@ -25,6 +28,9 @@ class RoomDiscoveryCard extends StatelessWidget {
 
   final ListedRoom room;
   final Uri imageOrigin;
+  final int nowMillis;
+  final bool recommended;
+  final bool followedHost;
   final bool currentRoom;
   final bool availabilityUnknown;
   final bool joining;
@@ -38,9 +44,11 @@ class RoomDiscoveryCard extends StatelessWidget {
 
   Future<void> _showPeople(BuildContext context) async {
     final host = room.hostId;
-    final people = {
-      if (host != null)
-        host: RoomSpeakerPreview(host, room.host, room.hostAvatarUrl),
+    final preview = host == null
+        ? null
+        : RoomSpeakerPreview(host, room.host, room.hostAvatarUrl);
+    final people = <String, RoomSpeakerPreview>{
+      ?host: ?preview,
       for (final speaker in room.speakerProfiles)
         if (speaker.id != host) speaker.id: speaker,
     };
@@ -105,17 +113,28 @@ class RoomDiscoveryCard extends StatelessWidget {
         : context.colors.onSurface;
     final status = ended
         ? context.l.roomEnded
-        : availabilityUnknown
-        ? context.l.liveStatusUnknown
         : currentRoom
         ? context.l.inThisRoom
+        : availabilityUnknown
+        ? context.l.liveStatusUnknown
         : null;
     final largeText = SadaLayout.stacksForLargeText(context, at: 14);
     final host = room.host ?? context.l.host;
-    final actionLabel = currentRoom ? context.l.returnRoom : context.l.join;
+    final actionLabel = currentRoom
+        ? context.l.returnRoom
+        : availabilityUnknown
+        ? context.l.tryAgain
+        : context.l.join;
     final actionName = currentRoom
         ? context.l.roomReturnNamed(room.title)
+        : availabilityUnknown
+        ? context.l.tryAgain
         : context.l.roomJoinNamed(room.title);
+    final engagement = ended || availabilityUnknown ? null : room.engagement;
+    final activity = _activityPresentation(context, engagement?.activity);
+    final poll = engagement?.hasOpenPoll(nowMillis) == true
+        ? _activityPresentation(context, 'POLL')
+        : null;
 
     final topic = room.topic.trim();
     final hostLine = Row(
@@ -174,7 +193,7 @@ class RoomDiscoveryCard extends StatelessWidget {
                         header: true,
                         child: Text(
                           room.title,
-                          style: context.text.titleLarge?.copyWith(
+                          style: context.text.roomTitle?.copyWith(
                             color: titleColor,
                           ),
                         ),
@@ -197,6 +216,26 @@ class RoomDiscoveryCard extends StatelessWidget {
                               color: foreground,
                             ),
                           ),
+                          if (followedHost || recommended)
+                            Text(
+                              followedHost
+                                  ? context.l.roomRecommendationFollowedHost
+                                  : context
+                                        .l
+                                        .roomRecommendationLearningLanguage,
+                              style: context.text.bodySmall?.copyWith(
+                                color: foreground,
+                              ),
+                            ),
+                          if (pinned)
+                            Tooltip(
+                              message: context.l.unpinRoom,
+                              child: Icon(
+                                Icons.push_pin_outlined,
+                                color: foreground,
+                                size: 16,
+                              ),
+                            ),
                         ],
                       ),
                     ],
@@ -242,6 +281,17 @@ class RoomDiscoveryCard extends StatelessWidget {
                 style: context.text.labelLarge?.copyWith(color: foreground),
               ),
             ],
+            if (activity != null || poll != null) ...[
+              const SizedBox(height: Space.xs),
+              Wrap(
+                spacing: Space.xs,
+                runSpacing: Space.xs,
+                children: [
+                  if (activity != null) _ActivityBadge(presentation: activity),
+                  if (poll != null) _ActivityBadge(presentation: poll),
+                ],
+              ),
+            ],
             if (topic.isNotEmpty && topic != room.title.trim()) ...[
               const SizedBox(height: Space.xs),
               Text(
@@ -254,6 +304,7 @@ class RoomDiscoveryCard extends StatelessWidget {
             const SizedBox(height: Space.xs),
             LayoutBuilder(
               builder: (context, constraints) {
+                if (ended) return hostLine;
                 if (largeText || constraints.maxWidth < 272) {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -284,6 +335,74 @@ class RoomDiscoveryCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+typedef _ActivityPresentation = (String, IconData, Color, Color);
+
+_ActivityPresentation? _activityPresentation(
+  BuildContext context,
+  String? code,
+) {
+  final scheme = context.colors;
+  return switch (code) {
+    'HOT_SEAT' => (
+      context.l.hotSeat,
+      Icons.local_fire_department_outlined,
+      scheme.secondaryContainer,
+      scheme.onSecondaryContainer,
+    ),
+    'QUIZ_ROUND' => (
+      context.l.quiz,
+      Icons.bolt,
+      scheme.tertiaryContainer,
+      scheme.onTertiaryContainer,
+    ),
+    'WORD_CHALLENGE' => (
+      context.l.wordClue,
+      Icons.translate,
+      scheme.primaryContainer,
+      scheme.onPrimaryContainer,
+    ),
+    'TWO_TRUTHS' => (
+      context.l.twoTruths,
+      Icons.theater_comedy_outlined,
+      scheme.secondaryContainer,
+      scheme.onSecondaryContainer,
+    ),
+    'FINISH_SENTENCE' => (
+      context.l.storyChain,
+      Icons.auto_stories_outlined,
+      scheme.tertiaryContainer,
+      scheme.onTertiaryContainer,
+    ),
+    'POLL' => (
+      context.l.poll,
+      Icons.poll_outlined,
+      scheme.secondaryContainer,
+      scheme.onSecondaryContainer,
+    ),
+    _ => null,
+  };
+}
+
+class _ActivityBadge extends StatelessWidget {
+  const _ActivityBadge({required this.presentation});
+  final _ActivityPresentation presentation;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, icon, background, foreground) = presentation;
+    return Chip(
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      padding: EdgeInsets.zero,
+      side: BorderSide.none,
+      backgroundColor: background,
+      labelStyle: context.text.labelMedium?.copyWith(color: foreground),
+      avatar: Icon(icon, color: foreground, size: 16),
+      label: Text(label),
     );
   }
 }

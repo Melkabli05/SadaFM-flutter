@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/profile/models/daily_discovery.dart';
+
 class DailyConversationPrompt {
   const DailyConversationPrompt({
     required this.practiceLanguage,
@@ -5,13 +7,24 @@ class DailyConversationPrompt {
     required this.topic,
     required this.category,
     this.personalized = false,
+    this.discoveryCard,
   });
+
+  factory DailyConversationPrompt.fromDiscovery(DailyDiscoveryCard card) =>
+      DailyConversationPrompt(
+        practiceLanguage: card.language,
+        topicLanguage: card.language,
+        topic: card.title,
+        category: card.category,
+        discoveryCard: card,
+      );
 
   final String practiceLanguage;
   final String topicLanguage;
   final String topic;
   final String category;
   final bool personalized;
+  final DailyDiscoveryCard? discoveryCard;
 
   static const _preferenceCategories = <String, String>{
     'MUSIC': 'music',

@@ -7,7 +7,6 @@ import 'package:sadafm_mobile/l10n/language_labels.dart';
 class DiscoveryLanguageFilters extends StatelessWidget {
   const DiscoveryLanguageFilters({
     required this.languages,
-    required this.preferredLanguages,
     required this.selectedLanguage,
     required this.onSelected,
     required this.onMore,
@@ -15,7 +14,6 @@ class DiscoveryLanguageFilters extends StatelessWidget {
   });
 
   final List<String> languages;
-  final Set<String> preferredLanguages;
   final String? selectedLanguage;
   final ValueChanged<String?> onSelected;
   final VoidCallback onMore;
@@ -35,20 +33,14 @@ class DiscoveryLanguageFilters extends StatelessWidget {
             child: Row(
               children: [
                 ChoiceChip(
-                  label: Text(context.l.allLanguages),
+                  label: Text(context.l.all),
                   selected: selectedLanguage == null,
                   onSelected: (_) => onSelected(null),
                 ),
                 for (final code in visibleLanguages) ...[
                   const SizedBox(width: Space.xs),
                   ChoiceChip(
-                    label: Text(
-                      preferredLanguages.contains(code)
-                          ? context.l.forYouLanguage(
-                              languageLabel(context, code),
-                            )
-                          : languageLabel(context, code),
-                    ),
+                    label: Text(languageLabel(context, code)),
                     selected: selectedLanguage == code,
                     onSelected: (_) => onSelected(code),
                   ),
@@ -58,17 +50,13 @@ class DiscoveryLanguageFilters extends StatelessWidget {
           ),
         ),
         const SizedBox(width: Space.xs),
-        Tooltip(
-          message: context.l.moreLanguages,
-          child: FilledButton.tonalIcon(
-            onPressed: onMore,
-            style: FilledButton.styleFrom(
-              backgroundColor: context.colors.primaryContainer,
-              foregroundColor: context.colors.onPrimaryContainer,
-            ),
-            icon: const Icon(Icons.expand_more),
-            label: Text(context.l.more),
+        IconButton.filledTonal(
+          onPressed: onMore,
+          tooltip: context.l.moreLanguages,
+          style: IconButton.styleFrom(
+            minimumSize: const Size.square(Space.xxxxl),
           ),
+          icon: const Icon(Icons.translate),
         ),
       ],
     );

@@ -45,13 +45,13 @@ class MemberIdentityHeader extends StatelessWidget {
                   children: [
                     Text(
                       name,
-                      style: context.text.headlineSmall?.copyWith(
+                      style: context.text.profileName?.copyWith(
                         color: context.colors.onSurface,
                       ),
                     ),
                     Text(
                       '@$username',
-                      style: context.text.labelLarge?.copyWith(
+                      style: context.text.bodyMedium?.copyWith(
                         color: context.colors.onSurfaceVariant,
                       ),
                     ),

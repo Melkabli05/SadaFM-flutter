@@ -96,6 +96,23 @@ abstract final class SadaMotion {
   static const effectsCurve = Curves.easeInOutCubic;
 }
 
+/// Content roles that are more specific than Material's general-purpose titles.
+extension SadaTypography on TextTheme {
+  TextStyle? get dialogTitle =>
+      titleLarge?.copyWith(fontWeight: FontWeight.w500);
+
+  TextStyle? get roomTitle => titleMedium?.copyWith(fontSize: 18, height: 1.35);
+
+  TextStyle? get profileName =>
+      roomTitle?.copyWith(fontWeight: FontWeight.w600, height: 1.3);
+
+  TextStyle? get brandTitle =>
+      titleLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w700);
+
+  TextStyle? get onboardingHeadline =>
+      headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.33);
+}
+
 abstract final class SadaTheme {
   static final light = build(Brightness.light);
   static final dark = build(Brightness.dark);
@@ -160,26 +177,43 @@ abstract final class SadaTheme {
         height: 1.1,
       ),
       headlineSmall: base.textTheme.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w700,
+        fontSize: 24,
+        fontWeight: FontWeight.w600,
         letterSpacing: -0.25,
+        height: 1.25,
       ),
       titleLarge: base.textTheme.titleLarge?.copyWith(
-        fontWeight: FontWeight.w700,
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        height: 1.3,
       ),
       titleMedium: base.textTheme.titleMedium?.copyWith(
-        fontWeight: FontWeight.w600,
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+        height: 1.4,
       ),
-      bodyLarge: base.textTheme.bodyLarge?.copyWith(height: 1.42),
-      bodyMedium: base.textTheme.bodyMedium?.copyWith(height: 1.4),
+      labelLarge: base.textTheme.labelLarge?.copyWith(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        height: 1.4,
+      ),
+      bodyLarge: (base.textTheme.bodyLarge ?? const TextStyle()).copyWith(
+        fontSize: 16,
+        fontWeight: FontWeight.w400,
+        height: 1.5,
+      ),
+      bodyMedium: (base.textTheme.bodyMedium ?? const TextStyle()).copyWith(
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+        height: 1.45,
+      ),
     );
     final accessibleButton = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 16),
       ),
-      textStyle: WidgetStatePropertyAll(
-        text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-      ),
+      textStyle: WidgetStatePropertyAll(text.labelLarge),
     );
 
     return base.copyWith(
@@ -193,7 +227,7 @@ abstract final class SadaTheme {
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
         toolbarHeight: 64,
-        titleTextStyle: text.titleLarge,
+        titleTextStyle: text.headlineSmall,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surface,
@@ -203,22 +237,15 @@ abstract final class SadaTheme {
         elevation: 0,
         height: 84,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        labelTextStyle: WidgetStateProperty.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return text.labelMedium?.copyWith(
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-          );
-        }),
+        labelTextStyle: WidgetStatePropertyAll(text.labelLarge),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: scheme.surface,
         indicatorColor: scheme.primaryContainer,
         indicatorShape: SadaShapes.pill,
         labelType: NavigationRailLabelType.all,
-        selectedLabelTextStyle: text.labelMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
-        unselectedLabelTextStyle: text.labelMedium,
+        selectedLabelTextStyle: text.labelLarge,
+        unselectedLabelTextStyle: text.labelLarge,
       ),
       cardTheme: CardThemeData(
         color: scheme.surface,
@@ -232,6 +259,7 @@ abstract final class SadaTheme {
         shape: SadaShapes.sheet,
       ),
       dialogTheme: DialogThemeData(
+        titleTextStyle: text.dialogTitle,
         backgroundColor: scheme.surfaceContainerLow,
         shape: SadaShapes.surface,
       ),
@@ -284,8 +312,9 @@ abstract final class SadaTheme {
         ),
       ),
       textButtonTheme: TextButtonThemeData(style: accessibleButton),
-      elevatedButtonTheme: const ElevatedButtonThemeData(
+      elevatedButtonTheme: ElevatedButtonThemeData(
         variant: StyleVariant.material3Expressive,
+        style: accessibleButton,
       ),
       chipTheme: base.chipTheme.copyWith(
         shape: SadaShapes.pill,
@@ -314,9 +343,7 @@ abstract final class SadaTheme {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: scheme.primary,
         foregroundColor: scheme.onPrimary,
-        extendedTextStyle: text.labelLarge?.copyWith(
-          fontWeight: FontWeight.w700,
-        ),
+        extendedTextStyle: text.labelLarge,
         extendedPadding: const EdgeInsets.symmetric(horizontal: 24),
         shape: SadaShapes.pill,
       ),

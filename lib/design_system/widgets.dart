@@ -163,7 +163,7 @@ class SectionHeading extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title, style: context.text.headlineSmall),
+              child: Text(title, style: context.text.titleLarge),
             ),
           ),
           if (trailing != null) ...[const SizedBox(width: Space.sm), trailing!],

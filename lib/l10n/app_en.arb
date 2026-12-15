@@ -827,5 +827,52 @@
         "type": "int"
       }
     }
-  }
+  },
+  "roomRecommendationLearningLanguage": "Your learning language",
+  "alertLiveNow": "Live now",
+  "alertFollowBack": "Follow back",
+  "alertOpenConversation": "Open conversation",
+  "alertYesterday": "Yesterday",
+  "alertMute": "Mute live alerts",
+  "alertUnmute": "Unmute live alerts",
+  "alertGroupedFollowers": "{count} new followers",
+  "alertGroupedRooms": "{actor} started {count} rooms",
+  "alertGroupedComments": "{count} room alerts from {actor}",
+  "alertViewLiveRooms": "View live rooms",
+  "@alertGroupedFollowers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@alertGroupedRooms": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@alertGroupedComments": {
+    "placeholders": {
+      "actor": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roomRecommendationFollowedHost": "Someone you follow",
+  "discoveryExpressionOfDay": "Expression of the day",
+  "lastRoomRecap": "Last conversation",
+  "roomRecapUnderMinute": "Less than a minute",
+  "roomRecapMinutes": "{minutes, plural, one{# minute} other{# minutes}}",
+  "@roomRecapMinutes": {"placeholders": {"minutes": {"type": "int"}}},
+  "roomRecapDetails": "{title} · {duration}",
+  "@roomRecapDetails": {"placeholders": {"title": {"type": "String"}, "duration": {"type": "String"}}},
+  "dismissRoomRecap": "Dismiss conversation recap"
 }

@@ -173,7 +173,7 @@ class _LanguagePickerContentState extends State<LanguagePickerContent> {
                 Expanded(
                   child: Text(
                     widget.title ?? context.l.chooseLanguage,
-                    style: context.text.titleLarge,
+                    style: context.text.dialogTitle,
                   ),
                 ),
                 IconButton(

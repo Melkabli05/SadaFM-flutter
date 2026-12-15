@@ -41,6 +41,8 @@ class LiveKitAudioOutputPreference implements AudioOutputPreference {
       _manager.setSpeakerOutputPreferred(preferred, force: false);
 }
 
+typedef CompletedRoomSummary = ({String title, Duration elapsed});
+
 enum MicrophoneFailure { permissionDenied, unavailable }
 
 const _roomReactionEmojis = <String, String>{
@@ -118,6 +120,30 @@ class LiveVoice extends ChangeNotifier {
   String? soloRoomIdleWarningTargetUserId;
   MicroMicInvite? microMicInvite;
   JoinedRoom? joined;
+  // Scoped to this account's LiveVoice instance. Never written to disk.
+  final _roomElapsed = Stopwatch();
+  CompletedRoomSummary? _lastRoomSummary;
+  CompletedRoomSummary? get lastRoomSummary => _lastRoomSummary;
+
+  void dismissLastRoomSummary() {
+    _lastRoomSummary = null;
+    notifyListeners();
+  }
+
+  void _finishRoomSummary({required bool completed}) {
+    final title = joined?.room.title;
+    final elapsed = _roomElapsed.elapsed;
+    if (completed &&
+        title != null &&
+        title.isNotEmpty &&
+        elapsed > Duration.zero) {
+      _lastRoomSummary = (title: title, elapsed: elapsed);
+    }
+    _roomElapsed
+      ..stop()
+      ..reset();
+  }
+
   List<RoomReactionBurst> reactionBursts = [];
   String draft = '';
   List<RoomCommentMention> draftMentions = [];
@@ -300,6 +326,7 @@ class LiveVoice extends ChangeNotifier {
     _media = media;
     _events = media.createListener()
       ..on<lk.RoomReconnectingEvent>((_) {
+        _roomElapsed.stop();
         fresh = false;
         if (micOn) unawaited(_stopMicrophone());
         notifyListeners();
@@ -308,6 +335,7 @@ class LiveVoice extends ChangeNotifier {
         unawaited(refresh());
       })
       ..on<lk.RoomDisconnectedEvent>((_) {
+        _roomElapsed.stop();
         fresh = false;
         if (micOn) unawaited(_stopMicrophone());
         notifyListeners();
@@ -472,6 +500,7 @@ class LiveVoice extends ChangeNotifier {
       );
       if (_closed || roomId != id || media != _media || !connected) return;
       joined = result;
+      _roomElapsed.start();
       if (activityDraftKey != null &&
           activityDraftKey != result.activityDraftKey) {
         clearActivityDraft();
@@ -513,7 +542,9 @@ class LiveVoice extends ChangeNotifier {
       if (e is ApiFailure && [403, 404].contains(e.status)) {
         await _releaseMedia();
         if (roomId != id) return;
-        unavailableRoom = (roomId: id, ended: _isClosedRoom(e));
+        final ended = _isClosedRoom(e);
+        unavailableRoom = (roomId: id, ended: ended);
+        _finishRoomSummary(completed: ended);
         roomId = null;
         joined = null;
         soloRoomIdleWarningTargetUserId = null;
@@ -847,6 +878,7 @@ class LiveVoice extends ChangeNotifier {
         if (e.status != 404) rethrow;
       }
       await _releaseMedia();
+      _finishRoomSummary(completed: true);
       roomId = null;
       joined = null;
       soloRoomIdleWarningTargetUserId = null;
@@ -1019,6 +1051,7 @@ class LiveVoice extends ChangeNotifier {
     try {
       await _releaseMedia();
     } catch (_) {}
+    _finishRoomSummary(completed: true);
     roomId = null;
     joined = null;
     soloRoomIdleWarningTargetUserId = null;
@@ -1131,6 +1164,7 @@ class LiveVoice extends ChangeNotifier {
           'urn:SadaFM:live-communication:problem:voice-room-not-found';
 
   Future<void> _releaseMedia() async {
+    _roomElapsed.stop();
     _micIntent++;
     _timer?.cancel();
     _reactionExpiry?.cancel();
@@ -1163,6 +1197,7 @@ class LiveVoice extends ChangeNotifier {
   @override
   void dispose() {
     _closed = true;
+    _lastRoomSummary = null;
     unawaited(_releaseMedia());
     super.dispose();
   }

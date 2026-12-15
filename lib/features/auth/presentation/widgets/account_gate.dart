@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
@@ -37,7 +38,7 @@ class AccountGate extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  Text('SadaFM', style: context.text.titleLarge),
+                  Text('SadaFM', style: context.text.brandTitle),
                   const SizedBox(height: 8),
                   Semantics(
                     header: true,
@@ -87,6 +88,7 @@ class AccountGate extends ConsumerWidget {
       error: (error, _) => Scaffold(
         appBar: AppBar(
           title: const Text('SadaFM'),
+          titleTextStyle: context.text.brandTitle,
           actions: [
             IconButton(
               onPressed: ref.read(sessionProvider.notifier).signOut,

@@ -47,7 +47,8 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | GET | `/api/v1/notifications` | Paired cursor; size 1–50 default 20 |
 | GET | `/api/v1/notifications/unread-count` | Authoritative unread count |
 | PATCH | `/api/v1/notifications/{id}/read` | Mark one read |
-| POST | `/api/v1/notifications/mark-all-read` | Mark all read; preserve history |
+| POST | `/api/v1/notifications/mark-all-read` | Legacy bulk read; preserve history |
+| POST | `/api/v1/notifications/mark-read-through/{id}` | Mark the caller’s inbox through its loaded snapshot anchor; newer alerts stay unread |
 | DELETE | `/api/v1/notifications/{id}` | Delete one |
 | DELETE | `/api/v1/notifications` | filter all/unread/live/social |
 | GET | `/api/v1/notifications/stream` | Authenticated SSE; Last-Event-ID replay up to 100 missed inbox rows |

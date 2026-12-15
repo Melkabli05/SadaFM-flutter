@@ -3,10 +3,16 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
+import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/live_alerts_view.dart';
 
@@ -22,6 +28,8 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
   final List<InboxCursor?> _cursors = [null];
   final RestorableString _filter = RestorableString('all');
   bool _busy = false;
+  String? _openingRoom;
+  final _relationshipBusy = <String>{};
 
   @override
   String? get restorationId => 'live_alerts';
@@ -114,10 +122,123 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
     setState(() => _cursors.add(cursor));
   }
 
-  void _openItem(InboxItem item) {
-    if (!item.read) unawaited(_change((actions) => actions.read(item.id)));
+  AlertRoomStatus _roomStatus(InboxItem item, LiveVoice voice) {
+    final id = item.referenceId;
+    if (!isRoomAlert(item) || id == null) return AlertRoomStatus.unknown;
+    final live = ref.read(liveDirectoryProvider(null));
+    final update = live.asData?.value;
+    if (update?.closedRoomIds.contains(id) == true) {
+      return AlertRoomStatus.ended;
+    }
+    final unavailable = voice.unavailableRoom;
+    if (unavailable?.roomId == id) {
+      return unavailable!.ended
+          ? AlertRoomStatus.ended
+          : AlertRoomStatus.unavailable;
+    }
+    if (!live.isLoading &&
+        !live.hasError &&
+        update?.rooms.any((room) => room.id == id) == true) {
+      return AlertRoomStatus.live;
+    }
+    return AlertRoomStatus.unknown;
+  }
+
+  AlertAction _action(InboxItem item, LiveVoice voice) {
+    final id = item.referenceId;
+    final current = id != null && voice.roomId == id;
+    return alertAction(
+      item,
+      room: _roomStatus(item, voice),
+      current:
+          current &&
+          (voice.connected || voice.reconnecting || voice.joined != null),
+      joining:
+          id != null &&
+          (_openingRoom == id || (current && voice.busy && !voice.connected)),
+    );
+  }
+
+  Future<void> _openItem(InboxItem item) async {
+    final action = _action(item, ref.read(liveVoiceProvider));
+    if (_busy || action == AlertAction.none || action == AlertAction.joining) {
+      return;
+    }
     final destination = item.destination;
-    if (destination != null) context.push(destination);
+    if (destination == null) return;
+    if (action == AlertAction.profile && !_canOpenProfile(item)) return;
+    if (action != AlertAction.profile && _openingRoom != null) return;
+    if (!item.read) unawaited(_change((actions) => actions.read(item.id)));
+    if (action == AlertAction.profile) {
+      context.push(destination);
+      return;
+    }
+    setState(() => _openingRoom = item.referenceId);
+    try {
+      await context.push(destination);
+    } finally {
+      if (mounted) setState(() => _openingRoom = null);
+    }
+  }
+
+  bool _canOpenProfile(InboxItem item) {
+    final id = item.actorId;
+    if (id == null || id.isEmpty) return false;
+    if (item.type != 'NEW_FOLLOWER') return true;
+    final failure = ref.read(memberRelationshipProvider(id)).error;
+    return failure is! ApiFailure ||
+        (failure.status != 403 && failure.status != 404);
+  }
+
+  Future<void> _setFollowing(InboxItem item, bool following) async {
+    final id = item.actorId;
+    if (id == null || _relationshipBusy.contains(id)) return;
+    final known = ref.read(memberRelationshipProvider(id)).asData?.value;
+    if (known == null ||
+        known.following == following ||
+        (following && !known.followsMe)) {
+      return;
+    }
+    setState(() => _relationshipBusy.add(id));
+    try {
+      await ref
+          .read(memberRelationshipActionsProvider)
+          .setFollowing(id, following);
+      if (mounted) {
+        ref.invalidate(publicMemberProvider(id));
+        ref.invalidate(memberPageProvider);
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(requestMessage(context, error))));
+      }
+    } finally {
+      if (mounted) setState(() => _relationshipBusy.remove(id));
+    }
+  }
+
+  Future<void> _toggleLiveAlerts(InboxItem item, bool previous) async {
+    final id = item.actorId;
+    if (id == null || _relationshipBusy.contains(id)) return;
+    final actions = ref.read(memberRelationshipActionsProvider);
+    setState(() => _relationshipBusy.add(id));
+    try {
+      if (await actions.liveNotificationsMuted(id) != previous) return;
+      await actions.setLiveNotificationsMuted(id, muted: !previous);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(requestMessage(context, error))));
+      }
+    } finally {
+      if (mounted) {
+        ref.invalidate(alertLiveMuteProvider(id));
+        setState(() => _relationshipBusy.remove(id));
+      }
+    }
   }
 
   void _openEmptyAction() {
@@ -144,7 +265,7 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
     final items = <InboxItem>[];
     final seen = <String>{};
     for (final state in pageStates) {
-      for (final item in state.asData?.value.items ?? const <InboxItem>[]) {
+      for (final item in state.value?.items ?? const <InboxItem>[]) {
         if (seen.add(item.id)) items.add(item);
       }
     }
@@ -162,39 +283,56 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
     final loadMoreCursor = nextCursor;
 
     final stream = ref.watch(inboxEventsProvider);
+    if (items.any(isRoomAlert)) ref.watch(liveDirectoryProvider(null));
+    final voice = ref.watch(liveVoiceProvider);
     final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
-    return LiveAlertsView(
-      items: items,
-      imageOrigin: imageOrigin,
-      filter: _selectedFilter,
-      unreadCount: ref.watch(unreadCountProvider).asData?.value,
-      busy: _busy,
-      isLoading: pageStates.any((state) => state.isLoading),
-      isLoadingMore: isLoadingMore,
-      error: pageStates.first.hasError ? pageStates.first.error : null,
-      streamError: stream.hasError ? stream.error : null,
-      moreError: moreError,
-      nextCursor: nextCursor,
-      onSetFilter: _setFilter,
-      onOpen: _openItem,
-      onOpenProfile: (item) {
-        final actorId = item.actorId;
-        if (actorId != null) {
-          context.push('/people/${Uri.encodeComponent(actorId)}');
-        }
-      },
-      onMarkRead: (item) =>
-          unawaited(_change((actions) => actions.read(item.id))),
-      onMarkAllRead: () => unawaited(_change((actions) => actions.readAll())),
-      onRemove: (item) => unawaited(_remove(item)),
-      onClearHistory: () => unawaited(_clearHistory()),
-      onOpenSettings: () => context.push('/settings'),
-      onRetry: _retry,
-      onRetryStream: () => ref.invalidate(inboxEventsProvider),
-      onLoadMore: () {
-        if (loadMoreCursor != null) _loadMore(loadMoreCursor);
-      },
-      onEmptyAction: _openEmptyAction,
+    return ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) => LiveAlertsView(
+        items: items,
+        imageOrigin: imageOrigin,
+        filter: _selectedFilter,
+        unreadCount: ref.watch(unreadCountProvider).asData?.value,
+        busy: _busy,
+        isLoading: pageStates.any((state) => state.isLoading),
+        isLoadingMore: isLoadingMore,
+        error: pageStates.first.hasError ? pageStates.first.error : null,
+        streamError: stream.hasError ? stream.error : null,
+        moreError: moreError,
+        nextCursor: nextCursor,
+        onSetFilter: _setFilter,
+        actionFor: (item) => _action(item, voice),
+        roomStatusFor: (item) => _roomStatus(item, voice),
+        relationshipBusyIds: _relationshipBusy,
+        onFollowBack: (item) => unawaited(_setFollowing(item, true)),
+        onUnfollow: (item) => unawaited(_setFollowing(item, false)),
+        onToggleLiveAlerts: (item, previous) =>
+            unawaited(_toggleLiveAlerts(item, previous)),
+        onOpen: (item) => unawaited(_openItem(item)),
+        onOpenProfile: (item) {
+          final actorId = item.actorId;
+          if (actorId != null && _canOpenProfile(item)) {
+            context.push('/people/${Uri.encodeComponent(actorId)}');
+          }
+        },
+        onMarkRead: (item) =>
+            unawaited(_change((actions) => actions.read(item.id))),
+        onMarkAllRead: items.isEmpty
+            ? null
+            : () {
+                final front = items.first.id;
+                unawaited(_change((actions) => actions.readThrough(front)));
+              },
+        onRemove: (item) => unawaited(_remove(item)),
+        onClearHistory: () => unawaited(_clearHistory()),
+        onOpenSettings: () => context.push('/settings'),
+        onRetry: _retry,
+        onRetryStream: () => ref.invalidate(inboxEventsProvider),
+        onLoadMore: () {
+          if (loadMoreCursor != null) _loadMore(loadMoreCursor);
+        },
+        onEmptyAction: _openEmptyAction,
+      ),
     );
   }
 }

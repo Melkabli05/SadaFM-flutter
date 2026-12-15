@@ -2,6 +2,7 @@ import 'package:sadafm_mobile/features/achievements/presentation/widgets/achieve
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
@@ -31,7 +32,7 @@ class ProfileScreen extends ConsumerWidget {
           Text(
             p.name,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineMedium,
+            style: context.text.profileName,
           ),
           Text('@jilali · ${context.l.country}', textAlign: TextAlign.center),
           const SizedBox(height: 12),

@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/profile/models/daily_discovery.dart';
 import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
 
 class MemberProfile {
@@ -14,6 +15,7 @@ class MemberProfile {
     this.matchExplanation,
     this.createdAt,
     this.socialStats,
+    this.dailyDiscovery,
   });
   factory MemberProfile.fromJson(Object? value) {
     final data = value as Map<String, dynamic>;
@@ -41,6 +43,7 @@ class MemberProfile {
         _ => null,
       },
       socialStats: _memberSocialStats(data['socialStats']),
+      dailyDiscovery: DailyDiscovery.tryParse(data['dailyDiscovery']),
     );
   }
   final String id, name, username, nativeLanguage, bio;
@@ -51,6 +54,7 @@ class MemberProfile {
   final MatchExplanation? matchExplanation;
   final DateTime? createdAt;
   final MemberSocialStats? socialStats;
+  final DailyDiscovery? dailyDiscovery;
 
   MemberProfile withPreservedSummaryFrom(MemberProfile? previous) {
     if (previous == null || (createdAt != null && socialStats != null)) {
@@ -69,6 +73,7 @@ class MemberProfile {
       matchExplanation: matchExplanation,
       createdAt: createdAt ?? previous.createdAt,
       socialStats: socialStats ?? previous.socialStats,
+      dailyDiscovery: dailyDiscovery ?? previous.dailyDiscovery,
     );
   }
 }

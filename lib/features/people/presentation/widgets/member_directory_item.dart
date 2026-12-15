@@ -36,6 +36,7 @@ class MemberDirectoryItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final title = Text(
       member.name,
+      style: context.text.profileName,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
     );

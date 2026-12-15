@@ -32,6 +32,41 @@ void main() {
     }
   });
 
+  test('signed-in typography separates headings, content and controls', () {
+    for (final theme in [SadaTheme.light, SadaTheme.dark]) {
+      final text = theme.textTheme;
+      final buttons = theme.filledButtonTheme.style!;
+      for (final (style, size, weight) in [
+        (theme.appBarTheme.titleTextStyle, 24, FontWeight.w600),
+        (text.titleLarge, 20, FontWeight.w600),
+        (theme.dialogTheme.titleTextStyle, 20, FontWeight.w500),
+        (text.roomTitle, 18, FontWeight.w500),
+        (text.profileName, 18, FontWeight.w600),
+        (text.titleMedium, 16, FontWeight.w500),
+        (text.bodyLarge, 16, FontWeight.w400),
+        (buttons.textStyle!.resolve({}), 14, FontWeight.w500),
+        (
+          theme.navigationBarTheme.labelTextStyle!.resolve({}),
+          14,
+          FontWeight.w500,
+        ),
+        (
+          theme.navigationBarTheme.labelTextStyle!.resolve({
+            WidgetState.selected,
+          }),
+          14,
+          FontWeight.w500,
+        ),
+      ]) {
+        expect(style?.fontSize, size);
+        expect(style?.fontWeight, weight);
+      }
+      expect(buttons.minimumSize!.resolve({}), const Size(48, 48));
+      expect(text.brandTitle?.fontWeight, FontWeight.w700);
+      expect(text.displaySmall?.fontWeight, FontWeight.w700);
+    }
+  });
+
   test(
     'window modes use the available width rather than device categories',
     () {

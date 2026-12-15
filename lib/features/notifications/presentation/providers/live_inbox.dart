@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -6,6 +7,7 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/core/network/server_events.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
+import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 
 class InboxItem {
   InboxItem.fromJson(Map<String, dynamic> data)
@@ -86,8 +88,8 @@ class LiveInboxActions {
     await _api.read(notificationId);
   }
 
-  Future<void> readAll() async {
-    await _api.readAll();
+  Future<void> readThrough(String id) async {
+    await _api.readThrough(id);
   }
 
   Future<void> remove(String notificationId) async {
@@ -101,7 +103,40 @@ class LiveInboxActions {
   }
 }
 
-final inboxEventsProvider = StreamProvider.autoDispose<String>((ref) async* {
+typedef InboxSignal = ({
+  String? actorId,
+  bool? following,
+  bool? followsMe,
+  bool refresh,
+});
+
+InboxSignal? inboxSignalFor(ServerEvent event) {
+  if (event.name == 'notification' && event.id != null) {
+    return (actorId: null, following: null, followsMe: null, refresh: false);
+  }
+  if (event.name != 'relationship') return null;
+  try {
+    final data = jsonDecode(event.data);
+    if (data is Map<String, dynamic> &&
+        data['userId'] is String &&
+        data['following'] is bool &&
+        data['followsMe'] is bool) {
+      return (
+        actorId: data['userId'] as String,
+        following: data['following'] as bool,
+        followsMe: data['followsMe'] as bool,
+        refresh: false,
+      );
+    }
+  } on FormatException {
+    // A malformed event must not interrupt notifications.
+  }
+  return null;
+}
+
+final inboxEventsProvider = StreamProvider.autoDispose<InboxSignal>((
+  ref,
+) async* {
   final api = ref.watch(userClientProvider);
   final transport = http.Client();
   var closed = false;
@@ -117,10 +152,11 @@ final inboxEventsProvider = StreamProvider.autoDispose<String>((ref) async* {
         'notifications',
         'stream',
       ], lastId: lastId)) {
-        if (event.name != 'notification' || event.id == null) continue;
+        final signal = inboxSignalFor(event);
+        if (signal == null) continue;
         failures = 0;
-        lastId = event.id;
-        yield lastId!;
+        if (event.name == 'notification') lastId = event.id;
+        yield signal;
       }
       if (!closed) throw http.ClientException('Notification stream ended');
     } catch (e) {
@@ -128,7 +164,16 @@ final inboxEventsProvider = StreamProvider.autoDispose<String>((ref) async* {
       if (e is ApiFailure && (e.status == 401 || e.status == 403)) rethrow;
       if (++failures > 4) rethrow;
       await Future<void>.delayed(Duration(seconds: 1 << failures));
-      if (!closed) yield 'refresh';
+      if (!closed) {
+        yield (actorId: null, following: null, followsMe: null, refresh: true);
+      }
     }
   }
 }, retry: (_, _) => null);
+
+// Resolved on demand when a live-alert menu is opened, not for every inbox row.
+final alertLiveMuteProvider = FutureProvider.autoDispose.family<bool, String>(
+  (ref, id) =>
+      ref.watch(memberRelationshipActionsProvider).liveNotificationsMuted(id),
+  retry: (_, _) => null,
+);

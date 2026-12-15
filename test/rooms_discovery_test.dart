@@ -18,6 +18,7 @@ import 'package:sadafm_mobile/features/discovery/presentation/providers/live_dir
 import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/daily_conversation_card.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/room_discovery_card.dart';
+import 'package:sadafm_mobile/features/profile/models/daily_discovery.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
@@ -325,7 +326,7 @@ void main() {
         _app(
           api,
           const LiveDirectoryUpdate([], {}),
-          directoryStream: (language) => language == 'fr'
+          directoryStream: (language) => language == null
               ? events.stream
               : Stream.value(const LiveDirectoryUpdate([], {})),
         ),
@@ -363,9 +364,16 @@ void main() {
       expect(find.text('Room ended'), findsOneWidget);
       final join = find.descendant(
         of: original,
-        matching: find.widgetWithText(FilledButton, 'Join'),
+        matching: find.widgetWithText(FilledButton, 'Try again'),
       );
-      expect(tester.widget<FilledButton>(join).onPressed, isNull);
+      expect(join, findsNothing);
+      expect(
+        find.descendant(
+          of: original,
+          matching: find.widgetWithText(FilledButton, 'Join room'),
+        ),
+        findsNothing,
+      );
       expect(
         find.byKey(const ValueKey('live-discovery-room-new')),
         findsNothing,
@@ -483,7 +491,14 @@ void main() {
       find.text('Couldn’t complete that request. Try again.'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Try again').last);
+    final retry = find.text('Try again').last;
+    await tester.scrollUntilVisible(
+      retry.hitTestable(),
+      160,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(retry.hitTestable());
     await tester.pumpAndSettle();
 
     expect(requests, hasLength(3));
@@ -649,6 +664,173 @@ void main() {
     expect(update!.participantCounts['http-room'], 9);
   });
 
+  test('daily discovery accepts matching, current room creation actions', () {
+    final date = DateTime(2026, 12, 15);
+    final discovery = DailyDiscovery.tryParse({
+      'localDate': '2026-12-15',
+      'dailyKind': 'language',
+      'byLanguage': {
+        'fr': {
+          'expression': {
+            'type': 'EXPRESSION',
+            'category': 'friendship',
+            'language': 'fr',
+            'title': 'Briser la glace',
+            'description': 'Mettre quelqu’un à l’aise.',
+            'descriptionLanguage': 'fr',
+            'action': {
+              'type': 'CREATE_ROOM',
+              'payload': {
+                'language': 'fr',
+                'title': 'Comment briser la glace ?',
+              },
+            },
+          },
+        },
+        'en': {
+          'expression': {
+            'type': 'EXPRESSION',
+            'language': 'en',
+            'title': 'Break the ice',
+            'action': {
+              'type': 'CREATE_ROOM',
+              'payload': {'language': 'ar', 'title': 'Wrong language'},
+            },
+          },
+        },
+      },
+    })!;
+    final card = discovery.forLanguage('fr', date)!;
+    expect(card.kind, DailyDiscoveryCardKind.expression);
+    expect(card.title, 'Briser la glace');
+    expect(card.creationTitle, 'Comment briser la glace ?');
+    expect(discovery.forLanguage('en', date), isNull);
+    expect(discovery.forLanguage('fr', DateTime(2026, 12, 16)), isNull);
+  });
+
+  test('directory decodes engagement snapshots and rejects stale changes', () {
+    final directory = RoomDirectory();
+    Map<String, dynamic> summary(
+      int revision, {
+      String? activity,
+      bool pollOpen = false,
+      int? pollEndsAt,
+    }) => {
+      'revision': revision,
+      'activity': activity,
+      'pollOpen': pollOpen,
+      'pollEndsAt': pollEndsAt,
+    };
+    LiveDirectoryUpdate? apply(String id, Map<String, dynamic> engagement) =>
+        directory.apply({
+          'type': 'ROOM_ENGAGEMENT',
+          'roomId': id,
+          'engagement': engagement,
+        });
+    final room = _room('known')
+      ..['engagement'] = summary(2, activity: 'HOT_SEAT');
+    final page = RoomDirectoryPage.fromJson(_page([room]));
+    expect(page.rooms.single.engagement?.activity, 'HOT_SEAT');
+    final snapshot = directory.apply({
+      'type': 'SNAPSHOT',
+      'rooms': [room, _room('second')],
+    });
+    expect(snapshot!.rooms.first.engagement?.revision, 2);
+    expect(apply('unknown', summary(3, activity: 'QUIZ_ROUND')), isNull);
+    expect(apply('known', summary(1)), isNull);
+    expect(apply('known', summary(2)), isNull);
+
+    final started = apply(
+      'known',
+      summary(4, activity: 'QUIZ_ROUND', pollOpen: true, pollEndsAt: 100),
+    )!;
+    expect(started.rooms.map((room) => room.id), ['known', 'second']);
+    expect(started.rooms.first.engagement?.activity, 'QUIZ_ROUND');
+    expect(started.rooms.first.engagement?.hasOpenPoll(99), isTrue);
+    expect(started.rooms.first.engagement?.hasOpenPoll(100), isFalse);
+
+    final stats = directory.apply({
+      'type': 'ROOM_STATS',
+      'roomId': 'known',
+      'live': {'participantCount': 7},
+    })!;
+    expect(stats.rooms.first.count, 7);
+    expect(stats.rooms.first.engagement?.activity, 'QUIZ_ROUND');
+
+    final staleRoom = directory.apply({'type': 'ROOM_UPDATED', 'room': room})!;
+    expect(staleRoom.rooms.first.engagement?.activity, 'QUIZ_ROUND');
+
+    final ended = apply('known', summary(5))!;
+    expect(ended.rooms.first.engagement?.activity, isNull);
+    expect(ended.rooms.first.engagement?.pollOpen, isFalse);
+    expect(apply('known', summary(4, activity: 'QUIZ_ROUND')), isNull);
+    directory.apply({'type': 'ROOM_CLOSED', 'roomId': 'known'});
+    expect(apply('known', summary(6, activity: 'HOT_SEAT')), isNull);
+  });
+
+  testWidgets('discovery card updates engagement in place from the room feed', (
+    tester,
+  ) async {
+    final events = StreamController<LiveDirectoryUpdate>.broadcast();
+    addTearDown(events.close);
+    final api = _api(
+      MockClient(
+        (_) async => http.Response(
+          jsonEncode(
+            _page([_room('room', title: 'Practice room', language: 'fr')]),
+          ),
+          200,
+        ),
+      ),
+    );
+    addTearDown(api.client.close);
+    final directory = RoomDirectory();
+    await tester.pumpWidget(
+      _app(
+        api,
+        const LiveDirectoryUpdate([], {}),
+        directoryStream: (_) => events.stream,
+      ),
+    );
+    events.add(
+      directory.apply({
+        'type': 'SNAPSHOT',
+        'rooms': [_room('room', title: 'Practice room', language: 'fr')],
+      })!,
+    );
+    await tester.pumpAndSettle();
+    final card = find.byKey(const ValueKey('live-discovery-room-room'));
+    final element = tester.element(card);
+    expect(find.text('Quick quiz'), findsNothing);
+
+    void publish(int revision, String? activity) => events.add(
+      directory.apply({
+        'type': 'ROOM_ENGAGEMENT',
+        'roomId': 'room',
+        'engagement': {
+          'revision': revision,
+          'activity': activity,
+          'pollOpen': true,
+          'pollEndsAt': 100,
+        },
+      })!,
+    );
+
+    publish(1, 'QUIZ_ROUND');
+    await tester.pumpAndSettle();
+    expect(tester.element(card), same(element));
+    expect(
+      find.descendant(of: card, matching: find.text('Quick quiz')),
+      findsOneWidget,
+    );
+    expect(find.text('Poll'), findsNothing);
+
+    publish(2, null);
+    await tester.pumpAndSettle();
+    expect(tester.element(card), same(element));
+    expect(find.text('Quick quiz'), findsNothing);
+  });
+
   testWidgets('the active room stays in the list with a return action', (
     tester,
   ) async {
@@ -720,10 +902,10 @@ void main() {
 
     expect(find.text('Live'), findsNothing);
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     expect(find.bySemanticsLabel('Join A room to join'), findsOneWidget);
+    semantics.dispose();
     expect(find.text('Nora'), findsNothing);
-    final action = find.widgetWithText(FilledButton, 'Join');
+    final action = find.widgetWithText(FilledButton, 'Join room');
     expect(
       tester.getCenter(find.text('Hosted by Camille')).dy,
       closeTo(tester.getCenter(action).dy, 1),
@@ -811,7 +993,7 @@ void main() {
     final title = find.text(room.title);
     final attendance = find.text(locale.roomAttendance(room.count));
     final host = find.text(locale.roomHostedBy(room.host!));
-    final action = find.widgetWithText(FilledButton, locale.join);
+    final action = find.widgetWithText(FilledButton, locale.tryAgain);
 
     expect(Directionality.of(tester.element(card)), TextDirection.rtl);
     expect(
@@ -974,7 +1156,7 @@ void main() {
         const LiveDirectoryUpdate([], {}),
         directoryStream: (language) => Stream.value(
           LiveDirectoryUpdate([
-            if (language == 'fr' && ++subscriptions == 1)
+            if (language == null && ++subscriptions == 1)
               const ListedRoom(
                 'stale-live',
                 'Closed live room',
@@ -989,7 +1171,13 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Closed REST room'), findsOneWidget);
-    expect(find.text('Closed live room'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(RoomDiscoveryCard),
+        matching: find.text('Closed live room'),
+      ),
+      findsOneWidget,
+    );
 
     await tester
         .widget<RefreshIndicator>(find.byType(RefreshIndicator))
@@ -1014,7 +1202,7 @@ void main() {
 
     final api = _api(
       MockClient((_) async {
-        return http.Response(jsonEncode(_page([_room('room-1')])), 200);
+        return http.Response(jsonEncode(_page([])), 200);
       }),
     );
     addTearDown(api.client.close);
@@ -1116,7 +1304,7 @@ void main() {
 
     expect(find.text('مقترح لك'), findsWidgets);
     await tester.scrollUntilVisible(
-      find.text('المزيد'),
+      find.byTooltip('لغات أخرى'),
       300,
       scrollable: find
           .descendant(
@@ -1125,7 +1313,7 @@ void main() {
           )
           .first,
     );
-    expect(find.text('المزيد'), findsOneWidget);
+    expect(find.byTooltip('لغات أخرى'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

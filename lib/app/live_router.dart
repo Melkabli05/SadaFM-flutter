@@ -25,6 +25,7 @@ import 'package:sadafm_mobile/features/settings/presentation/screens/account_set
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 
 import 'package:sadafm_mobile/features/connections/presentation/screens/blocked_members_screen.dart';
+import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/public_member_screen.dart';
 
 const _mainTabPaths = {'/rooms', '/people', '/alerts', '/profile'};
@@ -115,6 +116,8 @@ class _FrameState extends ConsumerState<_LiveFrame> {
       onResume: () {
         ref.invalidate(liveDirectoryProvider);
         ref.invalidate(inboxEventsProvider);
+        ref.read(memberRelationshipChangesProvider.notifier).clear();
+        ref.invalidate(memberRelationshipProvider);
         ref.invalidate(inboxPageProvider);
         ref.invalidate(unreadCountProvider);
         ref.invalidate(memberPageProvider);
@@ -135,7 +138,21 @@ class _FrameState extends ConsumerState<_LiveFrame> {
   @override
   Widget build(BuildContext c) {
     ref.listen(inboxEventsProvider, (_, event) {
-      if (event.hasValue) {
+      final signal = event.asData?.value;
+      if (signal == null) return;
+      final id = signal.actorId;
+      if (id != null) {
+        ref.read(memberRelationshipChangesProvider.notifier).confirm(id, (
+          following: signal.following!,
+          followsMe: signal.followsMe!,
+        ));
+        ref.invalidate(publicMemberProvider(id));
+        ref.invalidate(memberPageProvider);
+      } else {
+        if (signal.refresh) {
+          ref.read(memberRelationshipChangesProvider.notifier).clear();
+          ref.invalidate(memberRelationshipProvider);
+        }
         ref.invalidate(inboxPageProvider);
         ref.invalidate(unreadCountProvider);
       }

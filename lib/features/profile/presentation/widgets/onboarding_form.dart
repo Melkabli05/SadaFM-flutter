@@ -171,6 +171,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                   onPressed: _busy ? null : () => _goTo(_step - 1),
                 ),
           title: const Text('SadaFM'),
+          titleTextStyle: context.text.brandTitle,
           actions: [
             IconButton(
               tooltip: context.l.signOut,
@@ -211,7 +212,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                                 const SizedBox(height: Space.lg),
                                 Text(
                                   titles[_step],
-                                  style: context.text.headlineSmall,
+                                  style: context.text.onboardingHeadline,
                                 ),
                               ],
                             ),
