@@ -557,10 +557,15 @@ void main() {
     addTearDown(semantics.dispose);
     expect(find.bySemanticsLabel('Join A room to join'), findsOneWidget);
     expect(find.text('Nora'), findsNothing);
+    final action = find.widgetWithText(FilledButton, 'Join');
+    expect(
+      tester.getCenter(find.text('Hosted by Camille')).dy,
+      closeTo(tester.getCenter(action).dy, 1),
+    );
     await tester.tap(find.text('A room to join'));
     await tester.pumpAndSettle();
     expect(actions, 0);
-    await tester.tap(find.widgetWithText(FilledButton, 'Join'));
+    await tester.tap(action);
     await tester.pumpAndSettle();
     expect(actions, 1);
 
@@ -583,6 +588,77 @@ void main() {
     await tester.tap(find.text('Not interested'));
     await tester.pumpAndSettle();
     expect(hides, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('room cards lead with the title and stack at 320 dp in RTL', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const room = ListedRoom(
+      'arabic-room',
+      'نتحدث اليوم عن السفر واللغات وتجاربنا اليومية',
+      'نتبادل الأفكار عن تعلم اللغات وعن تجارب السفر مع الأصدقاء',
+      'ar',
+      'سارة بن عبد الرحمن',
+      24,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        theme: SadaTheme.highContrastDark,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(2),
+            disableAnimations: true,
+          ),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(Space.lg),
+            child: RoomDiscoveryCard(
+              room: room,
+              imageOrigin: Uri.https('users.test'),
+              currentRoom: false,
+              availabilityUnknown: true,
+              joining: false,
+              pinned: false,
+              onAction: () {},
+              onTogglePin: () {},
+              onHide: () {},
+              onOpenProfile: (_) {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final card = find.byType(RoomDiscoveryCard);
+    final locale = AppLocalizations.of(tester.element(card))!;
+    final title = find.text(room.title);
+    final attendance = find.text(locale.roomAttendance(room.count));
+    final host = find.text(locale.roomHostedBy(room.host!));
+    final action = find.widgetWithText(FilledButton, locale.join);
+
+    expect(Directionality.of(tester.element(card)), TextDirection.rtl);
+    expect(
+      tester.getTopLeft(title).dy,
+      lessThan(tester.getTopLeft(attendance).dy),
+    );
+    expect(
+      tester.getTopLeft(action).dy,
+      greaterThan(tester.getBottomLeft(host).dy),
+    );
+    expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
+    expect(tester.widget<Text>(title).maxLines, isNull);
+    expect(tester.widget<Text>(find.text(room.topic)).maxLines, isNull);
     expect(tester.takeException(), isNull);
   });
 

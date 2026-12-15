@@ -381,6 +381,8 @@
   "joinMuted": "Rejoindre avec le micro coupé",
   "roomJoinNamed": "Rejoindre {room}",
   "roomReturnNamed": "Retourner dans {room}",
+  "roomHostedBy": "Animé par {name}",
+  "@roomHostedBy": { "placeholders": { "name": { "type": "String" } } },
   "roomKnownPeople": "Hôte et intervenants",
   "@roomJoinNamed": { "placeholders": { "room": { "type": "String" } } },
   "@roomReturnNamed": { "placeholders": { "room": { "type": "String" } } },

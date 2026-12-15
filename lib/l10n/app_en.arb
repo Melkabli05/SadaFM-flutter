@@ -423,6 +423,8 @@
   "joinMuted": "Join with mic off",
   "roomJoinNamed": "Join {room}",
   "roomReturnNamed": "Return to {room}",
+  "roomHostedBy": "Hosted by {name}",
+  "@roomHostedBy": { "placeholders": { "name": { "type": "String" } } },
   "roomKnownPeople": "Host and speakers",
   "@roomJoinNamed": { "placeholders": { "room": { "type": "String" } } },
   "@roomReturnNamed": { "placeholders": { "room": { "type": "String" } } },

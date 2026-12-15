@@ -104,19 +104,54 @@ class RoomDiscoveryCard extends StatelessWidget {
         : currentRoom
         ? context.l.inThisRoom
         : null;
-    final largeText = SadaLayout.stacksForLargeText(context);
+    final largeText = SadaLayout.stacksForLargeText(context, at: 14);
     final host = room.host ?? context.l.host;
     final actionLabel = currentRoom ? context.l.returnRoom : context.l.join;
     final actionName = currentRoom
         ? context.l.roomReturnNamed(room.title)
         : context.l.roomJoinNamed(room.title);
 
+    final topic = room.topic.trim();
+    final hostLine = Row(
+      children: [
+        PersonAvatar(
+          host,
+          radius: Space.md,
+          imageUrl: room.hostAvatarUrl,
+          imageOrigin: imageOrigin,
+        ),
+        const SizedBox(width: Space.xs),
+        Expanded(
+          child: Text(
+            room.host == null ? host : context.l.roomHostedBy(host),
+            style: context.text.bodyMedium?.copyWith(color: titleColor),
+          ),
+        ),
+      ],
+    );
+    final action = FilledButton.tonal(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.square(Space.xxxxl),
+      ),
+      onPressed: joining ? null : onAction,
+      child: Semantics(
+        liveRegion: joining,
+        child: Text(
+          joining ? context.l.joining : actionLabel,
+          semanticsLabel: joining
+              ? context.l.roomJoiningStatus(room.title)
+              : actionName,
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+
     return Card(
       margin: EdgeInsets.zero,
       color: currentRoom
           ? context.colors.primaryContainer
           : context.colors.surfaceContainerLow,
-      shape: SadaShapes.large,
+      shape: SadaShapes.expressiveSurface,
       child: Padding(
         padding: const EdgeInsets.all(Space.md),
         child: Column(
@@ -129,35 +164,39 @@ class RoomDiscoveryCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          room.title,
+                          style: context.text.titleLarge?.copyWith(
+                            color: titleColor,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: Space.xs),
                       Wrap(
                         spacing: Space.sm,
                         runSpacing: Space.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          if (status != null)
-                            Text(
-                              status,
-                              style: context.text.labelLarge?.copyWith(
-                                color: foreground,
-                              ),
-                            ),
                           Text(
                             languageLabel(context, room.language),
                             style: context.text.labelLarge?.copyWith(
                               color: foreground,
                             ),
                           ),
+                          Text(
+                            context.l.roomAttendance(room.count),
+                            style: context.text.bodySmall?.copyWith(
+                              color: foreground,
+                            ),
+                          ),
                         ],
-                      ),
-                      const SizedBox(height: Space.xs),
-                      Text(
-                        room.title,
-                        style: context.text.titleLarge?.copyWith(
-                          color: titleColor,
-                        ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: Space.xs),
                 PopupMenuButton<_RoomMenuAction>(
                   tooltip: context.l.roomOptions,
                   onSelected: (action) {
@@ -190,65 +229,51 @@ class RoomDiscoveryCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (room.topic.trim().isNotEmpty) ...[
+            if (status != null) ...[
               const SizedBox(height: Space.xs),
               Text(
-                room.topic,
+                status,
+                style: context.text.labelLarge?.copyWith(color: foreground),
+              ),
+            ],
+            if (topic.isNotEmpty && topic != room.title.trim()) ...[
+              const SizedBox(height: Space.xs),
+              Text(
+                topic,
                 maxLines: largeText ? null : 2,
                 overflow: largeText ? null : TextOverflow.ellipsis,
                 style: context.text.bodyMedium?.copyWith(color: foreground),
               ),
             ],
-            const SizedBox(height: Space.sm),
-            Row(
-              children: [
-                PersonAvatar(
-                  host,
-                  radius: 16,
-                  imageUrl: room.hostAvatarUrl,
-                  imageOrigin: imageOrigin,
-                ),
-                const SizedBox(width: Space.xs),
-                Expanded(
-                  child: Text(
-                    host,
-                    style: context.text.titleSmall?.copyWith(color: titleColor),
-                  ),
-                ),
-              ],
-            ),
             const SizedBox(height: Space.xs),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: Space.sm,
-              runSpacing: Space.xs,
-              children: [
-                Text(
-                  context.l.roomAttendance(room.count),
-                  style: context.text.bodySmall?.copyWith(color: foreground),
-                ),
-                if (joining)
-                  Semantics(
-                    liveRegion: true,
-                    child: Text(
-                      context.l.joining,
-                      semanticsLabel: context.l.roomJoiningStatus(room.title),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (largeText || constraints.maxWidth < 272) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      hostLine,
+                      const SizedBox(height: Space.xs),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: action,
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: hostLine),
+                    const SizedBox(width: Space.sm),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth * 0.45,
+                      ),
+                      child: action,
                     ),
-                  )
-                else
-                  FilledButton.tonal(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                    ),
-                    onPressed: onAction,
-                    child: Text(
-                      actionLabel,
-                      semanticsLabel: actionName,
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-              ],
+                  ],
+                );
+              },
             ),
           ],
         ),

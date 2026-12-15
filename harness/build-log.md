@@ -540,3 +540,9 @@ The app-wide audit found app-owned implicit transitions using the shared duratio
 Successful refresh replaces the old HTTP page and requests a fresh discovery snapshot; the previous list remains on failure. Live rooms are listed once, the daily prompt is reserved for a quiet directory, and room cards use a named Join/Return button and an optional native host-and-speakers sheet. Navigation, voice connection, and service contracts are unchanged. Added widget coverage for stale HTTP/SSE rows, single rendering of recommended rooms, and the named action and speaker-sheet interactions.
 
 Verification in the cloud checkout: Dart 3.14.3 formatting on the five touched Dart files, `python3 scripts/check_structure.py`, parsing all three ARB files and checking the new placeholders, and `git diff --check` passed. Flutter widget tests, analysis, and device checks were not run: cloud auto-review previously blocked Flutter test startup when it attempted to contact instance metadata. No deployment or production access was performed.
+
+## 2026-12-15 · Compact, title-first Rooms card
+
+Used the shared directional expressive shape, put title, language and attendance first, and brought the host and Join/Return together on one row where they fit. Narrow and enlarged-text layouts stack the controls without truncating the title or host. The menu still exposes known host and speaker profiles; room/session/backend behavior is unchanged. Added focused widget assertions for the shared row, 320 dp Arabic RTL at 200% text, title order, stacking, and the 48 dp Join target.
+
+Verification: Dart 3.14.3 formatting, `python3 scripts/check_structure.py`, ARB/placeholder validation, and `git diff --check` passed. Flutter analysis, widget execution and physical-device VoiceOver/TalkBack checks were not run in this cloud environment (Flutter test startup previously blocked by the execution safety check). No production access, push, or deployment.

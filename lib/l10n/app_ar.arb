@@ -381,6 +381,8 @@
   "joinMuted": "انضمّ بميكروفون مغلق",
   "roomJoinNamed": "انضم إلى {room}",
   "roomReturnNamed": "عُد إلى {room}",
+  "roomHostedBy": "المضيف: {name}",
+  "@roomHostedBy": { "placeholders": { "name": { "type": "String" } } },
   "roomKnownPeople": "المضيف والمتحدثون",
   "@roomJoinNamed": { "placeholders": { "room": { "type": "String" } } },
   "@roomReturnNamed": { "placeholders": { "room": { "type": "String" } } },
