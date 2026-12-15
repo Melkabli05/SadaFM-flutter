@@ -82,7 +82,6 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
           room,
           widget.currentUserId,
           key: _activityKey,
-          showActivityControls: activityFocus,
           onOpenFocus: activityFocus
               ? null
               : () => widget.onFocusChanged(LiveRoomFocus.activity),
@@ -165,9 +164,14 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         expandedComments: fullComments,
         showPoll: !commentsFocus,
         showContext: !typing && !activityFocus,
-        onViewAllComments: !fullComments && !widget.keyboardOpen
-            ? () => widget.onFocusChanged(LiveRoomFocus.comments)
-            : null,
+        commentsFocused: focus == LiveRoomFocus.comments,
+        onToggleCommentsFocus: widget.keyboardOpen
+            ? null
+            : () => widget.onFocusChanged(
+                focus == LiveRoomFocus.comments
+                    ? LiveRoomFocus.conversation
+                    : LiveRoomFocus.comments,
+              ),
         nativeLanguage: widget.nativeLanguage,
         onReplySelected: widget.onReplySelected,
       );

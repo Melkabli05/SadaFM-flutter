@@ -607,5 +607,8 @@
   "activityPractise": "Pratiquer ensemble",
   "activityCreate": "Créer ensemble",
   "activityDecide": "Faire un choix",
-  "activityEndedNotice": "Activité terminée"
+  "activityEndedNotice": "Activité terminée",
+  "roomWriteComment": "Écrivez un commentaire…",
+  "roomSendComment": "Envoyer le commentaire",
+  "roomCorrectedText": "Phrase corrigée"
 }

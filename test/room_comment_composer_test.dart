@@ -119,6 +119,10 @@ void main() {
     position.jumpTo(position.maxScrollExtent);
     await tester.pumpAndSettle();
     final olderOffset = position.pixels;
+    final oldest = find.text(
+      'Conversation message 0 with enough detail to scroll.',
+    );
+    final readingPosition = tester.getTopLeft(oldest);
 
     roomData = _joinedRoom();
     roomData['snapshot']['chat']['comments'] = [
@@ -136,6 +140,7 @@ void main() {
 
     expect(find.byKey(const ValueKey('room-new-comments')), findsOneWidget);
     expect(position.pixels, olderOffset);
+    expect(tester.getTopLeft(oldest), readingPosition);
     await tester.tap(find.byKey(const ValueKey('room-new-comments')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('room-new-comments')), findsNothing);
@@ -198,15 +203,15 @@ void main() {
     final composer = find.byKey(
       const ValueKey('room-comment-composer-room-id'),
     );
-    await tester.enterText(composer, '@no');
+    await tester.enterText(composer, '  @no');
     await tester.pumpAndSettle();
     expect(find.text('Nora'), findsOneWidget);
     await tester.tap(find.widgetWithText(ActionChip, 'Nora'));
     await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(composer).controller!.text, '@nora ');
-    expect(voice.draftMentions.single.offset, 0);
+    expect(tester.widget<TextField>(composer).controller!.text, '  @nora ');
+    expect(voice.draftMentions.single.offset, 2);
 
-    await tester.enterText(composer, '@nora can you help?');
+    await tester.enterText(composer, '  @nora can you help?');
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('room-send-comment')));
     await tester.pumpAndSettle();

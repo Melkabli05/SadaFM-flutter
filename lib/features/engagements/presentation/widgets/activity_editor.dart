@@ -3,6 +3,8 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
@@ -24,6 +26,29 @@ enum RoomActivity {
     word => c.l.wordClue,
     poll => c.l.poll,
   };
+}
+
+List<RoomActivity> availableRoomActivities(JoinedRoom room) => [
+  if (room.activity == null && room.canManage)
+    ...RoomActivity.values.where((value) => value != RoomActivity.poll)
+  else if (room.activity == null && room.role == 'SPEAKER')
+    RoomActivity.truths,
+  if (room.canManage && room.poll?['status'] != 'OPEN') RoomActivity.poll,
+];
+
+Future<void> showRoomActivityPicker(
+  BuildContext context,
+  LiveVoice voice,
+  JoinedRoom room,
+) async {
+  final modes = availableRoomActivities(room);
+  if (modes.isEmpty || !voice.fresh || voice.busy) return;
+  await showRoomSessionSheet<void>(
+    context: context,
+    voice: voice,
+    isScrollControlled: true,
+    builder: (_) => ActivityEditor(voice, modes, roomTopic: room.room.topic),
+  );
 }
 
 class ActivityEditor extends ConsumerStatefulWidget {

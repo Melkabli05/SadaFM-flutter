@@ -1,5 +1,19 @@
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 
+/// New messages appended after the live edge retained from the last snapshot.
+List<String> appendedRoomCommentIds(
+  List<RoomMessage> previous,
+  List<RoomMessage> current,
+) {
+  final oldIds = previous.map((message) => message.id).toSet();
+  final lastRetained = current.lastIndexWhere(
+    (message) => oldIds.contains(message.id),
+  );
+  return lastRetained < 0
+      ? const []
+      : current.skip(lastRetained + 1).map((message) => message.id).toList();
+}
+
 class RoomSpeaker {
   const RoomSpeaker(
     this.id,

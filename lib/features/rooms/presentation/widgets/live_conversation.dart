@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -22,7 +25,8 @@ class LiveConversation extends StatelessWidget {
     this.showPoll = true,
     this.showContext = true,
     this.commentsKey,
-    this.onViewAllComments,
+    this.commentsFocused = false,
+    this.onToggleCommentsFocus,
     this.onReplySelected,
     super.key,
   });
@@ -37,13 +41,14 @@ class LiveConversation extends StatelessWidget {
   final bool showPoll;
   final bool showContext;
   final Key? commentsKey;
-  final VoidCallback? onViewAllComments;
+  final bool commentsFocused;
+  final VoidCallback? onToggleCommentsFocus;
   final ValueChanged<RoomMessage>? onReplySelected;
 
   Future<void> _editTopic(BuildContext context, String? current) async {
-    final topic = await showModalBottomSheet<String>(
+    final topic = await showRoomSessionSheet<String>(
       context: context,
-      useSafeArea: true,
+      voice: voice,
       isScrollControlled: true,
       builder: (_) => _ChatTopicSheet(current: current),
     );
@@ -85,14 +90,45 @@ class LiveConversation extends StatelessWidget {
       expanded: expandedComments,
       onReplySelected: onReplySelected,
     );
+    final header = Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            header: true,
+            child: Text(context.l.roomComments, style: context.text.titleSmall),
+          ),
+        ),
+        if (onToggleCommentsFocus != null)
+          IconButton(
+            key: const ValueKey('room-toggle-comments-focus'),
+            tooltip: commentsFocused
+                ? context.l.roomFocusConversation
+                : context.l.roomViewAllComments,
+            constraints: const BoxConstraints.tightFor(
+              width: Space.xxxxl,
+              height: Space.xxxxl,
+            ),
+            onPressed: onToggleCommentsFocus,
+            icon: Icon(
+              commentsFocused ? Icons.close_fullscreen : Icons.open_in_full,
+            ),
+          ),
+      ],
+    );
     if (expandedComments) {
       return LayoutBuilder(
         builder: (context, constraints) {
           final commentsFloor =
               MediaQuery.textScalerOf(context).scale(16) * 2 + Space.md;
-          final contextLimit = (constraints.maxHeight - commentsFloor)
-              .clamp(0.0, constraints.maxHeight)
-              .toDouble();
+          final showHeader =
+              onToggleCommentsFocus != null &&
+              constraints.maxHeight >= commentsFloor + Space.xxxxl;
+          final contextLimit =
+              (constraints.maxHeight -
+                      commentsFloor -
+                      (showHeader ? Space.xxxxl : 0))
+                  .clamp(0.0, constraints.maxHeight)
+                  .toDouble();
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -108,6 +144,7 @@ class LiveConversation extends StatelessWidget {
                     ),
                   ),
                 ),
+              if (showHeader) header,
               Expanded(child: comments),
             ],
           );
@@ -119,29 +156,7 @@ class LiveConversation extends StatelessWidget {
       children: [
         ...contextControls,
         const SizedBox(height: Space.md),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                context.l.roomComments,
-                style: context.text.titleMedium,
-              ),
-            ),
-            if (maxVisibleComments != null &&
-                room.messages.length > maxVisibleComments! &&
-                onViewAllComments != null)
-              IconButton(
-                key: const ValueKey('room-view-all-comments'),
-                tooltip: context.l.roomViewAllComments,
-                constraints: const BoxConstraints.tightFor(
-                  width: Space.xxxxl,
-                  height: Space.xxxxl,
-                ),
-                onPressed: onViewAllComments,
-                icon: const Icon(Icons.open_in_full),
-              ),
-          ],
-        ),
+        header,
         comments,
       ],
     );
@@ -156,7 +171,28 @@ class LiveConversation extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(poll['question'] as String, style: context.text.titleLarge),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                poll['question'] as String,
+                style: context.text.titleMedium,
+              ),
+            ),
+            if (room.canManage && poll['status'] == 'OPEN')
+              Consumer(
+                builder: (context, ref, _) => IconButton(
+                  tooltip: context.l.closePoll,
+                  onPressed: canSendRoomActions
+                      ? () => ref
+                            .read(liveActivityActionsProvider(voice))
+                            .closePoll(poll['id'] as String)
+                      : null,
+                  icon: const Icon(Icons.stop_circle_outlined),
+                ),
+              ),
+          ],
+        ),
         Wrap(
           spacing: 8,
           runSpacing: 4,
@@ -454,30 +490,52 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
 
   Future<void> _sendText() async {
     final draft = _controller.text;
-    if (draft.trim().isEmpty || draft.trim().length > 500) return;
+    final value = draft.trim();
+    if (value.isEmpty || value.characters.length > 500) return;
+    final roomId = widget.room.room.id;
+    final voice = widget.voice;
+    final myId = widget.myId;
+    final replyId = widget.replyTo?.id;
+    final leadingWhitespace = draft.length - draft.trimLeft().length;
+    final mentions = [
+      for (final mention in _mentions)
+        if (mention.offset >= leadingWhitespace &&
+            mention.offset + mention.length <= leadingWhitespace + value.length)
+          RoomCommentMention(
+            userId: mention.userId,
+            offset: mention.offset - leadingWhitespace,
+            length: mention.length,
+            username: mention.username,
+            displayName: mention.displayName,
+          ),
+    ];
     final beforeIds =
-        widget.voice.joined?.messages.map((message) => message.id).toSet() ??
+        voice.joined?.messages.map((message) => message.id).toSet() ??
         const <String>{};
     final sentAt = DateTime.now();
-    final sent = await widget.voice.perform(
-      (id) => widget.voice.api.comment(
+    final sent = await voice.perform(
+      (id) => voice.api.comment(
         id,
         type: 'TEXT',
-        content: draft.trim(),
-        replyTo: widget.replyTo?.id,
-        mentions: _mentions,
+        content: value,
+        replyTo: replyId,
+        mentions: mentions,
       ),
     );
-    if (widget.voice.draft != draft) return;
+    if (voice.joined?.room.id != roomId ||
+        voice.draft != draft ||
+        (mounted ? widget.replyTo?.id : voice.draftReplyTo?.id) != replyId) {
+      return;
+    }
     final reconciled =
         !sent &&
-        (widget.voice.joined?.messages.any(
+        (voice.joined?.messages.any(
               (message) =>
                   !beforeIds.contains(message.id) &&
-                  message.author == widget.myId &&
+                  message.author == myId &&
                   message.type == 'TEXT' &&
-                  message.content == draft.trim() &&
-                  message.replyTo == widget.replyTo?.id &&
+                  message.content == value &&
+                  message.replyTo == replyId &&
                   message.createdAt != null &&
                   !message.createdAt!.isBefore(
                     sentAt.subtract(const Duration(seconds: 3)),
@@ -485,19 +543,21 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
             ) ??
             false);
     if (!sent && !reconciled) return;
-    widget.voice.draft = '';
-    widget.voice.draftMentions = [];
+    voice.draft = '';
+    voice.draftMentions = [];
+    voice.draftReplyTo = null;
+    if (!mounted) return;
     _mentions = [];
     _lastDraft = '';
     widget.onClearReply?.call();
-    if (mounted) setState(_controller.clear);
+    setState(_controller.clear);
   }
 
   Future<void> _openGifPicker() async {
     if (widget.gifApiKey.trim().isEmpty) return;
-    final gif = await showModalBottomSheet<RoomGif>(
+    final gif = await showRoomSessionSheet<RoomGif>(
       context: context,
-      useSafeArea: true,
+      voice: widget.voice,
       isScrollControlled: true,
       builder: (context) => RoomGifPicker(
         apiKey: widget.gifApiKey,
@@ -621,8 +681,10 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
                 textInputAction: TextInputAction.newline,
                 onChanged: _onDraftChanged,
                 decoration: InputDecoration(
-                  labelText: context.l.write,
-                  counterText: '',
+                  labelText: context.l.roomWriteComment,
+                  counterText: _controller.text.characters.length < 450
+                      ? ''
+                      : null,
                   isDense: true,
                 ),
               ),
@@ -630,7 +692,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
             const SizedBox(width: Space.xs),
             IconButton.filled(
               key: const ValueKey('room-send-comment'),
-              tooltip: context.l.send,
+              tooltip: context.l.roomSendComment,
               onPressed: canSend && _controller.text.trim().isNotEmpty
                   ? _sendText
                   : null,
@@ -720,49 +782,80 @@ class _RoomGifPickerState extends State<RoomGifPicker> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(
-      Space.lg,
-      Space.lg,
-      Space.lg,
-      MediaQuery.viewInsetsOf(context).bottom + Space.lg,
-    ),
-    child: SizedBox(
-      height: MediaQuery.sizeOf(context).height * 0.72,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(context.l.gifs, style: context.text.titleLarge),
-          const SizedBox(height: Space.sm),
-          TextField(
-            key: const ValueKey('room-gif-search'),
-            controller: _query,
-            onChanged: _changed,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              labelText: context.l.searchGifs,
-            ),
-          ),
-          const SizedBox(height: Space.sm),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(context.l.gifSearchFailed),
-                        TextButton(
-                          onPressed: _load,
-                          child: Text(context.l.retryBluetoothPermission),
+  Widget build(BuildContext context) {
+    final noMotion = MediaQuery.disableAnimationsOf(context);
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: FractionallySizedBox(
+          heightFactor: 0.9,
+          child: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.all(Space.lg),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              context.l.gifs,
+                              style: context.text.titleLarge,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: context.l.close,
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: Space.sm),
+                      TextField(
+                        key: const ValueKey('room-gif-search'),
+                        controller: _query,
+                        onChanged: _changed,
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.search),
+                          labelText: context.l.searchGifs,
                         ),
-                      ],
-                    ),
-                  )
-                : _gifs.isEmpty
-                ? Center(child: Text(context.l.noGifs))
-                : GridView.builder(
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_loading || _error != null || _gifs.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: _loading
+                        ? const CircularProgressIndicator()
+                        : _error != null
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(context.l.gifSearchFailed),
+                              TextButton(
+                                onPressed: _load,
+                                child: Text(context.l.tryAgain),
+                              ),
+                            ],
+                          )
+                        : Text(context.l.noGifs),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.lg,
+                    0,
+                    Space.lg,
+                    Space.lg,
+                  ),
+                  sliver: SliverGrid(
                     key: const ValueKey('room-gif-results'),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
@@ -770,31 +863,48 @@ class _RoomGifPickerState extends State<RoomGifPicker> {
                           mainAxisSpacing: Space.sm,
                           crossAxisSpacing: Space.sm,
                         ),
-                    itemCount: _gifs.length,
-                    itemBuilder: (context, index) {
+                    delegate: SliverChildBuilderDelegate((context, index) {
                       final gif = _gifs[index];
+                      final title = gif.title.isEmpty
+                          ? context.l.gif
+                          : gif.title;
                       return Semantics(
                         button: true,
-                        label: gif.title.isEmpty ? context.l.gif : gif.title,
+                        label: title,
                         child: InkWell(
                           onTap: () => Navigator.pop(context, gif),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.network(
-                              gif.previewUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const Center(
-                                child: Icon(Icons.broken_image_outlined),
-                              ),
+                          child: ExcludeSemantics(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: noMotion
+                                  ? Center(
+                                      child: Text(
+                                        title,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 3,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    )
+                                  : Image.network(
+                                      gif.previewUrl,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, _, _) => const Center(
+                                        child: Icon(
+                                          Icons.broken_image_outlined,
+                                        ),
+                                      ),
+                                    ),
                             ),
                           ),
                         ),
                       );
-                    },
+                    }, childCount: _gifs.length),
                   ),
+                ),
+            ],
           ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }

@@ -10,6 +10,7 @@ import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
 const _commentReactions = <String, (String, String)>{
   'HEART': ('❤️', 'reactionHeart'),
@@ -53,7 +54,7 @@ class RoomComments extends StatefulWidget {
 class _RoomCommentsState extends State<RoomComments> {
   final ScrollController _scrollController = ScrollController();
   bool _nearLatest = true;
-  int _newComments = 0;
+  final Set<String> _deferredLatest = {};
   String? _selectedMessageId;
   final Map<String, String> _translations = {};
 
@@ -63,15 +64,28 @@ class _RoomCommentsState extends State<RoomComments> {
   @override
   void didUpdateWidget(covariant RoomComments oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final oldIds = oldWidget.room.messages.map((message) => message.id).toSet();
-    final additions = widget.room.messages
-        .where((message) => !oldIds.contains(message.id))
-        .length;
-    if (additions == 0) return;
+    if (oldWidget.room.room.id != room.room.id) {
+      _deferredLatest.clear();
+      _nearLatest = true;
+      return;
+    }
+    final previous = oldWidget.room.messages;
+    final current = room.messages;
+    // Keep new live-edge rows out of the reversed list while reading history.
+    // Older history, edits and deletes still reconcile from the snapshot.
+    final newAtLiveEdge = appendedRoomCommentIds(previous, current);
+    if (_deferredLatest.isNotEmpty) {
+      final currentIds = current.map((message) => message.id).toSet();
+      _deferredLatest.removeWhere((id) => !currentIds.contains(id));
+    }
     if (!_nearLatest) {
-      _newComments += additions;
-    } else if (oldWidget.expanded && widget.expanded) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToLatest());
+      _deferredLatest.addAll(newAtLiveEdge);
+    } else if (newAtLiveEdge.isNotEmpty &&
+        oldWidget.expanded &&
+        widget.expanded) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _nearLatest) _jumpToLatest();
+      });
     }
   }
 
@@ -87,7 +101,7 @@ class _RoomCommentsState extends State<RoomComments> {
     if (nearLatest == _nearLatest) return;
     setState(() {
       _nearLatest = nearLatest;
-      if (nearLatest) _newComments = 0;
+      if (nearLatest) _deferredLatest.clear();
     });
   }
 
@@ -106,7 +120,7 @@ class _RoomCommentsState extends State<RoomComments> {
     }
     setState(() {
       _nearLatest = true;
-      _newComments = 0;
+      _deferredLatest.clear();
     });
   }
 
@@ -114,9 +128,9 @@ class _RoomCommentsState extends State<RoomComments> {
     final participant = _participants[message.author];
     setState(() => _selectedMessageId = message.id);
     unawaited(HapticFeedback.lightImpact());
-    final result = await showModalBottomSheet<_CommentActionResult>(
+    final result = await showRoomSessionSheet<_CommentActionResult>(
       context: context,
-      useSafeArea: true,
+      voice: voice,
       isScrollControlled: true,
       showDragHandle: true,
       barrierColor: context.colors.scrim.withValues(alpha: 0.3),
@@ -218,9 +232,9 @@ class _RoomCommentsState extends State<RoomComments> {
   }
 
   Future<void> _suggestCorrection(RoomMessage original) async {
-    await showModalBottomSheet<void>(
+    await showRoomSessionSheet<void>(
       context: context,
-      useSafeArea: true,
+      voice: voice,
       isScrollControlled: true,
       builder: (context) => _CorrectionComposer(
         original: original.content,
@@ -295,7 +309,9 @@ class _RoomCommentsState extends State<RoomComments> {
 
   @override
   Widget build(BuildContext context) {
-    final messages = room.messages;
+    final messages = room.messages
+        .where((message) => !_deferredLatest.contains(message.id))
+        .toList();
     if (!widget.expanded) {
       final visibleCount = (widget.maxVisibleComments ?? 3).clamp(
         0,
@@ -353,14 +369,14 @@ class _RoomCommentsState extends State<RoomComments> {
                 _buildItem(context, messages, messages.length - 1 - index),
           ),
         ),
-        if (_newComments > 0)
+        if (_deferredLatest.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: Space.xs),
             child: FilledButton.tonalIcon(
               key: const ValueKey('room-new-comments'),
               onPressed: _jumpToLatest,
               icon: const Icon(Icons.arrow_downward),
-              label: Text(context.l.newComments(_newComments)),
+              label: Text(context.l.newComments(_deferredLatest.length)),
             ),
           ),
       ],
@@ -565,16 +581,12 @@ class _CommentItemState extends State<_CommentItem> {
         widget.correctionForMe &&
         (message.correctionStatus == null ||
             message.correctionStatus == 'PENDING');
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final timestamp = message.createdAt == null
-        ? null
-        : DateFormat.Hm(locale).format(message.createdAt!.toLocal());
     final author = widget.authorRole == null
         ? widget.author
         : '${widget.author}, ${widget.authorRole}';
     final content = switch (message.type) {
       'CORRECTION' =>
-        '${message.content}. ${context.l.suggestedCorrection}: ${message.correctedContent ?? ''}',
+        '${context.l.originalMessage}: ${message.content}. ${context.l.roomCorrectedText}: ${message.correctedContent ?? ''}',
       'GIF' => context.l.gif,
       _ => message.content,
     };
@@ -583,7 +595,7 @@ class _CommentItemState extends State<_CommentItem> {
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      label: [author, timestamp, content].whereType<String>().join('. '),
+      label: '$author. $content',
       hint: context.l.commentActions,
       customSemanticsActions: {action: widget.onOpenActions},
       child: Listener(
@@ -592,6 +604,7 @@ class _CommentItemState extends State<_CommentItem> {
         onPointerCancel: (_) => _pointerDownGlobalX = null,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
           onLongPress: () {
             widget.onOpenActions();
           },
@@ -720,14 +733,6 @@ class _CommentItemState extends State<_CommentItem> {
                                       color: context.colors.onSurfaceVariant,
                                     ),
                                   ],
-                                  const Spacer(),
-                                  if (timestamp != null)
-                                    Text(
-                                      timestamp,
-                                      style: context.text.labelSmall?.copyWith(
-                                        color: context.colors.onSurfaceVariant,
-                                      ),
-                                    ),
                                 ],
                               ),
                             if (message.replyTo != null)
@@ -744,15 +749,33 @@ class _CommentItemState extends State<_CommentItem> {
                                   ),
                                 ),
                               ),
-                            if (correction)
-                              _CorrectionCard(
+                            if (message.type == 'GIF' && !correction)
+                              _GifComment(
                                 message: message,
-                                pendingForMe: pendingForMe,
+                                onOpenActions: widget.onOpenActions,
                               )
-                            else if (message.type == 'GIF')
-                              _GifComment(message: message)
                             else
-                              _MentionText(message: message),
+                              InkWell(
+                                key: ValueKey(
+                                  'room-comment-actions-${message.id}',
+                                ),
+                                excludeFromSemantics: true,
+                                onTap: widget.onOpenActions,
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 48,
+                                  ),
+                                  child: Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    heightFactor: 1,
+                                    child: ExcludeSemantics(
+                                      child: correction
+                                          ? _CorrectionCard(message: message)
+                                          : _MentionText(message: message),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             if (message.tip?.isNotEmpty == true && correction)
                               Padding(
                                 padding: const EdgeInsets.only(top: Space.xs),
@@ -819,7 +842,8 @@ class _CommentItemState extends State<_CommentItem> {
                                         ),
                                         selected: mine == entry.key,
                                         child: InputChip(
-                                          visualDensity: VisualDensity.compact,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.padded,
                                           selected: mine == entry.key,
                                           label: Text(
                                             '${_commentReactions[entry.key]?.$1 ?? '✨'} ${entry.value}',
@@ -881,16 +905,18 @@ class _MentionText extends StatelessWidget {
       child: Text.rich(
         TextSpan(children: spans),
         style: context.text.bodyMedium,
-        textDirection: Directionality.of(context),
+        textDirection: _messageDirection(message.content),
       ),
     );
   }
 }
 
+TextDirection _messageDirection(String text) =>
+    Bidi.detectRtlDirectionality(text) ? TextDirection.rtl : TextDirection.ltr;
+
 class _CorrectionCard extends StatelessWidget {
-  const _CorrectionCard({required this.message, required this.pendingForMe});
+  const _CorrectionCard({required this.message});
   final RoomMessage message;
-  final bool pendingForMe;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -907,25 +933,31 @@ class _CorrectionCard extends StatelessWidget {
           children: [
             Icon(Icons.translate, size: 16, color: context.colors.tertiary),
             const SizedBox(width: Space.xs),
-            Text(
-              context.l.suggestedCorrection,
-              style: context.text.labelMedium?.copyWith(
-                color: context.colors.onTertiaryContainer,
+            Flexible(
+              child: Text(
+                context.l.suggestedCorrection,
+                style: context.text.labelMedium?.copyWith(
+                  color: context.colors.onTertiaryContainer,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: Space.xs),
+        Text(context.l.originalMessage, style: context.text.labelSmall),
         Text(
           message.content,
+          textDirection: _messageDirection(message.content),
           style: context.text.bodySmall?.copyWith(
             color: context.colors.onTertiaryContainer,
             decoration: TextDecoration.lineThrough,
           ),
         ),
         const SizedBox(height: Space.xs),
+        Text(context.l.roomCorrectedText, style: context.text.labelSmall),
         Text(
           message.correctedContent ?? '',
+          textDirection: _messageDirection(message.correctedContent ?? ''),
           style: context.text.bodyMedium?.copyWith(
             color: context.colors.onTertiaryContainer,
             fontWeight: FontWeight.w600,
@@ -937,8 +969,9 @@ class _CorrectionCard extends StatelessWidget {
 }
 
 class _GifComment extends StatelessWidget {
-  const _GifComment({required this.message});
+  const _GifComment({required this.message, required this.onOpenActions});
   final RoomMessage message;
+  final VoidCallback onOpenActions;
 
   @override
   Widget build(BuildContext context) {
@@ -947,6 +980,16 @@ class _GifComment extends StatelessWidget {
         uri.scheme != 'https' ||
         uri.host != 'static.klipy.com') {
       return Text(context.l.gifUnavailable);
+    }
+    if (MediaQuery.disableAnimationsOf(context)) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          onPressed: onOpenActions,
+          icon: const Icon(Icons.gif_box_outlined),
+          label: Text(context.l.gif),
+        ),
+      );
     }
     final width = (message.width ?? 240).clamp(80, 480).toDouble();
     final height = (message.height ?? 180).clamp(60, 360).toDouble();
@@ -959,8 +1002,8 @@ class _GifComment extends StatelessWidget {
           aspectRatio: ratio,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: TickerMode(
-              enabled: !MediaQuery.disableAnimationsOf(context),
+            child: InkWell(
+              onTap: onOpenActions,
               child: Semantics(
                 image: true,
                 label: context.l.gif,

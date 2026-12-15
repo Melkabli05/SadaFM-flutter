@@ -9,6 +9,7 @@ Future<T?> showRoomSessionSheet<T>({
   required WidgetBuilder builder,
   bool isScrollControlled = false,
   bool? showDragHandle,
+  Color? barrierColor,
 }) async {
   final roomId = voice.roomId;
   if (roomId == null) return null;
@@ -35,6 +36,7 @@ Future<T?> showRoomSessionSheet<T>({
       useSafeArea: true,
       isScrollControlled: isScrollControlled,
       showDragHandle: showDragHandle,
+      barrierColor: barrierColor,
       builder: (context) {
         sheet = ModalRoute.of<T>(context);
         onSessionChanged();

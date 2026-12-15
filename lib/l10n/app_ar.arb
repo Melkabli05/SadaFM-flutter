@@ -607,5 +607,8 @@
   "activityPractise": "تدرّبوا معًا",
   "activityCreate": "أبدعوا معًا",
   "activityDecide": "اختاروا معًا",
-  "activityEndedNotice": "انتهى النشاط"
+  "activityEndedNotice": "انتهى النشاط",
+  "roomWriteComment": "اكتب تعليقًا…",
+  "roomSendComment": "أرسل التعليق",
+  "roomCorrectedText": "الجملة المصحّحة"
 }

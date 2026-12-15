@@ -744,5 +744,8 @@
   "activityPractise": "Practise together",
   "activityCreate": "Be creative",
   "activityDecide": "Make a choice",
-  "activityEndedNotice": "Activity ended"
+  "activityEndedNotice": "Activity ended",
+  "roomWriteComment": "Write a comment…",
+  "roomSendComment": "Send comment",
+  "roomCorrectedText": "Corrected sentence"
 }

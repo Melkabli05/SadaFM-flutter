@@ -491,6 +491,13 @@ void main() {
     await tester.pumpAndSettle();
     Navigator.of(tester.element(find.byType(Scaffold))).pop();
     await tester.pumpAndSettle();
+    final actions = find.byKey(const ValueKey('room-comment-actions-comment'));
+    await tester.ensureVisible(actions);
+    await tester.tap(actions);
+    await tester.pumpAndSettle();
+    expect(find.text('Copy message'), findsOneWidget);
+    Navigator.of(tester.element(find.byType(Scaffold))).pop();
+    await tester.pumpAndSettle();
     final author = find.byKey(const ValueKey('comment-author-name-comment'));
     await tester.ensureVisible(author);
     await tester.tap(author);

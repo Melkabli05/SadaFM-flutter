@@ -200,13 +200,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(strip);
       await tester.pumpAndSettle();
+      expect(find.byType(SegmentedButton<LiveRoomFocus>), findsNothing);
       expect(
-        tester
-            .widget<SegmentedButton<LiveRoomFocus>>(
-              find.byType(SegmentedButton<LiveRoomFocus>),
-            )
-            .selected,
-        {LiveRoomFocus.activity},
+        find.byKey(const ValueKey('live-room-activity-focus')),
+        findsOneWidget,
       );
       expect(
         find.byKey(const ValueKey('room-speaker-stage-compact')),
@@ -223,7 +220,11 @@ void main() {
         'Keep this draft',
       );
 
-      await tester.tap(find.text('Comments'));
+      final commentsFocus = find.byKey(
+        const ValueKey('room-toggle-comments-focus'),
+      );
+      await tester.ensureVisible(commentsFocus);
+      await tester.tap(commentsFocus);
       await tester.pumpAndSettle();
       expect(
         tester.widget<RoomComments>(find.byType(RoomComments)).expanded,
@@ -240,12 +241,8 @@ void main() {
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       await tester.pumpAndSettle();
       expect(
-        tester
-            .widget<SegmentedButton<LiveRoomFocus>>(
-              find.byType(SegmentedButton<LiveRoomFocus>),
-            )
-            .selected,
-        {LiveRoomFocus.comments},
+        find.byKey(const ValueKey('live-room-comments-focus')),
+        findsOneWidget,
       );
       expect(
         tester.widget<RoomComments>(find.byType(RoomComments)).expanded,
@@ -370,6 +367,49 @@ void main() {
     },
   );
 
+  testWidgets('Back collapses activity before navigating away from the room', (
+    tester,
+  ) async {
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient(
+        (_) async => http.Response(jsonEncode(_roomJson()), 200),
+      ),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(
+        _joinedRoomJson(
+          activity: {
+            'id': 'hot-1',
+            'type': 'HOT_SEAT',
+            'speakerUserId': 'host',
+            'prompt': 'Introduce yourself',
+          },
+        ),
+      );
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(_roomApp(api: api, voice: voice));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('room-play')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('room-expanded-activity')),
+      findsOneWidget,
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(LiveRoomScreen), findsOneWidget);
+    expect(find.byKey(const ValueKey('room-expanded-activity')), findsNothing);
+    expect(voice.roomId, 'room');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a realtime activity does not take focus from a comment', (
     tester,
   ) async {
@@ -461,7 +501,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Arabic focus selector supports 320dp and enlarged text', (
+  testWidgets('Arabic room dock and comments controls fit at 320dp', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 800);
@@ -500,13 +540,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    expect(find.text('المحادثة'), findsOneWidget);
-    await tester.drag(
-      find.byKey(const ValueKey('room-focus-scroll')),
-      const Offset(-500, 0),
+    expect(find.byType(SegmentedButton<LiveRoomFocus>), findsNothing);
+    expect(find.byKey(const ValueKey('room-play')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('room-toggle-comments-focus')),
+      findsOneWidget,
     );
-    await tester.pumpAndSettle();
-    expect(find.text('التعليقات'), findsOneWidget);
     expect(tester.takeException(), isNull);
     expect(voice.roomId, 'room');
     expect(voice.connected, isTrue);

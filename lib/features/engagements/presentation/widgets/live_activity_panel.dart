@@ -5,7 +5,6 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class LiveActivityPanel extends ConsumerStatefulWidget {
@@ -13,14 +12,12 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
     this.voice,
     this.room,
     this.me, {
-    this.showActivityControls = true,
     this.onOpenFocus,
     super.key,
   });
   final LiveVoice voice;
   final JoinedRoom room;
   final String me;
-  final bool showActivityControls;
   final VoidCallback? onOpenFocus;
   @override
   ConsumerState<LiveActivityPanel> createState() => _PanelState();
@@ -50,9 +47,9 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.room.activity != null &&
         widget.room.activity == null &&
-        oldWidget.showActivityControls) {
+        oldWidget.onOpenFocus == null) {
       _endedWhileFocused = true;
-    } else if (widget.room.activity != null || !widget.showActivityControls) {
+    } else if (widget.room.activity != null || widget.onOpenFocus != null) {
       _endedWhileFocused = false;
     }
     if (oldWidget.room.activityDraftKey != widget.room.activityDraftKey) {
@@ -86,19 +83,9 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
   @override
   Widget build(BuildContext c) {
     final voice = widget.voice, room = widget.room, me = widget.me;
-    final actions = ref.read(liveActivityActionsProvider(voice)),
-        a = room.activity,
-        poll = room.poll;
-    final showControls = widget.showActivityControls;
+    final actions = ref.read(liveActivityActionsProvider(voice));
+    final a = room.activity;
     final enabled = voice.fresh && !voice.busy;
-    final modes = [
-      if (showControls && a == null && room.canManage)
-        ...RoomActivity.values.where((v) => v != RoomActivity.poll)
-      else if (showControls && a == null && room.role == 'SPEAKER')
-        RoomActivity.truths,
-      if (showControls && room.canManage && poll?['status'] != 'OPEN')
-        RoomActivity.poll,
-    ];
     final type = a?['type'], turn = room.activityTurnUserId == me;
     final selectedOption = room.snapshot['engagement']?['myGuess'];
     final wordChain = a?['wordChain'] as Map<String, dynamic>?;
@@ -347,42 +334,35 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                             child: Text(c.l.revealAnswer),
                           ),
                         if (room.canManage)
-                          TextButton(
-                            onPressed: enabled ? actions.clearActivity : null,
-                            child: Text(c.l.endActivity),
+                          Wrap(
+                            spacing: Space.sm,
+                            children: [
+                              if (availableRoomActivities(room)
+                                  .contains(RoomActivity.poll))
+                                TextButton.icon(
+                                  onPressed: enabled
+                                      ? () => showRoomActivityPicker(
+                                          c,
+                                          voice,
+                                          room,
+                                        )
+                                      : null,
+                                  icon: const Icon(Icons.poll_outlined),
+                                  label: Text(c.l.poll),
+                                ),
+                              TextButton(
+                                onPressed: enabled
+                                    ? actions.clearActivity
+                                    : null,
+                                child: Text(c.l.endActivity),
+                              ),
+                            ],
                           ),
                       ],
                     ),
                   ),
                 ],
               ),
-            ),
-          ),
-        if (showControls && poll?['status'] == 'OPEN' && room.canManage)
-          TextButton(
-            onPressed: enabled
-                ? () => actions.closePoll(poll!['id'] as String)
-                : null,
-            child: Text(c.l.closePoll),
-          ),
-        if (modes.isNotEmpty)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: FilledButton.tonalIcon(
-              icon: const Icon(Icons.interests_outlined),
-              label: Text(c.l.startActivity),
-              onPressed: enabled
-                  ? () => showRoomSessionSheet<void>(
-                      context: c,
-                      isScrollControlled: true,
-                      voice: voice,
-                      builder: (_) => ActivityEditor(
-                        voice,
-                        modes,
-                        roomTopic: room.room.topic,
-                      ),
-                    )
-                  : null,
             ),
           ),
       ],
