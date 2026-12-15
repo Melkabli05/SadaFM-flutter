@@ -71,10 +71,14 @@ Widget _app(
   Locale? locale,
   ThemeData? theme,
   double? textScale,
+  Stream<LiveDirectoryUpdate> Function(String?)? directoryStream,
 }) => ProviderScope(
   overrides: [
     roomClientProvider.overrideWith((ref) => api),
-    liveDirectoryProvider.overrideWith((ref, language) => Stream.value(update)),
+    liveDirectoryProvider.overrideWith(
+      (ref, language) =>
+          directoryStream?.call(language) ?? Stream.value(update),
+    ),
     memberProfileProvider.overrideWith(_DiscoveryProfileController.new),
     if (voice != null) liveVoiceProvider.overrideWithValue(voice),
   ],
@@ -197,8 +201,8 @@ void main() {
     expect(requests.single.url.queryParameters['size'], '20');
     expect(requests.single.url.queryParameters['targetLanguage'], 'fr');
     expect(find.text('For you'), findsWidgets);
-    expect(find.text('Practice French?'), findsOneWidget);
-    expect(find.text('French room'), findsNWidgets(2));
+    expect(find.byType(DailyConversationCard), findsNothing);
+    expect(find.text('French room'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('English room'),
       300,
@@ -514,6 +518,7 @@ void main() {
     var actions = 0;
     var pins = 0;
     var hides = 0;
+    String? openedProfile;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -522,7 +527,17 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: RoomDiscoveryCard(
-            room: ListedRoom('room-1', 'A room to join', '', 'en', 'Host', 3),
+            room: const ListedRoom(
+              'room-1',
+              'A room to join',
+              '',
+              'en',
+              'Camille',
+              3,
+              null,
+              [RoomSpeakerPreview('speaker', 'Nora', null)],
+              'host',
+            ),
             imageOrigin: Uri.https('users.test'),
             currentRoom: false,
             availabilityUnknown: false,
@@ -531,16 +546,31 @@ void main() {
             onAction: () => actions++,
             onTogglePin: () => pins++,
             onHide: () => hides++,
-            onOpenProfile: (_) {},
+            onOpenProfile: (id) => openedProfile = id,
           ),
         ),
       ),
     );
 
     expect(find.text('Live'), findsNothing);
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    expect(find.bySemanticsLabel('Join A room to join'), findsOneWidget);
+    expect(find.text('Nora'), findsNothing);
     await tester.tap(find.text('A room to join'));
     await tester.pumpAndSettle();
+    expect(actions, 0);
+    await tester.tap(find.widgetWithText(FilledButton, 'Join'));
+    await tester.pumpAndSettle();
     expect(actions, 1);
+
+    await tester.tap(find.byTooltip('Room options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Host and speakers'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nora'));
+    await tester.pumpAndSettle();
+    expect(openedProfile, 'speaker');
 
     await tester.tap(find.byTooltip('Room options'));
     await tester.pumpAndSettle();
@@ -671,7 +701,64 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(attempts, 3);
+    expect(find.text('Recent room'), findsNothing);
     expect(find.text('Fresh room'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a successful refresh replaces stale HTTP and live rows', (
+    tester,
+  ) async {
+    var requests = 0;
+    var subscriptions = 0;
+    final api = _api(
+      MockClient(
+        (_) async => http.Response(
+          jsonEncode(
+            _page([
+              if (++requests == 1)
+                _room('stale-rest', title: 'Closed REST room', language: 'fr'),
+              _room('open-room', title: 'Still open', language: 'fr'),
+            ]),
+          ),
+          200,
+        ),
+      ),
+    );
+    addTearDown(api.client.close);
+    await tester.pumpWidget(
+      _app(
+        api,
+        const LiveDirectoryUpdate([], {}),
+        directoryStream: (language) => Stream.value(
+          LiveDirectoryUpdate([
+            if (language == 'fr' && ++subscriptions == 1)
+              const ListedRoom(
+                'stale-live',
+                'Closed live room',
+                '',
+                'fr',
+                'Host',
+                1,
+              ),
+          ], const {}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Closed REST room'), findsOneWidget);
+    expect(find.text('Closed live room'), findsOneWidget);
+
+    await tester
+        .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+        .onRefresh();
+    await tester.pumpAndSettle();
+
+    expect(requests, 2);
+    expect(subscriptions, 2);
+    expect(find.text('Closed REST room'), findsNothing);
+    expect(find.text('Closed live room'), findsNothing);
+    expect(find.text('Still open'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

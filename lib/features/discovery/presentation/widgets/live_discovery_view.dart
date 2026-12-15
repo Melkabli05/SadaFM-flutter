@@ -16,7 +16,6 @@ class LiveDiscoveryView extends StatelessWidget {
     required this.preferredLanguages,
     required this.selectedLanguage,
     required this.prompt,
-    required this.recommendedRoom,
     required this.recommendedRooms,
     required this.otherRooms,
     required this.hasRooms,
@@ -27,7 +26,6 @@ class LiveDiscoveryView extends StatelessWidget {
     required this.liveDirectoryError,
     required this.loadError,
     required this.loadMoreError,
-    required this.showBanner,
     required this.canStartRoom,
     required this.currentRoomId,
     required this.joiningRoomId,
@@ -40,10 +38,8 @@ class LiveDiscoveryView extends StatelessWidget {
     required this.onRetryRooms,
     required this.onLoadMore,
     required this.onRefresh,
-    required this.onStartRoom,
     required this.onStartPrompt,
     required this.onRotatePrompt,
-    required this.onJoinRecommendedRoom,
     required this.onOpenRoom,
     required this.onOpenProfile,
     required this.onTogglePin,
@@ -56,7 +52,6 @@ class LiveDiscoveryView extends StatelessWidget {
   final Set<String> preferredLanguages;
   final String? selectedLanguage;
   final DailyConversationPrompt prompt;
-  final ListedRoom? recommendedRoom;
   final List<ListedRoom> recommendedRooms;
   final List<ListedRoom> otherRooms;
   final bool hasRooms;
@@ -67,7 +62,6 @@ class LiveDiscoveryView extends StatelessWidget {
   final Object? liveDirectoryError;
   final Object? loadError;
   final Object? loadMoreError;
-  final bool showBanner;
   final bool canStartRoom;
   final String? currentRoomId;
   final String? joiningRoomId;
@@ -80,10 +74,8 @@ class LiveDiscoveryView extends StatelessWidget {
   final VoidCallback onRetryRooms;
   final VoidCallback onLoadMore;
   final Future<void> Function() onRefresh;
-  final VoidCallback onStartRoom;
   final VoidCallback onStartPrompt;
   final VoidCallback onRotatePrompt;
-  final ValueChanged<ListedRoom> onJoinRecommendedRoom;
   final ValueChanged<ListedRoom> onOpenRoom;
   final ValueChanged<String> onOpenProfile;
   final ValueChanged<String> onTogglePin;
@@ -102,7 +94,14 @@ class LiveDiscoveryView extends StatelessWidget {
               ? Space.lg
               : Space.page;
           final contentWidth = bounds.maxWidth - 2 * horizontalPadding;
-          final isLoading = loading || (liveDirectoryLoading && !hasRooms);
+          final isLoading = !hasRooms && (loading || liveDirectoryLoading);
+          final showPrompt =
+              canStartRoom &&
+              !hasRooms &&
+              !hasHiddenRooms &&
+              !isLoading &&
+              liveDirectoryError == null &&
+              loadError == null;
 
           return RefreshIndicator.adaptive(
             onRefresh: onRefresh,
@@ -133,20 +132,6 @@ class LiveDiscoveryView extends StatelessWidget {
                   ),
                   sliver: SliverList.list(
                     children: [
-                      if (showBanner) ...[
-                        DailyConversationCard(
-                          prompt: prompt,
-                          recommendedRoom: recommendedRoom,
-                          canStartRoom: canStartRoom,
-                          onStartRoom: onStartPrompt,
-                          onJoinRecommendedRoom: () {
-                            final room = recommendedRoom;
-                            if (room != null) onJoinRecommendedRoom(room);
-                          },
-                          onRotatePrompt: onRotatePrompt,
-                        ),
-                        const SizedBox(height: Space.lg),
-                      ],
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final stacked =
@@ -208,7 +193,36 @@ class LiveDiscoveryView extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (showPrompt)
+                  SliverPadding(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      horizontalPadding,
+                      0,
+                      horizontalPadding,
+                      Space.sm,
+                    ),
+                    sliver: SliverToBoxAdapter(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (selectedLanguage == null) ...[
+                            Text(
+                              context.l.quietRoomsTitle,
+                              style: context.text.titleMedium,
+                            ),
+                            const SizedBox(height: Space.sm),
+                          ],
+                          DailyConversationCard(
+                            prompt: prompt,
+                            onStartRoom: onStartPrompt,
+                            onRotatePrompt: onRotatePrompt,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 if (!hasRooms &&
+                    !(showPrompt && selectedLanguage == null) &&
                     !isLoading &&
                     liveDirectoryError == null &&
                     loadError == null)
@@ -369,7 +383,8 @@ class LiveDiscoveryView extends StatelessWidget {
                 color: context.colors.onSurfaceVariant,
               ),
             ),
-          const SizedBox(height: Space.md),
+          if (hasHiddenRooms || language != null)
+            const SizedBox(height: Space.md),
           if (hasHiddenRooms)
             FilledButton.tonal(
               onPressed: onClearFilters,
@@ -379,12 +394,6 @@ class LiveDiscoveryView extends StatelessWidget {
             FilledButton.tonal(
               onPressed: () => onSelectLanguage(null),
               child: Text(context.l.allLanguages),
-            )
-          else
-            FilledButton.icon(
-              onPressed: onStartRoom,
-              icon: const Icon(Icons.add),
-              label: Text(context.l.startARoom),
             ),
         ],
       ),
