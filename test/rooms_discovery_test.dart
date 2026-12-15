@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
@@ -391,7 +392,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('More languages'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('English').last);
+    expect(find.byType(LanguagePickerScreen), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('language-picker-search')),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('language-picker-search')),
+      'en',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('language-option-en')));
     await tester.pumpAndSettle();
     expect(requests.last.url.queryParameters['targetLanguage'], 'en');
 
@@ -702,6 +713,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
 
     expect(find.textContaining('Today\'s conversation'), findsOneWidget);
     final bannerStart = find.descendant(
@@ -712,18 +724,20 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(bannerStart);
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
 
     final titleField = tester.widget<TextField>(find.byType(TextField));
     expect(titleField.controller!.text, isNotEmpty);
     expect(
-      tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .where((chip) => (chip.label as Text).data == 'French')
-          .single
-          .selected,
-      isTrue,
+      find.descendant(
+        of: find.byKey(const ValueKey('practice-language-choice')),
+        matching: find.text('French'),
+      ),
+      findsOneWidget,
     );
-    expect(tester.takeException(), isNull);
+    final layoutError = tester.takeException();
+    if (layoutError != null) debugPrint(layoutError.toString());
+    expect(layoutError, isNull);
   });
 
   testWidgets('discovery remains usable in Arabic RTL with large text', (
@@ -807,7 +821,12 @@ void main() {
 
     await tester.tap(find.byTooltip('More languages'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('English').last);
+    await tester.enterText(
+      find.byKey(const ValueKey('language-picker-search')),
+      'en',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('language-option-en')));
     await tester.pumpAndSettle();
 
     expect(requests.last.url.queryParameters['targetLanguage'], 'en');

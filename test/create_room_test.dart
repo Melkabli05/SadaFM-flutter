@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/features/discovery/models/daily_conversation_prompt.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
@@ -26,7 +27,10 @@ final _profile = MemberProfile(
   '',
   null,
   nativeLanguages: const ['ar', 'en'],
-  details: const ProfileDetails(interests: ['TECHNOLOGY']),
+  details: const ProfileDetails(
+    interests: ['TECHNOLOGY'],
+    learningObjectives: ['CONFIDENCE_SPEAKING'],
+  ),
 );
 
 class _ProfileController extends MemberProfileController {
@@ -41,16 +45,18 @@ class _Voice extends LiveVoice {
   int attempts = 0;
   bool fail = false;
   Completer<String?>? pending;
-  final calls = <(String, String, String)>[];
+  final calls = <(String, String, String, String, int)>[];
 
   @override
-  Future<String?> create(
-    String title,
-    String targetLanguage,
-    String nativeLanguage,
-  ) async {
+  Future<String?> create({
+    required String title,
+    required String topic,
+    required String targetLanguage,
+    required String nativeLanguage,
+    required int maxStageSeats,
+  }) async {
     attempts++;
-    calls.add((title, targetLanguage, nativeLanguage));
+    calls.add((title, topic, targetLanguage, nativeLanguage, maxStageSeats));
     busy = true;
     notifyListeners();
     try {
@@ -80,11 +86,17 @@ class _Launcher extends StatefulWidget {
     required this.voice,
     this.initialTitle,
     this.initialLanguage,
+    this.initialNativeLanguage,
+    this.initialTopic,
+    this.initialMaxStageSeats,
   });
 
   final _Voice voice;
   final String? initialTitle;
   final String? initialLanguage;
+  final String? initialNativeLanguage;
+  final String? initialTopic;
+  final int? initialMaxStageSeats;
 
   @override
   State<_Launcher> createState() => _LauncherState();
@@ -98,6 +110,9 @@ class _LauncherState extends State<_Launcher> {
       context,
       initialTitle: widget.initialTitle,
       initialLanguage: widget.initialLanguage,
+      initialNativeLanguage: widget.initialNativeLanguage,
+      initialTopic: widget.initialTopic,
+      initialMaxStageSeats: widget.initialMaxStageSeats,
     );
     if (mounted) setState(() => result = value);
   }
@@ -120,6 +135,9 @@ Widget _app(
   _Voice voice, {
   String? initialTitle,
   String? initialLanguage,
+  String? initialNativeLanguage,
+  String? initialTopic,
+  int? initialMaxStageSeats,
   Locale locale = const Locale('en'),
   double textScale = 1,
   ThemeData? theme,
@@ -143,9 +161,19 @@ Widget _app(
       voice: voice,
       initialTitle: initialTitle,
       initialLanguage: initialLanguage,
+      initialNativeLanguage: initialNativeLanguage,
+      initialTopic: initialTopic,
+      initialMaxStageSeats: initialMaxStageSeats,
     ),
   ),
 );
+
+void _useCompactViewport(WidgetTester tester, {double width = 400}) {
+  tester.view.physicalSize = Size(width, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
 
 void main() {
   testWidgets('banner context pre-fills title and language without autofocus', (
@@ -153,75 +181,64 @@ void main() {
   ) async {
     final voice = _Voice();
     addTearDown(voice.dispose);
+    final suggestion = DailyConversationPrompt.suggestionsForLanguage(
+      'fr',
+      interests: _profile.details.interests,
+      learningObjectives: _profile.details.learningObjectives,
+      count: 1,
+    ).single;
 
     await tester.pumpWidget(
-      _app(
-        voice,
-        initialTitle: 'What song can you listen to on repeat?',
-        initialLanguage: 'fr',
-      ),
+      _app(voice, initialTitle: suggestion.topic, initialLanguage: 'fr'),
     );
     await tester.tap(find.text('Open room form'));
     await tester.pumpAndSettle();
 
-    final titleField = tester.widget<TextFormField>(find.byType(TextFormField));
     expect(
-      titleField.controller!.text,
-      'What song can you listen to on repeat?',
-    );
-    expect(
-      tester.widget<TextField>(find.byType(TextField).first).autofocus,
-      isFalse,
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('create-room-title')),
+          )
+          .controller!
+          .text,
+      suggestion.topic,
     );
     expect(
       tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .where((chip) => (chip.label as Text).data == 'French')
-          .single
-          .selected,
-      isTrue,
+          .widget<TextField>(
+            find.descendant(
+              of: find.byKey(const ValueKey('create-room-title')),
+              matching: find.byType(TextField),
+            ),
+          )
+          .autofocus,
+      isFalse,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('practice-language-choice')),
+        matching: find.text('French'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('speaker-language-choice')),
+        matching: find.text('Arabic'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Used as room title'), findsOneWidget);
+    expect(find.text('Use as room title'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('create-room-settings-topic')),
+      findsNothing,
     );
     expect(voice.attempts, 0);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'suggestions populate the title and failures preserve it for retry',
-    (tester) async {
-      final voice = _Voice()..fail = true;
-      addTearDown(voice.dispose);
-
-      await tester.pumpWidget(_app(voice));
-      await tester.tap(find.text('Open room form'));
-      await tester.pumpAndSettle();
-      final topic = DailyConversationPrompt.suggestionsForLanguage(
-        'fr',
-        interests: _profile.details.interests,
-        learningObjectives: _profile.details.learningObjectives,
-      ).first.topic;
-      await tester.tap(find.text(topic));
-      await tester.pumpAndSettle();
-
-      final titleField = find.byType(TextFormField);
-      expect(tester.widget<TextFormField>(titleField).controller!.text, topic);
-      final startButton = find.widgetWithText(FilledButton, 'Start room');
-      await tester.ensureVisible(startButton);
-      await tester.tap(startButton);
-      await tester.pumpAndSettle();
-
-      expect(find.text("Couldn't start your room. Try again."), findsOneWidget);
-      expect(tester.widget<TextFormField>(titleField).controller!.text, topic);
-      expect(voice.attempts, 1);
-
-      voice.fail = false;
-      await tester.tap(find.text('Start room'));
-      await tester.pumpAndSettle();
-      expect(find.text('result:room-created'), findsOneWidget);
-      expect(voice.calls, [(topic, 'fr', 'ar'), (topic, 'fr', 'ar')]);
-    },
-  );
-
-  testWidgets('searchable language picker sets the room language', (
+  testWidgets('swapping languages is atomic and keeps the entered title', (
     tester,
   ) async {
     final voice = _Voice();
@@ -230,30 +247,338 @@ void main() {
     await tester.pumpWidget(_app(voice));
     await tester.tap(find.text('Open room form'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('More languages'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).last, 'Deutsch');
-    await tester.pumpAndSettle();
-    final germanLanguage = find.widgetWithText(ListTile, 'Deutsch');
-    expect(germanLanguage, findsOneWidget);
-    await tester.tap(germanLanguage);
-    await tester.pumpAndSettle();
-    expect(find.text('Search languages'), findsNothing);
-    expect(
-      tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .where((chip) => (chip.label as Text).data == 'Deutsch')
-          .single
-          .selected,
-      isTrue,
+    await tester.enterText(
+      find.byKey(const ValueKey('create-room-title')),
+      'A conversation we chose',
     );
-    await tester.enterText(find.byType(TextFormField), 'German conversation');
-    await tester.tap(find.widgetWithText(FilledButton, 'Start room'));
+    await tester.tap(find.byTooltip('Swap languages'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start room'));
+    await tester.tap(find.text('Start room'));
     await tester.pumpAndSettle();
 
-    expect(voice.calls.single, ('German conversation', 'de', 'ar'));
+    expect(voice.calls.single, (
+      'A conversation we chose',
+      'Just chatting',
+      'ar',
+      'fr',
+      8,
+    ));
     expect(find.text('result:room-created'), findsOneWidget);
+  });
+
+  testWidgets('searchable picker filters by aliases, native names and code', (
+    tester,
+  ) async {
+    _useCompactViewport(tester);
+    final voice = _Voice();
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(
+      _app(
+        voice,
+        initialTitle: 'Draft survives language selection',
+        initialLanguage: 'fr',
+      ),
+    );
+    await tester.tap(find.text('Open room form'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('practice-language-choice')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LanguagePickerScreen), findsOneWidget);
+    expect(find.text('I want to practise'), findsOneWidget);
+    expect(find.text('Your languages'), findsOneWidget);
+    expect(find.byKey(const ValueKey('language-option-fr')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('language-picker-search')),
+      'francais',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('language-option-fr')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('language-picker-search')),
+      'portugues',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('language-option-pt')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('language-picker-search')),
+      'Deutsch',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('language-option-de')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('language-picker-search')),
+      'اَلْعَرَبِيَّة',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('language-option-ar')), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('language-picker-search')),
+      'de',
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('language-option-de')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('language-option-de')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LanguagePickerScreen), findsNothing);
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('create-room-title')),
+          )
+          .controller!
+          .text,
+      'Draft survives language selection',
+    );
+    await tester.ensureVisible(find.text('Start room'));
+    await tester.tap(find.text('Start room'));
+    await tester.pumpAndSettle();
+
+    expect(voice.calls.single, (
+      'Draft survives language selection',
+      'Just chatting',
+      'de',
+      'ar',
+      8,
+    ));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('wide windows use the shared constrained picker dialog', (
+    tester,
+  ) async {
+    _useCompactViewport(tester, width: 800);
+    final voice = _Voice();
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(_app(voice, initialLanguage: 'fr'));
+    await tester.tap(find.text('Open room form'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('practice-language-choice')));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LanguagePickerScreen), findsNothing);
+    expect(
+      find.byKey(const ValueKey('language-picker-search')),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('language-picker-search')),
+      'de',
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('language-option-de')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('practice-language-choice')),
+        matching: find.text('German'),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('French picker uses localized language display names', (
+    tester,
+  ) async {
+    _useCompactViewport(tester);
+    final voice = _Voice();
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(_app(voice, locale: const Locale('fr')));
+    await tester.tap(find.text('Open room form'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('practice-language-choice')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const ValueKey('language-picker-search')),
+      'allemand',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('language-option-de')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('language-option-de')),
+        matching: find.text('allemand'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('language-option-de')),
+        matching: find.text('Deutsch'),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Arabic picker uses localized language display names', (
+    tester,
+  ) async {
+    _useCompactViewport(tester);
+    final voice = _Voice();
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(_app(voice, locale: const Locale('ar')));
+    await tester.tap(find.text('Open room form'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('practice-language-choice')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('language-picker-search')),
+      'الألمانية',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('language-option-de')), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('language-option-de')),
+        matching: find.text('الألمانية'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('language-option-de')),
+        matching: find.text('Deutsch'),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('canceling language selection keeps both current values', (
+    tester,
+  ) async {
+    _useCompactViewport(tester);
+    final voice = _Voice();
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(_app(voice, initialLanguage: 'fr'));
+    await tester.tap(find.text('Open room form'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('speaker-language-choice')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('practice-language-choice')),
+        matching: find.text('French'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('speaker-language-choice')),
+        matching: find.text('Arabic'),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('topic suggestions stay compact and never replace manual text', (
+    tester,
+  ) async {
+    final voice = _Voice();
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(_app(voice, initialLanguage: 'fr'));
+    await tester.tap(find.text('Open room form'));
+    await tester.pumpAndSettle();
+    expect(find.text('Need a topic?'), findsOneWidget);
+    expect(find.byType(ActionChip), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('create-room-title')),
+      'My own title',
+    );
+    final originalText = tester
+        .widget<TextFormField>(find.byKey(const ValueKey('create-room-title')))
+        .controller!
+        .text;
+    await tester.tap(find.byTooltip('Show another topic'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('create-room-title')),
+          )
+          .controller!
+          .text,
+      originalText,
+    );
+    await tester.tap(find.text('Use as room title'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('create-room-title')),
+          )
+          .controller!
+          .text,
+      isNot(originalText),
+    );
+  });
+
+  testWidgets('room topic and host-inclusive stage seats reach the API', (
+    tester,
+  ) async {
+    _useCompactViewport(tester);
+    final voice = _Voice();
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(
+      _app(voice, initialLanguage: 'fr', initialNativeLanguage: 'en'),
+    );
+    await tester.tap(find.text('Open room form'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('create-room-title')),
+      'Coffee and travel',
+    );
+    expect(find.text('Just chatting · 8 stage seats'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('create-room-settings-toggle')),
+    );
+    await tester.tap(find.byKey(const ValueKey('create-room-settings-toggle')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('create-room-topic')));
+    await tester.enterText(
+      find.byKey(const ValueKey('create-room-topic')),
+      'Travel stories',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('create-room-stage-seats')),
+    );
+    await tester.tap(find.byKey(const ValueKey('create-room-stage-seats')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('12').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Travel stories · 12 stage seats'), findsOneWidget);
+    await tester.ensureVisible(find.text('Start room'));
+    await tester.tap(find.text('Start room'));
+    await tester.pumpAndSettle();
+
+    expect(voice.calls.single, (
+      'Coffee and travel',
+      'Travel stories',
+      'fr',
+      'en',
+      12,
+    ));
+    expect(find.text('result:room-created'), findsOneWidget);
   });
 
   testWidgets('required title validation is contextual and makes no request', (
@@ -265,11 +590,78 @@ void main() {
     await tester.pumpWidget(_app(voice));
     await tester.tap(find.text('Open room form'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start room'));
     await tester.tap(find.text('Start room'));
     await tester.pumpAndSettle();
 
     expect(find.text('Add a room title.'), findsOneWidget);
     expect(voice.attempts, 0);
+  });
+
+  testWidgets('failures preserve title, languages, topic and seat choice', (
+    tester,
+  ) async {
+    _useCompactViewport(tester);
+    final voice = _Voice()..fail = true;
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(_app(voice, initialLanguage: 'fr'));
+    await tester.tap(find.text('Open room form'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('create-room-title')),
+      'A retryable room',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('create-room-settings-toggle')),
+    );
+    await tester.tap(find.byKey(const ValueKey('create-room-settings-toggle')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('create-room-topic')));
+    await tester.enterText(
+      find.byKey(const ValueKey('create-room-topic')),
+      'Food and travel',
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('create-room-stage-seats')),
+    );
+    await tester.tap(find.byKey(const ValueKey('create-room-stage-seats')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('10').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Start room'));
+    await tester.tap(find.text('Start room'));
+    await tester.pumpAndSettle();
+
+    expect(find.text("Couldn't start your room. Try again."), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('create-room-title')),
+          )
+          .controller!
+          .text,
+      'A retryable room',
+    );
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('create-room-topic')),
+          )
+          .controller!
+          .text,
+      'Food and travel',
+    );
+    expect(find.text('Food and travel · 10 stage seats'), findsOneWidget);
+    expect(voice.attempts, 1);
+
+    voice.fail = false;
+    await tester.tap(find.text('Start room'));
+    await tester.pumpAndSettle();
+    expect(voice.calls, [
+      ('A retryable room', 'Food and travel', 'fr', 'ar', 10),
+      ('A retryable room', 'Food and travel', 'fr', 'ar', 10),
+    ]);
   });
 
   testWidgets('an existing room is never replaced and can be reopened', (
@@ -310,7 +702,7 @@ void main() {
     await tester.tap(find.text('Open room form'));
     await tester.pumpAndSettle();
 
-    expect(find.text('ابدأ الغرفة'), findsOneWidget);
+    expect(find.text('ابدأ غرفة'), findsOneWidget);
     expect(tester.takeException(), isNull);
     final semantics = tester.ensureSemantics();
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -334,7 +726,10 @@ void main() {
     await tester.pumpWidget(_app(voice));
     await tester.tap(find.text('Open room form'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), 'Keyboard conversation');
+    await tester.enterText(
+      find.byKey(const ValueKey('create-room-title')),
+      'Keyboard conversation',
+    );
     tester.view.viewInsets = const FakeViewPadding(bottom: 320);
     await tester.pumpAndSettle();
 
@@ -356,8 +751,14 @@ void main() {
     await tester.pumpWidget(_app(voice));
     await tester.tap(find.text('Open room form'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField), 'One conversation');
+    await tester.enterText(
+      find.byKey(const ValueKey('create-room-title')),
+      'One conversation',
+    );
+    await tester.ensureVisible(find.text('Start room'));
     await tester.tap(find.text('Start room'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(FilledButton, 'Starting room…'));
     await tester.pump();
 
     expect(voice.attempts, 1);
@@ -366,33 +767,36 @@ void main() {
       tester.widget<FilledButton>(find.byType(FilledButton).last).onPressed,
       isNull,
     );
-
     voice.pending!.complete('room-created');
     await tester.pumpAndSettle();
     expect(find.text('result:room-created'), findsOneWidget);
-    expect(voice.attempts, 1);
   });
 
-  test(
-    'room creation request remains limited to the supported contract',
-    () async {
-      late http.Request request;
-      final client = MockClient((value) async {
-        request = value;
-        return http.Response('{}', 201);
-      });
-      final api = RoomApi(_api(client));
+  test('room create request uses the complete verified DTO', () async {
+    http.Request? request;
+    final client = MockClient((value) async {
+      request = value;
+      return http.Response('{}', 201);
+    });
+    final api = RoomApi(_api(client));
 
-      await api.create('Conversation', 'fr', 'ar');
+    await api.create(
+      title: 'Coffee and travel',
+      topic: 'Travel stories',
+      targetLanguage: 'fr',
+      nativeLanguage: 'en',
+      maxStageSeats: 12,
+    );
 
-      expect(request.method, 'POST');
-      expect(request.url.path, '/api/v1/voice-rooms');
-      expect(jsonDecode(request.body), {
-        'title': 'Conversation',
-        'targetLanguage': 'fr',
-        'nativeLanguage': 'ar',
-      });
-      client.close();
-    },
-  );
+    expect(request!.method, 'POST');
+    expect(request!.url.path, '/api/v1/voice-rooms');
+    expect(jsonDecode(request!.body), {
+      'title': 'Coffee and travel',
+      'topic': 'Travel stories',
+      'targetLanguage': 'fr',
+      'nativeLanguage': 'en',
+      'maxStageSeats': 12,
+    });
+    client.close();
+  });
 }

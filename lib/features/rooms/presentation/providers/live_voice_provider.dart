@@ -242,18 +242,26 @@ class LiveVoice extends ChangeNotifier {
     }
   }
 
-  Future<String?> create(
-    String title,
-    String targetLanguage,
-    String nativeLanguage,
-  ) async {
+  Future<String?> create({
+    required String title,
+    required String topic,
+    required String targetLanguage,
+    required String nativeLanguage,
+    required int maxStageSeats,
+  }) async {
     if (busy || roomId != null) return null;
     busy = true;
     error = null;
     _serverClockOffsetMillis = 0;
     notifyListeners();
     try {
-      final result = await api.create(title, targetLanguage, nativeLanguage);
+      final result = await api.create(
+        title: title,
+        topic: topic,
+        targetLanguage: targetLanguage,
+        nativeLanguage: nativeLanguage,
+        maxStageSeats: maxStageSeats,
+      );
       if (_closed) return null;
       final grant = result.data as Map<String, dynamic>;
       roomId = grant['room']['id'] as String;

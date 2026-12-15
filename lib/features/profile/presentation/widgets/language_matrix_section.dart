@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
@@ -37,24 +38,19 @@ class _LanguageMatrixSectionState extends ConsumerState<LanguageMatrixSection> {
       for (final entry in matrix.learningLanguages) entry.languageCode,
     };
     final available = languageCodes.where((code) => !existing.contains(code));
-    final code = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      builder: (context) => ListView(
-        shrinkWrap: true,
-        children: [
-          for (final language in available)
-            ListTile(
-              title: Text(languageLabel(context, language)),
-              onTap: () => Navigator.pop(context, language),
-            ),
-        ],
-      ),
+    String? code;
+    await showLanguagePicker(
+      context,
+      title: context.l.addLanguage,
+      selectedLanguage: null,
+      allowedLanguages: available,
+      onSelected: (language) => code = language,
     );
-    if (code == null || !mounted) return;
+    final selectedCode = code;
+    if (selectedCode == null || !mounted) return;
     await _mutate(
-      code,
-      () => ref.read(memberProfileProvider.notifier).addLearning(code),
+      selectedCode,
+      () => ref.read(memberProfileProvider.notifier).addLearning(selectedCode),
     );
   }
 

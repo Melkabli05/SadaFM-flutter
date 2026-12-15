@@ -18,7 +18,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
   String? native, learning, gender;
   bool busy = false;
   Object? error;
-  static const options = languageCodes;
+  static final options = languageCodes;
   @override
   void dispose() {
     name.dispose();

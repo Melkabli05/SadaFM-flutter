@@ -12,17 +12,21 @@ class RoomApi {
       http.request('GET', _room(id, []), query: {'expand': 'speakers'});
   Future<ApiResponse> snapshot(String id) =>
       http.request('GET', _room(id, ['participants', 'snapshot']));
-  Future<ApiResponse> create(
-    String title,
-    String targetLanguage,
-    String nativeLanguage,
-  ) => http.request(
+  Future<ApiResponse> create({
+    required String title,
+    required String topic,
+    required String targetLanguage,
+    required String nativeLanguage,
+    required int maxStageSeats,
+  }) => http.request(
     'POST',
     ['voice-rooms'],
     body: {
       'title': title,
+      'topic': topic,
       'targetLanguage': targetLanguage,
       'nativeLanguage': nativeLanguage,
+      'maxStageSeats': maxStageSeats,
     },
   );
   Future<ApiResponse> updateSettings(

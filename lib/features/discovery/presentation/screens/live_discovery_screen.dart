@@ -281,11 +281,15 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     }
   }
 
-  Future<void> _openLanguagePicker() => showDiscoveryLanguagePicker(
-    context,
-    selectedLanguage: _selectedLanguage.value,
-    onSelected: _selectLanguage,
-  );
+  Future<void> _openLanguagePicker() {
+    final profile = ref.read(memberProfileProvider).asData?.value;
+    return showDiscoveryLanguagePicker(
+      context,
+      selectedLanguage: _selectedLanguage.value,
+      preferredLanguages: [...?profile?.learning, ...?profile?.nativeLanguages],
+      onSelected: _selectLanguage,
+    );
+  }
 
   void _togglePin(String roomId) {
     setState(() {

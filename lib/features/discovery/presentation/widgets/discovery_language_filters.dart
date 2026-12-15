@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sadafm_mobile/design_system/language_picker_sheet.dart';
+import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
@@ -79,9 +79,11 @@ Future<void> showDiscoveryLanguagePicker(
   BuildContext context, {
   required String? selectedLanguage,
   required ValueChanged<String?> onSelected,
-}) => showLanguagePickerSheet(
+  Iterable<String> preferredLanguages = const [],
+}) => showLanguagePicker(
   context,
   selectedLanguage: selectedLanguage,
   onSelected: onSelected,
+  preferredLanguages: preferredLanguages,
   allowAll: true,
 );

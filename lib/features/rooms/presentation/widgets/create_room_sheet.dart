@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sadafm_mobile/design_system/language_picker_sheet.dart';
+import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -10,14 +10,22 @@ import 'package:sadafm_mobile/features/discovery/models/daily_conversation_promp
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/conversation_topic_suggestions.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_language_choices.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/conversation_starter_suggestion.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/language_exchange_choices.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
+
+const _defaultRoomTopic = 'Just chatting';
+const _defaultStageSeats = 8;
+const _minimumStageSeats = 2;
+const _maximumStageSeats = 12;
 
 Future<String?> showCreateRoomSheet(
   BuildContext context, {
   String? initialTitle,
   String? initialLanguage,
+  String? initialNativeLanguage,
+  String? initialTopic,
+  int? initialMaxStageSeats,
 }) {
   final size = MediaQuery.sizeOf(context);
   final fullScreen =
@@ -36,15 +44,28 @@ Future<String?> showCreateRoomSheet(
     builder: (_) => CreateRoomSheet(
       initialTitle: initialTitle,
       initialLanguage: initialLanguage,
+      initialNativeLanguage: initialNativeLanguage,
+      initialTopic: initialTopic,
+      initialMaxStageSeats: initialMaxStageSeats,
     ),
   );
 }
 
 class CreateRoomSheet extends ConsumerStatefulWidget {
-  const CreateRoomSheet({this.initialTitle, this.initialLanguage, super.key});
+  const CreateRoomSheet({
+    this.initialTitle,
+    this.initialLanguage,
+    this.initialNativeLanguage,
+    this.initialTopic,
+    this.initialMaxStageSeats,
+    super.key,
+  });
 
   final String? initialTitle;
   final String? initialLanguage;
+  final String? initialNativeLanguage;
+  final String? initialTopic;
+  final int? initialMaxStageSeats;
 
   @override
   ConsumerState<CreateRoomSheet> createState() => _CreateRoomSheetState();
@@ -52,24 +73,35 @@ class CreateRoomSheet extends ConsumerStatefulWidget {
 
 class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
   static const _maximumTitleLength = 80;
+  static const _maximumTopicLength = 255;
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _title;
+  late final TextEditingController _topic;
   bool _submitting = false;
+  bool _settingsExpanded = false;
   int _topicRotation = 0;
-  String? _selectedLanguage;
+  int _maxStageSeats = _defaultStageSeats;
+  String? _practiceLanguage;
+  String? _speakerLanguage;
   String? _submissionError;
 
   @override
   void initState() {
     super.initState();
     _title = TextEditingController(text: widget.initialTitle ?? '');
-    _selectedLanguage = widget.initialLanguage;
+    _topic = TextEditingController(
+      text: widget.initialTopic ?? _defaultRoomTopic,
+    );
+    _maxStageSeats = _validSeatCount(widget.initialMaxStageSeats)
+        ? widget.initialMaxStageSeats!
+        : _defaultStageSeats;
   }
 
   @override
   void dispose() {
     _title.dispose();
+    _topic.dispose();
     super.dispose();
   }
 
@@ -113,14 +145,9 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
     MemberProfile profile,
     LiveVoice voice,
   ) {
-    final languages = _quickLanguages(profile);
-    final language = _effectiveLanguage(profile, languages);
-    final suggestions = DailyConversationPrompt.suggestionsForLanguage(
-      language,
-      interests: profile.details.interests,
-      learningObjectives: profile.details.learningObjectives,
-      rotation: _topicRotation,
-    );
+    final practiceLanguage = _practiceLanguageFor(profile);
+    final speakerLanguage = _speakerLanguageFor(profile);
+    final suggestion = _suggestionFor(profile, practiceLanguage);
     final roomId = voice.roomId;
     final isBusy = _submitting || voice.busy;
 
@@ -136,19 +163,15 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsetsDirectional.fromSTEB(
                 Space.lg,
-                Space.sm,
+                Space.xs,
                 Space.lg,
                 Space.md,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    context.l.startRoomPrompt,
-                    style: context.text.titleMedium,
-                  ),
-                  const SizedBox(height: Space.sm),
                   TextFormField(
+                    key: const ValueKey('create-room-title'),
                     controller: _title,
                     enabled: !isBusy,
                     maxLength: _maximumTitleLength,
@@ -157,59 +180,67 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                     textCapitalization: TextCapitalization.sentences,
                     textInputAction: TextInputAction.done,
                     onChanged: (_) => setState(() => _submissionError = null),
-                    onFieldSubmitted: (_) => _startRoom(profile, language),
+                    onFieldSubmitted: (_) =>
+                        _startRoom(practiceLanguage, speakerLanguage),
                     validator: _validateTitle,
-                    buildCounter:
-                        (
-                          context, {
-                          required currentLength,
-                          required isFocused,
-                          required maxLength,
-                        }) => currentLength < _maximumTitleLength - 16
-                        ? const SizedBox.shrink()
-                        : Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: Text(
-                              context.l.roomTitleCount(
-                                currentLength,
-                                _maximumTitleLength,
-                              ),
-                              style: context.text.labelSmall,
-                            ),
-                          ),
+                    buildCounter: _titleCounter,
                     decoration: InputDecoration(
                       labelText: context.l.roomTopicTitle,
                       hintText: context.l.roomTopicHint,
-                      alignLabelWithHint: true,
                     ),
                   ),
                   const SizedBox(height: Space.md),
-                  RoomLanguageChoices(
-                    languages: languages,
-                    selectedLanguage: language,
-                    onSelected: isBusy
-                        ? (_) {}
-                        : (value) => setState(() {
-                            _selectedLanguage = value;
-                            _submissionError = null;
-                          }),
-                    onMore: isBusy
-                        ? () {}
-                        : () => _openLanguagePicker(language),
+                  Text(
+                    context.l.languageExchange,
+                    style: context.text.titleSmall,
                   ),
+                  const SizedBox(height: Space.xs),
+                  LanguageExchangeChoices(
+                    practiceLanguage: practiceLanguage,
+                    speakerLanguage: speakerLanguage,
+                    onChoosePractice: isBusy
+                        ? null
+                        : () => _openLanguagePicker(
+                            profile,
+                            practiceLanguage,
+                            context.l.practiceLanguageRole,
+                            _setPracticeLanguage,
+                          ),
+                    onChooseSpeaker: isBusy
+                        ? null
+                        : () => _openLanguagePicker(
+                            profile,
+                            speakerLanguage,
+                            context.l.speakerLanguageRole,
+                            _setSpeakerLanguage,
+                          ),
+                    onSwap: isBusy
+                        ? null
+                        : () =>
+                              _swapLanguages(practiceLanguage, speakerLanguage),
+                  ),
+                  if (suggestion != null) ...[
+                    const SizedBox(height: Space.md),
+                    ConversationStarterSuggestion(
+                      title: context.l.needTopic,
+                      conversationTitle: suggestion.topic,
+                      isCurrentRoomTitle:
+                          _title.text.trim() == suggestion.topic,
+                      selectedLabel: context.l.conversationStarterUsedAsTitle,
+                      useAsTitleLabel: context.l.useAsRoomTitle,
+                      showAnotherLabel: context.l.showAnotherTopic,
+                      onUseAsTitle: isBusy
+                          ? null
+                          : () => _useSuggestion(suggestion.topic),
+                      onShowAnother: isBusy
+                          ? null
+                          : () => setState(() => _topicRotation++),
+                    ),
+                  ],
                   const SizedBox(height: Space.md),
-                  ConversationTopicSuggestions(
-                    title: context.l.needTopic,
-                    topics: [for (final prompt in suggestions) prompt.topic],
-                    showAnotherLabel: context.l.showAnotherTopic,
-                    useTopicLabel: context.l.useThisTopic,
-                    onSelected: isBusy ? (_) {} : _useSuggestion,
-                    onShowAnother: isBusy
-                        ? () {}
-                        : () => setState(() => _topicRotation++),
-                  ),
+                  _roomSettings(context, enabled: !isBusy),
                   if (_submissionError != null) ...[
-                    const SizedBox(height: Space.xs),
+                    const SizedBox(height: Space.sm),
                     Semantics(
                       liveRegion: true,
                       child: Text(
@@ -232,7 +263,128 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
             ),
           ),
         ),
-        _footer(context, profile, language, voice, roomId, isBusy),
+        _footer(
+          context,
+          practiceLanguage,
+          speakerLanguage,
+          voice,
+          roomId,
+          isBusy,
+        ),
+      ],
+    );
+  }
+
+  Widget _roomSettings(BuildContext context, {required bool enabled}) {
+    final topic = _topic.text.trim().isEmpty
+        ? _defaultRoomTopic
+        : _topic.text.trim();
+    final summaryTopic = topic.runes.length > 26
+        ? '${String.fromCharCodes(topic.runes.take(25))}…'
+        : topic;
+    final summary = context.l.roomCreationSettingsSummary(
+      summaryTopic,
+      _maxStageSeats,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          expanded: _settingsExpanded,
+          label: '${context.l.roomSettings}, $summary',
+          onTap: enabled
+              ? () => setState(() => _settingsExpanded = !_settingsExpanded)
+              : null,
+          child: ExcludeSemantics(
+            child: Material(
+              color: context.colors.surfaceContainerHigh,
+              shape: SadaShapes.large,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const ValueKey('create-room-settings-toggle'),
+                onTap: enabled
+                    ? () =>
+                          setState(() => _settingsExpanded = !_settingsExpanded)
+                    : null,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    Space.md,
+                    Space.sm,
+                    Space.sm,
+                    Space.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.tune),
+                      const SizedBox(width: Space.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.l.roomSettings,
+                              style: context.text.titleSmall,
+                            ),
+                            const SizedBox(height: Space.xs),
+                            Text(
+                              summary,
+                              style: context.text.bodySmall?.copyWith(
+                                color: context.colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        _settingsExpanded
+                            ? Icons.expand_less
+                            : Icons.expand_more,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (_settingsExpanded) ...[
+          const SizedBox(height: Space.sm),
+          TextFormField(
+            key: const ValueKey('create-room-topic'),
+            controller: _topic,
+            enabled: enabled,
+            maxLength: _maximumTopicLength,
+            maxLines: 2,
+            minLines: 1,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) => setState(() {}),
+            buildCounter: _topicCounter,
+            decoration: InputDecoration(
+              labelText: context.l.createRoomTopic,
+              hintText: _defaultRoomTopic,
+            ),
+          ),
+          const SizedBox(height: Space.xs),
+          DropdownButtonFormField<int>(
+            key: const ValueKey('create-room-stage-seats'),
+            initialValue: _maxStageSeats,
+            decoration: InputDecoration(labelText: context.l.stageSeats),
+            items: [
+              for (
+                var seats = _minimumStageSeats;
+                seats <= _maximumStageSeats;
+                seats++
+              )
+                DropdownMenuItem(value: seats, child: Text('$seats')),
+            ],
+            onChanged: !enabled
+                ? null
+                : (value) {
+                    if (value != null) setState(() => _maxStageSeats = value);
+                  },
+          ),
+        ],
       ],
     );
   }
@@ -240,14 +392,14 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
   Widget _header(BuildContext context) => Padding(
     padding: const EdgeInsetsDirectional.fromSTEB(
       Space.lg,
-      Space.sm,
-      Space.sm,
       Space.xs,
+      Space.sm,
+      0,
     ),
     child: Row(
       children: [
         Expanded(
-          child: Text(context.l.createRoom, style: context.text.titleLarge),
+          child: Text(context.l.startARoom, style: context.text.titleLarge),
         ),
         IconButton(
           tooltip: context.l.close,
@@ -260,8 +412,8 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
 
   Widget _footer(
     BuildContext context,
-    MemberProfile profile,
-    String language,
+    String practiceLanguage,
+    String speakerLanguage,
     LiveVoice voice,
     String? roomId,
     bool isBusy,
@@ -281,9 +433,12 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                 onPressed: () => Navigator.pop(context, roomId),
                 child: Text(context.l.returnRoom),
               )
-            : FilledButton(
-                onPressed: isBusy ? null : () => _startRoom(profile, language),
-                child: isBusy
+            : FilledButton.icon(
+                onPressed: isBusy
+                    ? null
+                    : () => _startRoom(practiceLanguage, speakerLanguage),
+                icon: const Icon(Icons.mic_none),
+                label: isBusy
                     ? Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -340,57 +495,123 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
     ],
   );
 
+  Widget? _titleCounter(
+    BuildContext context, {
+    required int currentLength,
+    required bool isFocused,
+    required int? maxLength,
+  }) => currentLength < _maximumTitleLength - 16
+      ? const SizedBox.shrink()
+      : Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            context.l.roomTitleCount(currentLength, _maximumTitleLength),
+            style: context.text.labelSmall,
+          ),
+        );
+
+  Widget? _topicCounter(
+    BuildContext context, {
+    required int currentLength,
+    required bool isFocused,
+    required int? maxLength,
+  }) => currentLength < _maximumTopicLength - 20
+      ? const SizedBox.shrink()
+      : Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: Text(
+            context.l.roomTitleCount(currentLength, _maximumTopicLength),
+            style: context.text.labelSmall,
+          ),
+        );
+
   String? _validateTitle(String? value) {
     final title = value?.trim() ?? '';
     if (title.isEmpty) return context.l.startRoomTitleRequired;
-    if (title.length > _maximumTitleLength) {
-      return context.l.startRoomTitleTooLong;
-    }
     return null;
   }
 
-  List<String> _quickLanguages(MemberProfile profile) {
-    final preferred = <String>[
-      ?_selectedLanguage,
-      ?widget.initialLanguage,
-      ...profile.learning,
-      ...profile.nativeLanguages,
-      profile.nativeLanguage,
-    ];
-    final supported = <String>{...languageCodes, ...preferred};
-    return [
-      for (final code in preferred.toSet())
-        if (supported.contains(code)) code,
-    ];
+  String _practiceLanguageFor(MemberProfile profile) {
+    final selected =
+        _practiceLanguage ?? _supportedCode(widget.initialLanguage);
+    if (selected != null) return selected;
+    final learning = profile.learning
+        .map(_supportedCode)
+        .whereType<String>()
+        .firstOrNull;
+    if (learning != null) return learning;
+    final speaker = _supportedCode(profile.nativeLanguage) ?? 'en';
+    return speaker == 'es' ? 'en' : 'es';
   }
 
-  String _effectiveLanguage(MemberProfile profile, List<String> languages) {
-    if (_selectedLanguage != null && languages.contains(_selectedLanguage)) {
-      return _selectedLanguage!;
-    }
-    if (profile.learning.isNotEmpty &&
-        languages.contains(profile.learning.first)) {
-      return profile.learning.first;
-    }
-    if (languages.contains(profile.nativeLanguage)) {
-      return profile.nativeLanguage;
-    }
-    return languages.first;
+  String _speakerLanguageFor(MemberProfile profile) =>
+      _speakerLanguage ??
+      _supportedCode(widget.initialNativeLanguage) ??
+      _supportedCode(profile.nativeLanguage) ??
+      'en';
+
+  String? _supportedCode(String? code) {
+    if (code == null) return null;
+    final normalized = baseLanguageCode(code);
+    return languageByCode.containsKey(normalized) ? normalized : null;
   }
 
-  Future<void> _openLanguagePicker(String selectedLanguage) =>
-      showLanguagePickerSheet(
-        context,
-        selectedLanguage: selectedLanguage,
-        onSelected: (value) {
-          if (value != null && mounted) {
-            setState(() {
-              _selectedLanguage = value;
-              _submissionError = null;
-            });
-          }
-        },
-      );
+  DailyConversationPrompt? _suggestionFor(
+    MemberProfile profile,
+    String practiceLanguage,
+  ) {
+    final suggestions = DailyConversationPrompt.suggestionsForLanguage(
+      practiceLanguage,
+      interests: profile.details.interests,
+      learningObjectives: profile.details.learningObjectives,
+      rotation: _topicRotation,
+      count: 1,
+    );
+    if (suggestions.isEmpty ||
+        suggestions.first.topicLanguage != baseLanguageCode(practiceLanguage)) {
+      return null;
+    }
+    return suggestions.first;
+  }
+
+  Future<void> _openLanguagePicker(
+    MemberProfile profile,
+    String selectedLanguage,
+    String title,
+    ValueChanged<String> onSelected,
+  ) async {
+    FocusScope.of(context).unfocus();
+    await showLanguagePicker(
+      context,
+      title: title,
+      selectedLanguage: selectedLanguage,
+      preferredLanguages: [
+        ...profile.learning,
+        profile.nativeLanguage,
+        ...profile.nativeLanguages,
+      ],
+      onSelected: (value) {
+        if (value != null && mounted) {
+          setState(() {
+            onSelected(value);
+            _submissionError = null;
+          });
+        }
+      },
+    );
+  }
+
+  void _setPracticeLanguage(String code) => _practiceLanguage = code;
+
+  void _setSpeakerLanguage(String code) => _speakerLanguage = code;
+
+  void _swapLanguages(String practiceLanguage, String speakerLanguage) {
+    setState(() {
+      _practiceLanguage = speakerLanguage;
+      _speakerLanguage = practiceLanguage;
+      _submissionError = null;
+    });
+  }
 
   void _useSuggestion(String topic) {
     _title.value = TextEditingValue(
@@ -400,31 +621,33 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
     setState(() => _submissionError = null);
   }
 
-  Future<void> _startRoom(MemberProfile profile, String language) async {
-    if (_submitting) return;
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<void> _startRoom(
+    String practiceLanguage,
+    String speakerLanguage,
+  ) async {
+    if (_submitting || !(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     final voice = ref.read(liveVoiceProvider);
     if (voice.roomId != null) {
       setState(() => _submissionError = context.l.alreadyInRoom);
       return;
     }
-    if (voice.busy) {
-      return;
-    }
+    if (voice.busy) return;
     setState(() {
       _submitting = true;
       _submissionError = null;
     });
     try {
       final id = await voice.create(
-        _title.text.trim(),
-        language,
-        profile.nativeLanguage,
+        title: _title.text.trim(),
+        topic: _topic.text.trim().isEmpty
+            ? _defaultRoomTopic
+            : _topic.text.trim(),
+        targetLanguage: practiceLanguage,
+        nativeLanguage: speakerLanguage,
+        maxStageSeats: _maxStageSeats,
       );
-      if (mounted && id != null) {
-        Navigator.pop(context, id);
-      }
+      if (mounted && id != null) Navigator.pop(context, id);
       if (mounted && id == null && voice.roomId == null) {
         setState(() => _submissionError = context.l.roomStartFailed);
       }
@@ -434,4 +657,9 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       if (mounted) setState(() => _submitting = false);
     }
   }
+
+  bool _validSeatCount(int? value) =>
+      value != null &&
+      value >= _minimumStageSeats &&
+      value <= _maximumStageSeats;
 }

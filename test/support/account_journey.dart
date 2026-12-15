@@ -326,7 +326,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.tap(find.text('Sign in'));
   await tester.pumpAndSettle();
   await tester.enterText(find.byType(TextFormField).first, 'Salma');
-  Future<void> choose(String label, String option) async {
+  Future<void> choose(String label, String optionLabel) async {
     final field = find.byWidgetPredicate(
       (w) =>
           w is DropdownButtonFormField<String> &&
@@ -335,7 +335,13 @@ Future<void> accountJourney(WidgetTester tester) async {
     await tester.ensureVisible(field);
     await tester.tap(field);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(option).last);
+    final option = find.text(optionLabel);
+    await tester.scrollUntilVisible(
+      option,
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(option);
     await tester.pumpAndSettle();
   }
 
@@ -571,10 +577,14 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.ensureVisible(find.text('Add language').last);
   await tester.pumpAndSettle();
   await tapText('Add language');
-  await tester.drag(find.byType(ListView).last, const Offset(0, -350));
+  await tester.enterText(
+    find.byKey(const ValueKey('language-picker-search')),
+    'German',
+  );
   await tester.pumpAndSettle();
-  await tapLanguageAction('Deutsch');
-  await waitFor(find.text('Deutsch'));
+  await tester.tap(find.byKey(const ValueKey('language-option-de')));
+  await tester.pumpAndSettle();
+  await waitFor(find.text('German'));
   expect(profile!['learningLanguages'].single['languageCode'], 'de');
   final languageMenu = find.byTooltip('Manage learning language');
   await tester.ensureVisible(languageMenu);
