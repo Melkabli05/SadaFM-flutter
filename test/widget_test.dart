@@ -219,7 +219,9 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     await tester.pumpAndSettle();
     expect(find.textContaining('On stage ·'), findsNothing);
-    expect(find.byKey(const ValueKey('preview-room-toolbar')), findsNothing);
+    expect(find.byKey(const ValueKey('preview-room-toolbar')), findsOneWidget);
+    expect(find.byTooltip('Mute'), findsOneWidget);
+    expect(find.byTooltip('Leave'), findsOneWidget);
     final send = find.byTooltip('Send comment');
     expect(tester.getRect(send).bottom, lessThanOrEqualTo(340));
     await tester.tap(send);

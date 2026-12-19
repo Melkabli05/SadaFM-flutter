@@ -46,12 +46,8 @@ class AppShell extends ConsumerWidget {
       ),
       (Icons.person_outline, Icons.person, context.l.profile, 0, null),
     ];
-    Widget icon(IconData i, int count) => Badge.count(
-      isLabelVisible: count > 0,
-      count: count,
-      maxCount: 99,
-      child: Icon(i),
-    );
+    Widget icon(IconData i, int count) =>
+        sadaNavigationBadge(context, i, count);
     void create() => createDemoRoom(context, ref);
     void select(int index) => shell.goBranch(index, initialLocation: false);
     return DisplayFeatureSubScreen(

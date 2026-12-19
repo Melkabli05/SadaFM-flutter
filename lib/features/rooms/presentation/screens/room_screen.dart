@@ -208,82 +208,89 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             ),
             Material(
               color: context.colors.surface,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  Space.md,
-                  Space.xs,
-                  Space.md,
-                  Space.sm,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    RoomCommentInput(
-                      fieldKey: ValueKey('preview-room-comment-${room.id}'),
-                      controller: draft,
-                      onChanged: controller.saveDraft,
-                      onSend: send,
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: SadaBreakpoints.contentMaxWidth,
+                  ),
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.fromSTEB(
+                      Space.md,
+                      Space.xs,
+                      Space.md,
+                      keyboard ? Space.xs : Space.sm,
                     ),
-                    if (!keyboard) ...[
-                      const SizedBox(height: Space.sm),
-                      SadaExpressiveToolbar(
-                        key: const ValueKey('preview-room-toolbar'),
-                        fillWidth: false,
-                        primary: RoomParticipationButton(
-                          label: session.onStage
-                              ? (session.muted
-                                    ? context.l.unmute
-                                    : context.l.mute)
-                              : (session.handRaised
-                                    ? context.l.cancelHand
-                                    : context.l.raiseHand),
-                          icon: session.onStage
-                              ? (session.muted
-                                    ? Icons.mic_off_outlined
-                                    : Icons.mic)
-                              : (session.handRaised
-                                    ? Icons.back_hand
-                                    : Icons.back_hand_outlined),
-                          toggled: session.onStage
-                              ? !session.muted
-                              : session.handRaised,
-                          onPressed: session.onStage
-                              ? controller.toggleMic
-                              : controller.raiseHand,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        RoomCommentInput(
+                          fieldKey: ValueKey('preview-room-comment-${room.id}'),
+                          controller: draft,
+                          onChanged: controller.saveDraft,
+                          onSend: send,
                         ),
-                        actions: [
-                          if (canHost)
-                            IconButton(
-                              tooltip: context.l.activities,
-                              icon: Icon(
-                                Icons.sports_esports_outlined,
-                                color: SadaAccent.lavender
-                                    .colors(context.colors)
-                                    .ink,
-                              ),
-                              onPressed: chooseActivity,
-                            ),
-                          if (!canHost && session.onStage)
-                            IconButton(
-                              tooltip: context.l.leaveStage,
-                              icon: const Icon(Icons.arrow_downward),
-                              onPressed: controller.leaveStage,
-                            ),
-                        ],
-                        trailingAction: IconButton.filledTonal(
-                          tooltip: context.l.leave,
-                          icon: const Icon(Icons.call_end_outlined),
-                          style: IconButton.styleFrom(
-                            shape: SadaShapes.large,
-                            backgroundColor:
-                                context.colors.surfaceContainerHigh,
-                            foregroundColor: context.colors.onSurface,
+                        SizedBox(height: keyboard ? Space.xs : Space.sm),
+                        SadaExpressiveToolbar(
+                          compact: keyboard,
+                          key: const ValueKey('preview-room-toolbar'),
+                          fillWidth: false,
+                          primary: RoomParticipationButton(
+                            label: session.onStage
+                                ? (session.muted
+                                      ? context.l.unmute
+                                      : context.l.mute)
+                                : (session.handRaised
+                                      ? context.l.cancelHand
+                                      : context.l.raiseHand),
+                            icon: session.onStage
+                                ? (session.muted
+                                      ? Icons.mic_off_outlined
+                                      : Icons.mic)
+                                : (session.handRaised
+                                      ? Icons.back_hand
+                                      : Icons.back_hand_outlined),
+                            toggled: session.onStage
+                                ? !session.muted
+                                : session.handRaised,
+                            onPressed: session.onStage
+                                ? controller.toggleMic
+                                : controller.raiseHand,
                           ),
-                          onPressed: _leave,
+                          actions: [
+                            if (!keyboard && canHost)
+                              IconButton(
+                                tooltip: context.l.activities,
+                                icon: Icon(
+                                  Icons.sports_esports_outlined,
+                                  color: SadaAccent.lavender
+                                      .colors(context.colors)
+                                      .ink,
+                                ),
+                                onPressed: chooseActivity,
+                              ),
+                            if (!canHost && session.onStage)
+                              IconButton(
+                                tooltip: context.l.leaveStage,
+                                icon: const Icon(Icons.arrow_downward),
+                                onPressed: controller.leaveStage,
+                              ),
+                          ],
+                          trailingAction: IconButton.filledTonal(
+                            tooltip: context.l.leave,
+                            icon: const Icon(Icons.call_end_outlined),
+                            style: IconButton.styleFrom(
+                              shape: SadaShapes.large,
+                              backgroundColor:
+                                  context.colors.surfaceContainerHigh,
+                              foregroundColor: context.colors.onSurface,
+                            ),
+                            onPressed: _leave,
+                          ),
                         ),
-                      ),
-                    ],
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),

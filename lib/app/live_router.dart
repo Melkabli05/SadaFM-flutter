@@ -339,12 +339,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
             imageUrl: profile.avatarUrl,
           );
     final alertBadge = unread > 0 ? c.l.navUnreadAlerts(unread) : null;
-    Widget alerts(IconData icon) => Badge.count(
-      count: unread,
-      maxCount: 99,
-      isLabelVisible: unread > 0,
-      child: Icon(icon),
-    );
+    Widget alerts(IconData icon) => sadaNavigationBadge(c, icon, unread);
     final items =
         <({String label, String? hint, Widget icon, Widget selectedIcon})>[
           (
@@ -362,17 +357,15 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
           (
             label: c.l.chats,
             hint: unreadChats > 0 ? '${c.l.unread}: $unreadChats' : null,
-            icon: Badge.count(
-              count: unreadChats,
-              maxCount: 99,
-              isLabelVisible: unreadChats > 0,
-              child: const Icon(Icons.chat_bubble_outline),
+            icon: sadaNavigationBadge(
+              c,
+              Icons.chat_bubble_outline,
+              unreadChats,
             ),
-            selectedIcon: Badge.count(
-              count: unreadChats,
-              maxCount: 99,
-              isLabelVisible: unreadChats > 0,
-              child: const Icon(Icons.chat_bubble),
+            selectedIcon: sadaNavigationBadge(
+              c,
+              Icons.chat_bubble,
+              unreadChats,
             ),
           ),
           (

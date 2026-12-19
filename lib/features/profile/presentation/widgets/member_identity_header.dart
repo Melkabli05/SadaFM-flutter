@@ -49,6 +49,7 @@ class MemberIdentityHeader extends StatelessWidget {
                     ),
                     Text(
                       '@$username',
+                      textDirection: TextDirection.ltr,
                       style: context.text.bodyMedium?.copyWith(
                         color: context.colors.onSurfaceVariant,
                       ),
