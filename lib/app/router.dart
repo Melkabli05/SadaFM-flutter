@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/layout/app_shell.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/active_room_bar.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/rooms_screen.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/screens/room_screen.dart';
 import 'package:sadafm_mobile/features/people/presentation/screens/people_screen.dart';
@@ -51,24 +52,36 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             ConversationScreen(id: state.pathParameters['id']!),
       ),
-      GoRoute(
-        path: '/connections',
-        builder: (context, state) => const ConnectionsScreen(),
-      ),
-      GoRoute(
-        path: '/blocks',
-        builder: (context, state) => const ConnectionsScreen(blockedOnly: true),
-      ),
-      GoRoute(
-        path: '/settings',
-        builder: (context, state) => const SettingsScreen(),
-      ),
-      GoRoute(
-        path: '/edit-profile',
-        builder: (context, state) => const EditProfileScreen(),
-      ),
+      for (final (path, screen) in <(String, Widget)>[
+        ('/connections', const ConnectionsScreen()),
+        ('/blocks', const ConnectionsScreen(blockedOnly: true)),
+        ('/settings', const SettingsScreen()),
+        ('/edit-profile', const EditProfileScreen()),
+      ])
+        GoRoute(
+          path: path,
+          builder: (_, _) => _PreviewDetailFrame(child: screen),
+        ),
     ],
   );
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// Keep the preview player on detail routes without adding a nested Navigator
+/// (the native app bar and system Back must still pop the actual route).
+class _PreviewDetailFrame extends StatelessWidget {
+  const _PreviewDetailFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Column(
+      children: [
+        Expanded(child: child),
+        ActiveRoomBar(compact: MediaQuery.viewInsetsOf(context).bottom > 0),
+      ],
+    ),
+  );
+}

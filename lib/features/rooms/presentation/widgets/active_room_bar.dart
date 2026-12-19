@@ -6,8 +6,12 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_return_ba
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 
 class ActiveRoomBar extends ConsumerWidget {
-  const ActiveRoomBar({this.includeBottomInset = true, super.key});
-  final bool includeBottomInset;
+  const ActiveRoomBar({
+    this.includeBottomInset = true,
+    this.compact = false,
+    super.key,
+  });
+  final bool includeBottomInset, compact;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(roomSessionProvider);
@@ -20,6 +24,7 @@ class ActiveRoomBar extends ConsumerWidget {
     return RoomReturnBar(
       key: const ValueKey('preview-room-return-bar'),
       includeBottomInset: includeBottomInset,
+      compact: compact,
       title: room.title,
       icon: Icons.graphic_eq,
       onReturn: () => context.push('/room/${room.id}'),

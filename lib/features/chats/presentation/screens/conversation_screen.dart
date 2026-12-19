@@ -112,7 +112,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (!keyboard) const ActiveRoomBar(includeBottomInset: false),
             if (!keyboard) const DemoNote(),
             Expanded(
               child: ms.isEmpty
@@ -185,6 +184,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 onCancelReply: () => setReply(null),
                 onSend: send,
               ),
+            const ActiveRoomBar(includeBottomInset: false, compact: true),
           ],
         ),
       ),

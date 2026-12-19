@@ -83,7 +83,10 @@ class AppShell extends ConsumerWidget {
                   child: Column(
                     children: [
                       Expanded(child: shell),
-                      ActiveRoomBar(includeBottomInset: wide || keyboard),
+                      ActiveRoomBar(
+                        includeBottomInset: wide || keyboard,
+                        compact: keyboard || shell.currentIndex == 2,
+                      ),
                     ],
                   ),
                 ),
