@@ -226,12 +226,86 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('alert swipe is reveal-only and shows only one RTL shortcut', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 700);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    String? open;
+    final removals = <String>[];
+    final items = [
+      _item('one', type: 'ROOM_DIRECT_INVITE'),
+      _item('two', type: 'ROOM_DIRECT_INVITE'),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          memberRelationshipProvider('actor').overrideWith((ref) async {
+            throw StateError('offline');
+          }),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          theme: SadaTheme.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: StatefulBuilder(
+            builder: (context, update) => _view(
+              items,
+              revealedAlertId: open,
+              onSwipeChanged: (id, revealed) => update(() {
+                if (revealed) {
+                  open = id;
+                } else if (open == id) {
+                  open = null;
+                }
+              }),
+              onRemove: (item) => removals.add(item.id),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final action = find.byTooltip('إزالة التنبيه');
+    final first = find.byKey(const ValueKey('alert-swipe-one'));
+    final second = find.byKey(const ValueKey('alert-swipe-two'));
+    expect(action, findsNothing);
+
+    await tester.drag(first, const Offset(-100, 0));
+    await tester.pumpAndSettle();
+    expect(action, findsNothing);
+
+    await tester.drag(first, const Offset(100, 0));
+    await tester.pumpAndSettle();
+    expect(action, findsOneWidget);
+    expect(open, 'one');
+    expect(removals, isEmpty);
+
+    await tester.drag(second, const Offset(100, 0));
+    await tester.pumpAndSettle();
+    expect(action, findsOneWidget);
+    expect(open, 'two');
+    expect(removals, isEmpty);
+
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(removals, ['two']);
+    expect(open, isNull);
+    expect(action, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 LiveAlertsView _view(
   List<InboxItem> items, {
   AlertRoomStatus status = AlertRoomStatus.unknown,
   ValueChanged<InboxItem>? onFollowBack,
+  String? revealedAlertId,
+  void Function(String, bool)? onSwipeChanged,
+  ValueChanged<InboxItem>? onRemove,
 }) => LiveAlertsView(
   items: items,
   imageOrigin: Uri.parse('https://example.test'),
@@ -255,7 +329,9 @@ LiveAlertsView _view(
   onOpenProfile: (_) {},
   onMarkRead: (_) {},
   onMarkAllRead: () {},
-  onRemove: (_) {},
+  revealedAlertId: revealedAlertId,
+  onSwipeChanged: onSwipeChanged,
+  onRemove: onRemove ?? (_) {},
   onClearHistory: () {},
   onOpenSettings: () {},
   onRetry: () {},

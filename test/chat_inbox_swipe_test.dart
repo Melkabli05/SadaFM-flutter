@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_swipe.dart';
+import 'package:sadafm_mobile/design_system/swipe_action_reveal.dart';
 
 void main() {
   for (final direction in TextDirection.values) {
@@ -112,7 +112,7 @@ Future<({List<String> actions, ScrollController scroll})> _pumpInbox(
                     ('first', 'First chat'),
                     ('second', 'Second chat'),
                   ])
-                    ChatInboxSwipe(
+                    SwipeActionReveal(
                       open: opened == id,
                       onOpenChanged: (open) => setState(() {
                         if (open || opened == id) opened = open ? id : null;

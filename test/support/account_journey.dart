@@ -460,7 +460,12 @@ Future<void> accountJourney(WidgetTester tester) async {
     await tapText('Remove');
   }
 
-  await openAlertActions();
+  final inviteSwipe = find.byKey(const ValueKey('alert-swipe-invite'));
+  await tester.drag(inviteSwipe, const Offset(-110, 0));
+  await tester.pumpAndSettle();
+  expect(deleted, isEmpty);
+  await tester.tap(find.byTooltip('Remove alert'));
+  await tester.pumpAndSettle();
   await tapText('Cancel');
   expect(deleted, isEmpty);
   await openAlertActions();

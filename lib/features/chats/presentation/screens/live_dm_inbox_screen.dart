@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_row.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_controls.dart';
-import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_swipe.dart';
+import 'package:sadafm_mobile/design_system/swipe_action_reveal.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -130,7 +130,7 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
       key: ValueKey('dm-inbox-${chat.id}'),
       padding: const EdgeInsets.only(bottom: Space.xs),
       child: supportsSwipe
-          ? ChatInboxSwipe(
+          ? SwipeActionReveal(
               open: revealed,
               onOpenChanged: reveal,
               enabled: !busy,

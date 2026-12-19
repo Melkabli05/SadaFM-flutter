@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/design_system/swipe_action_reveal.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
@@ -39,6 +40,8 @@ class LiveAlertsView extends StatelessWidget {
     required this.onRetryStream,
     required this.onLoadMore,
     required this.onEmptyAction,
+    this.revealedAlertId,
+    this.onSwipeChanged,
     super.key,
   });
 
@@ -70,6 +73,8 @@ class LiveAlertsView extends StatelessWidget {
   final VoidCallback onRetryStream;
   final VoidCallback onLoadMore;
   final VoidCallback onEmptyAction;
+  final String? revealedAlertId;
+  final void Function(String id, bool open)? onSwipeChanged;
 
   List<InboxItem> get _filteredItems =>
       items.where((item) => _matchesFilter(item, filter)).toList();
@@ -220,28 +225,48 @@ class LiveAlertsView extends StatelessWidget {
     bool first = true,
     bool last = true,
     bool compact = false,
-  }) => LiveAlertRow(
-    key: ValueKey(item.id),
-    item: item,
-    title: compact && item.body?.trim().isNotEmpty == true
-        ? item.body!
-        : _title(context, item),
-    imageOrigin: imageOrigin,
-    busy: busy,
-    relationshipBusy: relationshipBusyIds.contains(item.actorId),
-    action: actionFor(item),
-    roomStatus: roomStatusFor(item),
-    onOpen: () => onOpen(item),
-    onOpenProfile: () => onOpenProfile(item),
-    onMarkRead: () => onMarkRead(item),
-    onRemove: () => onRemove(item),
-    onFollowBack: () => onFollowBack(item),
-    onUnfollow: () => onUnfollow(item),
-    onToggleLiveAlerts: (previous) => onToggleLiveAlerts(item, previous),
-    first: first,
-    last: last,
-    compact: compact,
-  );
+  }) {
+    final swipe = onSwipeChanged;
+    final revealed = swipe != null && revealedAlertId == item.id;
+    final row = LiveAlertRow(
+      key: ValueKey(item.id),
+      item: item,
+      title: compact && item.body?.trim().isNotEmpty == true
+          ? item.body!
+          : _title(context, item),
+      imageOrigin: imageOrigin,
+      busy: busy,
+      relationshipBusy: relationshipBusyIds.contains(item.actorId),
+      action: actionFor(item),
+      roomStatus: roomStatusFor(item),
+      onOpen: () => revealed ? swipe(item.id, false) : onOpen(item),
+      onOpenProfile: () => onOpenProfile(item),
+      onMarkRead: () => onMarkRead(item),
+      onRemove: () => onRemove(item),
+      onFollowBack: () => onFollowBack(item),
+      onUnfollow: () => onUnfollow(item),
+      onToggleLiveAlerts: (previous) => onToggleLiveAlerts(item, previous),
+      first: first,
+      last: last,
+      compact: compact,
+    );
+    if (swipe == null) return row;
+    return SwipeActionReveal(
+      key: ValueKey('alert-swipe-${item.id}'),
+      open: revealed,
+      enabled: !busy,
+      destructive: true,
+      onOpenChanged: (open) => swipe(item.id, open),
+      actions: [
+        (
+          label: context.l.alertSwipeRemove,
+          icon: Icons.delete_outline,
+          onPressed: () => onRemove(item),
+        ),
+      ],
+      child: row,
+    );
+  }
 
   Widget _buildGroup(BuildContext context, List<InboxItem> items) {
     final first = items.first;

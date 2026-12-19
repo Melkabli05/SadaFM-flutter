@@ -4,50 +4,55 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 
-typedef ChatInboxSwipeAction = ({
+typedef SwipeActionRevealAction = ({
   String label,
   IconData icon,
   VoidCallback onPressed,
 });
 
 /// Touch shortcuts to existing inbox actions. A drag never invokes them.
-class ChatInboxSwipe extends StatefulWidget {
-  const ChatInboxSwipe({
+class SwipeActionReveal extends StatefulWidget {
+  const SwipeActionReveal({
     required this.open,
     required this.onOpenChanged,
     required this.actions,
     this.enabled = true,
+    this.destructive = false,
     required this.child,
     super.key,
   });
 
   final bool open;
   final ValueChanged<bool> onOpenChanged;
-  final List<ChatInboxSwipeAction> actions;
-  final bool enabled;
+  final List<SwipeActionRevealAction> actions;
+  final bool enabled, destructive;
   final Widget child;
 
   @override
-  State<ChatInboxSwipe> createState() => _ChatInboxSwipeState();
+  State<SwipeActionReveal> createState() => _SwipeActionRevealState();
 }
 
-class _ChatInboxSwipeState extends State<ChatInboxSwipe>
+class _SwipeActionRevealState extends State<SwipeActionReveal>
     with SingleTickerProviderStateMixin {
-  static const _width = 128.0;
+  double get _width => widget.actions.length * 64.0;
   static const _threshold = 44.0;
   static const _edge = 24.0;
 
   late final _position = AnimationController(
     vsync: this,
-    upperBound: _width,
-    value: widget.open ? _width : 0,
+    value: widget.open ? 1 : 0,
   );
   bool _dragging = false;
 
   @override
-  void didUpdateWidget(ChatInboxSwipe oldWidget) {
+  void didUpdateWidget(SwipeActionReveal oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.open != widget.open) _settle(widget.open);
+    if (oldWidget.actions.length != widget.actions.length) {
+      _position.stop();
+      _settle(widget.open);
+    } else if (oldWidget.open != widget.open) {
+      _settle(widget.open);
+    }
   }
 
   @override
@@ -71,12 +76,12 @@ class _ChatInboxSwipeState extends State<ChatInboxSwipe>
     final towardStart = Directionality.of(context) == TextDirection.ltr
         ? -delta
         : delta;
-    _position.value = (_position.value + towardStart).clamp(0.0, _width);
+    _position.value = (_position.value + towardStart / _width).clamp(0.0, 1.0);
   }
 
   void _settle(bool open) {
     _dragging = false;
-    final target = open ? _width : 0.0;
+    final target = open ? 1.0 : 0.0;
     final duration = SadaMotion.duration(context, SadaMotion.standard);
     if (duration == Duration.zero) {
       _position.value = target;
@@ -91,9 +96,10 @@ class _ChatInboxSwipeState extends State<ChatInboxSwipe>
 
   void _endDrag() {
     if (!_dragging) return;
+    final distance = _position.value * _width;
     final open = widget.open
-        ? _position.value > _width - _threshold
-        : _position.value >= _threshold;
+        ? distance > _width - _threshold
+        : distance >= _threshold;
     if (open == widget.open) {
       _settle(open);
     } else {
@@ -105,7 +111,7 @@ class _ChatInboxSwipeState extends State<ChatInboxSwipe>
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final enabled = widget.enabled;
+    final enabled = widget.enabled && widget.actions.isNotEmpty;
     return TapRegion(
       onTapOutside: widget.open ? (_) => widget.onOpenChanged(false) : null,
       child: AnimatedBuilder(
@@ -121,8 +127,8 @@ class _ChatInboxSwipeState extends State<ChatInboxSwipe>
           child: widget.child,
         ),
         builder: (context, child) {
-          final distance = _position.value;
-          final canActivate = enabled && widget.open && distance == _width;
+          final distance = _position.value * _width;
+          final canActivate = enabled && widget.open && _position.isCompleted;
           return ClipRect(
             child: Stack(
               children: [
@@ -149,6 +155,16 @@ class _ChatInboxSwipeState extends State<ChatInboxSwipe>
                                 IconButton.filledTonal(
                                   tooltip: action.label,
                                   icon: Icon(action.icon),
+                                  style: widget.destructive
+                                      ? IconButton.styleFrom(
+                                          backgroundColor: Theme.of(context)
+                                              .colorScheme
+                                              .errorContainer,
+                                          foregroundColor: Theme.of(context)
+                                              .colorScheme
+                                              .onErrorContainer,
+                                        )
+                                      : null,
                                   onPressed: () {
                                     widget.onOpenChanged(false);
                                     action.onPressed();

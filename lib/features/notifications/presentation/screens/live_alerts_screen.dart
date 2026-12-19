@@ -28,7 +28,7 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
   final List<InboxCursor?> _cursors = [null];
   final RestorableString _filter = RestorableString('all');
   bool _busy = false;
-  String? _openingRoom;
+  String? _openingRoom, _revealedAlert;
   final _relationshipBusy = <String>{};
 
   @override
@@ -62,7 +62,10 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
     bool cleared = false,
   }) async {
     if (_busy) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _revealedAlert = null;
+    });
     try {
       await operation(ref.read(liveInboxActionsProvider));
       if (cleared && mounted) {
@@ -254,7 +257,10 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
 
   void _setFilter(NotificationFilter filter) {
     if (_selectedFilter == filter) return;
-    setState(() => _filter.value = filter.name);
+    setState(() {
+      _filter.value = filter.name;
+      _revealedAlert = null;
+    });
   }
 
   @override
@@ -324,6 +330,16 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
                 unawaited(_change((actions) => actions.readThrough(front)));
               },
         onRemove: (item) => unawaited(_remove(item)),
+        revealedAlertId: _revealedAlert,
+        onSwipeChanged: (id, open) {
+          if (open) {
+            if (!_busy && _revealedAlert != id) {
+              setState(() => _revealedAlert = id);
+            }
+          } else if (_revealedAlert == id) {
+            setState(() => _revealedAlert = null);
+          }
+        },
         onClearHistory: () => unawaited(_clearHistory()),
         onOpenSettings: () => context.push('/settings'),
         onRetry: _retry,

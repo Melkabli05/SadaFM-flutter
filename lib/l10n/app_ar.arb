@@ -478,6 +478,7 @@
   "endActivity": "إنهاء النشاط",
   "closePoll": "إغلاق التصويت",
   "blockEffect": "سيؤدي هذا إلى إزالة المتابعة والحدّ من التواصل. يمكنك إلغاء الحظر من الإعدادات.",
+  "alertSwipeRemove": "إزالة التنبيه",
   "removeAlertConfirm": "هل تريد حذف هذا الإشعار؟",
   "someone": "أحد الأعضاء",
   "alertFollower": "بدأ {name} بمتابعتك",

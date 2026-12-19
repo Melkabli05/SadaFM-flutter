@@ -478,6 +478,7 @@
   "endActivity": "Terminer l’activité",
   "closePoll": "Clore le vote",
   "blockEffect": "Cette action supprime l’abonnement et limite les contacts. Vous pouvez débloquer cette personne dans les réglages.",
+  "alertSwipeRemove": "Supprimer l’alerte",
   "removeAlertConfirm": "Supprimer cette notification ?",
   "someone": "Quelqu’un",
   "alertFollower": "{name} vous suit",
