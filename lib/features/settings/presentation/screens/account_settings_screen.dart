@@ -10,6 +10,7 @@ import 'package:sadafm_mobile/features/profile/presentation/providers/member_pro
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/quiet_hours_sheet.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/device_push_tile.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
@@ -126,6 +127,10 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                 onUpdate: update,
                 onOpenBlocked: () => context.push('/blocks'),
                 devicePush: const DevicePushTile(),
+                quietHours: QuietHoursTile(
+                  value: preferences.quietHours,
+                  enabled: !saving && !preferencesState.isLoading,
+                ),
               ),
             ),
             const SizedBox(height: Space.lg),

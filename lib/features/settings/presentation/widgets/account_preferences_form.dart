@@ -19,6 +19,7 @@ class AccountPreferencesForm extends StatelessWidget {
     required this.onUpdate,
     required this.onOpenBlocked,
     this.devicePush,
+    this.quietHours,
     super.key,
   });
 
@@ -27,6 +28,7 @@ class AccountPreferencesForm extends StatelessWidget {
   final AccountPreferenceUpdate onUpdate;
   final VoidCallback onOpenBlocked;
   final Widget? devicePush;
+  final Widget? quietHours;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -266,10 +268,11 @@ class AccountPreferencesForm extends StatelessWidget {
               ? null
               : (value) => onUpdate(notification: key, enabled: value),
         ),
-      if (devicePush case final push?) ...[
+      if (devicePush != null || quietHours != null) ...[
         const Divider(),
         _groupTitle(context, context.l.settingsAlertDelivery),
-        push,
+        ?devicePush,
+        ?quietHours,
       ],
     ],
   );

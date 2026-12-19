@@ -1,0 +1,220 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/core/platform/device_timezone.dart';
+import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
+
+class QuietHoursTile extends ConsumerWidget {
+  const QuietHoursTile({required this.value, required this.enabled, super.key});
+
+  final QuietHours? value;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final account = ref.watch(sessionProvider).asData?.value;
+    final current = value;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.bedtime_outlined),
+      title: Text(context.l.quietHoursTitle),
+      subtitle: Text(
+        current == null
+            ? context.l.quietHoursOff
+            : '${current.start.format(context)} – ${current.end.format(context)} · ${current.timezone}',
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: !enabled || account == null
+          ? null
+          : () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              showDragHandle: true,
+              builder: (_) =>
+                  _QuietHoursSheet(initial: current, account: account),
+            ),
+    );
+  }
+}
+
+class _QuietHoursSheet extends ConsumerStatefulWidget {
+  const _QuietHoursSheet({required this.initial, required this.account});
+
+  final QuietHours? initial;
+  final String account;
+
+  @override
+  ConsumerState<_QuietHoursSheet> createState() => _QuietHoursSheetState();
+}
+
+class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
+  static const _overnightStart = TimeOfDay(hour: 22, minute: 0);
+  static const _overnightEnd = TimeOfDay(hour: 7, minute: 0);
+  late var _start = widget.initial?.start ?? _overnightStart;
+  late var _end = widget.initial?.end ?? _overnightEnd;
+  late Future<String?> _zone = currentIanaTimezone();
+  bool _saving = false;
+  Object? _error;
+
+  Future<void> _pickTime({required bool start}) async {
+    final time = await showTimePicker(
+      context: context,
+      initialTime: start ? _start : _end,
+    );
+    if (time == null || !mounted) return;
+    setState(() {
+      if (start) {
+        _start = time;
+      } else {
+        _end = time;
+      }
+    });
+  }
+
+  Future<void> _save(QuietHours? hours) async {
+    if (_saving || ref.read(sessionProvider).asData?.value != widget.account) {
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(accountPreferencesProvider.notifier).saveQuietHours(hours);
+      if (mounted &&
+          ref.read(sessionProvider).asData?.value == widget.account) {
+        Navigator.of(context).pop();
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (ref.watch(sessionProvider).asData?.value != widget.account) {
+      return const SizedBox.shrink();
+    }
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(context.l.quietHoursTitle, style: context.text.titleLarge),
+            const SizedBox(height: Space.xs),
+            Text(context.l.quietHoursSummary),
+            const SizedBox(height: Space.sm),
+            Wrap(
+              spacing: Space.xs,
+              children: [
+                for (final (label, start, end) in [
+                  (
+                    context.l.quietPresetOvernight,
+                    _overnightStart,
+                    _overnightEnd,
+                  ),
+                  (
+                    context.l.quietPresetLate,
+                    const TimeOfDay(hour: 23, minute: 30),
+                    const TimeOfDay(hour: 8, minute: 0),
+                  ),
+                  (
+                    context.l.quietPresetWorkday,
+                    const TimeOfDay(hour: 9, minute: 0),
+                    const TimeOfDay(hour: 17, minute: 0),
+                  ),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _start == start && _end == end,
+                    onSelected: _saving
+                        ? null
+                        : (_) => setState(() {
+                            _start = start;
+                            _end = end;
+                          }),
+                  ),
+              ],
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.l.quietHoursStart),
+              subtitle: Text(_start.format(context)),
+              trailing: const Icon(Icons.schedule),
+              onTap: _saving ? null : () => _pickTime(start: true),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(context.l.quietHoursEnd),
+              subtitle: Text(_end.format(context)),
+              trailing: const Icon(Icons.schedule),
+              onTap: _saving ? null : () => _pickTime(start: false),
+            ),
+            if (_start == _end)
+              Text(
+                context.l.quietHoursDifferent,
+                style: TextStyle(color: context.colors.error),
+              ),
+            FutureBuilder<String?>(
+              future: widget.initial == null ? _zone : null,
+              builder: (context, result) {
+                final zone = widget.initial?.timezone ?? result.data;
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (zone != null)
+                      Text(zone, style: context.text.bodySmall)
+                    else if (result.connectionState == ConnectionState.waiting)
+                      const LinearProgressIndicator()
+                    else
+                      TextButton(
+                        onPressed: () =>
+                            setState(() => _zone = currentIanaTimezone()),
+                        child: Text(context.l.quietHoursRetryZone),
+                      ),
+                    if (_error case final error?)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(requestMessage(context, error)),
+                      ),
+                    const SizedBox(height: Space.md),
+                    FilledButton(
+                      onPressed: _saving || zone == null || _start == _end
+                          ? null
+                          : () => _save((
+                              start: _start,
+                              end: _end,
+                              timezone: zone,
+                            )),
+                      child: Text(context.l.save),
+                    ),
+                    if (widget.initial != null)
+                      TextButton(
+                        onPressed: _saving ? null : () => _save(null),
+                        child: Text(context.l.quietHoursTurnOff),
+                      ),
+                    TextButton(
+                      onPressed: _saving
+                          ? null
+                          : () => Navigator.of(context).pop(),
+                      child: Text(context.l.cancel),
+                    ),
+                    if (_saving) const LinearProgressIndicator(),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

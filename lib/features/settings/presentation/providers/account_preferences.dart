@@ -5,10 +5,41 @@ import 'package:sadafm_mobile/features/settings/data/preferences_api.dart';
 
 enum RoomInvitePolicy { everyone, following, nobody }
 
+typedef QuietHours = ({TimeOfDay start, TimeOfDay end, String timezone});
+
+QuietHours? _parseQuietHours(Object? json) {
+  if (json is! Map) return null;
+  final start = _parseTime(json['start']);
+  final end = _parseTime(json['end']);
+  final timezone = json['timezone'];
+  if (start == null || end == null || timezone is! String || timezone.isEmpty) {
+    return null;
+  }
+  return (start: start, end: end, timezone: timezone);
+}
+
+TimeOfDay? _parseTime(Object? input) {
+  if (input is! String) return null;
+  final match = RegExp(r'^([0-9]{2}):([0-9]{2})(?::[0-9]{2}(?:\.[0-9]+)?)?$')
+      .firstMatch(input);
+  if (match == null) return null;
+  final hour = int.parse(match[1]!);
+  final minute = int.parse(match[2]!);
+  return hour < 24 && minute < 60
+      ? TimeOfDay(hour: hour, minute: minute)
+      : null;
+}
+
+String _wireTime(TimeOfDay time) =>
+    '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
 class AccountPreferences {
   AccountPreferences.fromJson(Map<String, dynamic> data, this.etag)
     : theme = ThemeMode.values.byName((data['theme'] as String).toLowerCase()),
       locale = Locale(data['uiLanguage'] as String),
+      quietHours = _parseQuietHours(
+        (data['notifications'] as Map?)?['quietHours'],
+      ),
       showOnlineStatus =
           ((data['privacy'] as Map?)?['showOnlineStatus'] as bool?) ?? true,
       invitePolicy = RoomInvitePolicy.values.byName(
@@ -34,6 +65,7 @@ class AccountPreferences {
           true;
   final ThemeMode theme;
   final Locale locale;
+  final QuietHours? quietHours;
   final bool showOnlineStatus,
       hostWentLive,
       roomDirectInvite,
@@ -71,21 +103,35 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
     RoomInvitePolicy? invitePolicy,
     String? notification,
     bool? enabled,
-  }) async {
+  }) => _update({
+    if (theme != null) 'theme': theme.name.toUpperCase(),
+    'uiLanguage': ?language,
+    if (showOnlineStatus != null || invitePolicy != null)
+      'privacy': {
+        'showOnlineStatus': ?showOnlineStatus,
+        'allowRoomInvites': ?invitePolicy?.name.toUpperCase(),
+      },
+    if (notification != null && enabled != null)
+      'notifications': {notification: enabled},
+  });
+
+  Future<void> saveQuietHours(QuietHours? value) => _update({
+    'notifications': {
+      'quietHours': value == null
+          ? null
+          : {
+              'start': _wireTime(value.start),
+              'end': _wireTime(value.end),
+              'timezone': value.timezone,
+            },
+    },
+  });
+
+  Future<void> _update(Map<String, Object?> changes) async {
     if (_saving) return;
     _saving = true;
     try {
-      final result = await api.update({
-        if (theme != null) 'theme': theme.name.toUpperCase(),
-        'uiLanguage': ?language,
-        if (showOnlineStatus != null || invitePolicy != null)
-          'privacy': {
-            'showOnlineStatus': ?showOnlineStatus,
-            'allowRoomInvites': ?invitePolicy?.name.toUpperCase(),
-          },
-        if (notification != null && enabled != null)
-          'notifications': {notification: enabled},
-      });
+      final result = await api.update(changes);
       if (ref.mounted) {
         state = AsyncData(
           AccountPreferences.fromJson(
