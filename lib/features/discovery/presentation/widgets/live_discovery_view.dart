@@ -185,7 +185,7 @@ class LiveDiscoveryView extends StatelessWidget {
                           header: true,
                           child: Text(
                             context.l.liveConversations,
-                            style: context.text.headlineSmall,
+                            style: context.text.titleLarge,
                           ),
                         ),
                         if (featuredRoom case final room?) ...[
@@ -208,7 +208,8 @@ class LiveDiscoveryView extends StatelessWidget {
                             autofocus: true,
                             textInputAction: TextInputAction.search,
                             decoration: InputDecoration(
-                              labelText: context.l.searchLoadedRooms,
+                              hintText: context.l.searchLoadedRooms,
+                              isDense: true,
                               prefixIcon: const Icon(Icons.search),
                               suffixIcon: hasQuery
                                   ? IconButton(

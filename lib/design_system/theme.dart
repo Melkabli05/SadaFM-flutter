@@ -433,6 +433,7 @@ abstract final class SadaTheme {
         side: BorderSide.none,
         backgroundColor: effectiveScheme.surfaceContainerHigh,
         selectedColor: effectiveScheme.primaryContainer,
+        checkmarkColor: effectiveScheme.onPrimaryContainer,
         labelStyle: text.labelLarge?.copyWith(color: effectiveScheme.onSurface),
         secondaryLabelStyle: text.labelLarge?.copyWith(
           color: effectiveScheme.onPrimaryContainer,

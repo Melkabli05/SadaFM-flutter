@@ -6,9 +6,13 @@ class DemoRoom {
     this.host,
     this.count, {
     this.owned = false,
+    this.topic,
+    this.nativeLanguage,
+    this.maxStageSeats = 8,
   });
   final String id, title, language, host;
-  final int count;
+  final int count, maxStageSeats;
+  final String? topic, nativeLanguage;
   final bool owned;
   List<String> get speakers => owned
       ? [host]
@@ -23,5 +27,5 @@ class DemoRoom {
             'Omar',
             'Sarah',
           ].where((n) => n != host),
-        ].take(8).toList();
+        ].take(maxStageSeats).toList();
 }

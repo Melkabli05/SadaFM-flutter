@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/expressive_toolbar.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -32,6 +33,7 @@ class StageActions extends StatelessWidget {
     required this.reactionAction,
     required this.activityAction,
     this.secondaryActions = const [],
+    this.compact = false,
     this.presentMoreSheet,
     super.key,
   });
@@ -56,6 +58,7 @@ class StageActions extends StatelessWidget {
   final Widget reactionAction;
   final Widget activityAction;
   final List<RoomToolbarAction> secondaryActions;
+  final bool compact;
   final Future<VoidCallback?> Function(BuildContext, WidgetBuilder)?
   presentMoreSheet;
 
@@ -70,7 +73,6 @@ class StageActions extends StatelessWidget {
         microphoneOn ||
         (!isListener && canPublish && !room.hostMuted(currentUserId));
     final raised = isListener && room.raised(currentUserId);
-    final toggleShape = canUseMicrophone ? microphoneOn : raised && !invited;
     final (label, icon, press) = switch ((
       canUseMicrophone,
       invited,
@@ -144,13 +146,6 @@ class StageActions extends StatelessWidget {
         ),
       ...secondaryActions,
     ];
-    final primaryBg = toggleShape || invited
-        ? context.colors.primary
-        : context.colors.primaryContainer;
-    final primaryFg = toggleShape || invited
-        ? context.colors.onPrimary
-        : context.colors.onPrimaryContainer;
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -164,41 +159,21 @@ class StageActions extends StatelessWidget {
           }, style: context.text.bodySmall),
         SadaExpressiveToolbar(
           key: const ValueKey('room-floating-toolbar'),
-          compact: MediaQuery.viewInsetsOf(context).bottom > 0,
-          primary: Semantics(
-            liveRegion: invited && !canUseMicrophone,
+          compact: compact,
+          primary: RoomParticipationButton(
+            label: label,
+            icon: icon,
+            onPressed: press,
+            attention: invited && !canUseMicrophone,
             toggled: canUseMicrophone
                 ? microphoneOn
                 : isListener && !room.canManage && !invited
                 ? raised
                 : null,
-            child: Material(
-              key: const ValueKey('room-primary-shape'),
-              animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-              shape: toggleShape ? SadaShapes.large : const CircleBorder(),
-              color: press == null
-                  ? context.colors.surfaceContainerHigh
-                  : primaryBg,
-              child: IconButton(
-                key: const ValueKey('room-participation'),
-                tooltip: label,
-                onPressed: press,
-                style: IconButton.styleFrom(
-                  shape: toggleShape ? SadaShapes.large : const CircleBorder(),
-                  foregroundColor: primaryFg,
-                ),
-                icon: AnimatedSwitcher(
-                  duration: SadaMotion.duration(context, SadaMotion.fast),
-                  switchInCurve: SadaMotion.effectsCurve,
-                  switchOutCurve: SadaMotion.effectsCurve,
-                  child: Icon(icon, key: ValueKey(icon)),
-                ),
-              ),
-            ),
           ),
           actions: [
-            reactionAction,
-            activityAction,
+            if (!compact) reactionAction,
+            if (!compact) activityAction,
             IconButton(
               key: const ValueKey('room-toolbar-more'),
               tooltip: requests == 0

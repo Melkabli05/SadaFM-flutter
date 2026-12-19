@@ -110,7 +110,7 @@ void main() {
     ctrl.save('chadia', 'First');
     ctrl.save('negan', 'Second');
     ctrl.save('chadia', '');
-    expect(c.read(chatDraftProvider)['negan'], 'Second');
-    expect(c.read(chatDraftProvider)['chadia'], isEmpty);
+    expect(c.read(chatDraftProvider)['negan']?.text, 'Second');
+    expect(c.read(chatDraftProvider)['chadia'], isNull);
   });
 }

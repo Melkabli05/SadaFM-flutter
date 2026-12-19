@@ -1,85 +1,78 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart' show Bidi;
+import 'package:intl/intl.dart' show Bidi, DateFormat;
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/message.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_bubble_frame.dart';
 
-class MessageBubble extends StatelessWidget {
-  const MessageBubble({super.key, required this.m, this.onReply});
+enum _MessageAction { copy, reply }
+
+class MessageBubble extends StatefulWidget {
+  const MessageBubble({required this.m, this.onReply, super.key});
   final ChatMessage m;
   final VoidCallback? onReply;
+
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: m.mine
-        ? AlignmentDirectional.centerEnd
-        : AlignmentDirectional.centerStart,
-    child: Container(
-      constraints: BoxConstraints(
-        maxWidth: (MediaQuery.sizeOf(context).width * .78)
-            .clamp(0.0, 480.0)
-            .toDouble(),
-      ),
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: m.mine
-            ? context.colors.surfaceContainerLow
-            : context.colors.surfaceContainer,
-        borderRadius: BorderRadiusDirectional.only(
-          topStart: const Radius.circular(20),
-          topEnd: const Radius.circular(20),
-          bottomStart: Radius.circular(m.mine ? 20 : 5),
-          bottomEnd: Radius.circular(m.mine ? 5 : 20),
-        ),
-      ),
-      child: GestureDetector(
-        onLongPress: () => showModalBottomSheet<void>(
-          context: context,
-          builder: (c) => SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.copy),
-                  title: Text(c.l.copyMessage),
-                  onTap: () {
-                    Clipboard.setData(ClipboardData(text: m.text));
-                    Navigator.pop(c);
-                  },
-                ),
-                if (onReply != null)
-                  ListTile(
-                    leading: const Icon(Icons.reply),
-                    title: Text(c.l.reply),
-                    onTap: () {
-                      Navigator.pop(c);
-                      onReply?.call();
-                    },
-                  ),
-              ],
+  State<MessageBubble> createState() => _MessageBubbleState();
+}
+
+class _MessageBubbleState extends State<MessageBubble> {
+  final menu = GlobalKey<PopupMenuButtonState<_MessageAction>>();
+
+  @override
+  Widget build(BuildContext context) {
+    final message = widget.m;
+    return ChatBubbleFrame(
+      own: message.mine,
+      onLongPress: () => menu.currentState?.showButtonMenu(),
+      action: PopupMenuButton<_MessageAction>(
+        key: menu,
+        tooltip: context.l.moreActions,
+        icon: const Icon(Icons.more_horiz),
+        onSelected: (action) {
+          switch (action) {
+            case _MessageAction.copy:
+              Clipboard.setData(ClipboardData(text: message.text));
+            case _MessageAction.reply:
+              widget.onReply?.call();
+          }
+        },
+        itemBuilder: (context) => [
+          if (widget.onReply != null)
+            PopupMenuItem(
+              value: _MessageAction.reply,
+              child: Text(context.l.reply),
             ),
+          PopupMenuItem(
+            value: _MessageAction.copy,
+            child: Text(context.l.dmCopy),
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (m.reply != null)
-              Text(
-                m.reply!,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.labelMedium,
-              ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (message.reply case final quote?) ...[
+            ChatReplyQuote(text: quote),
+            const SizedBox(height: Space.xs),
+          ],
+          Text(
+            message.text,
+            textDirection: Bidi.detectRtlDirectionality(message.text)
+                ? TextDirection.rtl
+                : TextDirection.ltr,
+          ),
+          if (message.createdAt case final time?) ...[
+            const SizedBox(height: Space.xs),
             Text(
-              m.text,
-              textDirection: Bidi.detectRtlDirectionality(m.text)
-                  ? TextDirection.rtl
-                  : TextDirection.ltr,
-              style: TextStyle(color: context.colors.onSurface),
+              DateFormat.Hm().format(time.toLocal()),
+              style: context.text.labelSmall,
             ),
           ],
-        ),
+        ],
       ),
-    ),
-  );
+    );
+  }
 }

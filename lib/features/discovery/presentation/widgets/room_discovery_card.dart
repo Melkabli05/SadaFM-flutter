@@ -21,9 +21,9 @@ class RoomDiscoveryCard extends StatelessWidget {
     this.joinBlocked = false,
     required this.pinned,
     required this.onAction,
-    required this.onTogglePin,
-    required this.onHide,
-    required this.onOpenProfile,
+    this.onTogglePin,
+    this.onHide,
+    this.onOpenProfile,
     super.key,
   });
 
@@ -39,9 +39,9 @@ class RoomDiscoveryCard extends StatelessWidget {
   final bool joinBlocked;
   final bool pinned;
   final VoidCallback onAction;
-  final VoidCallback onTogglePin;
-  final VoidCallback onHide;
-  final ValueChanged<String> onOpenProfile;
+  final VoidCallback? onTogglePin;
+  final VoidCallback? onHide;
+  final ValueChanged<String>? onOpenProfile;
 
   Future<void> _showPeople(BuildContext context) async {
     final host = room.hostId;
@@ -101,7 +101,7 @@ class RoomDiscoveryCard extends StatelessWidget {
         ),
       ),
     );
-    if (context.mounted && selected != null) onOpenProfile(selected);
+    if (context.mounted && selected != null) onOpenProfile?.call(selected);
   }
 
   @override
@@ -134,6 +134,9 @@ class RoomDiscoveryCard extends StatelessWidget {
         : null;
 
     final topic = room.topic.trim();
+    final canShowPeople =
+        onOpenProfile != null &&
+        (room.hostId != null || room.speakerProfiles.isNotEmpty);
     final hostLine = Row(
       children: [
         PersonAvatar(
@@ -207,7 +210,7 @@ class RoomDiscoveryCard extends StatelessWidget {
                             SadaStatusCue(
                               icon: Icons.sensors,
                               label: context.l.roomAttendance(room.count),
-                              color: SadaAccent.positive
+                              color: SadaAccent.coral
                                   .colors(context.colors)
                                   .ink,
                             )
@@ -243,37 +246,39 @@ class RoomDiscoveryCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(width: Space.xs),
-                PopupMenuButton<_RoomMenuAction>(
-                  tooltip: context.l.roomOptions,
-                  onSelected: (action) {
-                    switch (action) {
-                      case _RoomMenuAction.people:
-                        _showPeople(context);
-                      case _RoomMenuAction.pin:
-                        onTogglePin();
-                      case _RoomMenuAction.hide:
-                        onHide();
-                    }
-                  },
-                  itemBuilder: (context) => [
-                    if (room.hostId != null || room.speakerProfiles.isNotEmpty)
-                      PopupMenuItem(
-                        value: _RoomMenuAction.people,
-                        child: Text(context.l.roomKnownPeople),
-                      ),
-                    PopupMenuItem(
-                      value: _RoomMenuAction.pin,
-                      child: Text(
-                        pinned ? context.l.unpinRoom : context.l.pinRoom,
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: _RoomMenuAction.hide,
-                      child: Text(context.l.notInterested),
-                    ),
-                  ],
-                ),
+                if (onTogglePin != null || onHide != null || canShowPeople)
+                  PopupMenuButton<_RoomMenuAction>(
+                    tooltip: context.l.roomOptions,
+                    onSelected: (action) {
+                      switch (action) {
+                        case _RoomMenuAction.people:
+                          _showPeople(context);
+                        case _RoomMenuAction.pin:
+                          onTogglePin?.call();
+                        case _RoomMenuAction.hide:
+                          onHide?.call();
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      if (canShowPeople)
+                        PopupMenuItem(
+                          value: _RoomMenuAction.people,
+                          child: Text(context.l.roomKnownPeople),
+                        ),
+                      if (onTogglePin != null)
+                        PopupMenuItem(
+                          value: _RoomMenuAction.pin,
+                          child: Text(
+                            pinned ? context.l.unpinRoom : context.l.pinRoom,
+                          ),
+                        ),
+                      if (onHide != null)
+                        PopupMenuItem(
+                          value: _RoomMenuAction.hide,
+                          child: Text(context.l.notInterested),
+                        ),
+                    ],
+                  ),
               ],
             ),
             if (status != null) ...[

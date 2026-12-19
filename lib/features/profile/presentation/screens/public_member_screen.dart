@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -68,6 +69,7 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
     appBar: AppBar(title: Text(c.l.profile)),
     body: SafeArea(
       child: PageBody(
+        topPadding: Space.sm,
         children: [
           ref
               .watch(publicMemberProvider(widget.id))
@@ -91,19 +93,34 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                       MemberIdentityHeader(
                         name: m.name,
                         username: m.username,
-                        bio: m.bio,
                         avatarUrl: m.avatarUrl,
                         imageOrigin: imageOrigin,
+                        actions: own
+                            ? null
+                            : Wrap(
+                                spacing: Space.sm,
+                                runSpacing: Space.xs,
+                                children: [
+                                  DmOpenButton(peerId: m.id),
+                                  OutlinedButton(
+                                    onPressed: busy
+                                        ? null
+                                        : () => change(
+                                            block: false,
+                                            follow: !value.following,
+                                          ),
+                                    child: Text(
+                                      value.following
+                                          ? c.l.unfollow
+                                          : c.l.follow,
+                                    ),
+                                  ),
+                                ],
+                              ),
                       ),
-                      if (!own && m.matchExplanation != null)
-                        for (final reason in m.matchExplanation!.reasons.take(
-                          3,
-                        ))
-                          MatchReasonLabel(reason),
-                      ProfileDetailsSummary(m.details),
                       if (!own && value.liveRoomId != null)
                         Padding(
-                          padding: const EdgeInsets.only(top: 12),
+                          padding: const EdgeInsets.only(top: Space.sm),
                           child: FilledButton.icon(
                             onPressed: () => c.push(
                               '/room/${Uri.encodeComponent(value.liveRoomId!)}',
@@ -112,32 +129,35 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                             label: Text(c.l.joinLiveRoom),
                           ),
                         ),
-                      Text('${c.l.followers} · ${value.followers}'),
+                      const SizedBox(height: Space.sm),
+                      Text(
+                        '${c.l.followers} · ${value.followers}',
+                        style: c.text.bodyMedium?.copyWith(
+                          color: c.colors.onSurfaceVariant,
+                        ),
+                      ),
+                      if (!own && m.matchExplanation != null)
+                        for (final reason in m.matchExplanation!.reasons.take(
+                          3,
+                        ))
+                          MatchReasonLabel(reason),
+                      const SizedBox(height: Space.lg),
                       LanguageMatrixSection(userId: m.id, editable: own),
+                      const SizedBox(height: Space.lg),
+                      if (m.bio.trim().isNotEmpty) ...[
+                        Text(c.l.aboutMe, style: c.text.titleLarge),
+                        const SizedBox(height: Space.sm),
+                        Text(m.bio),
+                        const SizedBox(height: Space.lg),
+                      ],
+                      ProfileDetailsSummary(m.details),
                       if (!own)
-                        Wrap(
-                          spacing: 8,
-                          children: [
-                            FilledButton.tonal(
-                              style: c.tonalActionStyle,
-                              onPressed: busy
-                                  ? null
-                                  : () => change(
-                                      block: false,
-                                      follow: !value.following,
-                                    ),
-                              child: Text(
-                                value.following ? c.l.unfollow : c.l.follow,
-                              ),
-                            ),
-                            DmOpenButton(peerId: m.id),
-                            TextButton(
-                              onPressed: busy
-                                  ? null
-                                  : () => change(block: true, follow: false),
-                              child: Text(c.l.block),
-                            ),
-                          ],
+                        TextButton.icon(
+                          onPressed: busy
+                              ? null
+                              : () => change(block: true, follow: false),
+                          icon: const Icon(Icons.block),
+                          label: Text(c.l.block),
                         ),
                     ],
                   );

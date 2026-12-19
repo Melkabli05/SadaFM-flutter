@@ -990,5 +990,14 @@
   "publicAboutSada": "About SadaFM",
   "publicResourceOpenFailed": "Couldn’t open the browser.",
   "publicResourceCopy": "Copy link",
-  "publicResourceCopied": "Link copied."
+  "publicResourceCopied": "Link copied.",
+  "roomBannerMutedByHost": "Muted by host",
+  "roomBannerAudioFailed": "Audio connection failed",
+  "roomBannerAudioLost": "Audio connection lost",
+  "roomBannerAudioNotConnected": "Audio not connected",
+  "roomBannerMicDisconnected": "Microphone disconnected",
+  "roomBannerMicConnecting": "Connecting mic…",
+  "roomBannerMicWaiting": "Updating microphone availability…",
+  "roomBannerHostProfile": "Open {name}’s profile",
+  "@roomBannerHostProfile": {"placeholders": {"name": {"type": "String"}}}
 }

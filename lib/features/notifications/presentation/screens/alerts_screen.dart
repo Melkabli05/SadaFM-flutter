@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/notifications_provider.dart';
 
 class AlertsScreen extends ConsumerStatefulWidget {
@@ -26,6 +27,19 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
             )
             .toList()
           ..sort();
+    final filters = [
+      for (final (i, label) in [
+        context.l.all,
+        context.l.unread,
+        context.l.rooms,
+        context.l.social,
+      ].indexed)
+        ChoiceChip(
+          label: Text(label),
+          selected: filter == i,
+          onSelected: (_) => setState(() => filter = i),
+        ),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l.alerts),
@@ -61,29 +75,10 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
         ],
       ),
       body: PageBody(
+        topPadding: Space.sm,
         children: [
           const DemoNote(),
-          Text(
-            '${unread.length} ${context.l.unread}',
-            style: context.text.headlineSmall,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final (i, label) in [
-                context.l.all,
-                '${context.l.unread} ${unread.length}',
-                context.l.roomUpdates,
-                context.l.social,
-              ].indexed)
-                ChoiceChip(
-                  label: Text(label),
-                  selected: filter == i,
-                  onSelected: (_) => setState(() => filter = i),
-                ),
-            ],
-          ),
+          SadaFilterRow(children: filters),
           const SizedBox(height: 12),
           if (items.isEmpty)
             EmptyContent(
@@ -91,72 +86,81 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
               text: filter == 1 ? context.l.noUnread : context.l.noAlerts,
             ),
           for (final i in items)
-            ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              selected: unread.contains(i),
-              selectedTileColor: context.colors.surfaceContainer,
-              selectedColor: context.colors.onSurface,
-              leading: CircleAvatar(
-                backgroundColor: i == 0
-                    ? context.colors.surfaceContainerHigh
-                    : context.colors.secondaryContainer,
-                foregroundColor: i == 0
-                    ? context.colors.onSurfaceVariant
-                    : context.colors.onSecondaryContainer,
-                child: Icon(i == 0 ? Icons.history : Icons.person_add_alt),
-              ),
-              title: Text(
-                'Jilali 2 ${i == 0 ? context.l.hostedRoom : context.l.followedYou}',
-              ),
-              subtitle: i == 0
-                  ? Text('Spanish practice · ${context.l.roomEnded}')
-                  : null,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (unread.contains(i))
-                    Icon(Icons.circle, size: 8, color: context.colors.primary),
-                  PopupMenuButton<String>(
-                    onSelected: (action) {
-                      if (action == 'read') {
-                        unread.contains(i)
-                            ? ref.read(alertsProvider.notifier).read(i)
-                            : ref.read(alertsProvider.notifier).unread(i);
-                      } else {
-                        final wasUnread = unread.contains(i);
-                        ref.read(visibleAlertsProvider.notifier).remove(i);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(context.l.removed),
-                            action: SnackBarAction(
-                              label: context.l.undo,
-                              onPressed: () {
-                                if (mounted) {
-                                  ref
-                                      .read(visibleAlertsProvider.notifier)
-                                      .restore(i, wasUnread);
-                                }
-                              },
-                            ),
-                          ),
-                        );
-                      }
-                    },
-                    itemBuilder: (c) => [
-                      PopupMenuItem(
-                        value: 'read',
-                        child: Text(
-                          unread.contains(i) ? c.l.markOneRead : c.l.markUnread,
-                        ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                selected: unread.contains(i),
+                selectedTileColor: context.colors.surfaceContainer,
+                selectedColor: context.colors.onSurface,
+                leading: CircleAvatar(
+                  backgroundColor: i == 0
+                      ? context.colors.surfaceContainerHigh
+                      : context.colors.secondaryContainer,
+                  foregroundColor: i == 0
+                      ? context.colors.onSurfaceVariant
+                      : context.colors.onSecondaryContainer,
+                  child: Icon(i == 0 ? Icons.history : Icons.person_add_alt),
+                ),
+                title: Text(
+                  'Jilali 2 ${i == 0 ? context.l.hostedRoom : context.l.followedYou}',
+                ),
+                subtitle: i == 0
+                    ? Text('Spanish practice · ${context.l.roomEnded}')
+                    : null,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (unread.contains(i))
+                      Icon(
+                        Icons.circle,
+                        size: 8,
+                        color: context.colors.primary,
                       ),
-                      PopupMenuItem(value: 'remove', child: Text(c.l.remove)),
-                    ],
-                  ),
-                ],
+                    PopupMenuButton<String>(
+                      onSelected: (action) {
+                        if (action == 'read') {
+                          unread.contains(i)
+                              ? ref.read(alertsProvider.notifier).read(i)
+                              : ref.read(alertsProvider.notifier).unread(i);
+                        } else {
+                          final wasUnread = unread.contains(i);
+                          ref.read(visibleAlertsProvider.notifier).remove(i);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(context.l.removed),
+                              action: SnackBarAction(
+                                label: context.l.undo,
+                                onPressed: () {
+                                  if (mounted) {
+                                    ref
+                                        .read(visibleAlertsProvider.notifier)
+                                        .restore(i, wasUnread);
+                                  }
+                                },
+                              ),
+                            ),
+                          );
+                        }
+                      },
+                      itemBuilder: (c) => [
+                        PopupMenuItem(
+                          value: 'read',
+                          child: Text(
+                            unread.contains(i)
+                                ? c.l.markOneRead
+                                : c.l.markUnread,
+                          ),
+                        ),
+                        PopupMenuItem(value: 'remove', child: Text(c.l.remove)),
+                      ],
+                    ),
+                  ],
+                ),
+                onTap: () => ref.read(alertsProvider.notifier).read(i),
               ),
-              onTap: () => ref.read(alertsProvider.notifier).read(i),
             ),
         ],
       ),

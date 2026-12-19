@@ -19,7 +19,11 @@ class ConnectionsScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       children: [
         const DemoNote(),
-        if (ids.isEmpty) EmptyContent(icon: Icons.people_outline, text: empty),
+        if (ids.isEmpty)
+          EmptyContent(
+            icon: blockedOnly ? Icons.block_outlined : Icons.people_outline,
+            text: empty,
+          ),
         for (final p in demoPeople.where((p) => ids.contains(p.id)))
           ListTile(
             leading: PersonAvatar(p.name),

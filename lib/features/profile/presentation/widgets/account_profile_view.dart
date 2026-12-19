@@ -17,7 +17,6 @@ class AccountProfileView extends StatelessWidget {
     required this.onOpenFollowers,
     required this.onOpenFollowing,
     required this.onOpenAchievements,
-    required this.onReturnToRoom,
     required this.onSignOut,
     super.key,
   });
@@ -31,7 +30,6 @@ class AccountProfileView extends StatelessWidget {
   final VoidCallback onOpenFollowers;
   final VoidCallback onOpenFollowing;
   final VoidCallback onOpenAchievements;
-  final VoidCallback onReturnToRoom;
   final VoidCallback onSignOut;
 
   bool get _needsConversationStarter {
@@ -43,55 +41,64 @@ class AccountProfileView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PageBody(
+    topPadding: Space.sm,
     children: [
       MemberIdentityHeader(
         name: member.name,
         username: member.username,
-        bio: member.bio,
         avatarUrl: member.avatarUrl,
         imageOrigin: imageOrigin,
         actions: Wrap(
           spacing: Space.sm,
           runSpacing: Space.sm,
           children: [
-            AvatarUploadControl(upload: onUploadAvatar),
             FilledButton.tonalIcon(
               style: context.tonalActionStyle,
               onPressed: onEditProfile,
               icon: const Icon(Icons.edit_outlined),
               label: Text(context.l.editProfile),
             ),
+            AvatarUploadControl(upload: onUploadAvatar),
           ],
         ),
       ),
       if (member.socialStats case final stats?) ...[
-        const SizedBox(height: Space.md),
-        _ProfileConnectionLink(
-          key: const ValueKey('profile-followers'),
-          icon: Icons.people_outline,
-          title: context.l.followers,
-          count: stats.followerCount,
-          onTap: onOpenFollowers,
-        ),
-        _ProfileConnectionLink(
-          key: const ValueKey('profile-following'),
-          icon: Icons.person_add_alt,
-          title: context.l.following,
-          count: stats.followingCount,
-          onTap: onOpenFollowing,
+        const SizedBox(height: Space.sm),
+        LayoutBuilder(
+          builder: (context, bounds) {
+            final links = [
+              _ProfileConnectionLink(
+                key: const ValueKey('profile-followers'),
+                title: context.l.followers,
+                count: stats.followerCount,
+                onTap: onOpenFollowers,
+              ),
+              _ProfileConnectionLink(
+                key: const ValueKey('profile-following'),
+                title: context.l.following,
+                count: stats.followingCount,
+                onTap: onOpenFollowing,
+              ),
+            ];
+            return bounds.maxWidth >= 288 &&
+                    !SadaLayout.stacksForLargeText(context, at: 14)
+                ? Row(
+                    spacing: Space.sm,
+                    children: [for (final link in links) Expanded(child: link)],
+                  )
+                : Column(spacing: Space.xs, children: links);
+          },
         ),
       ],
-      if (roomId != null) ...[
-        const SizedBox(height: Space.md),
-        FilledButton.tonalIcon(
-          style: context.tonalActionStyle,
-          onPressed: onReturnToRoom,
-          icon: const Icon(Icons.headphones),
-          label: Text(context.l.returnRoom),
-        ),
-      ],
-      const SizedBox(height: Space.md),
+      const SizedBox(height: Space.lg),
       const LanguageMatrixSection(userId: 'me', editable: true),
+      const SizedBox(height: Space.lg),
+      if (member.bio.trim().isNotEmpty) ...[
+        Text(context.l.aboutMe, style: context.text.titleLarge),
+        const SizedBox(height: Space.sm),
+        Text(member.bio),
+        const SizedBox(height: Space.lg),
+      ],
       if (_needsConversationStarter) _ConversationStarterCard(onEditProfile),
       ProfileDetailsSummary(member.details),
       ListTile(
@@ -129,26 +136,28 @@ class AccountProfileView extends StatelessWidget {
 
 class _ProfileConnectionLink extends StatelessWidget {
   const _ProfileConnectionLink({
-    required this.icon,
     required this.title,
     required this.count,
     required this.onTap,
     super.key,
   });
 
-  final IconData icon;
   final String title;
   final int count;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: Icon(icon),
-    title: Text(title),
-    subtitle: Text('$count'),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: onTap,
+  Widget build(BuildContext context) => Material(
+    color: context.colors.surfaceContainerLow,
+    shape: SadaShapes.large,
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
+      title: Text('$count', style: context.text.titleLarge),
+      subtitle: Text(title),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    ),
   );
 }
 

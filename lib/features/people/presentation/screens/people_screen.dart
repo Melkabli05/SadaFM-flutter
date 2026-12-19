@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/people/data/demo_people.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
@@ -19,12 +20,14 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(context.l.people)),
     body: PageBody(
+      topPadding: Space.sm,
       children: [
         const DemoNote(),
         TextField(
           onChanged: (v) => setState(() => query = v),
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search),
+            isDense: true,
             hintText: context.l.search,
           ),
         ),

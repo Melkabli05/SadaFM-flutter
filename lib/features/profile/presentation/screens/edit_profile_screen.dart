@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/language_level_sheet.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -31,6 +32,18 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     super.dispose();
   }
 
+  Future<void> _selectLevel(String language) async {
+    final selected = await showLanguageLevelSheet(
+      context,
+      language: language,
+      current: learning[language]!,
+      levels: const ['beginner', 'intermediate', 'advanced'],
+    );
+    if (mounted && selected != null) {
+      setState(() => learning[language] = selected);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(context.l.editProfile)),
@@ -41,6 +54,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           TextFormField(
             controller: name,
             maxLength: 50,
+            buildCounter: (
+              _, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => isFocused ? Text('$currentLength/$maxLength') : null,
             decoration: InputDecoration(labelText: context.l.displayName),
             validator: (v) =>
                 v == null || v.trim().isEmpty ? context.l.nameRequired : null,
@@ -49,8 +68,18 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           TextFormField(
             controller: bio,
             maxLength: 300,
+            minLines: 2,
             maxLines: 4,
-            decoration: InputDecoration(labelText: context.l.bio),
+            buildCounter: (
+              _, {
+              required currentLength,
+              required isFocused,
+              maxLength,
+            }) => isFocused ? Text('$currentLength/$maxLength') : null,
+            decoration: InputDecoration(
+              labelText: context.l.bio,
+              alignLabelWithHint: true,
+            ),
           ),
           Text(context.l.languages, style: context.text.titleLarge),
           ListTile(
@@ -69,28 +98,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 }
               }),
             ),
-          for (final code in ['en', 'fr'].where(learning.containsKey))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: DropdownButtonFormField<String>(
-                key: ValueKey(code),
-                initialValue: learning[code],
-                decoration: InputDecoration(
-                  labelText:
-                      '${languageLabel(context, code)} · ${context.l.languageLevel}',
-                ),
-                items: [
-                  for (final level in ['beginner', 'intermediate', 'advanced'])
-                    DropdownMenuItem(
-                      value: level,
-                      child: Text(levelLabel(context, level)),
-                    ),
-                ],
-                onChanged: (v) {
-                  if (v != null) setState(() => learning[code] = v);
-                },
+          for (final entry in learning.entries)
+            ListTile(
+              key: ValueKey('profile-level-${entry.key}'),
+              title: Text(
+                '${languageLabel(context, entry.key)} · ${context.l.languageLevel}',
               ),
+              subtitle: Text(levelLabel(context, entry.value)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _selectLevel(entry.key),
             ),
+          const SizedBox(height: 12),
           FilledButton(
             onPressed: () {
               if (form.currentState!.validate()) {

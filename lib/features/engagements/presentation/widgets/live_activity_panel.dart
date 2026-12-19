@@ -170,7 +170,10 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
           contentPadding: const EdgeInsetsDirectional.symmetric(
             horizontal: Space.md,
           ),
-          leading: Icon(Icons.interests_outlined, color: activityForeground),
+          leading: Icon(
+            activityIcon(type is String ? type : null),
+            color: activityForeground,
+          ),
           textColor: activityForeground,
           title: Text(activityTitle),
           subtitle: stripDetail == null
@@ -238,7 +241,13 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                               style: c.text.labelMedium,
                             ),
                           ),
-                        if (a['prompt'] is String) Text(a['prompt'] as String),
+                        if (a['prompt'] is String)
+                          Text(
+                            a['prompt'] as String,
+                            style: c.text.titleMedium?.copyWith(
+                              color: activityForeground,
+                            ),
+                          ),
                         if (flagAsset != null)
                           Padding(
                             padding: const EdgeInsets.symmetric(
@@ -259,35 +268,39 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                             child: Text(activitySummary!),
                           ),
                         if (options != null)
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              for (var i = 0; i < options.length; i++)
-                                if (revealedOption is int)
-                                  _RevealedAnswer(
-                                    text: options[i] as String,
-                                    correct: revealedOption == i,
-                                    chosenWrong:
-                                        selectedOption == i &&
-                                        revealedOption != i,
-                                  )
-                                else
-                                  ChoiceChip(
-                                    label: Text(options[i] as String),
-                                    selected: selectedOption == i,
-                                    onSelected:
-                                        enabled &&
-                                            !hasAnswer &&
-                                            !missingFlag &&
-                                            (type != 'TWO_TRUTHS' ||
-                                                a['authorId'] != me)
-                                        ? (_) => actions.guess(
-                                            a['id'] as String,
-                                            i,
-                                          )
-                                        : null,
-                                  ),
-                            ],
+                          Padding(
+                            padding: const EdgeInsets.only(top: Space.sm),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: Space.xs,
+                              children: [
+                                for (var i = 0; i < options.length; i++)
+                                  if (revealedOption is int)
+                                    _RevealedAnswer(
+                                      text: options[i] as String,
+                                      correct: revealedOption == i,
+                                      chosenWrong:
+                                          selectedOption == i &&
+                                          revealedOption != i,
+                                    )
+                                  else
+                                    ChoiceChip(
+                                      label: Text(options[i] as String),
+                                      selected: selectedOption == i,
+                                      onSelected:
+                                          enabled &&
+                                              !hasAnswer &&
+                                              !missingFlag &&
+                                              (type != 'TWO_TRUTHS' ||
+                                                  a['authorId'] != me)
+                                          ? (_) => actions.guess(
+                                              a['id'] as String,
+                                              i,
+                                            )
+                                          : null,
+                                    ),
+                              ],
+                            ),
                           ),
                         if (a['answerText'] is String)
                           Text(a['answerText'] as String),

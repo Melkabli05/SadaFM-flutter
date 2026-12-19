@@ -17,29 +17,39 @@ Future<DemoActivity?> showActivityLauncher(
         (
           DemoActivity.hotSeat,
           c.l.hotSeat,
-          Icons.local_fire_department,
+          activityIcon('HOT_SEAT'),
           activityAccent('HOT_SEAT'),
         ),
-        (DemoActivity.quiz, c.l.quiz, Icons.bolt, activityAccent('QUIZ_ROUND')),
+        (
+          DemoActivity.quiz,
+          c.l.quiz,
+          activityIcon('QUIZ_ROUND'),
+          activityAccent('QUIZ_ROUND'),
+        ),
         (
           DemoActivity.wordClue,
           c.l.wordClue,
-          Icons.translate,
+          activityIcon('WORD_CHALLENGE'),
           activityAccent('WORD_CHALLENGE'),
         ),
         (
           DemoActivity.twoTruths,
           c.l.twoTruths,
-          Icons.theater_comedy,
+          activityIcon('TWO_TRUTHS'),
           activityAccent('TWO_TRUTHS'),
         ),
         (
           DemoActivity.storyChain,
           c.l.storyChain,
-          Icons.auto_stories,
+          activityIcon('FINISH_SENTENCE'),
           activityAccent('FINISH_SENTENCE'),
         ),
-        (DemoActivity.poll, c.l.poll, Icons.poll, activityAccent('POLL')),
+        (
+          DemoActivity.poll,
+          c.l.poll,
+          activityIcon('POLL'),
+          activityAccent('POLL'),
+        ),
       ];
       return SafeArea(
         child: SingleChildScrollView(

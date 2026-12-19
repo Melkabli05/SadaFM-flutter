@@ -11,7 +11,7 @@ import 'package:sadafm_mobile/features/chats/presentation/screens/live_dm_thread
 import 'package:sadafm_mobile/features/chats/presentation/screens/dm_message_context_screen.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_in_room_banner.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/widgets/account_gate.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
@@ -194,148 +194,15 @@ class _FrameState extends ConsumerState<_LiveFrame> {
         children: [
           Expanded(child: widget.child),
           if (!_mainTabPaths.contains(widget.path))
-            _LiveRoomReturnBar(voice: voice, path: widget.path),
+            LiveInRoomBanner(
+              voice: voice,
+              path: widget.path,
+              compact:
+                  widget.path.startsWith('/chat/') ||
+                  MediaQuery.viewInsetsOf(c).bottom > 0,
+            ),
         ],
       ),
-    );
-  }
-}
-
-class _LiveRoomReturnBar extends ConsumerWidget {
-  const _LiveRoomReturnBar({required this.voice, this.path});
-
-  final LiveVoice voice;
-  final String? path;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profileId = ref.watch(memberProfileProvider).asData?.value?.id;
-    return ListenableBuilder(
-      listenable: voice,
-      builder: (context, _) {
-        final roomId = voice.roomId;
-        if (roomId == null || path == '/room/$roomId') {
-          return const SizedBox.shrink();
-        }
-        return Material(
-          key: const ValueKey('live-room-return-bar'),
-          color: Colors.transparent,
-          child: SafeArea(
-            top: false,
-            minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-            child: AnimatedContainer(
-              duration: SadaMotion.duration(context, SadaMotion.standard),
-              curve: SadaMotion.effectsCurve,
-              decoration: ShapeDecoration(
-                color: context.colors.surfaceContainer,
-                shape: SadaShapes.surface,
-              ),
-              child: InkWell(
-                customBorder: SadaShapes.surface,
-                onTap: () => context.push('/room/$roomId'),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
-                  child: Row(
-                    children: [
-                      SadaAccentIcon(
-                        icon: voice.connected
-                            ? Icons.graphic_eq
-                            : Icons.headset_off,
-                        accent: SadaAccent.ocean,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              voice.joined?.room.title ?? context.l.returnRoom,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.titleMedium?.copyWith(
-                                color: context.colors.onSurface,
-                              ),
-                            ),
-                            Wrap(
-                              spacing: Space.xs,
-                              runSpacing: 0,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                SadaStatusCue(
-                                  icon: voice.connected
-                                      ? Icons.sensors
-                                      : Icons.sync,
-                                  label: voice.connected
-                                      ? context.l.connected
-                                      : voice.reconnecting
-                                      ? context.l.reconnecting
-                                      : context.l.reconnect,
-                                  color: voice.connected
-                                      ? context.colors.primary
-                                      : context.colors.onSurfaceVariant,
-                                ),
-                                if (voice.micOn ||
-                                    (voice.connected && voice.mayPublish))
-                                  Text(
-                                    '· ${voice.micOn ? context.l.micOn : context.l.micOff}',
-                                    style: context.text.labelMedium?.copyWith(
-                                      color: context.colors.onSurfaceVariant,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (voice.micOn || (voice.connected && voice.mayPublish))
-                        IconButton.filledTonal(
-                          tooltip: voice.micOn
-                              ? context.l.mute
-                              : context.l.unmute,
-                          onPressed: voice.micOn || (voice.fresh && !voice.busy)
-                              ? () => voice.microphone(!voice.micOn)
-                              : null,
-                          style: IconButton.styleFrom(
-                            backgroundColor:
-                                context.colors.surfaceContainerHigh,
-                            foregroundColor: context.colors.onSurface,
-                          ),
-                          icon: Icon(voice.micOn ? Icons.mic : Icons.mic_off),
-                        ),
-                      if (profileId != null)
-                        IconButton(
-                          key: const ValueKey('mini-room-leave'),
-                          tooltip: context.l.leave,
-                          icon: const Icon(Icons.call_end_outlined),
-                          onPressed: voice.busy
-                              ? null
-                              : () async {
-                                  final confirmed = await confirmAction(
-                                    context,
-                                    context.l.leaveConfirm,
-                                    action: context.l.leave,
-                                    isDestructive: true,
-                                  );
-                                  if (confirmed &&
-                                      context.mounted &&
-                                      voice.roomId == roomId) {
-                                    await leaveLiveRoom(
-                                      context,
-                                      voice,
-                                      profileId,
-                                    );
-                                  }
-                                },
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 }
@@ -383,12 +250,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
             imageUrl: profile.avatarUrl,
           );
     final alertBadge = unread > 0 ? c.l.navUnreadAlerts(unread) : null;
-    Widget alerts(IconData icon) => Badge.count(
-      count: unread,
-      maxCount: 99,
-      isLabelVisible: unread > 0,
-      child: Icon(icon),
-    );
+    Widget alerts(IconData icon) => sadaNavigationBadge(c, icon, unread);
     final items =
         <({String label, String? hint, Widget icon, Widget selectedIcon})>[
           (
@@ -406,17 +268,15 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
           (
             label: c.l.chats,
             hint: unreadChats > 0 ? '${c.l.unread}: $unreadChats' : null,
-            icon: Badge.count(
-              count: unreadChats,
-              maxCount: 99,
-              isLabelVisible: unreadChats > 0,
-              child: const Icon(Icons.chat_bubble_outline),
+            icon: sadaNavigationBadge(
+              c,
+              Icons.chat_bubble_outline,
+              unreadChats,
             ),
-            selectedIcon: Badge.count(
-              count: unreadChats,
-              maxCount: 99,
-              isLabelVisible: unreadChats > 0,
-              child: const Icon(Icons.chat_bubble),
+            selectedIcon: sadaNavigationBadge(
+              c,
+              Icons.chat_bubble,
+              unreadChats,
             ),
           ),
           (
@@ -452,6 +312,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
                       selectedIndex: shell.currentIndex,
                       onDestinationSelected: select,
                       labelType: NavigationRailLabelType.all,
+                      scrollable: true,
                       leading: Padding(
                         padding: const EdgeInsets.only(bottom: Space.lg),
                         child: IconButton.filled(
@@ -486,7 +347,11 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
                 child: Column(
                   children: [
                     Expanded(child: shell),
-                    _LiveRoomReturnBar(voice: voice),
+                    LiveInRoomBanner(
+                      voice: voice,
+                      compact: keyboard || shell.currentIndex == 2,
+                      includeBottomInset: wide || keyboard,
+                    ),
                   ],
                 ),
               ),

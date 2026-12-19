@@ -9,6 +9,7 @@ class SadaExpressiveToolbar extends StatelessWidget {
     required this.actions,
     required this.trailingAction,
     this.compact = false,
+    this.fillWidth = true,
     super.key,
   });
 
@@ -19,6 +20,7 @@ class SadaExpressiveToolbar extends StatelessWidget {
   final List<Widget> actions;
   final Widget trailingAction;
   final bool compact;
+  final bool fillWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -65,8 +67,9 @@ class SadaExpressiveToolbar extends StatelessWidget {
               );
             }
             return Row(
+              mainAxisSize: fillWidth ? MainAxisSize.max : MainAxisSize.min,
               children: [
-                Expanded(child: capsule),
+                if (fillWidth) Expanded(child: capsule) else capsule,
                 const SizedBox(width: Space.sm),
                 exit,
               ],

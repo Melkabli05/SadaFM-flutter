@@ -423,7 +423,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('demo room stage fits three speakers across a phone window', (
+  testWidgets('demo room shows four speakers per row on a regular phone', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -452,6 +452,7 @@ void main() {
     final second = find.text('Jilali');
     final third = find.text('Adam');
     final fourth = find.text('Nora');
+    final fifth = find.text('Imane');
     expect(
       tester.getTopLeft(first).dy,
       closeTo(tester.getTopLeft(second).dy, 1),
@@ -462,6 +463,10 @@ void main() {
     );
     expect(
       tester.getTopLeft(fourth).dy,
+      closeTo(tester.getTopLeft(first).dy, 1),
+    );
+    expect(
+      tester.getTopLeft(fifth).dy,
       greaterThan(tester.getTopLeft(first).dy),
     );
     expect(tester.takeException(), isNull);

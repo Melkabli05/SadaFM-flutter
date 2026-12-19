@@ -761,5 +761,13 @@
   "publicAboutSada": "À propos de SadaFM",
   "publicResourceOpenFailed": "Impossible d’ouvrir le navigateur.",
   "publicResourceCopy": "Copier le lien",
-  "publicResourceCopied": "Lien copié."
+  "publicResourceCopied": "Lien copié.",
+  "roomBannerMutedByHost": "Micro coupé par l’hôte",
+  "roomBannerAudioFailed": "Échec de la connexion audio",
+  "roomBannerAudioLost": "Connexion audio perdue",
+  "roomBannerAudioNotConnected": "Audio non connecté",
+  "roomBannerMicDisconnected": "Micro déconnecté",
+  "roomBannerMicConnecting": "Connexion du micro…",
+  "roomBannerMicWaiting": "Mise à jour des droits du micro…",
+  "roomBannerHostProfile": "Ouvrir le profil de {name}"
 }

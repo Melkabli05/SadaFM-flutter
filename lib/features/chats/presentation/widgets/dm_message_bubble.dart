@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' show Bidi, DateFormat;
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_bubble_frame.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -19,7 +20,7 @@ enum DmMessageAction {
   report,
 }
 
-class DmMessageBubble extends StatelessWidget {
+class DmMessageBubble extends StatefulWidget {
   const DmMessageBubble({
     required this.message,
     required this.own,
@@ -36,17 +37,18 @@ class DmMessageBubble extends StatelessWidget {
   final bool highlighted;
 
   @override
+  State<DmMessageBubble> createState() => _DmMessageBubbleState();
+}
+
+class _DmMessageBubbleState extends State<DmMessageBubble> {
+  final menu = GlobalKey<PopupMenuButtonState<DmMessageAction>>();
+
+  @override
   Widget build(BuildContext context) {
-    final color = highlighted
-        ? context.colors.tertiaryContainer
-        : own
-        ? context.colors.primaryContainer
-        : context.colors.surfaceContainerHigh;
-    final ink = highlighted
-        ? context.colors.onTertiaryContainer
-        : own
-        ? context.colors.onPrimaryContainer
-        : context.colors.onSurface;
+    final message = widget.message;
+    final own = widget.own;
+    final active = widget.active;
+    final onAction = widget.onAction;
     final timestamp = DateFormat.Hm().format(message.createdAt.toLocal());
     final reply = message.reply;
     final gif = Uri.tryParse(message.mediaUrl ?? '');
@@ -59,135 +61,18 @@ class DmMessageBubble extends StatelessWidget {
           'cdn.klipy.com',
           'static.klipy.com',
         ].contains(gif.host);
-    return Align(
-      alignment: own
-          ? AlignmentDirectional.centerEnd
-          : AlignmentDirectional.centerStart,
-      child: FractionallySizedBox(
-        widthFactor: SadaLayout.stacksForLargeText(context, at: 16) ? .95 : .82,
-        child: Column(
-          crossAxisAlignment: own
-              ? CrossAxisAlignment.end
-              : CrossAxisAlignment.start,
-          children: [
-            Material(
-              color: color,
-              borderRadius: BorderRadiusDirectional.only(
-                topStart: const Radius.circular(20),
-                topEnd: const Radius.circular(20),
-                bottomStart: Radius.circular(own ? 20 : 6),
-                bottomEnd: Radius.circular(own ? 6 : 20),
-              ).resolve(Directionality.of(context)),
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  Space.md,
-                  Space.sm,
-                  Space.md,
-                  Space.sm,
-                ),
-                child: DefaultTextStyle.merge(
-                  style: TextStyle(color: ink),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!message.deleted && reply != null)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: Space.xs),
-                          child: Material(
-                            color: context.colors.surfaceContainerLow,
-                            shape: SadaShapes.medium,
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: reply.deleted ? null : onReplyTap,
-                              child: ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  minHeight: 48,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(Space.sm),
-                                  child: Text(
-                                    reply.deleted
-                                        ? context.l.dmDeleted
-                                        : reply.snippet ?? context.l.message,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.text.bodySmall?.copyWith(
-                                      color: context.colors.onSurface,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      if (message.deleted)
-                        Text(
-                          context.l.dmDeleted,
-                          style: const TextStyle(fontStyle: FontStyle.italic),
-                        )
-                      else if (message.invitation case final invite?)
-                        _InvitationCard(invitation: invite)
-                      else if (message.kind == 'GIF' && allowedGif)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(Space.sm),
-                          child: Image.network(
-                            gif.toString(),
-                            width: 180,
-                            fit: BoxFit.contain,
-                            semanticLabel: context.l.gif,
-                            errorBuilder: (_, _, _) => Text(context.l.gif),
-                          ),
-                        )
-                      else if (message.kind == 'VOICE_NOTE')
-                        DmVoiceMessage(message)
-                      else if (message.kind == 'CORRECTION') ...[
-                        Text(
-                          context.l.dmCorrection,
-                          style: context.text.labelMedium?.copyWith(color: ink),
-                        ),
-                        if (message.body case final original?)
-                          Text(
-                            original,
-                            style: const TextStyle(
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                        if (message.correctedBody case final corrected?)
-                          Text(corrected),
-                      ] else
-                        Text(message.body ?? context.l.message),
-                      const SizedBox(height: Space.xs),
-                      Text(
-                        message.edited
-                            ? '${context.l.dmEdited} · $timestamp'
-                            : timestamp,
-                        style: context.text.labelSmall?.copyWith(color: ink),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (!message.deleted && message.reactions.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: Space.xs),
-                child: Wrap(
-                  spacing: Space.xs,
-                  children: [
-                    for (final emoji
-                        in message.reactions.map((r) => r.emoji).toSet())
-                      Chip(
-                        label: Text(
-                          '$emoji ${message.reactions.where((r) => r.emoji == emoji).length}',
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            if (!message.deleted && onAction != null)
-              PopupMenuButton<DmMessageAction>(
-                key: ValueKey('dm-actions-${message.id}'),
+    final hasActions = !message.deleted && onAction != null;
+    return ChatBubbleFrame(
+      own: own,
+      highlighted: widget.highlighted,
+      onLongPress: hasActions
+          ? () => menu.currentState?.showButtonMenu()
+          : null,
+      action: hasActions
+          ? KeyedSubtree(
+              key: ValueKey('dm-actions-${message.id}'),
+              child: PopupMenuButton<DmMessageAction>(
+                key: menu,
                 tooltip: context.l.moreActions,
                 icon: const Icon(Icons.more_horiz),
                 onSelected: onAction,
@@ -233,8 +118,79 @@ class DmMessageBubble extends StatelessWidget {
                     ),
                 ],
               ),
+            )
+          : null,
+      footer: !message.deleted && message.reactions.isNotEmpty
+          ? Wrap(
+              spacing: Space.xs,
+              children: [
+                for (final emoji
+                    in message.reactions.map((r) => r.emoji).toSet())
+                  Chip(
+                    label: Text(
+                      '$emoji ${message.reactions.where((r) => r.emoji == emoji).length}',
+                    ),
+                  ),
+              ],
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!message.deleted && reply != null) ...[
+            ChatReplyQuote(
+              text: reply.deleted
+                  ? context.l.dmDeleted
+                  : reply.snippet ?? context.l.message,
+              onTap: reply.deleted ? null : widget.onReplyTap,
+            ),
+            const SizedBox(height: Space.xs),
           ],
-        ),
+          if (message.deleted)
+            Text(
+              context.l.dmDeleted,
+              style: const TextStyle(fontStyle: FontStyle.italic),
+            )
+          else if (message.invitation case final invite?)
+            _InvitationCard(invitation: invite)
+          else if (message.kind == 'GIF' && allowedGif)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Space.sm),
+              child: Image.network(
+                gif.toString(),
+                width: 180,
+                fit: BoxFit.contain,
+                semanticLabel: context.l.gif,
+                errorBuilder: (_, _, _) => Text(context.l.gif),
+              ),
+            )
+          else if (message.kind == 'VOICE_NOTE')
+            DmVoiceMessage(message)
+          else if (message.kind == 'CORRECTION') ...[
+            Text(context.l.dmCorrection, style: context.text.labelMedium),
+            if (message.body case final original?)
+              Text(
+                original,
+                style: const TextStyle(decoration: TextDecoration.lineThrough),
+              ),
+            if (message.correctedBody case final corrected?) Text(corrected),
+          ] else
+            Text(
+              message.body ?? context.l.message,
+              textDirection:
+                  Bidi.detectRtlDirectionality(
+                    message.body ?? context.l.message,
+                  )
+                  ? TextDirection.rtl
+                  : TextDirection.ltr,
+            ),
+          const SizedBox(height: Space.xs),
+          Text(
+            message.edited ? '${context.l.dmEdited} · $timestamp' : timestamp,
+            style: context.text.labelSmall,
+          ),
+        ],
       ),
     );
   }

@@ -69,32 +69,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('320 dp with large RTL labels uses the labeled fallback', (
-    tester,
-  ) async {
-    viewport(tester, 320);
-    final selected = <int>[];
-    await tester.pumpWidget(
-      app(
-        select: selected.add,
-        create: () {},
-        rtl: true,
-        scale: 2,
-        reduceMotion: true,
-      ),
-    );
-    final fallback = find.byKey(const ValueKey('sada-nav-labeled'));
-    expect(fallback, findsOneWidget);
-    for (final name in ['الغرف', 'الأشخاص', 'التنبيهات', 'الملف الشخصي']) {
-      expect(find.text(name), findsOneWidget);
-    }
-    final fab = tester.getCenter(find.byKey(const ValueKey('sada-nav-create')));
-    expect(fab.dx, lessThan(tester.getCenter(fallback).dx));
-    await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
-    await tester.pump();
-    expect(selected, [2]);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    '320 dp tall window with large RTL labels uses the labeled fallback',
+    (tester) async {
+      viewport(tester, 320);
+      tester.view.physicalSize = const Size(320, 1200);
+      final selected = <int>[];
+      await tester.pumpWidget(
+        app(
+          select: selected.add,
+          create: () {},
+          rtl: true,
+          scale: 2,
+          reduceMotion: true,
+        ),
+      );
+      final fallback = find.byKey(const ValueKey('sada-nav-labeled'));
+      expect(fallback, findsOneWidget);
+      for (final name in ['الغرف', 'الأشخاص', 'التنبيهات', 'الملف الشخصي']) {
+        expect(find.text(name), findsOneWidget);
+      }
+      final fab = tester.getCenter(
+        find.byKey(const ValueKey('sada-nav-create')),
+      );
+      expect(fab.dx, lessThan(tester.getCenter(fallback).dx));
+      await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
+      await tester.pump();
+      expect(selected, [2]);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
 
 class _NavFixture extends StatefulWidget {

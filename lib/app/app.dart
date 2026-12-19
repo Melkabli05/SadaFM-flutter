@@ -63,7 +63,7 @@ class SadaApp extends ConsumerWidget {
       highContrastDarkTheme: SadaTheme.highContrastDark,
       themeMode: preview
           ? ref.watch(themeProvider)
-          : prefs?.theme ?? ThemeMode.system,
+          : prefs?.theme ?? ThemeMode.light,
       locale: preview ? ref.watch(localeProvider) : prefs?.locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

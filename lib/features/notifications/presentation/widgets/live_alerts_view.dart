@@ -106,6 +106,7 @@ class LiveAlertsView extends StatelessWidget {
       ),
       body: SafeArea(
         child: PageBody(
+          topPadding: Space.sm,
           children: [
             if (streamError != null)
               RequestFeedback(streamError!, onRetryStream),
@@ -163,15 +164,11 @@ class LiveAlertsView extends StatelessWidget {
   Widget _buildFilters(BuildContext context) {
     final labels = {
       NotificationFilter.all: context.l.all,
-      NotificationFilter.unread: (unreadCount ?? 0) > 0
-          ? '${context.l.unread} · $unreadCount'
-          : context.l.unread,
+      NotificationFilter.unread: context.l.unread,
       NotificationFilter.live: context.l.rooms,
       NotificationFilter.social: context.l.social,
     };
-    return Wrap(
-      spacing: Space.xs,
-      runSpacing: Space.xs,
+    return SadaFilterRow(
       children: [
         for (final entry in labels.entries)
           ChoiceChip(

@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/engagements/models/ready_quiz_pack.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 enum RoomActivity {
@@ -188,11 +189,13 @@ class _EditState extends ConsumerState<ActivityEditor> {
   @override
   Widget build(BuildContext c) {
     final quickPrompt = _quickPrompt();
-    final groups = [
-      (c.l.activityConnect, [RoomActivity.hotSeat, RoomActivity.truths]),
-      (c.l.activityPractise, [RoomActivity.quiz, RoomActivity.word]),
-      (c.l.activityCreate, [RoomActivity.story]),
-      (c.l.activityDecide, [RoomActivity.poll]),
+    const orderedModes = [
+      RoomActivity.hotSeat,
+      RoomActivity.truths,
+      RoomActivity.quiz,
+      RoomActivity.word,
+      RoomActivity.story,
+      RoomActivity.poll,
     ];
     final choices = mode == RoomActivity.poll;
     final truths = mode == RoomActivity.truths;
@@ -207,7 +210,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(Space.lg),
         child: Form(
           key: form,
           child: Column(
@@ -235,30 +238,26 @@ class _EditState extends ConsumerState<ActivityEditor> {
                   ),
                 ),
               if (widget.modes.length > 1) ...[
-                for (final (label, options) in groups)
-                  if (options.any(widget.modes.contains)) ...[
-                    Text(label, style: c.text.labelMedium),
-                    Wrap(
-                      spacing: Space.sm,
-                      runSpacing: Space.xs,
-                      children: [
-                        for (final option in options.where(
-                          widget.modes.contains,
-                        ))
-                          ChoiceChip(
-                            label: Text(option.label(c)),
-                            selected: mode == option,
-                            materialTapTargetSize: MaterialTapTargetSize.padded,
-                            onSelected: busy
-                                ? null
-                                : (selected) {
-                                    if (selected) _selectMode(option);
-                                  },
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: Space.sm),
+                Wrap(
+                  spacing: Space.sm,
+                  runSpacing: Space.xs,
+                  children: [
+                    for (final option in orderedModes.where(
+                      widget.modes.contains,
+                    ))
+                      ChoiceChip(
+                        avatar: Icon(activityIcon(option.code), size: 18),
+                        label: Text(option.label(c)),
+                        selected: mode == option,
+                        materialTapTargetSize: MaterialTapTargetSize.padded,
+                        onSelected: busy
+                            ? null
+                            : (selected) {
+                                if (selected) _selectMode(option);
+                              },
+                      ),
                   ],
+                ),
               ] else ...[
                 Text(mode.label(c), style: c.text.titleMedium),
                 if (quickPrompt != null)

@@ -21,6 +21,6 @@ class FollowButton extends ConsumerWidget {
             onPressed: action,
             child: label,
           )
-        : FilledButton(onPressed: action, child: label);
+        : OutlinedButton(onPressed: action, child: label);
   }
 }

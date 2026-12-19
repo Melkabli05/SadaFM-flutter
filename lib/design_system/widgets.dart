@@ -146,10 +146,34 @@ class PersonAvatar extends StatelessWidget {
   }
 }
 
+/// A compact exclusive-filter strip; larger system text wraps naturally.
+class SadaFilterRow extends StatelessWidget {
+  const SadaFilterRow({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (SadaLayout.stacksForLargeText(context, at: 14)) {
+      return Wrap(spacing: Space.sm, runSpacing: Space.xs, children: children);
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(spacing: Space.sm, children: children),
+    );
+  }
+}
+
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.children, this.scrollController});
+  const PageBody({
+    super.key,
+    required this.children,
+    this.scrollController,
+    this.topPadding = Space.md,
+  });
   final List<Widget> children;
   final ScrollController? scrollController;
+  final double topPadding;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
@@ -163,9 +187,11 @@ class PageBody extends StatelessWidget {
       return ListView(
         controller: scrollController,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.symmetric(
-          horizontal: horizontalPadding,
-          vertical: Space.xl,
+        padding: EdgeInsets.fromLTRB(
+          horizontalPadding,
+          topPadding,
+          horizontalPadding,
+          Space.xl,
         ),
         children: children,
       );
@@ -257,7 +283,7 @@ class DemoNote extends StatelessWidget {
   const DemoNote({super.key});
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.md),
+    padding: const EdgeInsets.only(bottom: Space.sm),
     child: Row(
       children: [
         Icon(
@@ -266,7 +292,14 @@ class DemoNote extends StatelessWidget {
           color: context.colors.onSurfaceVariant,
         ),
         const SizedBox(width: 8),
-        Expanded(child: Text(context.l.demo, style: context.text.labelSmall)),
+        Expanded(
+          child: Text(
+            context.l.demo,
+            style: context.text.labelSmall?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+        ),
       ],
     ),
   );

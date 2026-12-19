@@ -761,5 +761,13 @@
   "publicAboutSada": "حول SadaFM",
   "publicResourceOpenFailed": "تعذّر فتح المتصفح.",
   "publicResourceCopy": "نسخ الرابط",
-  "publicResourceCopied": "تم نسخ الرابط."
+  "publicResourceCopied": "تم نسخ الرابط.",
+  "roomBannerMutedByHost": "كتم المضيف الميكروفون",
+  "roomBannerAudioFailed": "تعذّر الاتصال الصوتي",
+  "roomBannerAudioLost": "انقطع الاتصال الصوتي",
+  "roomBannerAudioNotConnected": "الصوت غير متصل",
+  "roomBannerMicDisconnected": "الميكروفون غير متصل",
+  "roomBannerMicConnecting": "جارٍ توصيل الميكروفون…",
+  "roomBannerMicWaiting": "جارٍ تحديث إمكانية استخدام الميكروفون…",
+  "roomBannerHostProfile": "افتح الملف الشخصي لـ {name}"
 }

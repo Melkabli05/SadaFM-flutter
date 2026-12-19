@@ -6,6 +6,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
+/// The tab's semantic hint retains the count even when a numeric badge
+/// would obscure its icon with enlarged system text.
+Widget sadaNavigationBadge(BuildContext context, IconData icon, int count) {
+  final child = Icon(icon);
+  if (count <= 0) return child;
+  if (MediaQuery.textScalerOf(context).scale(12) >= 21) {
+    return Badge(child: child);
+  }
+  return Badge.count(count: count, maxCount: 99, child: child);
+}
+
 /// Presentation only. Branch selection and Create are owned by the app shell.
 class SadaExpressiveNavigation extends StatelessWidget {
   const SadaExpressiveNavigation({
@@ -45,6 +56,25 @@ class SadaExpressiveNavigation extends StatelessWidget {
     return maxWidth.ceilToDouble();
   }
 
+  double _labeledHeight(BuildContext context, double width, int columns) {
+    var total = 0.0, rowHeight = 0.0;
+    for (final (index, destination) in destinations.indexed) {
+      final painter = TextPainter(
+        text: TextSpan(text: destination.label, style: context.text.labelLarge),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.localeOf(context),
+      )..layout(maxWidth: width / columns - Space.xs * 2 - 0.01);
+      rowHeight = math.max(rowHeight, 24 + Space.xs * 3 + painter.height);
+      painter.dispose();
+      if ((index + 1) % columns == 0 || index == destinations.length - 1) {
+        total += math.max(Space.xxxxl, rowHeight);
+        rowHeight = 0;
+      }
+    }
+    return total + createExtent + Space.xs * 4 + Space.sm;
+  }
+
   @override
   Widget build(BuildContext context) {
     final create = SizedBox.square(
@@ -78,8 +108,12 @@ class SadaExpressiveNavigation extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 488),
             child: LayoutBuilder(
               builder: (context, bounds) {
-                final capsuleWidth = bounds.maxWidth - createExtent - Space.sm;
-                final usable = capsuleWidth - Space.xs * 2;
+                final fullWidth = bounds.maxWidth - Space.xs * 2;
+                final inlineWidth = fullWidth - createExtent - Space.sm;
+                final inline =
+                    (inlineWidth - extra) / destinations.length >=
+                    Space.xxxxl + 0.01;
+                final usable = inline ? inlineWidth : fullWidth;
                 final base = (usable - extra) / destinations.length;
                 final fallback =
                     base < Space.xxxxl + 0.01 ||
@@ -89,6 +123,57 @@ class SadaExpressiveNavigation extends StatelessWidget {
                   final columns = available / destinations.length >= extra
                       ? destinations.length
                       : 2;
+                  // On a short phone the fully labeled grid can cover more
+                  // than half the page. Keep every tab and the active label,
+                  // rather than reducing system text or hiding destinations.
+                  final viewport = MediaQuery.sizeOf(context).height;
+                  if (available >= destinations.length * Space.xxxxl &&
+                      _labeledHeight(context, available, columns) >
+                          viewport * .4) {
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ExcludeSemantics(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: Space.sm,
+                                  ),
+                                  child: Text(
+                                    destinations[selectedIndex].label,
+                                    style: labelStyle?.copyWith(
+                                      color: context.colors.primary,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            create,
+                          ],
+                        ),
+                        const SizedBox(height: Space.xs),
+                        Material(
+                          color: context.colors.surfaceContainer,
+                          shape: SadaShapes.pill,
+                          child: Padding(
+                            padding: const EdgeInsets.all(Space.xs),
+                            child: _tabBar(
+                              Row(
+                                key: const ValueKey('sada-nav-short'),
+                                children: [
+                                  for (var i = 0; i < destinations.length; i++)
+                                    Expanded(child: _destination(context, i)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -124,46 +209,59 @@ class SadaExpressiveNavigation extends StatelessWidget {
                     ],
                   );
                 }
-                return Row(
-                  children: [
-                    Expanded(
-                      child: Material(
-                        key: const ValueKey('sada-nav-capsule'),
-                        color: context.colors.surfaceContainer,
-                        shape: SadaShapes.pill,
-                        child: Padding(
-                          padding: const EdgeInsets.all(Space.xs),
-                          child: _tabBar(
-                            Row(
-                              children: [
-                                for (var i = 0; i < destinations.length; i++)
-                                  TweenAnimationBuilder<double>(
-                                    key: ValueKey('sada-nav-motion-$i'),
-                                    duration: SadaMotion.duration(
-                                      context,
-                                      SadaMotion.emphasized,
-                                    ),
-                                    curve: SadaMotion.spatialCurve,
-                                    tween: Tween(
-                                      begin: i == selectedIndex ? 1.0 : 0.0,
-                                      end: i == selectedIndex ? 1.0 : 0.0,
-                                    ),
-                                    builder: (context, progress, _) => SizedBox(
-                                      width: base + extra * progress - 0.01,
-                                      child: _destination(
-                                        context,
-                                        i,
-                                        labelWidth: extra,
-                                        labelProgress: progress,
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                final capsule = Material(
+                  key: const ValueKey('sada-nav-capsule'),
+                  color: context.colors.surfaceContainer,
+                  shape: SadaShapes.pill,
+                  child: Padding(
+                    padding: const EdgeInsets.all(Space.xs),
+                    child: _tabBar(
+                      Row(
+                        children: [
+                          for (var i = 0; i < destinations.length; i++)
+                            TweenAnimationBuilder<double>(
+                              key: ValueKey('sada-nav-motion-$i'),
+                              duration: SadaMotion.duration(
+                                context,
+                                SadaMotion.emphasized,
+                              ),
+                              curve: SadaMotion.spatialCurve,
+                              tween: Tween(
+                                begin: i == selectedIndex ? 1.0 : 0.0,
+                                end: i == selectedIndex ? 1.0 : 0.0,
+                              ),
+                              builder: (context, progress, _) => SizedBox(
+                                width: base + extra * progress - 0.01,
+                                child: _destination(
+                                  context,
+                                  i,
+                                  labelWidth: extra,
+                                  labelProgress: progress,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
+                        ],
                       ),
                     ),
+                  ),
+                );
+                if (!inline) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: create,
+                      ),
+                      const SizedBox(height: Space.xs),
+                      capsule,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: capsule),
                     const SizedBox(width: Space.sm),
                     create,
                   ],
