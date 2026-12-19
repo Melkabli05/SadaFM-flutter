@@ -55,7 +55,7 @@ class AccountPreferencesForm extends StatelessWidget {
         tone: context.colors.secondaryContainer,
         onTone: context.colors.onSecondaryContainer,
         shape: SadaShapes.extraSmall,
-        children: [?devicePush, _buildNotificationSection(context)],
+        children: [_buildNotificationSection(context)],
       ),
       const SizedBox(height: 2),
       SettingsSection(
@@ -164,23 +164,30 @@ class AccountPreferencesForm extends StatelessWidget {
   Widget _buildPrivacySection(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(context.l.roomInviteAccess),
-        trailing: DropdownButton<RoomInvitePolicy>(
-          value: preferences.invitePolicy,
-          onChanged: isSaving
-              ? null
-              : (policy) {
-                  if (policy != null) onUpdate(invitePolicy: policy);
-                },
-          items: [
+      _groupTitle(context, context.l.roomInviteAccess),
+      RadioGroup<RoomInvitePolicy>(
+        groupValue: preferences.invitePolicy,
+        onChanged: (policy) {
+          if (!isSaving &&
+              policy != null &&
+              policy != preferences.invitePolicy) {
+            onUpdate(invitePolicy: policy);
+          }
+        },
+        child: Column(
+          children: [
             for (final (policy, label) in [
               (RoomInvitePolicy.everyone, context.l.everyone),
               (RoomInvitePolicy.following, context.l.peopleIFollow),
               (RoomInvitePolicy.nobody, context.l.nobody),
             ])
-              DropdownMenuItem(value: policy, child: Text(label)),
+              RadioListTile<RoomInvitePolicy>.adaptive(
+                value: policy,
+                enabled: !isSaving,
+                title: Text(label),
+                minTileHeight: Space.xxxxl,
+                contentPadding: EdgeInsets.zero,
+              ),
           ],
         ),
       ),
@@ -204,32 +211,7 @@ class AccountPreferencesForm extends StatelessWidget {
   Widget _buildNotificationSection(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      for (final (key, label, enabled) in [
-        (
-          'hostWentLive',
-          context.l.roomWentLiveAlerts,
-          preferences.hostWentLive,
-        ),
-        (
-          'roomDirectInvite',
-          context.l.roomInvitationAlerts,
-          preferences.roomDirectInvite,
-        ),
-        (
-          'commentMentions',
-          context.l.mentionAlerts,
-          preferences.commentMentions,
-        ),
-        ('newFollower', context.l.followerAlerts, preferences.newFollower),
-      ])
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
-          title: Text(label),
-          value: enabled,
-          onChanged: isSaving
-              ? null
-              : (value) => onUpdate(notification: key, enabled: value),
-        ),
+      _groupTitle(context, context.l.settingsMessagingAlerts),
       SwitchListTile.adaptive(
         contentPadding: EdgeInsets.zero,
         title: Text(context.l.privateMessageAlerts),
@@ -251,9 +233,55 @@ class AccountPreferencesForm extends StatelessWidget {
             : (value) =>
                   onUpdate(notification: 'messageRequests', enabled: value),
       ),
+      const Divider(),
+      _groupTitle(context, context.l.settingsRoomsPeopleAlerts),
+      for (final (key, label, enabled) in [
+        (
+          'hostWentLive',
+          context.l.roomWentLiveAlerts,
+          preferences.hostWentLive,
+        ),
+        (
+          'roomDirectInvite',
+          context.l.roomInvitationAlerts,
+          preferences.roomDirectInvite,
+        ),
+        (
+          'commentMentions',
+          context.l.mentionAlerts,
+          preferences.commentMentions,
+        ),
+        ('newFollower', context.l.followerAlerts, preferences.newFollower),
+      ])
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: Text(label),
+          subtitle:
+              key == 'roomDirectInvite' &&
+                  preferences.invitePolicy == RoomInvitePolicy.nobody
+              ? Text(context.l.settingsInvitationsInactive)
+              : null,
+          value: enabled,
+          onChanged: isSaving
+              ? null
+              : (value) => onUpdate(notification: key, enabled: value),
+        ),
+      if (devicePush case final push?) ...[
+        const Divider(),
+        _groupTitle(context, context.l.settingsAlertDelivery),
+        push,
+      ],
     ],
   );
 }
+
+Widget _groupTitle(BuildContext context, String label) => Padding(
+  padding: const EdgeInsets.only(top: Space.sm, bottom: Space.xs),
+  child: Semantics(
+    header: true,
+    child: Text(label, style: context.text.titleSmall),
+  ),
+);
 
 const _topShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.vertical(

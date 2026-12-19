@@ -57,7 +57,9 @@ void main() {
       await open(find.text('Appearance'));
       await open(find.text('Notifications'));
       expect(find.byType(SwitchListTile), findsNWidgets(6));
-      await open(find.byType(SwitchListTile).first);
+      expect(find.text('Messaging'), findsOneWidget);
+      expect(find.text('Rooms & people'), findsOneWidget);
+      await open(find.text('Rooms you follow go live'));
       await open(find.text('Message request alerts'));
       await open(find.text('Private message alerts'));
       await open(find.text('Notifications'));
@@ -104,6 +106,7 @@ void main() {
                 preferences: AccountPreferences.fromJson({
                   'theme': 'DARK',
                   'uiLanguage': 'ar',
+                  'privacy': {'allowRoomInvites': 'NOBODY'},
                   'notifications': {
                     'privateMessages': false,
                     'messageRequests': true,
@@ -148,6 +151,20 @@ void main() {
       await tester.tap(master);
       await tester.pumpAndSettle();
       expect(updates, ['privateMessages', true]);
+      final invites = find.ancestor(
+        of: find.text('دعوات الغرف'),
+        matching: find.byType(SwitchListTile),
+      );
+      await tester.ensureVisible(invites);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(invites).value, isTrue);
+      expect(tester.widget<SwitchListTile>(invites).onChanged, isNotNull);
+      expect(
+        find.text(
+          'لن تصلك هذه التنبيهات ما دامت دعوات الغرف مضبوطة على «لا أحد».',
+        ),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     },
   );
