@@ -35,29 +35,24 @@ class ActiveRoomBar extends ConsumerWidget {
         ),
       ),
       actions: [
-        IconButton.filledTonal(
-          style: IconButton.styleFrom(
-            backgroundColor: context.colors.surfaceContainerHigh,
-            foregroundColor: context.colors.onSurface,
-          ),
+        RoomReturnAction(
           tooltip: session.onStage
               ? (session.muted ? context.l.unmute : context.l.mute)
               : action,
+          active: session.onStage && !session.muted,
           onPressed: session.onStage
               ? controller.toggleMic
               : controller.raiseHand,
-          icon: Icon(
-            !session.onStage
-                ? Icons.pan_tool_outlined
-                : session.muted
-                ? Icons.mic_off
-                : Icons.mic,
-          ),
+          icon: !session.onStage
+              ? Icons.pan_tool_outlined
+              : session.muted
+              ? Icons.mic_off
+              : Icons.mic,
         ),
-        IconButton(
-          key: const ValueKey('mini-room-leave'),
+        RoomReturnAction(
+          buttonKey: const ValueKey('mini-room-leave'),
           tooltip: context.l.leave,
-          icon: const Icon(Icons.call_end_outlined),
+          icon: Icons.call_end_outlined,
           onPressed: () async {
             final confirmed = await confirmAction(
               context,

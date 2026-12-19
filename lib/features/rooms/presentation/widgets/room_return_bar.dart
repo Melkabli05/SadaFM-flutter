@@ -2,7 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
-/// A compact way back to the current room, separate from audio and leave controls.
+/// The mobile web player's split controls: tap the title to return, or act
+/// on the audio session independently. The backing session stays elsewhere.
 class RoomReturnBar extends StatelessWidget {
   const RoomReturnBar({
     required this.title,
@@ -25,91 +26,200 @@ class RoomReturnBar extends StatelessWidget {
   final bool compact, includeBottomInset;
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    bottom: includeBottomInset,
-    minimum: const EdgeInsets.fromLTRB(Space.sm, Space.xs, Space.sm, Space.xs),
-    child: Center(
-      heightFactor: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: SadaBreakpoints.contentMaxWidth,
-        ),
-        child: Material(
-          color: context.colors.surfaceContainer,
-          shape: SadaShapes.surface,
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(end: Space.xs),
-            child: LayoutBuilder(
-              builder: (context, bounds) {
-                final dense =
-                    compact ||
-                    bounds.maxWidth < 352 ||
-                    SadaLayout.stacksForLargeText(context, at: 14);
-                return Row(
-                  children: [
-                    if (!dense)
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          start: Space.sm,
-                          end: Space.xs,
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final highContrast = MediaQuery.highContrastOf(context);
+    return SafeArea(
+      top: false,
+      bottom: includeBottomInset,
+      minimum: const EdgeInsets.fromLTRB(
+        Space.sm,
+        Space.xs,
+        Space.sm,
+        Space.xs,
+      ),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: SadaBreakpoints.contentMaxWidth,
+          ),
+          child: Material(
+            key: const ValueKey('room-player-surface'),
+            color: compact
+                ? colors.primaryContainer
+                : colors.surfaceContainerLowest,
+            shape: compact && !highContrast
+                ? SadaShapes.large
+                : SadaShapes.large.copyWith(
+                    side: BorderSide(
+                      color: highContrast
+                          ? colors.outline
+                          : colors.outlineVariant,
+                    ),
+                  ),
+            elevation: compact ? 0 : 1,
+            surfaceTintColor: Colors.transparent,
+            shadowColor: colors.shadow.withValues(alpha: .16),
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: EdgeInsetsDirectional.symmetric(
+                horizontal: compact ? Space.xs : Space.sm,
+                vertical: Space.xs,
+              ),
+              child: LayoutBuilder(
+                builder: (context, bounds) {
+                  final largeText = SadaLayout.stacksForLargeText(
+                    context,
+                    at: 14,
+                  );
+                  final showHost =
+                      hostAction != null &&
+                      !compact &&
+                      !largeText &&
+                      bounds.maxWidth >= 344;
+                  final showWave =
+                      bounds.maxWidth >= 248 &&
+                      !(largeText && bounds.maxWidth < 320);
+                  return Row(
+                    children: [
+                      if (showWave) ...[
+                        _RoomWaveform(icon: icon, compact: compact),
+                        const SizedBox(width: Space.xs),
+                      ],
+                      if (showHost) ...[
+                        SizedBox.square(
+                          dimension: Space.xxxxl,
+                          child: hostAction,
                         ),
-                        child: SadaAccentIcon(
-                          icon: icon,
-                          accent: SadaAccent.ocean,
-                        ),
-                      ),
-                    if (!dense && hostAction != null)
-                      SizedBox.square(
-                        dimension: Space.xxxxl,
-                        child: hostAction,
-                      ),
-                    Expanded(
-                      child: Semantics(
-                        button: true,
-                        hint: context.l.returnRoom,
-                        child: InkWell(
-                          key: const ValueKey('mini-room-return'),
-                          onTap: onReturn,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              minHeight: Space.xxxxl,
-                            ),
-                            child: Padding(
-                              padding: const EdgeInsetsDirectional.fromSTEB(
-                                Space.sm,
-                                Space.xs,
-                                Space.xs,
-                                Space.xs,
+                        const SizedBox(width: Space.xs),
+                      ],
+                      Expanded(
+                        child: Semantics(
+                          button: true,
+                          hint: context.l.returnRoom,
+                          child: InkWell(
+                            key: const ValueKey('mini-room-return'),
+                            borderRadius: SadaShapes.medium.borderRadius
+                                .resolve(Directionality.of(context)),
+                            onTap: onReturn,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minHeight: Space.xxxxl,
                               ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.text.titleMedium,
-                                  ),
-                                  status,
-                                ],
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.fromSTEB(
+                                  Space.xs,
+                                  Space.xs,
+                                  Space.xs,
+                                  Space.xs,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      title,
+                                      maxLines: largeText ? 2 : 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: context.text.titleSmall?.copyWith(
+                                        color: compact
+                                            ? colors.onPrimaryContainer
+                                            : colors.onSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 1),
+                                    status,
+                                  ],
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    for (final action in actions)
-                      SizedBox.square(dimension: Space.xxxxl, child: action),
-                  ],
-                );
-              },
+                      for (final action in actions) ...[
+                        const SizedBox(width: Space.xs),
+                        SizedBox.square(dimension: Space.xxxxl, child: action),
+                      ],
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class _RoomWaveform extends StatelessWidget {
+  const _RoomWaveform({required this.icon, required this.compact});
+
+  final IconData icon;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ExcludeSemantics(
+      child: AnimatedContainer(
+        key: const ValueKey('room-player-waveform'),
+        duration: SadaMotion.duration(context, SadaMotion.standard),
+        curve: SadaMotion.effectsCurve,
+        width: Space.xxl + Space.xs,
+        height: Space.xxl + Space.xs,
+        decoration: BoxDecoration(
+          borderRadius: SadaShapes.medium.borderRadius,
+          color: compact ? colors.surfaceContainerLow : colors.primaryContainer,
+          gradient: compact ? null : SadaAccent.ocean.wash(context),
+        ),
+        child: Icon(
+          icon,
+          size: Space.page,
+          color: compact ? colors.primary : colors.onPrimaryContainer,
+        ),
+      ),
+    );
+  }
+}
+
+/// Stable 48 dp audio controls, with a web-like tonal round surface and
+/// native pressed, focused and disabled states.
+class RoomReturnAction extends StatelessWidget {
+  const RoomReturnAction({
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+    this.active = false,
+    this.buttonKey,
+    super.key,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final bool active;
+  final Key? buttonKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return IconButton.filledTonal(
+      key: buttonKey,
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(Space.xxxxl),
+        shape: const CircleBorder(),
+        animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+        backgroundColor: active
+            ? colors.primaryContainer
+            : colors.surfaceContainerHigh,
+        foregroundColor: active ? colors.onPrimaryContainer : colors.onSurface,
+      ),
+      icon: Icon(icon, size: Space.page),
+    );
+  }
 }
