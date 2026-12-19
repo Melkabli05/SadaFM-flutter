@@ -40,6 +40,8 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter gen-l10n
       - run: flutter build apk --debug --no-pub
+      - name: Verify the Android debug APK
+        run: ./scripts/check-android-debug-apk.sh
   ios-build:
     runs-on: macos-latest
     timeout-minutes: 45

@@ -99,4 +99,20 @@ For a separate local preview with sample rooms, messages and achievements, run `
 
 ## Verification
 
+For an Android debug APK, use a full JDK (CI uses JDK 17; check
+`javac -version`) and install the SDK components pinned in the Flutter
+workflow via SDK Manager. Review any SDK license prompt before installing the
+required platform, then run:
+
+```bash
+flutter pub get --enforce-lockfile
+flutter gen-l10n
+flutter build apk --debug --no-pub
+./scripts/check-android-debug-apk.sh
+```
+
+The check requires Android Build Tools 36.0.0. It verifies the debug package ID,
+ARM64 native libraries and APK signature. It does not replace testing on a
+device or verifying a signed release build.
+
 Run `./scripts/verify.sh` for the local suite. With a native device or emulator connected, run `flutter test integration_test/account_journey_test.dart -d DEVICE_ID`. That runner test uses controlled account and service responses. Real identity, audio, interruptions and notification delivery require a staging environment and devices. The build log records observed results in [harness/build-log.md](harness/build-log.md). Run `python3 scripts/check_release.py` for the release audit.
