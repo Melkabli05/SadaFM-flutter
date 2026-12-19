@@ -1,18 +1,29 @@
+import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/features/people/data/demo_people.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 import 'package:sadafm_mobile/features/chats/models/message.dart';
 import 'package:sadafm_mobile/features/chats/models/chat_state.dart';
 
+typedef PreviewChatDraft = ({String text, ChatMessage? reply});
+
 final chatDraftProvider =
-    NotifierProvider<ChatDraftController, Map<String, String>>(
+    NotifierProvider<ChatDraftController, Map<String, PreviewChatDraft>>(
       ChatDraftController.new,
     );
 
-class ChatDraftController extends Notifier<Map<String, String>> {
+class ChatDraftController extends Notifier<Map<String, PreviewChatDraft>> {
   @override
-  Map<String, String> build() => const {};
-  void save(String id, String value) => state = {...state, id: value};
+  Map<String, PreviewChatDraft> build() => const {};
+
+  void save(String id, String value, {ChatMessage? reply}) {
+    if (value.isEmpty && reply == null) {
+      if (state.containsKey(id)) state = {...state}..remove(id);
+      return;
+    }
+    final draft = (text: value, reply: reply);
+    if (state[id] != draft) state = {...state, id: draft};
+  }
 }
 
 final chatProvider = NotifierProvider<ChatController, ChatState>(
@@ -39,7 +50,9 @@ class ChatController extends Notifier<ChatState> {
       state = state.copyWith(unread: {...state.unread}..remove(id));
   bool send(String id, String text, {ChatMessage? reply}) {
     final value = text.trim();
-    if (value.isEmpty || value.runes.length > 4000 || !canSend(id)) {
+    if (value.isEmpty ||
+        value.characters.length > chatTextLimit ||
+        !canSend(id)) {
       return false;
     }
     state = state.copyWith(
@@ -47,7 +60,12 @@ class ChatController extends Notifier<ChatState> {
         ...state.messages,
         id: [
           ...?state.messages[id],
-          ChatMessage(value, mine: true, reply: reply?.text),
+          ChatMessage(
+            value,
+            mine: true,
+            reply: reply?.text,
+            createdAt: DateTime.now(),
+          ),
         ],
       },
     );

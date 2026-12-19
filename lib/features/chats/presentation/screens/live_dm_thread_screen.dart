@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_composer_input.dart';
+import 'package:sadafm_mobile/features/chats/models/message.dart'
+    show chatTextLimit;
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
@@ -436,24 +439,16 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               if (draft.replyTo != null)
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        '${draft.kind == 'CORRECTION' ? context.l.dmCorrection : context.l.reply}: ${draft.replyPreview ?? context.l.message}',
-                                        maxLines: 2,
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: context.l.cancel,
-                                      onPressed: draft.needsRetry
-                                          ? null
-                                          : () => _store(
-                                              DmDraft(text: draft.text),
-                                            ),
-                                      icon: const Icon(Icons.close),
-                                    ),
-                                  ],
+                                ChatReplyBanner(
+                                  title: draft.kind == 'CORRECTION'
+                                      ? context.l.dmCorrection
+                                      : context.l.reply,
+                                  correction: draft.kind == 'CORRECTION',
+                                  preview:
+                                      draft.replyPreview ?? context.l.message,
+                                  onCancel: draft.needsRetry
+                                      ? null
+                                      : () => _store(DmDraft(text: draft.text)),
                                 ),
                               if (chat?.active == true &&
                                   !draft.hasContent &&
@@ -519,10 +514,12 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                     ),
                                   ],
                                 ),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
+                              ChatComposerInput(
+                                leading: [
                                   if (chat?.active == true &&
+                                      draft.kind == 'TEXT' &&
+                                      !draft.hasContent &&
+                                      !draft.needsRetry &&
                                       gifKey.trim().isNotEmpty &&
                                       me.isNotEmpty)
                                     IconButton(
@@ -564,6 +561,9 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                             },
                                     ),
                                   if (chat?.active == true &&
+                                      draft.kind == 'TEXT' &&
+                                      !draft.hasContent &&
+                                      !draft.needsRetry &&
                                       ref.watch(dmAudioSupportedProvider))
                                     ListenableBuilder(
                                       listenable: voice,
@@ -612,58 +612,36 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                               },
                                       ),
                                     ),
-                                  Expanded(
-                                    child: TextField(
-                                      key: const ValueKey('dm-composer'),
-                                      controller: _text,
-                                      enabled:
-                                          !thread.busy && !draft.needsRetry,
-                                      minLines: 1,
-                                      maxLines: 4,
-                                      maxLength: draft.kind == 'CORRECTION'
-                                          ? 300
-                                          : 1000,
-                                      decoration: InputDecoration(
-                                        hintText: draft.kind == 'VOICE_NOTE'
-                                            ? context.l.dmVoiceNote
-                                            : draft.kind == 'GIF'
-                                            ? context.l.gif
-                                            : draft.inviteRoomId != null
-                                            ? context.l.dmRoomInvite
-                                            : context.l.write,
-                                        counterText: '',
-                                      ),
-                                      onChanged: (value) {
-                                        _store(
-                                          DmDraft(
-                                            text: value,
-                                            replyTo: draft.replyTo,
-                                            replyPreview: draft.replyPreview,
-                                            kind: draft.kind,
-                                          ),
-                                        );
-                                        if (value.trim().isNotEmpty) {
-                                          thread.sendTyping();
-                                        }
-                                      },
-                                    ),
-                                  ),
-                                  const SizedBox(width: Space.xs),
-                                  IconButton.filled(
-                                    key: const ValueKey('dm-send'),
-                                    tooltip: draft.needsRetry
-                                        ? context.l.tryAgain
-                                        : context.l.send,
-                                    icon: Icon(
-                                      draft.needsRetry
-                                          ? Icons.refresh
-                                          : Icons.send,
-                                    ),
-                                    onPressed: thread.busy || !draft.hasContent
-                                        ? null
-                                        : () => _send(thread),
-                                  ),
                                 ],
+                                controller: _text,
+                                enabled: !thread.busy && !draft.needsRetry,
+                                maxLength: draft.kind == 'CORRECTION'
+                                    ? 300
+                                    : chatTextLimit,
+                                hint: draft.kind == 'VOICE_NOTE'
+                                    ? context.l.dmVoiceNote
+                                    : draft.kind == 'GIF'
+                                    ? context.l.gif
+                                    : draft.inviteRoomId != null
+                                    ? context.l.dmRoomInvite
+                                    : context.l.write,
+                                onChanged: (value) {
+                                  _store(
+                                    DmDraft(
+                                      text: value,
+                                      replyTo: draft.replyTo,
+                                      replyPreview: draft.replyPreview,
+                                      kind: draft.kind,
+                                    ),
+                                  );
+                                  if (value.trim().isNotEmpty) {
+                                    thread.sendTyping();
+                                  }
+                                },
+                                retry: draft.needsRetry,
+                                onSend: thread.busy || !draft.hasContent
+                                    ? null
+                                    : () => _send(thread),
                               ),
                             ],
                           ),

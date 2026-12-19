@@ -244,6 +244,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('demo chat shares the composer and restores an unsent reply', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+
+    await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chadia'));
+    await tester.pumpAndSettle();
+    const original = 'Salut ! On pratique demain ?';
+    final more = find.byTooltip('More actions');
+    expect(
+      tester.getCenter(more).dy,
+      closeTo(tester.getCenter(find.text(original)).dy, 8),
+    );
+
+    await tester.longPress(find.text(original));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reply'));
+    await tester.pumpAndSettle();
+    final composer = find.byKey(const ValueKey('dm-composer'));
+    await tester.enterText(composer, 'Oui, demain !');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 308);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(find.byKey(const ValueKey('dm-send'))).bottom,
+      lessThanOrEqualTo(332),
+    );
+    tester.view.resetViewInsets();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Chadia'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reply'), findsOneWidget);
+    expect(
+      tester.widget<TextField>(composer).controller?.text,
+      'Oui, demain !',
+    );
+    await tester.tap(find.byKey(const ValueKey('dm-send')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(composer).controller?.text, '');
+    expect(find.text('Oui, demain !'), findsOneWidget);
+    expect(find.text(original), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('navigation adapts at the app rail width breakpoint', (
     tester,
   ) async {

@@ -25,15 +25,24 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   @override
   void initState() {
     super.initState();
-    draft.text = ref.read(chatDraftProvider)[widget.id] ?? '';
+    final saved = ref.read(chatDraftProvider)[widget.id];
+    draft.text = saved?.text ?? '';
+    replying = saved?.reply;
     draft.addListener(saveDraft);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(chatProvider.notifier).open(widget.id);
     });
   }
 
-  void saveDraft() =>
-      ref.read(chatDraftProvider.notifier).save(widget.id, draft.text);
+  void saveDraft() => ref
+      .read(chatDraftProvider.notifier)
+      .save(widget.id, draft.text, reply: replying);
+
+  void setReply(ChatMessage? message) {
+    setState(() => replying = message);
+    saveDraft();
+  }
+
   @override
   void dispose() {
     draft.removeListener(saveDraft);
@@ -49,8 +58,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         .send(widget.id, draft.text, reply: replying)) {
       return;
     }
-    draft.clear();
     setState(() => replying = null);
+    draft.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && scroll.hasClients) {
         if (SadaMotion.shouldReduceMotion(context)) {
@@ -78,6 +87,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
     final ms = s.messages[p.id] ?? [];
     final blocked = ref.watch(blocksProvider).contains(p.id);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -102,27 +112,32 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            const ActiveRoomBar(),
-            const DemoNote(),
+            if (!keyboard) const ActiveRoomBar(includeBottomInset: false),
+            if (!keyboard) const DemoNote(),
             Expanded(
-              child: ListView(
-                controller: scroll,
-                reverse: true,
-                padding: const EdgeInsets.all(16),
-                children: [
-                  for (final m in ms.reversed)
-                    MessageBubble(
-                      m: m,
-                      onReply:
-                          !blocked &&
-                              !s.requests.contains(p.id) &&
-                              !s.declined.contains(p.id)
-                          ? () => setState(() => replying = m)
-                          : null,
+              child: ms.isEmpty
+                  ? Center(child: Text(context.l.startChat))
+                  : ListView.builder(
+                      controller: scroll,
+                      reverse: true,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.all(Space.md),
+                      itemCount: ms.length,
+                      itemBuilder: (context, index) {
+                        final message = ms[ms.length - index - 1];
+                        return MessageBubble(
+                          key: ObjectKey(message),
+                          m: message,
+                          onReply:
+                              !blocked &&
+                                  !s.requests.contains(p.id) &&
+                                  !s.declined.contains(p.id)
+                              ? () => setReply(message)
+                              : null,
+                        );
+                      },
                     ),
-                  Center(child: Text(context.l.today)),
-                ],
-              ),
             ),
             if (blocked || s.declined.contains(p.id))
               Padding(
@@ -167,7 +182,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               MessageComposer(
                 draft: draft,
                 replying: replying,
-                onCancelReply: () => setState(() => replying = null),
+                onCancelReply: () => setReply(null),
                 onSend: send,
               ),
           ],

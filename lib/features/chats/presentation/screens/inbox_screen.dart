@@ -111,8 +111,8 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
               leading: PersonAvatar(p.name),
               title: Text(p.name),
               subtitle: Text(
-                (drafts[p.id]?.trim().isNotEmpty ?? false)
-                    ? '${context.l.draftSaved}: ${drafts[p.id]}'
+                (drafts[p.id]?.text.trim().isNotEmpty ?? false)
+                    ? '${context.l.draftSaved}: ${drafts[p.id]?.text}'
                     : s.messages[p.id]?.lastOrNull?.text ?? '',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
