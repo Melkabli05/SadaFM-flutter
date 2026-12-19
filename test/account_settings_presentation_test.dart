@@ -30,6 +30,7 @@ void main() {
                       language,
                       showOnlineStatus,
                       invitePolicy,
+                      messagingPreference,
                       notification,
                       enabled,
                     }) async {
@@ -64,6 +65,7 @@ void main() {
       await open(find.text('Private message alerts'));
       await open(find.text('Notifications'));
       await open(find.text('Privacy & safety'));
+      expect(find.text('Future messaging preference'), findsNothing);
       await open(find.text('Blocked people'));
       expect(updates, [
         ThemeMode.dark,
@@ -119,6 +121,7 @@ void main() {
                       language,
                       showOnlineStatus,
                       invitePolicy,
+                      messagingPreference,
                       notification,
                       enabled,
                     }) async {

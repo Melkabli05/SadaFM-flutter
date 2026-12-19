@@ -8,6 +8,7 @@ typedef AccountPreferenceUpdate = Future<void> Function({
   String? language,
   bool? showOnlineStatus,
   RoomInvitePolicy? invitePolicy,
+  MessagingPreference? messagingPreference,
   String? notification,
   bool? enabled,
 });
@@ -163,9 +164,55 @@ class AccountPreferencesForm extends StatelessWidget {
     ],
   );
 
+  String _messagingLabel(BuildContext context, MessagingPreference choice) =>
+      switch (choice) {
+        MessagingPreference.noOne => context.l.nobody,
+        MessagingPreference.mutualFollowers =>
+          context.l.settingsMutualFollowers,
+        MessagingPreference.everyone => context.l.everyone,
+      };
+
+  Widget _buildMessagingPreference(
+    BuildContext context,
+    MessagingPreference value,
+  ) => ExpansionTile(
+    key: const PageStorageKey('settings-messaging-preference'),
+    tilePadding: EdgeInsets.zero,
+    title: Text(context.l.settingsFutureMessaging),
+    subtitle: Text(
+      context.l.settingsFutureMessagingStatus(_messagingLabel(context, value)),
+    ),
+    children: [
+      RadioGroup<MessagingPreference>(
+        groupValue: value,
+        onChanged: (choice) {
+          if (!isSaving && choice != null && choice != value) {
+            onUpdate(messagingPreference: choice);
+          }
+        },
+        child: Column(
+          children: [
+            for (final choice in MessagingPreference.values)
+              RadioListTile<MessagingPreference>.adaptive(
+                value: choice,
+                title: Text(_messagingLabel(context, choice)),
+                enabled: !isSaving,
+                minTileHeight: Space.xxxxl,
+                contentPadding: EdgeInsets.zero,
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+
   Widget _buildPrivacySection(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      if (preferences.messagingPreference case final messaging?) ...[
+        _buildMessagingPreference(context, messaging),
+        const Divider(),
+      ],
       _groupTitle(context, context.l.roomInviteAccess),
       RadioGroup<RoomInvitePolicy>(
         groupValue: preferences.invitePolicy,

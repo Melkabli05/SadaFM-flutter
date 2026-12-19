@@ -5,6 +5,15 @@ import 'package:sadafm_mobile/features/settings/data/preferences_api.dart';
 
 enum RoomInvitePolicy { everyone, following, nobody }
 
+enum MessagingPreference {
+  noOne('OFF'),
+  mutualFollowers('MUTUALS'),
+  everyone('ALLOW_REQUESTS');
+
+  const MessagingPreference(this.code);
+  final String code;
+}
+
 typedef QuietHours = ({TimeOfDay start, TimeOfDay end, String timezone});
 
 QuietHours? _parseQuietHours(Object? json) {
@@ -40,6 +49,13 @@ class AccountPreferences {
       quietHours = _parseQuietHours(
         (data['notifications'] as Map?)?['quietHours'],
       ),
+      messagingPreference = MessagingPreference.values
+          .where(
+            (choice) =>
+                choice.code ==
+                (data['privacy'] as Map?)?['messagingContactPolicy'],
+          )
+          .firstOrNull,
       showOnlineStatus =
           ((data['privacy'] as Map?)?['showOnlineStatus'] as bool?) ?? true,
       invitePolicy = RoomInvitePolicy.values.byName(
@@ -74,6 +90,7 @@ class AccountPreferences {
       privateMessages,
       messageRequests;
   final RoomInvitePolicy invitePolicy;
+  final MessagingPreference? messagingPreference;
   final String? etag;
 }
 
@@ -101,15 +118,19 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
     String? language,
     bool? showOnlineStatus,
     RoomInvitePolicy? invitePolicy,
+    MessagingPreference? messagingPreference,
     String? notification,
     bool? enabled,
   }) => _update({
     if (theme != null) 'theme': theme.name.toUpperCase(),
     'uiLanguage': ?language,
-    if (showOnlineStatus != null || invitePolicy != null)
+    if (showOnlineStatus != null ||
+        invitePolicy != null ||
+        messagingPreference != null)
       'privacy': {
         'showOnlineStatus': ?showOnlineStatus,
         'allowRoomInvites': ?invitePolicy?.name.toUpperCase(),
+        'messagingContactPolicy': ?messagingPreference?.code,
       },
     if (notification != null && enabled != null)
       'notifications': {notification: enabled},

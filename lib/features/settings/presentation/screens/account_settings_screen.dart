@@ -27,6 +27,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
     String? language,
     bool? showOnlineStatus,
     RoomInvitePolicy? invitePolicy,
+    MessagingPreference? messagingPreference,
     String? notification,
     bool? enabled,
   }) async {
@@ -42,6 +43,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
             language: language,
             showOnlineStatus: showOnlineStatus,
             invitePolicy: invitePolicy,
+            messagingPreference: messagingPreference,
             notification: notification,
             enabled: enabled,
           );
