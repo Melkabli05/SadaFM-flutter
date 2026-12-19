@@ -749,3 +749,7 @@ CI follow-up: GitHub Actions run 50491652091 for published source commit `71c98a
 ## 2026-12-19 · In-room banner mobile web parity
 
 Flutter's persistent player now uses the Angular layout and Ocean & Coral variants: a plain outlined surface with a small waveform tile and live host shortcut, plus a flatter compact Chats/keyboard variant with separate tonal mic and Leave controls. Voice session, permission gates and host handoff are unchanged. Compared Angular `12f684c` and `9af8334`. The six tests in `test/in_room_banner_test.dart` passed, including large Arabic RTL, keyboard clearance, reduced motion and microphone/host handoff. A separate local fixture captured regular, mic-on, compact and reconnecting states. No physical device or live audio was used.
+
+## 2026-12-19 · Rooms daily conversation banner
+
+Rebuilt the shared Flutter daily banner against the selected mobile screenshot and Angular discovery-banner template: compact Today eyebrow, a soft blue wash with the web's daily-blue palette, a two-line prompt on typical phones and adjacent Start a room / Another idea actions. The headline fades after a deliberate rotation and respects reduced motion; the background does not loop. Removed the redundant close icon to match the reference and kept the existing start prefill and verified-room priority rules. Rendered the actual Flutter widget with the selected topic in both light and dark. Physical devices were not used.

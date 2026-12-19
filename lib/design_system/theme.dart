@@ -117,6 +117,7 @@ extension SadaTypography on TextTheme {
 /// Selection always uses Material primaryContainer, never a decorative accent.
 enum SadaAccent {
   ocean,
+  dailyBlue,
   coral,
   lavender,
   positive,
@@ -132,6 +133,11 @@ enum SadaAccent {
         ink: scheme.primary,
         container: scheme.primaryContainer,
         onContainer: scheme.onPrimaryContainer,
+      ),
+      dailyBlue => (
+        ink: Color(dark ? 0xff92ccf8 : 0xff2568a1),
+        container: Color(dark ? 0xff173a56 : 0xffcee7ff),
+        onContainer: Color(dark ? 0xffd5edff : 0xff143955),
       ),
       coral => (
         ink: scheme.secondary,
@@ -177,6 +183,23 @@ enum SadaAccent {
   LinearGradient? wash(BuildContext context) {
     if (MediaQuery.highContrastOf(context)) return null;
     final scheme = Theme.of(context).colorScheme;
+    if (this == dailyBlue) {
+      final tone = colors(scheme);
+      final dark = scheme.brightness == Brightness.dark;
+      return LinearGradient(
+        begin: AlignmentDirectional.topStart,
+        end: AlignmentDirectional.bottomEnd,
+        colors: [
+          Color.lerp(tone.container, scheme.surface, dark ? .18 : .28)!,
+          Color.lerp(tone.container, tone.ink, dark ? .16 : .22)!,
+          Color.lerp(
+            tone.container,
+            const Color(0xff90d8ff),
+            dark ? .18 : .50,
+          )!,
+        ],
+      );
+    }
     final neighbor = switch (this) {
       ocean => scheme.primaryFixedDim,
       coral => scheme.secondaryFixedDim,

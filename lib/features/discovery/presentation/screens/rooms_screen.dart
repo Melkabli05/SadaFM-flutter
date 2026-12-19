@@ -28,7 +28,6 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
   String? filter;
   String query = '';
   int promptRotation = 0;
-  bool promptDismissed = false;
   @override
   Widget build(BuildContext context) {
     final local = ref.watch(roomSessionProvider).room;
@@ -69,12 +68,11 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
         topPadding: Space.sm,
         children: [
           const DemoNote(),
-          if (local == null && query.trim().isEmpty && !promptDismissed) ...[
+          if (local == null && query.trim().isEmpty) ...[
             DailyConversationCard(
               prompt: prompt,
               onStartRoom: () => createDemoRoom(context, ref, prompt: prompt),
               onRotatePrompt: () => setState(() => promptRotation++),
-              onDismiss: () => setState(() => promptDismissed = true),
             ),
             const SizedBox(height: Space.md),
           ],

@@ -531,7 +531,24 @@ void main() {
         )
         .map((text) => text.data)
         .toList();
-    await tester.tap(find.byTooltip('Show another topic'));
+    final start = find.widgetWithText(FilledButton, 'Start a room');
+    final another = find.byKey(const ValueKey('rooms-banner-another-idea'));
+    expect(find.text('Another idea'), findsOneWidget);
+    expect(
+      tester.getCenter(start).dy,
+      closeTo(tester.getCenter(another).dy, 1),
+    );
+    expect(tester.getSize(another).height, greaterThanOrEqualTo(48));
+    await tester.pump(const Duration(seconds: 2));
+    expect(
+      tester
+          .widgetList<Text>(
+            find.descendant(of: banner, matching: find.byType(Text)),
+          )
+          .map((text) => text.data),
+      orderedEquals(before),
+    );
+    await tester.tap(another);
     await tester.pumpAndSettle();
     final after = tester
         .widgetList<Text>(
@@ -541,9 +558,9 @@ void main() {
         .toList();
 
     expect(after, isNot(before));
-    await tester.tap(find.byTooltip('Dismiss'));
-    await tester.pumpAndSettle();
-    expect(banner, findsNothing);
+    expect(banner, findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(find.byTooltip('Dismiss'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -1251,7 +1268,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    expect(find.textContaining('Today\'s conversation'), findsOneWidget);
+    expect(find.textContaining('Today ·'), findsOneWidget);
     final bannerStart = find.descendant(
       of: find.byType(DailyConversationCard),
       matching: find.text('Start a room'),
@@ -1387,9 +1404,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests.first.url.queryParameters['targetLanguage'], 'fr');
     expect(find.text('No French rooms right now'), findsOneWidget);
-    expect(find.text('All languages').last, findsOneWidget);
-
-    await tester.tap(find.text('All languages').last);
+    final allLanguages = find
+        .widgetWithText(FilledButton, 'All languages')
+        .last;
+    expect(allLanguages, findsOneWidget);
+    await tester.ensureVisible(allLanguages);
+    await tester.pumpAndSettle();
+    await tester.tap(allLanguages);
     await tester.pumpAndSettle();
 
     expect(

@@ -29,8 +29,6 @@ class LiveDiscoveryView extends StatelessWidget {
     required this.selectedLanguage,
     required this.prompt,
     required this.featuredRoom,
-    required this.promptDismissed,
-    required this.onDismissPrompt,
     required this.recommendedRooms,
     required this.otherRooms,
     required this.hasRooms,
@@ -80,8 +78,6 @@ class LiveDiscoveryView extends StatelessWidget {
   final String? selectedLanguage;
   final DailyConversationPrompt prompt;
   final ListedRoom? featuredRoom;
-  final bool promptDismissed;
-  final VoidCallback onDismissPrompt;
   final List<ListedRoom> recommendedRooms;
   final List<ListedRoom> otherRooms;
   final bool hasRooms;
@@ -128,7 +124,6 @@ class LiveDiscoveryView extends StatelessWidget {
           final isLoading = !hasRooms && (loading || liveDirectoryLoading);
           final showPrompt =
               canStartRoom &&
-              !promptDismissed &&
               !hasQuery &&
               !forYouOnly &&
               !hasRooms &&
@@ -196,7 +191,6 @@ class LiveDiscoveryView extends StatelessWidget {
                             prompt: prompt,
                             onStartRoom: onStartPrompt,
                             onRotatePrompt: onRotatePrompt,
-                            onDismiss: onDismissPrompt,
                           ),
                           const SizedBox(height: Space.md),
                         ],

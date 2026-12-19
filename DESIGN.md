@@ -68,7 +68,7 @@ Use Angular mobile as the reference for page structure, component hierarchy and 
 
 | Web surface | Flutter layout |
 | --- | --- |
-| Rooms | Discovery banner first, then Happening now, language filters and title-first room cards. Keep host and participant controls close to Join or Return. The preview can prefill room setup from a local daily prompt. |
+| Rooms | Discovery banner first, then Happening now, language filters and title-first room cards. Keep host and participant controls close to Join or Return. The daily card uses its own soft blue wash, a short Today eyebrow and adjacent Start a room / Another idea actions. Another idea changes the topic without opening setup; Start prefills the editable room form. Fade only the changing headline, never the controls, and disable the transition for reduced motion. |
 | Room setup and pickers | Room title, paired language choices and expandable room settings above Open room. Search stays above scrolling results. Use a phone bottom sheet, a full-screen language route only when space is too tight, and a wide dialog. |
 | Voice room | Title and room metadata together, invitation action in the header, stage above conversation, and docked composer and participation controls. Keep the independent mini-player and native audio controls. |
 | Chats | One New chat action, search above the inbox filters, and time/unread cues aligned beside identity. Use neutral grouped bubbles, a compact thread header, and the same slot for idle mic and Send. |
