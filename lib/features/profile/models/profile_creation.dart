@@ -33,7 +33,7 @@ class ProfileCreation {
     'displayName': name.trim(),
     'nativeLanguage': nativeLanguage,
     'gender': gender,
-    if (countryCode case final code?) 'countryCode': code,
+    'countryCode': ?countryCode,
     if (bio?.trim() case final value? when value.isNotEmpty) 'bio': value,
     if (learning.isNotEmpty)
       'learningLanguages': [

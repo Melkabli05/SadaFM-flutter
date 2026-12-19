@@ -1,10 +1,15 @@
+import 'package:flag/flag.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_standings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class LiveActivityPanel extends ConsumerStatefulWidget {
@@ -26,6 +31,7 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
 class _PanelState extends ConsumerState<LiveActivityPanel> {
   late final text = TextEditingController(text: _restoredDraft());
   bool _endedWhileFocused = false;
+  bool _quizEndedWhileFocused = false;
 
   String _restoredDraft() {
     final voice = widget.voice;
@@ -49,8 +55,10 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         widget.room.activity == null &&
         oldWidget.onOpenFocus == null) {
       _endedWhileFocused = true;
+      _quizEndedWhileFocused = oldWidget.room.activity?['type'] == 'QUIZ_ROUND';
     } else if (widget.room.activity != null || widget.onOpenFocus != null) {
       _endedWhileFocused = false;
+      _quizEndedWhileFocused = false;
     }
     if (oldWidget.room.activityDraftKey != widget.room.activityDraftKey) {
       widget.voice.clearActivityDraft();
@@ -88,6 +96,21 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     final enabled = voice.fresh && !voice.busy;
     final type = a?['type'], turn = room.activityTurnUserId == me;
     final selectedOption = room.snapshot['engagement']?['myGuess'];
+    final flagAsset = type == 'QUIZ_ROUND' && a != null
+        ? a['flagAssetId']
+        : null;
+    final flagCountry = quizFlagCountry(flagAsset);
+    final missingFlag = flagAsset != null && flagCountry == null;
+    final quizChain = type == 'QUIZ_ROUND' && a != null ? a['quizChain'] : null;
+    final currentRound = quizChain is Map ? quizChain['currentNumber'] : null;
+    final totalRounds = quizChain is Map ? quizChain['totalCount'] : null;
+    final quizProgress =
+        currentRound is int &&
+            totalRounds is int &&
+            currentRound >= 1 &&
+            totalRounds >= currentRound
+        ? c.l.quizRoundProgress(currentRound, totalRounds)
+        : null;
     final wordChain = a?['wordChain'] as Map<String, dynamic>?;
     final categoryLabel = wordChain?['categoryLabel'];
     final chainProgress = wordChain == null
@@ -115,17 +138,11 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         a?['storyLineSubmitted'] != true;
     final canGuess =
         type == 'WORD_CHALLENGE' && a?['authorId'] != me && !hasAnswer;
-    final socialActivity = const {
-      'HOT_SEAT',
-      'TWO_TRUTHS',
-      'POLL',
-    }.contains(type);
-    final activityBackground = socialActivity
-        ? c.colors.secondaryContainer
-        : c.colors.tertiaryContainer;
-    final activityForeground = socialActivity
-        ? c.colors.onSecondaryContainer
-        : c.colors.onTertiaryContainer;
+    final activityTone = activityAccent(type is String ? type : null)
+        .colors(c.colors);
+    final activityBackground = activityTone.container;
+    final activityForeground = activityTone.onContainer;
+    final revealedOption = a?['answerIndex'] ?? a?['oddIndex'];
     final activityTitle =
         RoomActivity.values
             .where((v) => v.code == type)
@@ -141,7 +158,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
               selectedOption >= 0 &&
               selectedOption < options.length
         ? c.l.activityAnswerSubmitted
-        : chainProgress;
+        : quizProgress ?? chainProgress;
     if (widget.onOpenFocus case final open?) {
       if (a == null) return const SizedBox.shrink();
       return Material(
@@ -173,8 +190,24 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (a == null && _endedWhileFocused)
+        if (a == null && _endedWhileFocused) ...[
           Semantics(liveRegion: true, child: Text(c.l.activityEndedNotice)),
+          if (_quizEndedWhileFocused &&
+              room.standings.forMode(RoomStandingMode.quiz).isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                icon: const Icon(Icons.leaderboard_outlined),
+                label: Text(c.l.roomStandings),
+                onPressed: () => showRoomStandings(
+                  c,
+                  voice,
+                  me,
+                  initialMode: RoomStandingMode.quiz,
+                ),
+              ),
+            ),
+        ],
         if (a != null)
           Material(
             color: activityBackground,
@@ -197,7 +230,24 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (quizProgress != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: Space.xs),
+                            child: Text(
+                              quizProgress,
+                              style: c.text.labelMedium,
+                            ),
+                          ),
                         if (a['prompt'] is String) Text(a['prompt'] as String),
+                        if (flagAsset != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: Space.sm,
+                            ),
+                            child: flagCountry == null
+                                ? Text(c.l.quizFlagUnavailable)
+                                : _QuizFlagClue(flagCountry),
+                          ),
                         if (a['wordMask'] is String)
                           Text(
                             a['wordMask'] as String,
@@ -213,20 +263,30 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                             spacing: 8,
                             children: [
                               for (var i = 0; i < options.length; i++)
-                                ChoiceChip(
-                                  label: Text(options[i] as String),
-                                  selected: hasAnswer
-                                      ? (a['answerIndex'] ?? a['oddIndex']) == i
-                                      : selectedOption == i,
-                                  onSelected:
-                                      enabled &&
-                                          !hasAnswer &&
-                                          (type != 'TWO_TRUTHS' ||
-                                              a['authorId'] != me)
-                                      ? (_) =>
-                                            actions.guess(a['id'] as String, i)
-                                      : null,
-                                ),
+                                if (revealedOption is int)
+                                  _RevealedAnswer(
+                                    text: options[i] as String,
+                                    correct: revealedOption == i,
+                                    chosenWrong:
+                                        selectedOption == i &&
+                                        revealedOption != i,
+                                  )
+                                else
+                                  ChoiceChip(
+                                    label: Text(options[i] as String),
+                                    selected: selectedOption == i,
+                                    onSelected:
+                                        enabled &&
+                                            !hasAnswer &&
+                                            !missingFlag &&
+                                            (type != 'TWO_TRUTHS' ||
+                                                a['authorId'] != me)
+                                        ? (_) => actions.guess(
+                                            a['id'] as String,
+                                            i,
+                                          )
+                                        : null,
+                                  ),
                             ],
                           ),
                         if (a['answerText'] is String)
@@ -366,6 +426,85 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Preserve the challenge without exposing the country in accessibility text.
+class _QuizFlagClue extends StatelessWidget {
+  const _QuizFlagClue(this.country);
+
+  final String country;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = context.l;
+    final description = switch (country) {
+      'us' => labels.quizFlagClueUs,
+      'ca' => labels.quizFlagClueCa,
+      'mx' => labels.quizFlagClueMx,
+      'gt' => labels.quizFlagClueGt,
+      'cu' => labels.quizFlagClueCu,
+      _ => labels.quizFlagClue,
+    };
+    return Semantics(
+      image: true,
+      label: description,
+      child: ExcludeSemantics(
+        child: Flag.fromString(
+          country,
+          width: 128,
+          height: 96,
+          borderRadius: Space.xs,
+        ),
+      ),
+    );
+  }
+}
+
+class _RevealedAnswer extends StatelessWidget {
+  const _RevealedAnswer({
+    required this.text,
+    required this.correct,
+    required this.chosenWrong,
+  });
+
+  final String text;
+  final bool correct;
+  final bool chosenWrong;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final success = SadaAccent.positive.colors(colors);
+    final background = correct
+        ? success.container
+        : chosenWrong
+        ? colors.errorContainer
+        : colors.surfaceContainer;
+    final foreground = correct
+        ? success.onContainer
+        : chosenWrong
+        ? colors.onErrorContainer
+        : colors.onSurfaceVariant;
+    return Chip(
+      backgroundColor: background,
+      labelStyle: context.text.labelLarge?.copyWith(color: foreground),
+      avatar: correct || chosenWrong
+          ? Icon(
+              correct ? Icons.check : Icons.close,
+              color: foreground,
+              size: 18,
+            )
+          : null,
+      label: Text(
+        text,
+        semanticsLabel: correct
+            ? '$text, ${context.l.correctAnswer}'
+            : chosenWrong
+            ? '$text, ${context.l.incorrectAnswer}'
+            : text,
+      ),
     );
   }
 }

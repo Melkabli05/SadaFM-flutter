@@ -221,8 +221,8 @@ class StageActions extends StatelessWidget {
             tooltip: context.l.leave,
             style: IconButton.styleFrom(
               shape: SadaShapes.large,
-              backgroundColor: context.colors.errorContainer,
-              foregroundColor: context.colors.onErrorContainer,
+              backgroundColor: context.colors.surfaceContainerHigh,
+              foregroundColor: context.colors.onSurface,
             ),
             onPressed: onLeaveRoom,
             icon: const Icon(Icons.call_end_outlined),

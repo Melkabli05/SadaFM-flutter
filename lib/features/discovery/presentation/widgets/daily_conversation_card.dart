@@ -22,10 +22,8 @@ class DailyConversationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final kind = prompt.discoveryCard?.kind;
-    final learning =
-        kind == DailyDiscoveryCardKind.expression ||
-        kind == DailyDiscoveryCardKind.activity ||
-        prompt.personalized;
+    final tone = SadaAccent.ocean.colors(context.colors);
+    final wash = SadaAccent.ocean.wash(context);
     final title = switch (kind) {
       DailyDiscoveryCardKind.expression => context.l.discoveryExpressionOfDay,
       DailyDiscoveryCardKind.activity => context.l.activityPractise,
@@ -35,106 +33,95 @@ class DailyConversationCard extends StatelessWidget {
     };
     return Card(
       margin: EdgeInsets.zero,
-      color: learning
-          ? context.colors.tertiaryContainer
-          : context.colors.surfaceContainerLow,
-      shape: SadaShapes.surface,
-      child: Padding(
-        padding: const EdgeInsets.all(Space.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: context.text.labelLarge?.copyWith(
-                      color: learning
-                          ? context.colors.onTertiaryContainer
-                          : context.colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: context.l.showAnotherTopic,
-                  onPressed: onRotatePrompt,
-                  constraints: const BoxConstraints.tightFor(
-                    width: 48,
-                    height: 48,
-                  ),
-                  icon: const Icon(Icons.refresh),
-                ),
-                IconButton(
-                  tooltip: context.l.dismiss,
-                  onPressed: onDismiss,
-                  constraints: const BoxConstraints.tightFor(
-                    width: Space.xxxxl,
-                    height: Space.xxxxl,
-                  ),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            const SizedBox(height: Space.xs),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    prompt.topic,
-                    textDirection: prompt.topicLanguage == 'ar'
-                        ? TextDirection.rtl
-                        : null,
-                    style: context.text.titleLarge?.copyWith(
-                      color: learning
-                          ? context.colors.onTertiaryContainer
-                          : context.colors.onSurface,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Space.sm),
-                ExcludeSemantics(
-                  child: Material(
-                    color: context.colors.secondaryContainer,
-                    shape: SadaShapes.medium,
-                    child: SizedBox.square(
-                      dimension: 48,
-                      child: Icon(
-                        switch (kind) {
-                          DailyDiscoveryCardKind.activity =>
-                            Icons.extension_outlined,
-                          DailyDiscoveryCardKind.expression => Icons.translate,
-                          _ => _iconFor(prompt.category),
-                        },
-                        color: context.colors.onSecondaryContainer,
-                        size: 22,
+      color: tone.container,
+      shape: SadaShapes.expressiveSurface,
+      clipBehavior: Clip.antiAlias,
+      child: DecoratedBox(
+        decoration: BoxDecoration(gradient: wash),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: context.text.labelLarge?.copyWith(
+                        color: tone.onContainer,
                       ),
                     ),
                   ),
+                  IconButton(
+                    tooltip: context.l.showAnotherTopic,
+                    onPressed: onRotatePrompt,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 48,
+                    ),
+                    icon: Icon(Icons.refresh, color: tone.onContainer),
+                  ),
+                  IconButton(
+                    tooltip: context.l.dismiss,
+                    onPressed: onDismiss,
+                    constraints: const BoxConstraints.tightFor(
+                      width: Space.xxxxl,
+                      height: Space.xxxxl,
+                    ),
+                    icon: Icon(Icons.close, color: tone.onContainer),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.xs),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      prompt.topic,
+                      textDirection: prompt.topicLanguage == 'ar'
+                          ? TextDirection.rtl
+                          : null,
+                      style: context.text.titleLarge?.copyWith(
+                        color: tone.onContainer,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Space.sm),
+                  SadaAccentIcon(
+                    accent: SadaAccent.ocean,
+                    extent: Space.xxxxl,
+                    icon: switch (kind) {
+                      DailyDiscoveryCardKind.activity =>
+                        Icons.extension_outlined,
+                      DailyDiscoveryCardKind.expression => Icons.translate,
+                      _ => _iconFor(prompt.category),
+                    },
+                  ),
+                ],
+              ),
+              if (prompt.discoveryCard?.description
+                  case final description?) ...[
+                const SizedBox(height: Space.xs),
+                Text(
+                  description,
+                  textDirection:
+                      prompt.discoveryCard?.descriptionLanguage == 'ar'
+                      ? TextDirection.rtl
+                      : null,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: tone.onContainer,
+                  ),
                 ),
               ],
-            ),
-            if (prompt.discoveryCard?.description case final description?) ...[
               const SizedBox(height: Space.xs),
-              Text(
-                description,
-                textDirection: prompt.discoveryCard?.descriptionLanguage == 'ar'
-                    ? TextDirection.rtl
-                    : null,
-                style: context.text.bodyMedium?.copyWith(
-                  color: learning
-                      ? context.colors.onTertiaryContainer
-                      : context.colors.onSurfaceVariant,
-                ),
+              FilledButton(
+                onPressed: onStartRoom,
+                child: Text(context.l.startARoom),
               ),
             ],
-            const SizedBox(height: Space.xs),
-            FilledButton(
-              onPressed: onStartRoom,
-              child: Text(context.l.startARoom),
-            ),
-          ],
+          ),
         ),
       ),
     );

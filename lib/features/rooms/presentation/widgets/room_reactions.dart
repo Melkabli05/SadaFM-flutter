@@ -88,6 +88,7 @@ class RoomReactions extends StatelessWidget {
         : null;
     final trigger = tonal
         ? IconButton.filledTonal(
+            style: context.tonalActionStyle,
             tooltip: context.l.reaction,
             constraints: const BoxConstraints.tightFor(width: 48, height: 48),
             onPressed: react,

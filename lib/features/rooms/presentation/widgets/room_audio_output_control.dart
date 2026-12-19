@@ -21,6 +21,7 @@ class RoomAudioOutputControl extends StatelessWidget {
     if (!available) return const SizedBox.shrink();
 
     return IconButton.filledTonal(
+      style: context.tonalActionStyle,
       constraints: const BoxConstraints.tightFor(
         width: Space.xxxxl,
         height: Space.xxxxl,

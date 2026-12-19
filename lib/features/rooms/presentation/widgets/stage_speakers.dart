@@ -210,7 +210,12 @@ class _CompactStageSummary extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: speaking
-                          ? Border.all(color: context.colors.primary, width: 2)
+                          ? Border.all(
+                              color: SadaAccent.positive
+                                  .colors(context.colors)
+                                  .ink,
+                              width: 2,
+                            )
                           : null,
                     ),
                     child: PersonAvatar(
@@ -252,7 +257,7 @@ class _CompactStageSummary extends StatelessWidget {
                           : Icons.mic_none_outlined,
                       size: 20,
                       color: speaking
-                          ? context.colors.primary
+                          ? SadaAccent.positive.colors(context.colors).ink
                           : context.colors.onSurfaceVariant,
                     ),
                 ],
@@ -317,13 +322,13 @@ class _StagePreview extends StatelessWidget {
                 isLabelVisible: turn || speaking,
                 backgroundColor: turn
                     ? context.colors.tertiaryContainer
-                    : context.colors.primaryContainer,
+                    : SadaAccent.positive.colors(context.colors).container,
                 label: Icon(
                   turn ? Icons.interests_outlined : Icons.graphic_eq,
                   size: 12,
                   color: turn
                       ? context.colors.onTertiaryContainer
-                      : context.colors.onPrimaryContainer,
+                      : SadaAccent.positive.colors(context.colors).onContainer,
                 ),
                 child: PersonAvatar(
                   name,
@@ -427,7 +432,9 @@ class _StageParticipant extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: speaking
                               ? Border.all(
-                                  color: context.colors.primary,
+                                  color: SadaAccent.positive
+                                      .colors(context.colors)
+                                      .ink,
                                   width: 2,
                                 )
                               : null,
@@ -477,7 +484,9 @@ class _StageParticipant extends StatelessWidget {
                                     : Icons.mic_none_outlined,
                                 size: 16,
                                 color: speaking
-                                    ? context.colors.primary
+                                    ? SadaAccent.positive
+                                          .colors(context.colors)
+                                          .ink
                                     : context.colors.onSurfaceVariant,
                               ),
                           ],

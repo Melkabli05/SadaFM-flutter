@@ -108,11 +108,46 @@ typedef InboxSignal = ({
   bool? following,
   bool? followsMe,
   bool refresh,
+  ServerEvent? dmEvent,
 });
 
 InboxSignal? inboxSignalFor(ServerEvent event) {
+  if (event.name == 'connected') {
+    return (
+      actorId: null,
+      following: null,
+      followsMe: null,
+      refresh: true,
+      dmEvent: null,
+    );
+  }
+  if (event.name.startsWith('DM_')) {
+    try {
+      final data = jsonDecode(event.data);
+      if (data is Map<String, dynamic> &&
+          data['conversationId'] is String &&
+          data['type'] == event.name) {
+        return (
+          actorId: null,
+          following: null,
+          followsMe: null,
+          refresh: false,
+          dmEvent: event,
+        );
+      }
+    } on FormatException {
+      // Ignore malformed transient events.
+    }
+    return null;
+  }
   if (event.name == 'notification' && event.id != null) {
-    return (actorId: null, following: null, followsMe: null, refresh: false);
+    return (
+      actorId: null,
+      following: null,
+      followsMe: null,
+      refresh: false,
+      dmEvent: null,
+    );
   }
   if (event.name != 'relationship') return null;
   try {
@@ -126,6 +161,7 @@ InboxSignal? inboxSignalFor(ServerEvent event) {
         following: data['following'] as bool,
         followsMe: data['followsMe'] as bool,
         refresh: false,
+        dmEvent: null,
       );
     }
   } on FormatException {
@@ -148,13 +184,16 @@ final inboxEventsProvider = StreamProvider.autoDispose<InboxSignal>((
   var failures = 0;
   while (!closed) {
     try {
-      await for (final event in openEvents(api, transport, [
-        'notifications',
-        'stream',
-      ], lastId: lastId)) {
+      await for (final event in openEvents(
+        api,
+        transport,
+        ['notifications', 'stream'],
+        lastId: lastId,
+        emitConnected: true,
+      )) {
         final signal = inboxSignalFor(event);
         if (signal == null) continue;
-        failures = 0;
+        if (event.name != 'connected') failures = 0;
         if (event.name == 'notification') lastId = event.id;
         yield signal;
       }
@@ -164,9 +203,6 @@ final inboxEventsProvider = StreamProvider.autoDispose<InboxSignal>((
       if (e is ApiFailure && (e.status == 401 || e.status == 403)) rethrow;
       if (++failures > 4) rethrow;
       await Future<void>.delayed(Duration(seconds: 1 << failures));
-      if (!closed) {
-        yield (actorId: null, following: null, followsMe: null, refresh: true);
-      }
     }
   }
 }, retry: (_, _) => null);

@@ -1,0 +1,686 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
+import 'package:sadafm_mobile/features/chats/presentation/providers/dm_audio_provider.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_voice_note.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
+import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_message_bubble.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+
+class LiveDmThreadScreen extends ConsumerStatefulWidget {
+  const LiveDmThreadScreen(this.id, {super.key});
+  final String id;
+  @override
+  ConsumerState<LiveDmThreadScreen> createState() => _ThreadState();
+}
+
+class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
+  late final TextEditingController _text;
+  final _scroll = ScrollController();
+
+  DmDraft get _draft =>
+      ref.read(dmDraftsProvider)[widget.id] ?? const DmDraft();
+  void _store(DmDraft draft) =>
+      ref.read(dmDraftsProvider.notifier).set(widget.id, draft);
+  void _clear() {
+    ref.read(dmDraftsProvider.notifier).clear(widget.id);
+    _text.clear();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _text = TextEditingController(
+      text: _draft.kind == 'GIF' ? '' : _draft.text,
+    );
+    _scroll.addListener(_readVisible);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _readVisible() {
+    if (!mounted ||
+        ModalRoute.of(context)?.isCurrent != true ||
+        (WidgetsBinding.instance.lifecycleState != null &&
+            WidgetsBinding.instance.lifecycleState !=
+                AppLifecycleState.resumed) ||
+        (_scroll.hasClients && _scroll.offset > 80)) {
+      return;
+    }
+    final thread = ref.read(dmThreadProvider(widget.id));
+    final me = ref.read(memberProfileProvider).asData?.value?.id;
+    if (me == null) return;
+    final latest = thread.messages.where((m) => m.senderId != me).firstOrNull;
+    if (latest != null && thread.conversation != null) {
+      unawaited(thread.markRead(latest.id));
+    }
+  }
+
+  Future<void> _send(DmThread thread) async {
+    if (thread.busy ||
+        thread.conversation?.canCompose != true ||
+        !_draft.hasContent) {
+      return;
+    }
+    final draft = _draft.freeze();
+    _store(draft);
+    final sent = await thread.send(
+      draft,
+      onUploaded: (prepared) {
+        if (mounted && _draft.clientMsgId == prepared.clientMsgId) {
+          _store(prepared);
+        }
+      },
+    );
+    if (!mounted) return;
+    if (sent) {
+      _clear();
+      if (_scroll.hasClients) _scroll.jumpTo(0);
+    }
+  }
+
+  Future<void> _discard() async {
+    final confirmed = await confirmAction(
+      context,
+      context.l.dmDiscard,
+      description: context.l.dmDiscardHint,
+      action: context.l.remove,
+    );
+    if (confirmed && mounted) _clear();
+  }
+
+  Future<void> _messageAction(
+    DmThread thread,
+    DmMessage message,
+    DmMessageAction action,
+    String me,
+  ) async {
+    if (thread.busy) return;
+    switch (action) {
+      case DmMessageAction.reply:
+        if (_draft.needsRetry || _draft.kind != 'TEXT') return;
+        _store(
+          DmDraft(
+            text: _draft.text,
+            replyTo: message.id,
+            replyPreview: message.body ?? context.l.message,
+          ),
+        );
+      case DmMessageAction.correct:
+        if (_draft.hasContent || _draft.needsRetry) return;
+        final corrected = await _textDialog(
+          context.l.dmCorrection,
+          initial: message.body ?? '',
+          max: 300,
+        );
+        if (corrected == null || !mounted) return;
+        _store(
+          DmDraft(
+            text: corrected,
+            kind: 'CORRECTION',
+            replyTo: message.id,
+            replyPreview: message.body,
+          ),
+        );
+        _text.text = corrected;
+      case DmMessageAction.copy:
+        await Clipboard.setData(ClipboardData(text: message.body ?? ''));
+      case DmMessageAction.edit:
+        final edited = await _textDialog(
+          context.l.dmEdit,
+          initial: message.body ?? '',
+          max: 1000,
+        );
+        if (edited != null && mounted) await thread.edit(message, edited);
+      case DmMessageAction.react:
+        final current = message.reactions
+            .where((entry) => entry.userId == me)
+            .firstOrNull
+            ?.emoji;
+        final emoji = await showModalBottomSheet<String>(
+          context: context,
+          useSafeArea: true,
+          showDragHandle: true,
+          builder: (context) => Padding(
+            padding: const EdgeInsets.all(Space.lg),
+            child: Wrap(
+              spacing: Space.sm,
+              children: [
+                for (final value in const [
+                  '❤️',
+                  '👍',
+                  '😂',
+                  '👏',
+                  '😊',
+                  '🔥',
+                  '😮',
+                  '😢',
+                  '🙏',
+                ])
+                  ChoiceChip(
+                    selected: current == value,
+                    label: Text(value, style: context.text.headlineSmall),
+                    onSelected: (_) => Navigator.pop(context, value),
+                  ),
+              ],
+            ),
+          ),
+        );
+        if (emoji != null && mounted) {
+          await thread.reaction(message, emoji == current ? null : emoji);
+        }
+      case DmMessageAction.removeSelf:
+      case DmMessageAction.removeEveryone:
+        final everyone = action == DmMessageAction.removeEveryone;
+        final confirmed = await confirmAction(
+          context,
+          everyone ? context.l.dmDeleteEveryone : context.l.dmDeleteForMe,
+          action: context.l.remove,
+          isDestructive: true,
+        );
+        if (confirmed && mounted) await thread.remove(message, everyone);
+      case DmMessageAction.report:
+        final reason = await _textDialog(context.l.dmReport, max: 64);
+        if (reason != null &&
+            mounted &&
+            await thread.report(message, reason) &&
+            mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(context.l.dmReportSent)));
+        }
+    }
+  }
+
+  Future<String?> _textDialog(
+    String title, {
+    String initial = '',
+    required int max,
+  }) async {
+    final controller = TextEditingController(text: initial);
+    try {
+      return await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(title),
+          content: TextField(
+            controller: controller,
+            maxLength: max,
+            maxLines: 3,
+            autofocus: true,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(context.l.cancel),
+            ),
+            FilledButton(
+              onPressed: () {
+                final text = controller.text.trim();
+                if (text.isNotEmpty) Navigator.pop(context, text);
+              },
+              child: Text(context.l.save),
+            ),
+          ],
+        ),
+      );
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final thread = ref.watch(dmThreadProvider(widget.id));
+    final draft = ref.watch(dmDraftsProvider)[widget.id] ?? const DmDraft();
+    final me = ref.watch(memberProfileProvider).asData?.value?.id ?? '';
+    final voice = ref.watch(liveVoiceProvider);
+    final gifKey = ref.watch(configurationProvider).klipyApiKey;
+    final language =
+        ref.watch(memberProfileProvider).asData?.value?.nativeLanguage ?? 'en';
+    return ListenableBuilder(
+      listenable: thread,
+      builder: (context, _) {
+        final chat = thread.conversation;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _readVisible();
+          final pending = _draft.clientMsgId;
+          // A matching server history record can acknowledge a lost HTTP response.
+          if (pending != null &&
+              thread.messages.any(
+                (message) =>
+                    message.senderId == me && message.clientMsgId == pending,
+              )) {
+            _clear();
+          }
+        });
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(thread.peer?.name ?? context.l.chats),
+            actions: [
+              if (chat != null) ...[
+                IconButton(
+                  tooltip: context.l.profile,
+                  onPressed: () => context.push(
+                    '/people/${Uri.encodeComponent(chat.peerId)}',
+                  ),
+                  icon: const Icon(Icons.person_outline),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: context.l.moreActions,
+                  enabled: !thread.busy,
+                  onSelected: (action) async {
+                    switch (action) {
+                      case 'mute':
+                        await thread.mute(
+                          chat.muted
+                              ? null
+                              : DateTime.now().add(const Duration(days: 1)),
+                        );
+                      case 'archive':
+                        await thread.archive(!chat.archived);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'mute',
+                      child: Text(
+                        chat.muted ? context.l.unmute : context.l.dmMuteDay,
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'archive',
+                      child: Text(
+                        chat.archived
+                            ? context.l.dmUnarchive
+                            : context.l.dmArchived,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+          body: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  children: [
+                    if (thread.loading) const LinearProgressIndicator(),
+                    if (thread.error case final error?)
+                      Semantics(
+                        liveRegion: true,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.all(Space.sm),
+                                child: Text(requestMessage(context, error)),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => unawaited(thread.sync()),
+                              child: Text(context.l.tryAgain),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (chat == null && !thread.loading && thread.error == null)
+                      Expanded(
+                        child: Center(child: Text(context.l.dmUnavailable)),
+                      )
+                    else
+                      Expanded(
+                        child: thread.messages.isEmpty && !thread.loading
+                            ? Center(child: Text(context.l.startChat))
+                            : ListView.builder(
+                                controller: _scroll,
+                                reverse: true,
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
+                                padding: const EdgeInsets.all(Space.md),
+                                itemCount:
+                                    thread.messages.length +
+                                    (thread.nextCursor == null ? 0 : 1),
+                                itemBuilder: (context, index) {
+                                  if (index == thread.messages.length) {
+                                    return Center(
+                                      child: TextButton(
+                                        onPressed: thread.loadingOlder
+                                            ? null
+                                            : thread.older,
+                                        child: Text(context.l.showMore),
+                                      ),
+                                    );
+                                  }
+                                  final message = thread.messages[index];
+                                  return DmMessageBubble(
+                                    key: ValueKey(message.id),
+                                    message: message,
+                                    own: message.senderId == me,
+                                    active: chat?.active == true,
+                                    onReplyTap: message.reply == null
+                                        ? null
+                                        : () => context.push(
+                                            '/chat/${Uri.encodeComponent(widget.id)}/message/${Uri.encodeComponent(message.reply!.messageId)}',
+                                          ),
+                                    onAction: (action) => _messageAction(
+                                      thread,
+                                      message,
+                                      action,
+                                      me,
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
+                    if (thread.typing && chat?.active == true)
+                      Padding(
+                        padding: const EdgeInsets.all(Space.xs),
+                        child: Text(context.l.dmTyping),
+                      ),
+                    if (chat?.pending == true)
+                      Padding(
+                        padding: const EdgeInsets.all(Space.md),
+                        child: Column(
+                          children: [
+                            Text(
+                              chat!.incomingRequest
+                                  ? context.l.requestText
+                                  : context.l.dmPendingRequest,
+                            ),
+                            if (chat.incomingRequest)
+                              Wrap(
+                                spacing: Space.sm,
+                                children: [
+                                  OutlinedButton(
+                                    onPressed: thread.busy
+                                        ? null
+                                        : () => thread.decision(false),
+                                    child: Text(context.l.decline),
+                                  ),
+                                  FilledButton(
+                                    onPressed: thread.busy
+                                        ? null
+                                        : () => thread.decision(true),
+                                    child: Text(context.l.accept),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    if (chat?.canCompose == true)
+                      Material(
+                        color: context.colors.surfaceContainerLow,
+                        child: Padding(
+                          padding: const EdgeInsets.all(Space.sm),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (draft.replyTo != null)
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${draft.kind == 'CORRECTION' ? context.l.dmCorrection : context.l.reply}: ${draft.replyPreview ?? context.l.message}',
+                                        maxLines: 2,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: context.l.cancel,
+                                      onPressed: draft.needsRetry
+                                          ? null
+                                          : () => _store(
+                                              DmDraft(text: draft.text),
+                                            ),
+                                      icon: const Icon(Icons.close),
+                                    ),
+                                  ],
+                                ),
+                              if (chat?.active == true &&
+                                  !draft.hasContent &&
+                                  !draft.needsRetry)
+                                ListenableBuilder(
+                                  listenable: voice,
+                                  builder: (context, _) {
+                                    final roomId = voice.roomId;
+                                    if (roomId == null ||
+                                        !voice.connected ||
+                                        !voice.fresh) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return Align(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: TextButton.icon(
+                                        icon: const Icon(
+                                          Icons.headset_mic_outlined,
+                                        ),
+                                        label: Text(context.l.dmRoomInvite),
+                                        onPressed: thread.busy
+                                            ? null
+                                            : () async {
+                                                final confirmed =
+                                                    await confirmAction(
+                                                      context,
+                                                      context.l.dmRoomInvite,
+                                                      description: voice
+                                                          .joined
+                                                          ?.room
+                                                          .title,
+                                                      action: context.l.send,
+                                                    );
+                                                if (confirmed &&
+                                                    mounted &&
+                                                    !_draft.hasContent &&
+                                                    voice.roomId == roomId &&
+                                                    voice.connected &&
+                                                    voice.fresh) {
+                                                  _store(
+                                                    DmDraft(
+                                                      inviteRoomId: roomId,
+                                                      kind: 'ROOM_INVITE',
+                                                    ),
+                                                  );
+                                                  await _send(thread);
+                                                }
+                                              },
+                                      ),
+                                    );
+                                  },
+                                ),
+                              if (draft.needsRetry && !thread.busy)
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(context.l.dmRetryUnconfirmed),
+                                    ),
+                                    TextButton(
+                                      onPressed: _discard,
+                                      child: Text(context.l.remove),
+                                    ),
+                                  ],
+                                ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  if (chat?.active == true &&
+                                      gifKey.trim().isNotEmpty &&
+                                      me.isNotEmpty)
+                                    IconButton(
+                                      tooltip: context.l.gif,
+                                      icon: const Icon(Icons.gif_box_outlined),
+                                      onPressed:
+                                          thread.busy ||
+                                              draft.hasContent ||
+                                              draft.needsRetry
+                                          ? null
+                                          : () async {
+                                              final gif =
+                                                  await showModalBottomSheet<
+                                                    RoomGif
+                                                  >(
+                                                    context: context,
+                                                    useSafeArea: true,
+                                                    isScrollControlled: true,
+                                                    showDragHandle: true,
+                                                    builder: (_) =>
+                                                        RoomGifPicker(
+                                                          apiKey: gifKey,
+                                                          customerId: me,
+                                                          language: language,
+                                                        ),
+                                                  );
+                                              if (gif != null &&
+                                                  mounted &&
+                                                  !_draft.hasContent) {
+                                                _store(
+                                                  DmDraft(
+                                                    text: gif.url,
+                                                    kind: 'GIF',
+                                                    replyTo: _draft.replyTo,
+                                                  ),
+                                                );
+                                                await _send(thread);
+                                              }
+                                            },
+                                    ),
+                                  if (chat?.active == true &&
+                                      ref.watch(dmAudioSupportedProvider))
+                                    ListenableBuilder(
+                                      listenable: voice,
+                                      builder: (context, _) => IconButton(
+                                        tooltip:
+                                            voice.roomId != null || voice.busy
+                                            ? context.l.dmVoiceRoomActive
+                                            : context.l.dmVoiceNote,
+                                        icon: const Icon(Icons.mic_none),
+                                        onPressed:
+                                            thread.busy ||
+                                                draft.hasContent ||
+                                                draft.needsRetry ||
+                                                voice.roomId != null ||
+                                                voice.busy
+                                            ? null
+                                            : () async {
+                                                final note =
+                                                    await showModalBottomSheet<
+                                                      DmVoiceNote
+                                                    >(
+                                                      context: context,
+                                                      useSafeArea: true,
+                                                      isScrollControlled: true,
+                                                      showDragHandle: true,
+                                                      builder: (_) =>
+                                                          const DmVoiceCaptureSheet(),
+                                                    );
+                                                if (note == null ||
+                                                    !mounted ||
+                                                    _draft.hasContent ||
+                                                    voice.roomId != null ||
+                                                    voice.busy) {
+                                                  return;
+                                                }
+                                                _store(
+                                                  DmDraft(
+                                                    kind: 'VOICE_NOTE',
+                                                    voiceNote: note,
+                                                    replyTo: _draft.replyTo,
+                                                    replyPreview:
+                                                        _draft.replyPreview,
+                                                  ),
+                                                );
+                                                await _send(thread);
+                                              },
+                                      ),
+                                    ),
+                                  Expanded(
+                                    child: TextField(
+                                      key: const ValueKey('dm-composer'),
+                                      controller: _text,
+                                      enabled:
+                                          !thread.busy && !draft.needsRetry,
+                                      minLines: 1,
+                                      maxLines: 4,
+                                      maxLength: draft.kind == 'CORRECTION'
+                                          ? 300
+                                          : 1000,
+                                      decoration: InputDecoration(
+                                        hintText: draft.kind == 'VOICE_NOTE'
+                                            ? context.l.dmVoiceNote
+                                            : draft.kind == 'GIF'
+                                            ? context.l.gif
+                                            : draft.inviteRoomId != null
+                                            ? context.l.dmRoomInvite
+                                            : context.l.write,
+                                        counterText: '',
+                                      ),
+                                      onChanged: (value) {
+                                        _store(
+                                          DmDraft(
+                                            text: value,
+                                            replyTo: draft.replyTo,
+                                            replyPreview: draft.replyPreview,
+                                            kind: draft.kind,
+                                          ),
+                                        );
+                                        if (value.trim().isNotEmpty) {
+                                          thread.sendTyping();
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                  const SizedBox(width: Space.xs),
+                                  IconButton.filled(
+                                    key: const ValueKey('dm-send'),
+                                    tooltip: draft.needsRetry
+                                        ? context.l.tryAgain
+                                        : context.l.send,
+                                    icon: Icon(
+                                      draft.needsRetry
+                                          ? Icons.refresh
+                                          : Icons.send,
+                                    ),
+                                    onPressed: thread.busy || !draft.hasContent
+                                        ? null
+                                        : () => _send(thread),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else if (chat != null && !chat.pending)
+                      Padding(
+                        padding: const EdgeInsets.all(Space.md),
+                        child: Text(context.l.dmUnavailable),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

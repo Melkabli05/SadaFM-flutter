@@ -559,6 +559,7 @@
   "requiredField": "This field is required",
   "oddStatement": "Which statement is false?",
   "correctAnswer": "Correct answer",
+  "incorrectAnswer": "Incorrect answer",
   "storyLine": "Add your sentence",
   "yourGuess": "Your guess",
   "nextTurn": "Next turn",
@@ -642,6 +643,8 @@
   "showOnlineStatus": "Show your online status",
   "alertPreferences": "Notifications",
   "restorePreferences": "Restore default settings",
+  "restorePreferencesConfirm": "Restore the default appearance, language, privacy and notification preferences?",
+  "restorePreferencesAction": "Restore defaults",
   "preferencesRestored": "Default settings restored.",
   "liveNotifications": "Live alerts",
   "liveNotificationsDescription": "Get notified when {name} starts a room.",
@@ -654,7 +657,7 @@
   "followerAlerts": "New followers",
   "settingsAccount": "Account",
   "settingsAppearanceSummary": "Theme and app language",
-  "settingsNotificationsSummary": "Room and social alerts",
+  "settingsNotificationsSummary": "Room, social and message alerts",
   "settingsPrivacySummary": "Visibility and blocked people",
   "settingsAccountSummary": "Restore preferences or delete your account",
   "deleteAccount": "Delete account",
@@ -874,5 +877,112 @@
   "@roomRecapMinutes": {"placeholders": {"minutes": {"type": "int"}}},
   "roomRecapDetails": "{title} · {duration}",
   "@roomRecapDetails": {"placeholders": {"title": {"type": "String"}, "duration": {"type": "String"}}},
-  "dismissRoomRecap": "Dismiss conversation recap"
+  "dismissRoomRecap": "Dismiss conversation recap",
+  "dmArchived": "Archived",
+  "dmUnarchive": "Unarchive",
+  "dmUnknownPeer": "Member unavailable",
+  "dmSearchLoaded": "Search loaded chats",
+  "dmSearchPeopleHint": "Search by name or username",
+  "dmDeleted": "Message removed",
+  "dmEdited": "Edited",
+  "dmVoiceUnavailable": "Voice note — playback unavailable in this build",
+  "dmCorrection": "Correction",
+  "dmCopy": "Copy",
+  "dmEdit": "Edit message",
+  "dmReact": "React",
+  "dmDeleteForMe": "Remove for me",
+  "dmDeleteEveryone": "Remove for everyone",
+  "dmReport": "Report message",
+  "dmReportSent": "Report submitted",
+  "dmRoomInvite": "Room invitation",
+  "dmAvailabilityUnknown": "Room availability not confirmed",
+  "dmDiscard": "Discard unconfirmed draft?",
+  "dmDiscardHint": "The server may already have received this message. Discarding removes only the local draft.",
+  "dmRetryUnconfirmed": "Send not confirmed. Retry safely or discard the local draft.",
+  "dmMuteDay": "Mute for 24 hours",
+  "dmUnavailable": "Messaging is not available in this conversation.",
+  "dmTyping": "Typing…",
+  "dmPendingRequest": "Request pending. The recipient must accept to continue.",
+  "dmMessageContext": "Message in context",
+  "dmSelectedMessage": "Selected message",
+  "dmEarlierMessages": "Earlier messages in conversation",
+  "dmLaterMessages": "Later messages in conversation",
+  "dmOpenConversation": "Open conversation",
+  "dmVoiceNote": "Voice note",
+  "dmPlayVoice": "Play voice note",
+  "dmStopPlayback": "Stop playback",
+  "dmVoiceRoomActive": "Voice notes are unavailable during a live room",
+  "dmVoicePlaybackFailed": "Voice note audio unavailable. Try again.",
+  "dmVoiceRecordHint": "Record up to 2 minutes. Preview before sending.",
+  "dmStartRecording": "Record",
+  "dmStopRecording": "Stop recording",
+  "dmRecordAgain": "Record again",
+  "dmMicrophoneDenied": "Microphone permission is required to record.",
+  "devicePush": "Device notifications",
+  "pushUnavailable": "Push is not configured in this build. In-app alerts still work.",
+  "pushOff": "Receive alerts on this device when the app is closed.",
+  "pushWorking": "Updating device registration…",
+  "pushWaiting": "Waiting for the device token. You can retry.",
+  "pushOn": "Device registered for alerts.",
+  "pushDenied": "Notifications are not allowed in system settings.",
+  "pushFailed": "Device registration could not be confirmed. Retry.",
+  "pushOpenSettings": "Open device settings",
+  "pushSignOutFailed": "Could not turn off device notifications. Retry sign-out when connected.",
+  "roomStandings": "Room standings",
+  "roomStandingsEmpty": "No scores in this game yet.",
+  "roomStandingsStale": "Showing the last available standings.",
+  "roomStandingPoints": "{points} pts",
+  "roomStandingRank": "Rank {rank}",
+  "@roomStandingPoints": {"placeholders": {"points": {"type": "int"}}},
+  "@roomStandingRank": {"placeholders": {"rank": {"type": "int"}}},
+  "privateMessageAlerts": "Private message alerts",
+  "messageRequestAlerts": "Message request alerts",
+  "messageRequestAlertsRequiresPrivate": "Turn on private message alerts first.",
+  "readyQuizPacks": "Ready-made",
+  "writeQuiz": "Write a quiz",
+  "quizPack": "Quiz pack",
+  "quizPackQuestionCount": "{count} questions",
+  "quizRoundProgress": "Question {current} of {total}",
+  "@quizPackQuestionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@quizRoundProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "quizFlagClue": "Flag to identify",
+  "quizFlagUnavailable": "Flag unavailable for this question.",
+  "quizFlagClueUs": "Red and white stripes with a blue rectangle full of white stars in the top left.",
+  "quizFlagClueCa": "Two red sides and a white centre with a red maple leaf.",
+  "quizFlagClueMx": "Green, white and red vertical bands with an eagle in the centre.",
+  "quizFlagClueGt": "Light blue, white and light blue vertical bands with a coat of arms in the centre.",
+  "quizFlagClueCu": "Blue and white stripes with a red triangle and a white star on the left.",
+  "quizAddQuestion": "Add a question",
+  "quizQuestionNumber": "Question {number}",
+  "quizRemoveQuestion": "Remove question {number}",
+  "quizDifferentOptions": "Enter two different answers.",
+  "@quizQuestionNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@quizRemoveQuestion": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }

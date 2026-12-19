@@ -5,6 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
+import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
+import 'package:sadafm_mobile/features/chats/presentation/screens/live_dm_inbox_screen.dart';
+import 'package:sadafm_mobile/features/chats/presentation/screens/live_dm_thread_screen.dart';
+import 'package:sadafm_mobile/features/chats/presentation/screens/dm_message_context_screen.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
@@ -28,7 +32,7 @@ import 'package:sadafm_mobile/features/connections/presentation/screens/blocked_
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/public_member_screen.dart';
 
-const _mainTabPaths = {'/rooms', '/people', '/alerts', '/profile'};
+const _mainTabPaths = {'/rooms', '/people', '/chats', '/alerts', '/profile'};
 
 final liveRouterProvider = Provider((ref) {
   final router = GoRouter(
@@ -57,6 +61,7 @@ final liveRouterProvider = Provider((ref) {
                   in <(String, Widget, String)>[
                     ('/rooms', const LiveDiscoveryScreen(), 'rooms_tab'),
                     ('/people', const MemberDirectoryScreen(), 'people_tab'),
+                    ('/chats', const LiveDmInboxScreen(), 'chats_tab'),
                     ('/alerts', const LiveAlertsScreen(), 'alerts_tab'),
                     ('/profile', const AccountProfileScreen(), 'profile_tab'),
                   ])
@@ -65,6 +70,17 @@ final liveRouterProvider = Provider((ref) {
                   routes: [GoRoute(path: path, builder: (c, s) => screen)],
                 ),
             ],
+          ),
+          GoRoute(
+            path: '/chat/:id',
+            builder: (c, s) => LiveDmThreadScreen(s.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/chat/:id/message/:messageId',
+            builder: (c, s) => DmMessageContextScreen(
+              conversationId: s.pathParameters['id']!,
+              messageId: s.pathParameters['messageId']!,
+            ),
           ),
           GoRoute(
             path: '/room/:id',
@@ -120,6 +136,8 @@ class _FrameState extends ConsumerState<_LiveFrame> {
         ref.invalidate(memberRelationshipProvider);
         ref.invalidate(inboxPageProvider);
         ref.invalidate(unreadCountProvider);
+        ref.invalidate(dmUnreadProvider);
+        ref.invalidate(dmInboxProvider);
         ref.invalidate(memberPageProvider);
         ref.invalidate(accountPreferencesProvider);
         final voice = ref.read(liveVoiceProvider);
@@ -140,6 +158,17 @@ class _FrameState extends ConsumerState<_LiveFrame> {
     ref.listen(inboxEventsProvider, (_, event) {
       final signal = event.asData?.value;
       if (signal == null) return;
+      if (signal.dmEvent case final dm?) {
+        if (![
+          'DM_TYPING',
+          'DM_READ',
+          'DM_REACTION_UPDATED',
+        ].contains(dm.name)) {
+          ref.invalidate(dmUnreadProvider);
+          ref.invalidate(dmInboxProvider);
+        }
+        return;
+      }
       final id = signal.actorId;
       if (id != null) {
         ref.read(memberRelationshipChangesProvider.notifier).confirm(id, (
@@ -152,6 +181,8 @@ class _FrameState extends ConsumerState<_LiveFrame> {
         if (signal.refresh) {
           ref.read(memberRelationshipChangesProvider.notifier).clear();
           ref.invalidate(memberRelationshipProvider);
+          ref.invalidate(dmUnreadProvider);
+          ref.invalidate(dmInboxProvider);
         }
         ref.invalidate(inboxPageProvider);
         ref.invalidate(unreadCountProvider);
@@ -196,33 +227,21 @@ class _LiveRoomReturnBar extends ConsumerWidget {
               duration: SadaMotion.duration(context, SadaMotion.standard),
               curve: SadaMotion.effectsCurve,
               decoration: ShapeDecoration(
-                color: voice.connected
-                    ? context.colors.primaryContainer
-                    : context.colors.secondaryContainer,
-                shape: SadaShapes.expressiveSurface,
+                color: context.colors.surfaceContainer,
+                shape: SadaShapes.surface,
               ),
               child: InkWell(
-                customBorder: SadaShapes.expressiveSurface,
+                customBorder: SadaShapes.surface,
                 onTap: () => context.push('/room/$roomId'),
                 child: Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
                   child: Row(
                     children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: ShapeDecoration(
-                          color: context.colors.surfaceContainerLowest,
-                          shape: const CircleBorder(),
-                        ),
-                        child: Icon(
-                          voice.connected
-                              ? Icons.graphic_eq
-                              : Icons.headset_off,
-                          color: voice.connected
-                              ? context.colors.primary
-                              : context.colors.onSecondaryContainer,
-                        ),
+                      SadaAccentIcon(
+                        icon: voice.connected
+                            ? Icons.graphic_eq
+                            : Icons.headset_off,
+                        accent: SadaAccent.ocean,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -235,10 +254,7 @@ class _LiveRoomReturnBar extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: context.text.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: voice.connected
-                                    ? context.colors.onPrimaryContainer
-                                    : context.colors.onSecondaryContainer,
+                                color: context.colors.onSurface,
                               ),
                             ),
                             Wrap(
@@ -246,26 +262,25 @@ class _LiveRoomReturnBar extends ConsumerWidget {
                               runSpacing: 0,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Text(
-                                  voice.connected
+                                SadaStatusCue(
+                                  icon: voice.connected
+                                      ? Icons.sensors
+                                      : Icons.sync,
+                                  label: voice.connected
                                       ? context.l.connected
                                       : voice.reconnecting
                                       ? context.l.reconnecting
                                       : context.l.reconnect,
-                                  style: context.text.labelMedium?.copyWith(
-                                    color: voice.connected
-                                        ? context.colors.onPrimaryContainer
-                                        : context.colors.onSecondaryContainer,
-                                  ),
+                                  color: voice.connected
+                                      ? context.colors.primary
+                                      : context.colors.onSurfaceVariant,
                                 ),
                                 if (voice.micOn ||
                                     (voice.connected && voice.mayPublish))
                                   Text(
                                     '· ${voice.micOn ? context.l.micOn : context.l.micOff}',
                                     style: context.text.labelMedium?.copyWith(
-                                      color: voice.connected
-                                          ? context.colors.onPrimaryContainer
-                                          : context.colors.onSecondaryContainer,
+                                      color: context.colors.onSurfaceVariant,
                                     ),
                                   ),
                               ],
@@ -281,6 +296,11 @@ class _LiveRoomReturnBar extends ConsumerWidget {
                           onPressed: voice.micOn || (voice.fresh && !voice.busy)
                               ? () => voice.microphone(!voice.micOn)
                               : null,
+                          style: IconButton.styleFrom(
+                            backgroundColor:
+                                context.colors.surfaceContainerHigh,
+                            foregroundColor: context.colors.onSurface,
+                          ),
                           icon: Icon(voice.micOn ? Icons.mic : Icons.mic_off),
                         ),
                       if (profileId != null)
@@ -348,6 +368,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
   @override
   Widget build(BuildContext c) {
     final unread = ref.watch(unreadCountProvider).asData?.value ?? 0;
+    final unreadChats = ref.watch(dmUnreadProvider).asData?.value ?? 0;
     final voice = ref.watch(liveVoiceProvider);
     final profile = ref.watch(memberProfileProvider).asData?.value;
     final imageOrigin = Uri.tryParse(
@@ -381,6 +402,22 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
             hint: null,
             icon: const Icon(Icons.people_outline),
             selectedIcon: const Icon(Icons.people),
+          ),
+          (
+            label: c.l.chats,
+            hint: unreadChats > 0 ? '${c.l.unread}: $unreadChats' : null,
+            icon: Badge.count(
+              count: unreadChats,
+              maxCount: 99,
+              isLabelVisible: unreadChats > 0,
+              child: const Icon(Icons.chat_bubble_outline),
+            ),
+            selectedIcon: Badge.count(
+              count: unreadChats,
+              maxCount: 99,
+              isLabelVisible: unreadChats > 0,
+              child: const Icon(Icons.chat_bubble),
+            ),
           ),
           (
             label: c.l.alerts,

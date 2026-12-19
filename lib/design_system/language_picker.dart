@@ -122,7 +122,13 @@ class LanguagePickerContent extends StatefulWidget {
 }
 
 class _LanguagePickerContentState extends State<LanguagePickerContent> {
-  String _query = '';
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +137,7 @@ class _LanguagePickerContentState extends State<LanguagePickerContent> {
         if (languageOption(code) != null) baseLanguageCode(code),
     };
     final allowedCodes = widget.allowedLanguages?.toSet();
-    final query = normalizeLanguageSearch(_query);
+    final query = normalizeLanguageSearch(_search.text);
     final filtered = [
       for (final language in languageCatalog)
         if ((allowedCodes == null || allowedCodes.contains(language.code)) &&
@@ -188,15 +194,16 @@ class _LanguagePickerContentState extends State<LanguagePickerContent> {
           padding: const EdgeInsets.symmetric(horizontal: Space.page),
           child: TextField(
             key: const ValueKey('language-picker-search'),
-            onChanged: (value) => setState(() => _query = value),
+            controller: _search,
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
               hintText: context.l.searchLanguages,
-              suffixIcon: _query.isEmpty
+              suffixIcon: _search.text.isEmpty
                   ? null
                   : IconButton(
                       tooltip: context.l.clearSearch,
-                      onPressed: () => setState(() => _query = ''),
+                      onPressed: () => setState(_search.clear),
                       icon: const Icon(Icons.close),
                     ),
             ),

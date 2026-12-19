@@ -598,7 +598,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.byKey(const ValueKey('live-room-expanded-content')),
+      find.byKey(const ValueKey('live-room-stacked-content')),
       findsOneWidget,
     );
 
@@ -650,7 +650,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('live-room-stacked-content')),
+      find.byKey(const ValueKey('live-room-comments-focus')),
       findsOneWidget,
     );
     expect(voice.roomId, 'room');
@@ -662,6 +662,7 @@ void main() {
     );
 
     tester.view.physicalSize = const Size(900, 844);
+    tester.view.viewInsets = const FakeViewPadding();
     await tester.pumpAndSettle();
     expect(
       find.byKey(const ValueKey('live-room-expanded-content')),

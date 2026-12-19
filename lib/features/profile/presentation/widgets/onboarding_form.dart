@@ -138,8 +138,9 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
       if (code == null ||
           !mounted ||
           code == _native ||
-          _learning.length >= ProfileCreation.maxLearning)
+          _learning.length >= ProfileCreation.maxLearning) {
         return;
+      }
       setState(() => _learning.putIfAbsent(code, () => 'BEGINNER'));
     },
   );
@@ -318,13 +319,14 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
               stageOnly: true,
               enabled: !_busy,
               upload: (bytes, contentType) async {
-                if (mounted)
+                if (mounted) {
                   setState(
                     () => _avatar = (
                       bytes: Uint8List.fromList(bytes),
                       contentType: contentType,
                     ),
                   );
+                }
               },
             ),
             if (_avatar != null)
@@ -484,8 +486,9 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                       ),
                   ],
                   onChanged: (value) {
-                    if (value != null)
+                    if (value != null) {
                       setState(() => _learning[entry.key] = value);
+                    }
                   },
                 ),
               ),
@@ -521,7 +524,6 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
         label: (code) => profileObjectiveLabel(context, code),
         selection: _objectives,
         limit: ProfileCreation.maxObjectives,
-        tonalCards: true,
       ),
       const SizedBox(height: Space.lg),
       _choices(
@@ -558,7 +560,6 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
     required String Function(String) label,
     required Set<String> selection,
     required int limit,
-    bool tonalCards = false,
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -573,9 +574,6 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
             FilterChip(
               label: Text(label(code)),
               selected: selection.contains(code),
-              selectedColor: tonalCards
-                  ? context.colors.tertiaryContainer
-                  : null,
               onSelected:
                   _busy ||
                       (selection.length >= limit && !selection.contains(code))

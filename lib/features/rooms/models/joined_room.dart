@@ -1,4 +1,5 @@
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
 
 /// New messages appended after the live edge retained from the last snapshot.
 List<String> appendedRoomCommentIds(
@@ -198,6 +199,9 @@ class JoinedRoom {
       snapshot['engagement']?['poll'] as Map<String, dynamic>?;
   Map<String, dynamic>? get activity =>
       snapshot['engagement']?['activity'] as Map<String, dynamic>?;
+  late final standings = RoomStandings.fromSnapshot(
+    snapshot['engagement']?['gamification'],
+  );
   String? get activityTurnUserId {
     final active = activity;
     if (active?['type'] != 'HOT_SEAT' && active?['type'] != 'FINISH_SENTENCE') {

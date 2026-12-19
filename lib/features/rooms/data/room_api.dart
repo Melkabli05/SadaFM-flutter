@@ -211,6 +211,21 @@ class RoomApi {
       http.request('DELETE', _room(id, []));
   Future<ApiResponse> keepalive(String id) =>
       http.request('POST', _room(id, ['keepalive']));
+  Future<ApiResponse> inviteToChat(
+    String roomId, {
+    required String targetUserId,
+    required String conversationId,
+    required String clientMessageId,
+  }) => http.request(
+    'POST',
+    _room(roomId, ['chat-invites']),
+    body: {
+      'targetUserId': targetUserId,
+      'conversationId': conversationId,
+      'clientMessageId': clientMessageId,
+    },
+  );
+
   Future<ApiResponse> inviteToRoom(String id, String targetUserId) =>
       http.request(
         'POST',

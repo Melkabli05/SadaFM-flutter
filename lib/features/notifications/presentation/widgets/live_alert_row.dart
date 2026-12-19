@@ -91,30 +91,35 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
       _ => Icons.notifications_none,
     };
     final tones = context.colors;
+    final accent = switch (item.type) {
+      'NEW_FOLLOWER' || 'ROOM_DIRECT_INVITE' => SadaAccent.coral,
+      'COMMENT_MENTION' || 'COMMENT_REPLY' => SadaAccent.lavender,
+      _ => SadaAccent.ocean,
+    };
+    final eventMark = SadaAccentIcon(icon: icon, accent: accent);
     final avatar = item.actor?.trim().isNotEmpty == true
-        ? PersonAvatar(
-            item.actor!,
-            radius: 20,
-            imageUrl: item.actorAvatarUrl,
-            imageOrigin: widget.imageOrigin,
+        ? SizedBox.square(
+            dimension: 40,
+            child: Stack(
+              alignment: AlignmentDirectional.bottomEnd,
+              children: [
+                PersonAvatar(
+                  item.actor!,
+                  radius: 20,
+                  imageUrl: item.actorAvatarUrl,
+                  imageOrigin: widget.imageOrigin,
+                ),
+                SadaAccentIcon(icon: icon, accent: accent, extent: 20),
+              ],
+            ),
           )
-        : CircleAvatar(
-            radius: 20,
-            backgroundColor: item.type == 'NEW_FOLLOWER'
-                ? tones.secondaryContainer
-                : tones.primaryContainer,
-            child: Icon(icon),
-          );
+        : eventMark;
 
     return Semantics(
       container: true,
       label: item.read ? null : context.l.unread,
       child: Material(
-        color: item.type == 'ROOM_DIRECT_INVITE' && action == AlertAction.join
-            ? tones.tertiaryContainer
-            : item.read
-            ? tones.surfaceContainerLow
-            : tones.primaryContainer.withValues(alpha: 0.42),
+        color: item.read ? tones.surfaceContainerLow : tones.surfaceContainer,
         borderRadius: radius,
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(
@@ -144,7 +149,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                   else
                     Padding(
                       padding: const EdgeInsets.all(Space.sm),
-                      child: ExcludeSemantics(child: Icon(icon, size: 20)),
+                      child: eventMark,
                     ),
                   const SizedBox(width: Space.xs),
                   Expanded(
@@ -164,15 +169,22 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                           if (!widget.compact &&
                               item.body?.trim().isNotEmpty == true)
                             Text(item.body!, style: context.text.bodyMedium),
-                          if (time.isNotEmpty || status.isNotEmpty)
+                          if (time.isNotEmpty)
                             Text(
-                              [
-                                time,
-                                status,
-                              ].where((part) => part.isNotEmpty).join(' · '),
+                              time,
                               style: context.text.bodySmall?.copyWith(
                                 color: tones.onSurfaceVariant,
                               ),
+                            ),
+                          if (status.isNotEmpty)
+                            SadaStatusCue(
+                              icon: widget.roomStatus == AlertRoomStatus.live
+                                  ? Icons.sensors
+                                  : Icons.info_outline,
+                              label: status,
+                              color: widget.roomStatus == AlertRoomStatus.live
+                                  ? SadaAccent.positive.colors(tones).ink
+                                  : tones.onSurfaceVariant,
                             ),
                         ],
                       ),
@@ -265,6 +277,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                       else if (known?.followsMe == true &&
                           known?.following == false)
                         FilledButton.tonal(
+                          style: context.tonalActionStyle,
                           onPressed: widget.relationshipBusy
                               ? null
                               : widget.onFollowBack,
@@ -272,6 +285,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                         ),
                       if (actionLabel != null && action != AlertAction.profile)
                         FilledButton.tonal(
+                          style: context.tonalActionStyle,
                           onPressed:
                               widget.busy || action == AlertAction.joining
                               ? null

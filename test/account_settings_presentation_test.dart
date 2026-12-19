@@ -56,13 +56,98 @@ void main() {
       await open(find.text('Dark'));
       await open(find.text('Appearance'));
       await open(find.text('Notifications'));
-      expect(find.byType(SwitchListTile), findsNWidgets(4));
+      expect(find.byType(SwitchListTile), findsNWidgets(6));
       await open(find.byType(SwitchListTile).first);
+      await open(find.text('Message request alerts'));
+      await open(find.text('Private message alerts'));
       await open(find.text('Notifications'));
       await open(find.text('Privacy & safety'));
       await open(find.text('Blocked people'));
-      expect(updates, [ThemeMode.dark, 'hostWentLive', false]);
+      expect(updates, [
+        ThemeMode.dark,
+        'hostWentLive',
+        false,
+        'messageRequests',
+        false,
+        'privateMessages',
+        false,
+      ]);
       expect(openBlocked, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'message alert controls respect master setting in Arabic at 320 dp',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final updates = <Object?>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          theme: SadaTheme.dark,
+          highContrastDarkTheme: SadaTheme.highContrastDark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.8),
+              highContrast: true,
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: AccountPreferencesForm(
+                preferences: AccountPreferences.fromJson({
+                  'theme': 'DARK',
+                  'uiLanguage': 'ar',
+                  'notifications': {
+                    'privateMessages': false,
+                    'messageRequests': true,
+                  },
+                }, null),
+                isSaving: false,
+                onUpdate:
+                    ({
+                      theme,
+                      language,
+                      showOnlineStatus,
+                      invitePolicy,
+                      notification,
+                      enabled,
+                    }) async {
+                      updates.add(notification);
+                      updates.add(enabled);
+                    },
+                onOpenBlocked: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final section = find
+          .byKey(const PageStorageKey('settings-notifications'))
+          .first;
+      await tester.ensureVisible(section);
+      await tester.tap(section);
+      await tester.pumpAndSettle();
+      final request = find.ancestor(
+        of: find.text('تنبيهات طلبات المراسلة'),
+        matching: find.byType(SwitchListTile),
+      );
+      await tester.ensureVisible(request);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(request).value, isTrue);
+      expect(tester.widget<SwitchListTile>(request).onChanged, isNull);
+      expect(find.text('فعّل تنبيهات الرسائل الخاصة أولاً.'), findsOneWidget);
+      final master = find.text('تنبيهات الرسائل الخاصة');
+      await tester.ensureVisible(master);
+      await tester.tap(master);
+      await tester.pumpAndSettle();
+      expect(updates, ['privateMessages', true]);
       expect(tester.takeException(), isNull);
     },
   );

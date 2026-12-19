@@ -1,6 +1,6 @@
 # Phase 06 — notifications
 
-Status: The Flutter inbox now follows the Angular mobile categories and the verified server cursor contract. Local UI/API-contract coverage passes. Native push remains blocked on Firebase app configuration; delivery and end-to-end staging verification are pending.
+Status: The Flutter inbox now follows the Angular mobile categories and the verified server cursor contract. Local UI/API-contract coverage passes. Native token registration/revocation, permission and tap handling are client-wired using the approved FlutterFire packages. Actual Firebase app options, signed APNs, backend DM delivery and end-to-end device/staging verification remain pending.
 
 ## Objective
 Integrate alert state, native push and preferences, deep links and privacy.
@@ -21,7 +21,7 @@ Write or identify failing regression checks, implement minimal change, refactor 
 Objective demonstrably met, no regressions, accessibility and privacy reviewed where relevant. Record actual command results and limitations in build-log.md; stop before next phase.
 
 ## Contract acceptance
-Use docs/API_COVERAGE.csv for the relevant operations, docs/REALTIME.md for channel ownership, and docs/FEATURE_ACCEPTANCE.md for UI and failure requirements. Obtain missing DTOs/configuration before implementing; record per-operation evidence. Private chat remains blocked pending a separate approved contract.
+Use docs/API_COVERAGE.csv for the relevant operations, docs/REALTIME.md for channel ownership, and docs/FEATURE_ACCEPTANCE.md for UI and failure requirements. Obtain missing DTOs/configuration before implementing; record per-operation evidence. Private chat is now client-wired against the approved DM contract; background DM notification presentation still requires native backend delivery configuration.
 
 ## Mobile web alignment — 2026-12-14
 

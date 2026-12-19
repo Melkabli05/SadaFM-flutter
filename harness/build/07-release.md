@@ -1,6 +1,6 @@
 # Phase 07 — release
 
-Status: Blocked — the release gate reports 0/102 staging-verified operations; no physical iPhone or Pixel was connected, and full Xcode is unavailable for iOS acceptance testing.
+Status: Blocked — the release gate reports 0/126 staging-verified operations; no physical iPhone or Pixel is connected, and full Xcode is unavailable for iOS acceptance testing. CI now includes unsigned Android debug APK and iOS simulator build checks; their results must be checked independently.
 
 ## Objective
 Validate security, accessibility, performance and real-device behavior; prepare distribution.

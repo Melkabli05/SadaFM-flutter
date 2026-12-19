@@ -28,14 +28,24 @@ void main() {
   testWidgets('required fields, two learning languages, Back and retry', (
     tester,
   ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
     final profile = RecordingProfile();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [memberProfileProvider.overrideWith(() => profile)],
-        child: MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const OnboardingForm(),
+        child: Consumer(
+          builder: (context, ref, _) {
+            // The production app and router watch the member throughout onboarding.
+            ref.watch(memberProfileProvider);
+            return MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const OnboardingForm(),
+            );
+          },
         ),
       ),
     );
@@ -55,7 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Your languages'), findsOneWidget);
 
-    Future<void> pick(Finder trigger, String label) async {
+    Future<void> pick(Finder trigger, String label, String code) async {
       await tester.ensureVisible(trigger);
       await tester.tap(trigger);
       await tester.pumpAndSettle();
@@ -64,14 +74,14 @@ void main() {
         label,
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(label).first);
+      await tester.tap(find.byKey(ValueKey('language-option-$code')));
       await tester.pumpAndSettle();
     }
 
-    await pick(find.byKey(const ValueKey('onboarding-native')), 'French');
+    await pick(find.byKey(const ValueKey('onboarding-native')), 'French', 'fr');
     final add = find.byKey(const ValueKey('onboarding-add-learning'));
-    await pick(add, 'Spanish');
-    await pick(add, 'German');
+    await pick(add, 'Spanish', 'es');
+    await pick(add, 'German', 'de');
     expect(add, findsNothing);
 
     await tester.tap(find.byType(BackButtonIcon));
@@ -88,11 +98,19 @@ void main() {
     expect(find.text('Make it yours'), findsOneWidget);
     final interest = find.widgetWithText(FilterChip, 'Music');
     await tester.ensureVisible(interest);
+    await tester.pumpAndSettle();
+    expect(interest.hitTestable(), findsOneWidget);
     await tester.tap(interest);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilterChip>(interest).selected, isTrue);
     await tester.tap(primary);
     await tester.pumpAndSettle();
     expect(profile.attempts, hasLength(1));
     expect(tester.widget<FilterChip>(interest).selected, isTrue);
+    expect(tester.widget<FilledButton>(primary).onPressed, isNotNull);
+    expect(primary.hitTestable(), findsOneWidget);
+    // Allow the user to read the error before retrying.
+    await tester.pump(const Duration(seconds: 1));
     await tester.tap(primary);
     await tester.pumpAndSettle();
 
