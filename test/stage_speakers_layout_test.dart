@@ -131,6 +131,8 @@ void main() {
         ),
       ),
     );
+    voice.roomId = 'room-1';
+    voice.joined = _room();
     addTearDown(voice.dispose);
 
     await tester.pumpWidget(

@@ -88,9 +88,19 @@ class AccountProfileScreen extends ConsumerWidget {
             onOpenFollowing: () => context.push('/following'),
             onOpenAchievements: () => context.push('/achievements'),
             onReturnToRoom: () => context.push('/room/${voice.roomId}'),
-            onSignOut: () {
-              context.go('/rooms');
-              ref.read(sessionProvider.notifier).signOut();
+            onSignOut: () async {
+              final router = GoRouter.of(context);
+              try {
+                if (await ref.read(sessionProvider.notifier).signOut()) {
+                  router.go('/rooms');
+                }
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(context.l.pushSignOutFailed)),
+                  );
+                }
+              }
             },
           ),
         ),

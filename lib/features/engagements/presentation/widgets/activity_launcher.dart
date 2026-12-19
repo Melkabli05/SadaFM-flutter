@@ -3,6 +3,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 
 Future<DemoActivity?> showActivityLauncher(
   BuildContext context, {
@@ -12,50 +13,33 @@ Future<DemoActivity?> showActivityLauncher(
     context: context,
     isScrollControlled: true,
     builder: (c) {
-      final colors = c.colors;
       final choices = [
         (
           DemoActivity.hotSeat,
           c.l.hotSeat,
           Icons.local_fire_department,
-          colors.secondaryContainer,
-          colors.onSecondaryContainer,
+          activityAccent('HOT_SEAT'),
         ),
-        (
-          DemoActivity.quiz,
-          c.l.quiz,
-          Icons.bolt,
-          colors.tertiaryContainer,
-          colors.onTertiaryContainer,
-        ),
+        (DemoActivity.quiz, c.l.quiz, Icons.bolt, activityAccent('QUIZ_ROUND')),
         (
           DemoActivity.wordClue,
           c.l.wordClue,
           Icons.translate,
-          colors.tertiaryContainer,
-          colors.onTertiaryContainer,
+          activityAccent('WORD_CHALLENGE'),
         ),
         (
           DemoActivity.twoTruths,
           c.l.twoTruths,
           Icons.theater_comedy,
-          colors.secondaryContainer,
-          colors.onSecondaryContainer,
+          activityAccent('TWO_TRUTHS'),
         ),
         (
           DemoActivity.storyChain,
           c.l.storyChain,
           Icons.auto_stories,
-          colors.tertiaryContainer,
-          colors.onTertiaryContainer,
+          activityAccent('FINISH_SENTENCE'),
         ),
-        (
-          DemoActivity.poll,
-          c.l.poll,
-          Icons.poll,
-          colors.secondaryContainer,
-          colors.onSecondaryContainer,
-        ),
+        (DemoActivity.poll, c.l.poll, Icons.poll, activityAccent('POLL')),
       ];
       return SafeArea(
         child: SingleChildScrollView(
@@ -78,15 +62,10 @@ Future<DemoActivity?> showActivityLauncher(
                   contentPadding: const EdgeInsetsDirectional.symmetric(
                     horizontal: Space.xs,
                   ),
-                  leading: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: ShapeDecoration(
-                      color: choice.$4,
-                      shape: SadaShapes.voiceGlyph,
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(choice.$3, color: choice.$5),
+                  leading: SadaAccentIcon(
+                    icon: choice.$3,
+                    accent: choice.$4,
+                    extent: Space.xxxxl,
                   ),
                   title: Text(
                     choice.$2,

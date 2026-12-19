@@ -56,6 +56,7 @@ class AccountProfileView extends StatelessWidget {
           children: [
             AvatarUploadControl(upload: onUploadAvatar),
             FilledButton.tonalIcon(
+              style: context.tonalActionStyle,
               onPressed: onEditProfile,
               icon: const Icon(Icons.edit_outlined),
               label: Text(context.l.editProfile),
@@ -83,6 +84,7 @@ class AccountProfileView extends StatelessWidget {
       if (roomId != null) ...[
         const SizedBox(height: Space.md),
         FilledButton.tonalIcon(
+          style: context.tonalActionStyle,
           onPressed: onReturnToRoom,
           icon: const Icon(Icons.headphones),
           label: Text(context.l.returnRoom),

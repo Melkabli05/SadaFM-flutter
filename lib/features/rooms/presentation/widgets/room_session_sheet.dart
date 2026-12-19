@@ -8,6 +8,7 @@ Future<T?> showRoomSessionSheet<T>({
   required LiveVoice voice,
   required WidgetBuilder builder,
   bool isScrollControlled = false,
+  bool asDialog = false,
   bool? showDragHandle,
   Color? barrierColor,
 }) async {
@@ -31,17 +32,22 @@ Future<T?> showRoomSessionSheet<T>({
 
   voice.addListener(onSessionChanged);
   try {
+    Widget buildRoute(BuildContext context) {
+      sheet = ModalRoute.of<T>(context);
+      onSessionChanged();
+      return builder(context);
+    }
+
+    if (asDialog) {
+      return await showDialog<T>(context: context, builder: buildRoute);
+    }
     return await showModalBottomSheet<T>(
       context: context,
       useSafeArea: true,
       isScrollControlled: isScrollControlled,
       showDragHandle: showDragHandle,
       barrierColor: barrierColor,
-      builder: (context) {
-        sheet = ModalRoute.of<T>(context);
-        onSessionChanged();
-        return builder(context);
-      },
+      builder: buildRoute,
     );
   } finally {
     voice.removeListener(onSessionChanged);

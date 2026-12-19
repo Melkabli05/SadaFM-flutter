@@ -113,6 +113,87 @@ extension SadaTypography on TextTheme {
       headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.33);
 }
 
+/// Semantic accent colors shared by live state, event badges and activities.
+/// Selection always uses Material primaryContainer, never a decorative accent.
+enum SadaAccent {
+  ocean,
+  coral,
+  lavender,
+  positive,
+  rose,
+  periwinkle,
+  amber,
+  featuredRoom;
+
+  ({Color ink, Color container, Color onContainer}) colors(ColorScheme scheme) {
+    final dark = scheme.brightness == Brightness.dark;
+    return switch (this) {
+      ocean => (
+        ink: scheme.primary,
+        container: scheme.primaryContainer,
+        onContainer: scheme.onPrimaryContainer,
+      ),
+      coral => (
+        ink: scheme.secondary,
+        container: scheme.secondaryContainer,
+        onContainer: scheme.onSecondaryContainer,
+      ),
+      lavender => (
+        ink: scheme.tertiary,
+        container: scheme.tertiaryContainer,
+        onContainer: scheme.onTertiaryContainer,
+      ),
+      positive => (
+        ink: Color(dark ? 0xff75d99f : 0xff176b43),
+        container: Color(dark ? 0xff163d2d : 0xffd5f3e2),
+        onContainer: Color(dark ? 0xffbcebca : 0xff124a31),
+      ),
+      rose => (
+        ink: Color(dark ? 0xfff8b3d0 : 0xff934264),
+        container: Color(dark ? 0xff68304a : 0xffffdae8),
+        onContainer: Color(dark ? 0xffffdae8 : 0xff42192d),
+      ),
+      periwinkle => (
+        ink: Color(dark ? 0xffbac6ff : 0xff485ba3),
+        container: Color(dark ? 0xff344682 : 0xffdee4ff),
+        onContainer: Color(dark ? 0xffdee4ff : 0xff17285f),
+      ),
+      amber => (
+        ink: Color(dark ? 0xfffbc566 : 0xff795400),
+        container: Color(dark ? 0xff5b4000 : 0xffffe1a5),
+        onContainer: Color(dark ? 0xffffe1a5 : 0xff3a2a00),
+      ),
+      featuredRoom => (
+        // Slightly deeper light ink for contrast on compact native surfaces.
+        ink: Color(dark ? 0xffffb784 : 0xff984411),
+        container: Color(dark ? 0xff62351e : 0xffffd5b3),
+        onContainer: Color(dark ? 0xffffdbc4 : 0xff562607),
+      ),
+    };
+  }
+
+  /// A restrained, background-only hue shift. The solid container remains
+  /// the fallback for high contrast and the original on-container ink stays.
+  LinearGradient? wash(BuildContext context) {
+    if (MediaQuery.highContrastOf(context)) return null;
+    final scheme = Theme.of(context).colorScheme;
+    final neighbor = switch (this) {
+      ocean => scheme.primaryFixedDim,
+      coral => scheme.secondaryFixedDim,
+      lavender => scheme.tertiaryFixedDim,
+      featuredRoom => const Color(0xffffd17d),
+      _ => null,
+    };
+    if (neighbor == null) return null;
+    final container = colors(scheme).container;
+    return LinearGradient(
+      begin: AlignmentDirectional.topStart,
+      end: AlignmentDirectional.bottomEnd,
+      colors: [container, Color.lerp(container, neighbor, 0.20)!],
+    );
+  }
+}
+
 abstract final class SadaTheme {
   static final light = build(Brightness.light);
   static final dark = build(Brightness.dark);
@@ -122,44 +203,71 @@ abstract final class SadaTheme {
   static ThemeData build(Brightness brightness, {bool highContrast = false}) {
     final dark = brightness == Brightness.dark;
     final generatedScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xff006a70),
+      seedColor: const Color(0xff005e79),
       brightness: brightness,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
       contrastLevel: highContrast ? 1 : 0,
     );
+    // Keep the approved web identity in normal appearance. For high contrast,
+    // let Material strengthen the neutral surfaces, boundaries and error roles.
     final scheme = generatedScheme.copyWith(
-      primary: Color(dark ? 0xff78d5da : 0xff006a70),
-      onPrimary: Color(dark ? 0xff00363a : 0xffffffff),
-      primaryContainer: Color(dark ? 0xff004f55 : 0xffb9eff0),
-      onPrimaryContainer: Color(dark ? 0xffb9eff0 : 0xff00363a),
-      secondary: Color(dark ? 0xffffb4a3 : 0xffa14c38),
-      onSecondary: Color(dark ? 0xff5b2117 : 0xffffffff),
-      secondaryContainer: Color(dark ? 0xff76382a : 0xffffdbd1),
-      onSecondaryContainer: Color(dark ? 0xffffdbd1 : 0xff612719),
-      tertiary: Color(dark ? 0xffcdbdfa : 0xff65558f),
-      onTertiary: Color(dark ? 0xff34255c : 0xffffffff),
-      tertiaryContainer: Color(dark ? 0xff4d3d74 : 0xffe8ddff),
-      onTertiaryContainer: Color(dark ? 0xffe8ddff : 0xff34255c),
-      surface: Color(dark ? 0xff101819 : 0xfff5fafa),
-      surfaceContainer: Color(dark ? 0xff202c2d : 0xffe7f0f0),
-      onSurface: Color(dark ? 0xffe1ebea : 0xff192324),
-      onSurfaceVariant: Color(dark ? 0xffbacbcd : 0xff465a5c),
-      surfaceTint: Color(dark ? 0xff78d5da : 0xff006a70),
-      inversePrimary: Color(dark ? 0xff006a70 : 0xff78d5da),
-      primaryFixed: const Color(0xffb9eff0),
-      primaryFixedDim: const Color(0xff78d5da),
-      onPrimaryFixed: const Color(0xff00363a),
-      onPrimaryFixedVariant: const Color(0xff004f55),
-      secondaryFixed: const Color(0xffffdbd1),
-      secondaryFixedDim: const Color(0xffffb4a3),
-      onSecondaryFixed: const Color(0xff5b2117),
-      onSecondaryFixedVariant: const Color(0xff76382a),
-      tertiaryFixed: const Color(0xffe8ddff),
-      tertiaryFixedDim: const Color(0xffcdbdfa),
-      onTertiaryFixed: const Color(0xff34255c),
-      onTertiaryFixedVariant: const Color(0xff4d3d74),
+      primary: Color(dark ? 0xff7ad9f1 : 0xff005e79),
+      onPrimary: Color(dark ? 0xff003547 : 0xffffffff),
+      primaryContainer: Color(dark ? 0xff144c60 : 0xffb8ecfc),
+      onPrimaryContainer: Color(dark ? 0xffb8ecfc : 0xff003547),
+      secondary: Color(dark ? 0xfff6a5b1 : 0xffa23e5b),
+      onSecondary: Color(dark ? 0xff591e33 : 0xffffffff),
+      secondaryContainer: Color(dark ? 0xff77334a : 0xffffdbe4),
+      onSecondaryContainer: Color(dark ? 0xffffdbe4 : 0xff5e2338),
+      tertiary: Color(dark ? 0xffb4b9fa : 0xff544c9a),
+      onTertiary: Color(dark ? 0xff28265f : 0xffffffff),
+      tertiaryContainer: Color(dark ? 0xff3d3978 : 0xffe4e2ff),
+      onTertiaryContainer: Color(dark ? 0xffe4e2ff : 0xff28265f),
+      surfaceTint: Color(dark ? 0xff7ad9f1 : 0xff005e79),
+      inversePrimary: Color(dark ? 0xff005e79 : 0xff7ad9f1),
+      primaryFixed: const Color(0xffb8ecfc),
+      primaryFixedDim: const Color(0xff7ad9f1),
+      onPrimaryFixed: const Color(0xff003547),
+      onPrimaryFixedVariant: const Color(0xff144c60),
+      secondaryFixed: const Color(0xffffdbe4),
+      secondaryFixedDim: const Color(0xfff6a5b1),
+      onSecondaryFixed: const Color(0xff5e2338),
+      onSecondaryFixedVariant: const Color(0xff77334a),
+      tertiaryFixed: const Color(0xffe4e2ff),
+      tertiaryFixedDim: const Color(0xffb4b9fa),
+      onTertiaryFixed: const Color(0xff28265f),
+      onTertiaryFixedVariant: const Color(0xff3d3978),
     );
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+    final effectiveScheme = highContrast
+        ? scheme
+        : scheme.copyWith(
+            surface: Color(dark ? 0xff101820 : 0xfff6f8fc),
+            onSurface: Color(dark ? 0xffe1ebf4 : 0xff18242e),
+            surfaceDim: Color(dark ? 0xff101820 : 0xffdce6ee),
+            surfaceBright: Color(dark ? 0xff3b4650 : 0xffffffff),
+            surfaceContainerLowest: Color(dark ? 0xff0b131a : 0xffffffff),
+            surfaceContainerLow: Color(dark ? 0xff16202a : 0xfff0f4f9),
+            surfaceContainer: Color(dark ? 0xff1b2630 : 0xffeaf0f6),
+            surfaceContainerHigh: Color(dark ? 0xff2a3843 : 0xffdce7ef),
+            surfaceContainerHighest: Color(dark ? 0xff35444f : 0xffd3e1eb),
+            onSurfaceVariant: Color(dark ? 0xffb9cbd9 : 0xff435766),
+            outline: Color(dark ? 0xff8d9eac : 0xff70818e),
+            outlineVariant: Color(dark ? 0xff425563 : 0xffb8c9d5),
+            error: Color(dark ? 0xffffb4ab : 0xffba1a1a),
+            onError: Color(dark ? 0xff690005 : 0xffffffff),
+            errorContainer: Color(dark ? 0xff93000a : 0xffffdad6),
+            onErrorContainer: Color(dark ? 0xffffdad6 : 0xff410002),
+            inverseSurface: Color(dark ? 0xffe1ebf4 : 0xff2a3843),
+            onInverseSurface: Color(dark ? 0xff253340 : 0xffedf4f9),
+            // Keep the deprecated compatibility roles coherent as well.
+            // ignore: deprecated_member_use
+            background: Color(dark ? 0xff101820 : 0xfff6f8fc),
+            // ignore: deprecated_member_use
+            onBackground: Color(dark ? 0xffe1ebf4 : 0xff18242e),
+            // ignore: deprecated_member_use
+            surfaceVariant: Color(dark ? 0xff35444f : 0xffdce7ef),
+          );
+    final base = ThemeData(useMaterial3: true, colorScheme: effectiveScheme);
     final text = base.textTheme.copyWith(
       displaySmall: base.textTheme.displaySmall?.copyWith(
         fontWeight: FontWeight.w700,
@@ -217,11 +325,11 @@ abstract final class SadaTheme {
     );
 
     return base.copyWith(
-      scaffoldBackgroundColor: scheme.surface,
+      scaffoldBackgroundColor: effectiveScheme.surface,
       textTheme: text,
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
+        backgroundColor: effectiveScheme.surface,
+        foregroundColor: effectiveScheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
@@ -230,8 +338,8 @@ abstract final class SadaTheme {
         titleTextStyle: text.headlineSmall,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surface,
-        indicatorColor: scheme.primaryContainer,
+        backgroundColor: effectiveScheme.surfaceContainer,
+        indicatorColor: effectiveScheme.primaryContainer,
         indicatorShape: SadaShapes.pill,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -240,32 +348,32 @@ abstract final class SadaTheme {
         labelTextStyle: WidgetStatePropertyAll(text.labelLarge),
       ),
       navigationRailTheme: NavigationRailThemeData(
-        backgroundColor: scheme.surface,
-        indicatorColor: scheme.primaryContainer,
+        backgroundColor: effectiveScheme.surfaceContainer,
+        indicatorColor: effectiveScheme.primaryContainer,
         indicatorShape: SadaShapes.pill,
         labelType: NavigationRailLabelType.all,
         selectedLabelTextStyle: text.labelLarge,
         unselectedLabelTextStyle: text.labelLarge,
       ),
       cardTheme: CardThemeData(
-        color: scheme.surface,
+        color: effectiveScheme.surfaceContainer,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: SadaShapes.surface,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: effectiveScheme.surfaceContainerLow,
         showDragHandle: true,
         shape: SadaShapes.sheet,
       ),
       dialogTheme: DialogThemeData(
         titleTextStyle: text.dialogTitle,
-        backgroundColor: scheme.surfaceContainerLow,
+        backgroundColor: effectiveScheme.surfaceContainerLow,
         shape: SadaShapes.surface,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: scheme.surfaceContainerHigh,
+        fillColor: effectiveScheme.surfaceContainerHigh,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 18,
           vertical: 16,
@@ -280,20 +388,22 @@ abstract final class SadaTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide(color: scheme.primary, width: 2),
+          borderSide: BorderSide(color: effectiveScheme.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide(color: scheme.error, width: 1.5),
+          borderSide: BorderSide(color: effectiveScheme.error, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide(color: scheme.error, width: 2),
+          borderSide: BorderSide(color: effectiveScheme.error, width: 2),
         ),
       ),
       searchBarTheme: SearchBarThemeData(
         elevation: const WidgetStatePropertyAll(0),
-        backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerHigh),
+        backgroundColor: WidgetStatePropertyAll(
+          effectiveScheme.surfaceContainerHigh,
+        ),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
         shape: const WidgetStatePropertyAll(SadaShapes.pill),
         padding: const WidgetStatePropertyAll(
@@ -308,7 +418,9 @@ abstract final class SadaTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         variant: StyleVariant.material3Expressive,
         style: accessibleButton.copyWith(
-          side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
+          side: WidgetStatePropertyAll(
+            BorderSide(color: effectiveScheme.outline),
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(style: accessibleButton),
@@ -319,13 +431,30 @@ abstract final class SadaTheme {
       chipTheme: base.chipTheme.copyWith(
         shape: SadaShapes.pill,
         side: BorderSide.none,
-        backgroundColor: scheme.surfaceContainerHigh,
-        selectedColor: scheme.primaryContainer,
-        labelStyle: text.labelLarge?.copyWith(color: scheme.onSurface),
+        backgroundColor: effectiveScheme.surfaceContainerHigh,
+        selectedColor: effectiveScheme.primaryContainer,
+        labelStyle: text.labelLarge?.copyWith(color: effectiveScheme.onSurface),
         secondaryLabelStyle: text.labelLarge?.copyWith(
-          color: scheme.onPrimaryContainer,
+          color: effectiveScheme.onPrimaryContainer,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) return null;
+            return states.contains(WidgetState.selected)
+                ? effectiveScheme.primaryContainer
+                : effectiveScheme.surfaceContainer;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) return null;
+            return states.contains(WidgetState.selected)
+                ? effectiveScheme.onPrimaryContainer
+                : effectiveScheme.onSurface;
+          }),
+          minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+        ),
       ),
       listTileTheme: ListTileThemeData(
         minTileHeight: 64,
@@ -341,29 +470,29 @@ abstract final class SadaTheme {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
+        backgroundColor: effectiveScheme.primary,
+        foregroundColor: effectiveScheme.onPrimary,
         extendedTextStyle: text.labelLarge,
         extendedPadding: const EdgeInsets.symmetric(horizontal: 24),
         shape: SadaShapes.pill,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: scheme.primary,
-        linearTrackColor: scheme.surfaceContainerHigh,
+        color: effectiveScheme.primary,
+        linearTrackColor: effectiveScheme.surfaceContainerHigh,
         linearMinHeight: 4,
         borderRadius: BorderRadius.circular(8),
         strokeCap: StrokeCap.round,
       ),
       dividerTheme: DividerThemeData(
-        color: scheme.outlineVariant,
+        color: effectiveScheme.outlineVariant,
         thickness: 1,
         space: 1,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: scheme.inverseSurface,
+        backgroundColor: effectiveScheme.inverseSurface,
         contentTextStyle: text.bodyMedium?.copyWith(
-          color: scheme.onInverseSurface,
+          color: effectiveScheme.onInverseSurface,
         ),
         shape: SadaShapes.surface,
       ),

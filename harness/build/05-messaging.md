@@ -1,6 +1,6 @@
 # Phase 05 — messaging
 
-Status: Blocked — no approved private-messaging backend contract exists. The local chat prototype is reachable only from the explicit preview app; production navigation does not expose it.
+Status: Native REST/SSE integration client-wired in the expressive redesign PR; native foreground voice notes and read-only message context are client-wired; deployed and physical-device verification remain open. The local prototype remains preview-only.
 
 ## Objective
 Integrate verified chat APIs, requests, history, idempotency, events and unread state.
@@ -21,4 +21,4 @@ Write or identify failing regression checks, implement minimal change, refactor 
 Objective demonstrably met, no regressions, accessibility and privacy reviewed where relevant. Record actual command results and limitations in build-log.md; stop before next phase.
 
 ## Contract acceptance
-Use docs/API_COVERAGE.csv for the relevant operations, docs/REALTIME.md for channel ownership, and docs/FEATURE_ACCEPTANCE.md for UI and failure requirements. Obtain missing DTOs/configuration before implementing; record per-operation evidence. Private chat remains blocked pending a separate approved contract.
+Use docs/API_COVERAGE.csv for the relevant operations, docs/REALTIME.md for channel ownership, and docs/FEATURE_ACCEPTANCE.md for UI and failure requirements. Obtain missing DTOs/configuration before implementing; record per-operation evidence. The same-PR integration was approved and the user-service DM controller was audited at e9823bcc. Voice-note media, cross-client codecs, native-device lifecycle and staging still require release evidence.

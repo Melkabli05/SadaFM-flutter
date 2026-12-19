@@ -159,6 +159,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: FilledButton.tonalIcon(
+              style: context.tonalActionStyle,
               onPressed: createRoom,
               icon: const Icon(Icons.add),
               label: Text(context.l.createRoom),

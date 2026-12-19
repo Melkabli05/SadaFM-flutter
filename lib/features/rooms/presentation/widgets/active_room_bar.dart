@@ -63,6 +63,7 @@ class ActiveRoomBar extends ConsumerWidget {
                   ),
                 ),
                 IconButton.filledTonal(
+                  style: context.tonalActionStyle,
                   tooltip: action,
                   onPressed: session.onStage
                       ? controller.toggleMic

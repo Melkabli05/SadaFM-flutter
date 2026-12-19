@@ -34,8 +34,9 @@ class _AvatarUploadControlState extends State<AvatarUploadControl> {
   @override
   void initState() {
     super.initState();
-    if (Platform.isAndroid && !widget.stageOnly)
+    if (Platform.isAndroid && !widget.stageOnly) {
       unawaited(_recoverInterruptedPick());
+    }
   }
 
   Future<void> _recoverInterruptedPick() async {

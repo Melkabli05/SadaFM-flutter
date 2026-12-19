@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/public_resource_link.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
@@ -70,6 +71,14 @@ class AccountGate extends ConsumerWidget {
                       onPressed: ref.read(sessionProvider.notifier).signIn,
                       child: Text(context.l.signIn),
                     ),
+                  const SizedBox(height: Space.sm),
+                  const Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: PublicResourceLink(
+                      PublicResource.privacy,
+                      asTextButton: true,
+                    ),
+                  ),
                 ],
               ),
             ),

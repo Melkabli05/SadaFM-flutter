@@ -646,7 +646,9 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
               children: [
                 Expanded(
                   child: Text(
-                    context.l.replyingTo(widget.replyTo!.content),
+                    context.l.replyingTo(
+                      roomCommentPreview(context, widget.replyTo!),
+                    ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodySmall,

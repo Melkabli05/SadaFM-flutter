@@ -322,6 +322,7 @@ class LiveAlertsView extends StatelessWidget {
               child: Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: FilledButton.tonal(
+                  style: context.tonalActionStyle,
                   onPressed: busy ? null : () => onOpen(shortcut),
                   child: Text(
                     alertActionLabel(context, actionFor(shortcut)) ??
@@ -371,7 +372,11 @@ class LiveAlertsView extends StatelessWidget {
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: Space.sm),
           ],
-          FilledButton.tonal(onPressed: onEmptyAction, child: Text(action)),
+          FilledButton.tonal(
+            style: context.tonalActionStyle,
+            onPressed: onEmptyAction,
+            child: Text(action),
+          ),
         ],
       ),
     );

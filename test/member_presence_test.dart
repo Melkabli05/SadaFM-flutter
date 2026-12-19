@@ -183,6 +183,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('people-filter-learning-en')));
     await tester.pumpAndSettle();
     expect(requests, hasLength(pending));
+    final selectedLearning = tester.widget<ChoiceChip>(
+      find.byKey(const ValueKey('people-filter-learning-en')),
+    );
+    final filterColors = Theme.of(
+      tester.element(find.byKey(const ValueKey('people-filter-learning-en'))),
+    ).colorScheme;
+    expect(selectedLearning.selected, isTrue);
+    expect(selectedLearning.selectedColor, filterColors.primaryContainer);
     await tester.tap(find.text('Apply filters'));
     await tester.pumpAndSettle();
     expect(
@@ -196,6 +204,13 @@ void main() {
     );
 
     expect(find.byType(InputChip), findsNWidgets(2));
+    final appliedLearning = find.byKey(
+      const ValueKey('people-applied-learning'),
+    );
+    expect(
+      tester.widget<InputChip>(appliedLearning).backgroundColor,
+      Theme.of(tester.element(appliedLearning)).colorScheme.tertiaryContainer,
+    );
     final exploreSegment = find.byKey(const ValueKey('people-mode-1'));
     await tester.tap(exploreSegment);
     await tester.pumpAndSettle();

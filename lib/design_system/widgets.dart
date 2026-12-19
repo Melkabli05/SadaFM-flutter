@@ -8,6 +8,82 @@ extension LocalizedContext on BuildContext {
   AppLocalizations get l => AppLocalizations.of(this)!;
   ColorScheme get colors => Theme.of(this).colorScheme;
   TextTheme get text => Theme.of(this).textTheme;
+
+  // Material's default tonal buttons use the secondary role. SadaFM reserves
+  // that role for social accents, so actionable tonal controls use Ocean.
+  ButtonStyle get tonalActionStyle => FilledButton.styleFrom(
+    backgroundColor: colors.primaryContainer,
+    foregroundColor: colors.onPrimaryContainer,
+  );
+}
+
+/// Non-interactive state cue; the label remains visible without color or motion.
+class SadaStatusCue extends StatelessWidget {
+  const SadaStatusCue({
+    required this.icon,
+    required this.label,
+    this.color,
+    this.maxLines,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = color ?? context.colors.onSurfaceVariant;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(child: Icon(icon, size: 16, color: ink)),
+        const SizedBox(width: Space.xs),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: maxLines,
+            overflow: maxLines == null ? null : TextOverflow.ellipsis,
+            style: context.text.labelMedium?.copyWith(color: ink),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Small, non-interactive event/feature mark; never replaces the event text.
+class SadaAccentIcon extends StatelessWidget {
+  const SadaAccentIcon({
+    required this.icon,
+    required this.accent,
+    this.extent = 40,
+    super.key,
+  });
+
+  final IconData icon;
+  final SadaAccent accent;
+  final double extent;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = accent.colors(context.colors);
+    final wash = accent.wash(context);
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: extent,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: wash == null ? tone.container : null,
+            gradient: wash,
+            shape: SadaShapes.large,
+          ),
+          child: Icon(icon, size: extent * 0.5, color: tone.onContainer),
+        ),
+      ),
+    );
+  }
 }
 
 class PersonAvatar extends StatelessWidget {

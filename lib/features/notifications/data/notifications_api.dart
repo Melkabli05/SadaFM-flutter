@@ -11,6 +11,17 @@ class NotificationsApi {
   }) => http.request('GET', [
     'notifications',
   ], query: cursorQuery(size, 50, afterCreatedAt, afterId));
+  Future<ApiResponse> registerPush(String token, String platform) =>
+      http.request(
+        'POST',
+        ['notifications', 'push-subscriptions'],
+        body: {'token': token, 'platform': platform},
+      );
+  Future<ApiResponse> removePush(String token) => http.request(
+    'DELETE',
+    ['notifications', 'push-subscriptions'],
+    body: {'token': token},
+  );
   Future<ApiResponse> unreadCount() =>
       http.request('GET', ['notifications', 'unread-count']);
   Future<ApiResponse> read(String id) =>

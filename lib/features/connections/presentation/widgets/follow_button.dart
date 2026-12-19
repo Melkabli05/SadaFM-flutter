@@ -16,7 +16,11 @@ class FollowButton extends ConsumerWidget {
         : () => ref.read(followsProvider.notifier).toggle(userId);
     final label = Text(following ? context.l.following : context.l.follow);
     return following
-        ? FilledButton.tonal(onPressed: action, child: label)
+        ? FilledButton.tonal(
+            style: context.tonalActionStyle,
+            onPressed: action,
+            child: label,
+          )
         : FilledButton(onPressed: action, child: label);
   }
 }

@@ -497,6 +497,7 @@ class LiveDiscoveryView extends StatelessWidget {
             const SizedBox(height: Space.md),
           if (hasQuery)
             FilledButton.tonal(
+              style: context.tonalActionStyle,
               onPressed: () {
                 searchController.clear();
                 onSearchChanged();
@@ -505,16 +506,19 @@ class LiveDiscoveryView extends StatelessWidget {
             )
           else if (forYouOnly)
             FilledButton.tonal(
+              style: context.tonalActionStyle,
               onPressed: () => onDiscoveryModeChanged(false),
               child: Text(context.l.discoveryAllRooms),
             )
           else if (hasHiddenRooms)
             FilledButton.tonal(
+              style: context.tonalActionStyle,
               onPressed: onClearFilters,
               child: Text(context.l.clearFilters),
             )
           else if (language != null)
             FilledButton.tonal(
+              style: context.tonalActionStyle,
               onPressed: () => onSelectLanguage(null),
               child: Text(context.l.allLanguages),
             ),
@@ -565,28 +569,48 @@ class _FeaturedRoomBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = followedHost
-        ? context.colors.onSecondaryContainer
-        : context.colors.onPrimaryContainer;
+    // The screen only supplies a featured room from a fresh live snapshot.
+    final accent = joining ? SadaAccent.ocean : SadaAccent.featuredRoom;
+    final tone = accent.colors(context.colors);
+    final foreground = tone.onContainer;
     return Card(
       key: const ValueKey('discovery-featured-room'),
       margin: EdgeInsets.zero,
-      color: followedHost
-          ? context.colors.secondaryContainer
-          : context.colors.primaryContainer,
-      shape: SadaShapes.surface,
-      child: Padding(
+      color: tone.container,
+      shape: SadaShapes.expressiveSurface,
+      clipBehavior: Clip.antiAlias,
+      child: AnimatedContainer(
+        duration: SadaMotion.duration(context, SadaMotion.standard),
+        curve: SadaMotion.effectsCurve,
+        decoration: BoxDecoration(
+          color: tone.container,
+          gradient: accent.wash(context),
+        ),
         padding: const EdgeInsets.all(Space.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              followedHost
-                  ? context.l.roomRecommendationFollowedHost
-                  : context.l.forYouLanguage(
-                      languageLabel(context, room.language),
+            Row(
+              children: [
+                SadaAccentIcon(
+                  icon: joining ? Icons.sync : Icons.sensors,
+                  accent: joining ? SadaAccent.ocean : SadaAccent.positive,
+                  extent: Space.xxl,
+                ),
+                const SizedBox(width: Space.sm),
+                Expanded(
+                  child: Text(
+                    followedHost
+                        ? context.l.roomRecommendationFollowedHost
+                        : context.l.forYouLanguage(
+                            languageLabel(context, room.language),
+                          ),
+                    style: context.text.labelMedium?.copyWith(
+                      color: foreground,
                     ),
-              style: context.text.labelMedium?.copyWith(color: foreground),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: Space.xs),
             Text(

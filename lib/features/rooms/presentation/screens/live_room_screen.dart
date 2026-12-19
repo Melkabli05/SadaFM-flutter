@@ -23,6 +23,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invi
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_bluetooth_permission_notice.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_standings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_invite_sheet.dart';
@@ -277,8 +278,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               listenable: voice,
               builder: (context, _) {
                 final room = voice.joined;
-                if (room == null || !room.canManage)
+                if (room == null || !room.canManage) {
                   return const SizedBox.shrink();
+                }
                 return RoomRaisedHands(
                   voice: voice,
                   room: room,
@@ -454,21 +456,25 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (connectionLabel != null)
-                        Text(
-                          connectionLabel,
+                        SadaStatusCue(
+                          icon: voice.connected ? Icons.sensors : Icons.sync,
+                          label: connectionLabel,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.labelSmall?.copyWith(
-                            color: voice.reconnecting
-                                ? context.colors.secondary
-                                : context.colors.onSurfaceVariant,
-                          ),
+                          color: voice.connected
+                              ? context.colors.primary
+                              : context.colors.onSurfaceVariant,
                         ),
                     ],
                   ),
                 ),
               ),
               actions: [
+                if (isHere && joined != null && !joined.standings.isEmpty)
+                  IconButton(
+                    tooltip: context.l.roomStandings,
+                    icon: const Icon(Icons.leaderboard_outlined),
+                    onPressed: () => showRoomStandings(context, voice, myId),
+                  ),
                 if (isHere && joined != null && !voice.connected)
                   IconButton(
                     tooltip: context.l.leave,

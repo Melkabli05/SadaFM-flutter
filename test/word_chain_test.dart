@@ -1,3 +1,5 @@
+import 'package:flag/flag.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +8,9 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
+import 'package:sadafm_mobile/features/engagements/models/ready_quiz_pack.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
@@ -77,7 +82,7 @@ Map<String, dynamic> _snapshot({
       'mutedUsers': [],
       'reactions': [],
     },
-    'engagement': {'activity': activity, 'poll': null},
+    'engagement': <String, dynamic>{'activity': activity, 'poll': null},
   },
 };
 
@@ -105,6 +110,390 @@ Widget _app(Widget child, {Locale locale = const Locale('en')}) =>
     );
 
 void main() {
+  test(
+    'ready-made quiz packs match the practice language without fallback',
+    () {
+      expect(ReadyQuizPack.forLanguage('es'), isEmpty);
+      for (final tag in ['en', 'fr-CA', 'ar_MA']) {
+        final packs = ReadyQuizPack.forLanguage(tag);
+        expect(packs, hasLength(6));
+        expect(
+          packs.where((pack) => pack.id.startsWith('flag-clues')),
+          hasLength(1),
+        );
+        for (final pack in packs) {
+          expect(pack.questionIds.toSet(), hasLength(5));
+          expect(pack.startFields.keys, ['type', 'quizPackSelection']);
+        }
+      }
+    },
+  );
+
+  test('flag quiz IDs follow the same fixed catalog as web', () {
+    final countries = {
+      for (var n = 1; n <= 100; n++)
+        quizFlagCountry('flag-${n.toString().padLeft(3, '0')}'),
+    };
+    expect(countries, hasLength(100));
+    expect(countries, isNot(contains(null)));
+    expect(Flag.flagsCode, containsAll(countries));
+    expect(quizFlagCountry('flag-001'), 'us');
+    expect(quizFlagCountry('flag-003'), 'mx');
+    expect(quizFlagCountry('flag-060'), 'ma');
+    expect(quizFlagCountry('flag-100'), 'nz');
+    for (final invalid in [
+      null,
+      1,
+      'flag-000',
+      'flag-101',
+      'flag-1',
+      'flag-001\n',
+    ]) {
+      expect(quizFlagCountry(invalid), isNull);
+    }
+  });
+
+  testWidgets('flag quiz shows a clue without naming the answer', (
+    tester,
+  ) async {
+    final transport = MockClient((_) async => http.Response('', 404));
+    addTearDown(transport.close);
+    final quiz = {
+      'id': 'flag-quiz',
+      'type': 'QUIZ_ROUND',
+      'authorId': 'host',
+      'prompt': 'Which country’s flag is this?',
+      'options': ['United States', 'Canada'],
+      'flagAssetId': 'flag-001',
+    };
+    final voice = _ConnectedVoice(RoomApi(_api(transport)))
+      ..roomId = 'room-1'
+      ..fresh = true;
+    addTearDown(voice.dispose);
+    Future<void> render(Object? asset) async {
+      voice.joined = JoinedRoom.fromJson(
+        _snapshot(role: 'SPEAKER', activity: {...quiz, 'flagAssetId': asset}),
+      );
+      await tester.pumpWidget(
+        _app(LiveActivityPanel(voice, voice.joined!, 'speaker')),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await render('flag-001');
+    expect(find.byType(Flag), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        'Red and white stripes with a blue rectangle full of white stars in the top left.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+          .every((chip) => chip.onSelected != null),
+      isTrue,
+    );
+    await render('flag-002');
+    expect(
+      find.bySemanticsLabel(
+        'Two red sides and a white centre with a red maple leaf.',
+      ),
+      findsOneWidget,
+    );
+    await render('flag-999');
+    expect(find.byType(Flag), findsNothing);
+    expect(find.text('Flag unavailable for this question.'), findsOneWidget);
+    expect(
+      tester
+          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+          .every((chip) => chip.onSelected == null),
+      isTrue,
+    );
+    await render(null);
+    expect(find.text('Flag unavailable for this question.'), findsNothing);
+    expect(
+      tester
+          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+          .every((chip) => chip.onSelected != null),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ready-made quiz posts only the selected pack and question IDs', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final transport = MockClient((request) async {
+      requests.add(request);
+      if (request.method == 'POST') return http.Response('{}', 200);
+      return http.Response(jsonEncode(_snapshot()), 200);
+    });
+    addTearDown(transport.close);
+    final voice = _ConnectedVoice(RoomApi(_api(transport)))
+      ..roomId = 'room-1'
+      ..fresh = true;
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => FilledButton(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => ActivityEditor(voice, [
+                RoomActivity.quiz,
+              ], roomLanguage: 'en'),
+            ),
+            child: const Text('Open editor'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open editor'));
+    await tester.pumpAndSettle();
+    expect(find.text('5 questions'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNothing);
+    await tester.tap(find.text('Write a quiz'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNWidgets(3));
+    await tester.enterText(find.byType(TextFormField).first, 'Keep this draft');
+    await tester.tap(find.text('Ready-made'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Write a quiz'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keep this draft'), findsOneWidget);
+    await tester.tap(find.text('Ready-made'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Capital cities'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flags & countries').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start an activity'));
+    await tester.pumpAndSettle();
+    final start = requests.singleWhere((request) => request.method == 'POST');
+    expect(start.url.path, '/api/v1/voice-rooms/room-1/activity');
+    expect(jsonDecode(start.body), {
+      'type': 'QUIZ_ROUND',
+      'quizPackSelection': {
+        'packId': 'flag-clues',
+        'questionIds': [for (var i = 1; i <= 5; i++) 'flag-clues-$i'],
+      },
+    });
+  });
+
+  testWidgets(
+    'custom quiz sends questions in order and validates each answer',
+    (tester) async {
+      final requests = <http.Request>[];
+      final transport = MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'POST') return http.Response('{}', 200);
+        return http.Response(jsonEncode(_snapshot()), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..fresh = true;
+      addTearDown(voice.dispose);
+
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => FilledButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => ActivityEditor(voice, [RoomActivity.quiz]),
+              ),
+              child: const Text('Open editor'),
+            ),
+          ),
+        ),
+      );
+      Future<void> tapVisible(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tapVisible(find.text('Open editor'));
+      final add = find.text('Add a question');
+      await tapVisible(add);
+      await tapVisible(add);
+
+      final fields = find.byType(TextFormField);
+      final values = [
+        'First question',
+        'First answer',
+        ' FIRST ANSWER ',
+        'Remove this question',
+        'Old one',
+        'Old two',
+        'Final question',
+        'Wrong',
+        'Right',
+      ];
+      for (var i = 0; i < values.length; i++) {
+        final field = fields.at(i);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, values[i]);
+      }
+      await tapVisible(find.byTooltip('Remove question 2'));
+      expect(find.text('Remove this question'), findsNothing);
+      expect(find.text('Final question'), findsOneWidget);
+      final submit = find.text('Start an activity');
+      await tapVisible(submit);
+      expect(find.text('Enter two different answers.'), findsOneWidget);
+      expect(requests, isEmpty);
+      await tester.ensureVisible(fields.at(2));
+      await tester.enterText(fields.at(2), 'Second answer');
+
+      final answers = find.byType(DropdownButtonFormField<int>);
+      await tapVisible(answers.at(0));
+      await tapVisible(find.text('Option 1').last);
+      await tapVisible(answers.at(1));
+      await tapVisible(find.text('Option 2').last);
+      await tapVisible(submit);
+
+      final post = requests.singleWhere((r) => r.method == 'POST');
+      expect(post.url.path, '/api/v1/voice-rooms/room-1/activity');
+      expect(jsonDecode(post.body), {
+        'type': 'QUIZ_ROUND',
+        'prompt': 'First question',
+        'options': ['First answer', 'Second answer'],
+        'answerIndex': 0,
+        'quizChain': {
+          'categoryLabel': 'Quick quiz',
+          'items': [
+            {
+              'prompt': 'Final question',
+              'options': ['Wrong', 'Right'],
+              'answerIndex': 1,
+            },
+          ],
+        },
+      });
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('Arabic quiz setup fits with large text and dark high contrast', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 600);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final transport = MockClient((_) async => http.Response('', 404));
+    addTearDown(transport.close);
+    final voice = _ConnectedVoice(RoomApi(_api(transport)));
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          darkTheme: SadaTheme.dark,
+          highContrastDarkTheme: SadaTheme.highContrastDark,
+          themeMode: ThemeMode.dark,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.8),
+              highContrast: true,
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: ActivityEditor(voice, [
+              RoomActivity.quiz,
+            ], roomLanguage: 'ar'),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('عواصم العالم'), findsOneWidget);
+    expect(find.textContaining('عدد الأسئلة:'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'quiz results distinguish the confirmed answer and my wrong choice',
+    (tester) async {
+      final transport = MockClient((_) async => http.Response('', 404));
+      addTearDown(transport.close);
+      final snapshot = _snapshot(
+        role: 'SPEAKER',
+        activity: {
+          'id': 'quiz',
+          'type': 'QUIZ_ROUND',
+          'authorId': 'host',
+          'prompt': 'Choose the word',
+          'options': ['Horse', 'Cat', 'Dog'],
+          'quizChain': {'currentNumber': 2, 'totalCount': 5},
+        },
+      );
+      final engagement =
+          snapshot['snapshot']['engagement'] as Map<String, dynamic>;
+      engagement['myGuess'] = 1;
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(snapshot);
+      addTearDown(voice.dispose);
+      Widget app() => _app(LiveActivityPanel(voice, voice.joined!, 'speaker'));
+      await tester.pumpWidget(app());
+      expect(find.byType(ChoiceChip), findsNWidgets(3));
+      expect(find.text('Question 2 of 5'), findsOneWidget);
+      expect(find.byIcon(Icons.close), findsNothing);
+
+      engagement['activity'] = {
+        ...engagement['activity'] as Map<String, dynamic>,
+        'answerIndex': 0,
+      };
+      voice.joined = JoinedRoom.fromJson(snapshot);
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChoiceChip), findsNothing);
+      Chip chip(String label) => tester.widget<Chip>(
+        find.ancestor(of: find.text(label), matching: find.byType(Chip)),
+      );
+      final context = tester.element(find.byType(LiveActivityPanel));
+      final colors = Theme.of(context).colorScheme;
+      expect(
+        chip('Horse').backgroundColor,
+        SadaAccent.positive.colors(colors).container,
+      );
+      expect(chip('Cat').backgroundColor, colors.errorContainer);
+      expect(chip('Dog').backgroundColor, colors.surfaceContainer);
+      expect(
+        tester.widget<Text>(find.text('Horse')).semanticsLabel,
+        'Horse, Correct answer',
+      );
+      expect(
+        tester.widget<Text>(find.text('Cat')).semanticsLabel,
+        'Cat, Incorrect answer',
+      );
+      final finished = _snapshot(role: 'SPEAKER');
+      finished['snapshot']['engagement']['gamification'] = {
+        'players': [
+          {'userId': 'host', 'quizRank': 1, 'quizPoints': 12},
+        ],
+      };
+      voice.joined = JoinedRoom.fromJson(finished);
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      expect(find.text('Activity ended'), findsOneWidget);
+      await tester.tap(find.text('Room standings'));
+      await tester.pumpAndSettle();
+      expect(find.text('12 pts'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('the editor can start a bounded multi-clue word chain', (
     tester,
   ) async {
@@ -259,10 +648,10 @@ void main() {
         find.text('سلسلة كلمات · اللغز 1 من 3 · المتبقي 2'),
         findsOneWidget,
       );
-      await tester.tap(
-        find.byKey(const PageStorageKey('room-activity-room-1')),
+      expect(
+        find.byKey(const ValueKey('room-expanded-activity')),
+        findsOneWidget,
       );
-      await tester.pumpAndSettle();
       var advance = find.text('اللغز التالي');
       await tester.ensureVisible(advance);
       await tester.tap(advance);
@@ -299,7 +688,7 @@ void main() {
       );
       expect(
         find.text('سلسلة كلمات · اللغز 2 من 3 · المتبقي 1'),
-        findsNWidgets(2),
+        findsOneWidget,
       );
 
       final stop = find.text('أوقف سلسلة الألغاز');

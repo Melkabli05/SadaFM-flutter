@@ -31,6 +31,27 @@ flutter run --dart-define-from-file=config.local.json
 
 Production service origins must be HTTPS origins. The app uses Auth0’s native DPoP support: access tokens are sender-constrained, and each HTTP or SSE request gets a proof for its own URL and method. Credentials and the DPoP key are managed by the Auth0 native SDK. When configuration is missing, the default entry explains that sign-in is unavailable.
 
+### Native device notifications (optional configuration)
+
+Use the existing Android and iOS Firebase app registrations for `com.sadafm.mobile`. Add their **public app options** to your untracked `config.local.json` (same build as Auth0 and service origins):
+
+```json
+{
+  "FIREBASE_PROJECT_ID": "YOUR_FIREBASE_PROJECT_ID",
+  "FIREBASE_MESSAGING_SENDER_ID": "YOUR_PROJECT_NUMBER",
+  "FIREBASE_ANDROID_APP_ID": "YOUR_ANDROID_APP_ID",
+  "FIREBASE_ANDROID_API_KEY": "YOUR_ANDROID_APP_API_KEY",
+  "FIREBASE_IOS_APP_ID": "YOUR_IOS_APP_ID",
+  "FIREBASE_IOS_API_KEY": "YOUR_IOS_APP_API_KEY"
+}
+```
+
+Build with `--dart-define-from-file=config.local.json`. Android generates native Firebase resources; the iOS Thin Binary phase generates the native Firebase plist in the built bundle. Unconfigured builds keep in-app SSE alerts and show push as unavailable. Do not commit a service-account key, APNs signing key, or local configuration.
+
+Enable Push Notifications for the iOS App ID and provisioning profile and upload the APNs key to the Firebase project using the owner console. Debug uses the development APNs entitlement; profile/release uses production. Verify the signed entitlement matches the selected provisioning profile. The native app opts in at Settings → Notifications → Device notifications; it does not ask on launch. Disable/revoke before sign-out, refresh the token on foreground, and use authenticated inbox and thread navigation instead of trusting remote URLs.
+
+The existing server sends FCM tokens, not Firebase Installation IDs; use the supported token API until a separately audited backend upgrade changes the send target. Ordinary push notifications need device/staging verification. Current DM data-only payloads need native backend delivery configuration; do not claim background DM notifications work. Foreground notifications continue to use SSE. See [FlutterFire setup](https://firebase.google.com/docs/flutter/setup) and [FCM Flutter setup](https://firebase.google.com/docs/cloud-messaging/flutter/get-started).
+
 ### Local Android backend development
 
 Local mobile development must go through the frontend proxy so the DPoP proof URL matches the origin allowlisted by both backend `dev` profiles. Run each command from its service repository root in a separate terminal.
@@ -77,5 +98,21 @@ The local HTTP exception is limited to Android debug builds and the loopback pro
 For a separate local preview with sample rooms, messages and achievements, run `flutter run -t lib/main_preview.dart`. The preview uses in-memory data. Private messages are confined to this preview because the available services expose no private-messaging contract.
 
 ## Verification
+
+For an Android debug APK, use a full JDK (CI uses JDK 17; check
+`javac -version`) and install the SDK components pinned in the Flutter
+workflow via SDK Manager. Review any SDK license prompt before installing the
+required platform, then run:
+
+```bash
+flutter pub get --enforce-lockfile
+flutter gen-l10n
+flutter build apk --debug --no-pub
+./scripts/check-android-debug-apk.sh
+```
+
+The check requires Android Build Tools 36.0.0. It verifies the debug package ID,
+ARM64 native libraries and APK signature. It does not replace testing on a
+device or verifying a signed release build.
 
 Run `./scripts/verify.sh` for the local suite. With a native device or emulator connected, run `flutter test integration_test/account_journey_test.dart -d DEVICE_ID`. That runner test uses controlled account and service responses. Real identity, audio, interruptions and notification delivery require a staging environment and devices. The build log records observed results in [harness/build-log.md](harness/build-log.md). Run `python3 scripts/check_release.py` for the release audit.

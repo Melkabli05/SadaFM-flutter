@@ -3,12 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/public_resource_link.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/widgets/device_push_tile.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
   const AccountSettingsScreen({super.key});
@@ -51,6 +53,13 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
 
   Future<void> restorePreferences() async {
     if (saving) return;
+    final confirmed = await confirmAction(
+      context,
+      context.l.restorePreferences,
+      description: context.l.restorePreferencesConfirm,
+      action: context.l.restorePreferencesAction,
+    );
+    if (!confirmed || !mounted || saving) return;
     setState(() {
       saving = true;
       error = null;
@@ -88,7 +97,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
       await ref.read(memberProfileProvider.notifier).deleteAccount();
       if (!mounted) return;
       context.go('/rooms');
-      await session.signOut();
+      await session.signOut(accountDeleted: true);
     } catch (e) {
       if (mounted) setState(() => error = e);
     } finally {
@@ -116,6 +125,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                 isSaving: saving,
                 onUpdate: update,
                 onOpenBlocked: () => context.push('/blocks'),
+                devicePush: const DevicePushTile(),
               ),
             ),
             const SizedBox(height: Space.lg),
@@ -170,6 +180,16 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                   },
                 ),
               ],
+            ),
+            const SizedBox(height: Space.lg),
+            const Card(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PublicResourceLink(PublicResource.privacy),
+                  PublicResourceLink(PublicResource.about),
+                ],
+              ),
             ),
             if (saving) const LinearProgressIndicator(),
             if (error != null)

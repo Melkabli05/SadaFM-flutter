@@ -45,6 +45,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
           FilledButton.tonal(
+            style: context.tonalActionStyle,
             onPressed: () => context.push('/edit-profile'),
             child: Text(context.l.editProfile),
           ),

@@ -53,9 +53,7 @@ class DiscoveryLanguageFilters extends StatelessWidget {
         IconButton.filledTonal(
           onPressed: onMore,
           tooltip: context.l.moreLanguages,
-          style: IconButton.styleFrom(
-            minimumSize: const Size.square(Space.xxxxl),
-          ),
+          style: context.tonalActionStyle,
           icon: const Icon(Icons.translate),
         ),
       ],

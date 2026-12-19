@@ -269,6 +269,7 @@ class MemberDirectoryView extends StatelessWidget {
         icon: Icons.translate_outlined,
         text: context.l.matchNeedsLanguage,
         action: FilledButton.tonalIcon(
+          style: context.tonalActionStyle,
           onPressed: onOpenProfileSetup,
           icon: const Icon(Icons.translate),
           label: Text(context.l.manageLanguage),
@@ -568,9 +569,9 @@ class _AppliedLanguage extends StatelessWidget {
       onDeleted: onRemove,
       backgroundColor: spoken
           ? colors.primaryContainer
-          : colors.secondaryContainer,
+          : colors.tertiaryContainer,
       labelStyle: TextStyle(
-        color: spoken ? colors.onPrimaryContainer : colors.onSecondaryContainer,
+        color: spoken ? colors.onPrimaryContainer : colors.onTertiaryContainer,
       ),
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,

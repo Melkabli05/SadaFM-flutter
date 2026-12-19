@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
@@ -77,6 +78,8 @@ Future<void> accountJourney(WidgetTester tester) async {
       'roomDirectInvite': true,
       'commentMentions': true,
       'newFollower': true,
+      'privateMessages': true,
+      'messageRequests': true,
     },
   };
   final preferenceWrites = <Map<String, dynamic>>[];
@@ -261,10 +264,15 @@ Future<void> accountJourney(WidgetTester tester) async {
             'roomDirectInvite': true,
             'commentMentions': true,
             'newFollower': true,
+            'privateMessages': true,
+            'messageRequests': true,
           },
         });
       }
       return http.Response(jsonEncode(preferences), 200);
+    }
+    if (path == '/api/v1/dm/unread-count') {
+      return http.Response(jsonEncode({'unreadConversations': 0}), 200);
     }
     if (path.endsWith('/unread-count')) {
       return http.Response(
@@ -312,9 +320,10 @@ Future<void> accountJourney(WidgetTester tester) async {
         inboxEventsProvider.overrideWith((_) => const Stream.empty()),
         liveDirectoryProvider.overrideWith(
           (_, language) => Stream.value(
-            const LiveDirectoryUpdate([
-              ListedRoom('r', 'A real conversation', '', 'fr', null, 1),
-            ], {}),
+            const LiveDirectoryUpdate(
+              [ListedRoom('r', 'A real conversation', '', 'fr', null, 1)],
+              {'ended'},
+            ),
           ),
         ),
       ],
@@ -338,7 +347,7 @@ Future<void> accountJourney(WidgetTester tester) async {
     'French',
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('French').first);
+  await tester.tap(find.byKey(const ValueKey('language-option-fr')));
   await tester.pumpAndSettle();
   await tester.tap(primary);
   await tester.pumpAndSettle();
@@ -358,7 +367,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   final roomBar = tester.getRect(
     find.byKey(const ValueKey('live-room-return-bar')),
   );
-  final navigation = find.byKey(const ValueKey('sada-nav-capsule'));
+  final navigation = find.byType(SadaExpressiveNavigation);
   final navigationBar = tester.getRect(navigation);
   expect(roomBar.bottom, lessThanOrEqualTo(navigationBar.top));
   tester.view.physicalSize = const Size(1000, 800);
@@ -384,16 +393,10 @@ Future<void> accountJourney(WidgetTester tester) async {
         .first,
   );
   expect(find.text('A real conversation'), findsOneWidget);
-  await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
+  await tester.tap(find.byKey(const ValueKey('sada-nav-destination-3')));
   await tester.pumpAndSettle();
-  final alertFilters = find.byWidgetPredicate(
-    (widget) => widget is SegmentedButton,
-  );
   Future<void> selectAlertFilter(String label) async {
-    final target = find.descendant(
-      of: alertFilters,
-      matching: find.text(label),
-    );
+    final target = find.widgetWithText(ChoiceChip, label);
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
     await tester.tap(target);
@@ -406,12 +409,24 @@ Future<void> accountJourney(WidgetTester tester) async {
   expect(find.text('Hana invited you to a room'), findsNothing);
   expect(find.text('Hana followed you'), findsOneWidget);
   await selectAlertFilter('All');
-  await tester.tap(find.text('Hana invited you to a room'));
+  final inviteRow = find.byKey(const ValueKey('invite'));
+  expect(
+    find.descendant(of: inviteRow, matching: find.text('Room ended')),
+    findsOneWidget,
+  );
+  expect(
+    find.descendant(of: inviteRow, matching: find.text('Join')),
+    findsNothing,
+  );
+  final inviteActions = find.descendant(
+    of: inviteRow,
+    matching: find.byTooltip('More actions'),
+  );
+  await tester.tap(inviteActions);
   await tester.pumpAndSettle();
-  expect(find.text('Room ended'), findsOneWidget);
+  await tester.tap(find.text('Mark as read'));
+  await tester.pumpAndSettle();
   expect(notices.first['read'], true);
-  await tester.pageBack();
-  await tester.pumpAndSettle();
   Future<void> waitFor(Finder target) async {
     for (var frame = 0; frame < 60 && target.evaluate().isEmpty; frame++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -438,12 +453,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   }
 
   Future<void> openAlertActions() async {
-    await tester.tap(
-      find.descendant(
-        of: find.widgetWithText(ListTile, 'Hana invited you to a room'),
-        matching: find.byType(PopupMenuButton<String>),
-      ),
-    );
+    await tester.tap(inviteActions);
     await tester.pumpAndSettle();
     await tapText('Remove');
   }
@@ -468,7 +478,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   await waitFor(find.text('No alerts yet'));
   expect(deleted, ['invite', 'all']);
   expect(find.text('No alerts yet'), findsOneWidget);
-  await tester.tap(find.byKey(const ValueKey('sada-nav-destination-3')));
+  await tester.tap(find.byKey(const ValueKey('sada-nav-destination-4')));
   await tester.pumpAndSettle();
   expect(find.text('Salma'), findsOneWidget);
   expect(
@@ -628,13 +638,37 @@ Future<void> accountJourney(WidgetTester tester) async {
   expect(preferenceWrites[2]['privacy'], {'allowRoomInvites': 'NOBODY'});
   expect(preferenceWrites[3]['privacy'], {'allowRoomInvites': 'EVERYONE'});
   expect(preferenceWrites[4]['notifications'], {'commentMentions': false});
+  await tapText('Message request alerts');
+  expect(preferences['notifications']['messageRequests'], false);
+  expect(preferenceWrites[5]['notifications'], {'messageRequests': false});
+  await tapText('Private message alerts');
+  expect(preferences['notifications']['privateMessages'], false);
+  expect(preferenceWrites[6]['notifications'], {'privateMessages': false});
+  final requestTile = find.ancestor(
+    of: find.text('Message request alerts'),
+    matching: find.byType(SwitchListTile),
+  );
+  expect(tester.widget<SwitchListTile>(requestTile).onChanged, isNull);
+  expect(preferences['notifications']['messageRequests'], false);
   await tester.drag(find.byType(ListView).last, const Offset(0, -1100));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Account'));
   await tester.tap(find.text('Account'));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('Restore default settings'));
-  await tester.tap(find.text('Restore default settings'));
+  final restore = find.text('Restore default settings');
+  await tester.ensureVisible(restore);
+  await tester.pumpAndSettle();
+  await tester.tap(restore);
+  await tester.pumpAndSettle();
+  expect(find.text('Restore defaults'), findsOneWidget);
+  await tester.tap(find.text('Cancel').last);
+  await tester.pumpAndSettle();
+  expect(preferenceResetCount, 0);
+  await tester.ensureVisible(restore);
+  await tester.pumpAndSettle();
+  await tester.tap(restore);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Restore defaults'));
   await tester.pumpAndSettle();
   expect(preferenceResetCount, 1);
   expect(preferences['theme'], 'SYSTEM');
@@ -643,6 +677,8 @@ Future<void> accountJourney(WidgetTester tester) async {
     'showOnlineStatus': true,
   });
   expect(preferences['notifications']['commentMentions'], true);
+  expect(preferences['notifications']['privateMessages'], true);
+  expect(preferences['notifications']['messageRequests'], true);
   expect(find.text('Default settings restored.'), findsOneWidget);
   await tester.pump(const Duration(seconds: 5));
   await tester.pumpAndSettle();

@@ -25,6 +25,9 @@ const _commentReactions = <String, (String, String)>{
   'PARTY': ('🎉', 'reactionParty'),
 };
 
+String roomCommentPreview(BuildContext context, RoomMessage message) =>
+    message.type == 'GIF' ? context.l.gif : message.content;
+
 class RoomComments extends StatefulWidget {
   const RoomComments({
     required this.voice,
@@ -307,9 +310,27 @@ class _RoomCommentsState extends State<RoomComments> {
     return null;
   }
 
+  Future<void> _openOriginal(String commentId) async {
+    final roomId = room.room.id;
+    await showRoomSessionSheet<void>(
+      context: context,
+      voice: voice,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _OriginalCommentSheet(
+        voice: voice,
+        roomId: roomId,
+        commentId: commentId,
+        myId: widget.myId,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final messages = room.messages
+    final snapshot = room.messages;
+    final byId = {for (final message in snapshot) message.id: message};
+    final messages = snapshot
         .where((message) => !_deferredLatest.contains(message.id))
         .toList();
     if (!widget.expanded) {
@@ -322,7 +343,7 @@ class _RoomCommentsState extends State<RoomComments> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var index = start; index < messages.length; index++)
-            _buildItem(context, messages, index),
+            _buildItem(context, messages, byId, index),
         ],
       );
     }
@@ -365,14 +386,19 @@ class _RoomCommentsState extends State<RoomComments> {
               );
               return index < 0 ? null : messages.length - 1 - index;
             },
-            itemBuilder: (context, index) =>
-                _buildItem(context, messages, messages.length - 1 - index),
+            itemBuilder: (context, index) => _buildItem(
+              context,
+              messages,
+              byId,
+              messages.length - 1 - index,
+            ),
           ),
         ),
         if (_deferredLatest.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: Space.xs),
             child: FilledButton.tonalIcon(
+              style: context.tonalActionStyle,
               key: const ValueKey('room-new-comments'),
               onPressed: _jumpToLatest,
               icon: const Icon(Icons.arrow_downward),
@@ -386,10 +412,12 @@ class _RoomCommentsState extends State<RoomComments> {
   Widget _buildItem(
     BuildContext context,
     List<RoomMessage> messages,
+    Map<String, RoomMessage> byId,
     int index,
   ) {
     final message = messages[index];
     final participant = _participants[message.author];
+    final original = byId[message.replyTo];
     return _CommentItem(
       key: ValueKey(message.id),
       message: message,
@@ -400,7 +428,12 @@ class _RoomCommentsState extends State<RoomComments> {
           : _participants[message.author]?.name ?? context.l.participant,
       authorRole: _authorRole(message),
       showAuthor: _showAuthor(messages, index),
-      replyPreview: _replyPreview(message),
+      replyPreview: original == null
+          ? null
+          : roomCommentPreview(context, original),
+      onOpenOriginal: original == null
+          ? null
+          : () => _openOriginal(original.id),
       correctionForMe: _correctionForMe(message),
       reaction: _reactionFor(message.id),
       translatedText: _translations[message.id],
@@ -444,15 +477,6 @@ class _RoomCommentsState extends State<RoomComments> {
     return current.createdAt!.difference(previous.createdAt!).inMinutes > 5;
   }
 
-  String? _replyPreview(RoomMessage message) {
-    final targetId = message.replyTo;
-    if (targetId == null) return null;
-    for (final candidate in room.messages) {
-      if (candidate.id == targetId) return candidate.content;
-    }
-    return null;
-  }
-
   bool _correctionForMe(RoomMessage message) {
     if (message.correctionForAuthorId == widget.myId) return true;
     if (message.correctionForAuthorId != null || message.replyTo == null) {
@@ -474,6 +498,7 @@ class _CommentItem extends StatefulWidget {
     required this.authorRole,
     required this.showAuthor,
     required this.replyPreview,
+    required this.onOpenOriginal,
     required this.correctionForMe,
     required this.reaction,
     required this.translatedText,
@@ -495,6 +520,7 @@ class _CommentItem extends StatefulWidget {
   final String? authorRole;
   final bool showAuthor;
   final String? replyPreview;
+  final VoidCallback? onOpenOriginal;
   final bool correctionForMe;
   final Map<String, dynamic>? reaction;
   final String? translatedText;
@@ -736,19 +762,44 @@ class _CommentItemState extends State<_CommentItem> {
                                 ],
                               ),
                             if (message.replyTo != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: Space.xs),
-                                child: Text(
-                                  widget.replyPreview == null
-                                      ? context.l.replyingToComment
-                                      : context.l.replyingTo(
-                                          widget.replyPreview!,
+                              if (widget.replyPreview case final preview?)
+                                TextButton.icon(
+                                  key: ValueKey(
+                                    'room-open-original-${message.id}',
+                                  ),
+                                  onPressed: widget.onOpenOriginal,
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(0, 48),
+                                    padding:
+                                        const EdgeInsetsDirectional.symmetric(
+                                          horizontal: Space.xs,
                                         ),
-                                  style: context.text.labelSmall?.copyWith(
-                                    color: context.colors.onSurfaceVariant,
+                                    alignment: AlignmentDirectional.centerStart,
+                                  ),
+                                  icon: const Icon(Icons.reply, size: 18),
+                                  label: Text(
+                                    context.l.replyingTo(preview),
+                                    maxLines:
+                                        SadaLayout.stacksForLargeText(context)
+                                        ? null
+                                        : 2,
+                                    overflow:
+                                        SadaLayout.stacksForLargeText(context)
+                                        ? null
+                                        : TextOverflow.ellipsis,
+                                    style: context.text.labelMedium,
+                                  ),
+                                )
+                              else
+                                Padding(
+                                  padding: const EdgeInsets.only(top: Space.xs),
+                                  child: Text(
+                                    context.l.roomOriginalUnavailable,
+                                    style: context.text.labelSmall?.copyWith(
+                                      color: context.colors.onSurfaceVariant,
+                                    ),
                                   ),
                                 ),
-                              ),
                             if (message.type == 'GIF' && !correction)
                               _GifComment(
                                 message: message,
@@ -873,6 +924,88 @@ class _CommentItemState extends State<_CommentItem> {
   }
 }
 
+class _OriginalCommentSheet extends StatelessWidget {
+  const _OriginalCommentSheet({
+    required this.voice,
+    required this.roomId,
+    required this.commentId,
+    required this.myId,
+  });
+
+  final LiveVoice voice;
+  final String roomId, commentId, myId;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.lg),
+      child: ListenableBuilder(
+        listenable: voice,
+        builder: (context, _) {
+          final joined = voice.joined;
+          final current = voice.roomId == roomId && joined?.room.id == roomId
+              ? joined
+              : null;
+          final message = current?.messages
+              .where((message) => message.id == commentId)
+              .firstOrNull;
+          final author = message == null
+              ? null
+              : message.author == myId
+              ? context.l.you
+              : [...current!.speakers, ...current.audience]
+                        .where((speaker) => speaker.id == message.author)
+                        .firstOrNull
+                        ?.name ??
+                    context.l.participant;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        context.l.originalMessage,
+                        style: context.text.titleLarge,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: context.l.close,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              if (message == null)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(context.l.roomOriginalUnavailable),
+                )
+              else ...[
+                Text(author!, style: context.text.labelLarge),
+                if (message.type == 'GIF')
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: _GifComment(message: message),
+                  )
+                else if (message.type == 'CORRECTION')
+                  _CorrectionCard(message: message)
+                else
+                  _MentionText(message: message),
+              ],
+            ],
+          );
+        },
+      ),
+    ),
+  );
+}
+
 class _MentionText extends StatelessWidget {
   const _MentionText({required this.message});
   final RoomMessage message;
@@ -969,9 +1102,9 @@ class _CorrectionCard extends StatelessWidget {
 }
 
 class _GifComment extends StatelessWidget {
-  const _GifComment({required this.message, required this.onOpenActions});
+  const _GifComment({required this.message, this.onOpenActions});
   final RoomMessage message;
-  final VoidCallback onOpenActions;
+  final VoidCallback? onOpenActions;
 
   @override
   Widget build(BuildContext context) {
@@ -982,6 +1115,7 @@ class _GifComment extends StatelessWidget {
       return Text(context.l.gifUnavailable);
     }
     if (MediaQuery.disableAnimationsOf(context)) {
+      if (onOpenActions == null) return Text(context.l.gif);
       return Align(
         alignment: AlignmentDirectional.centerStart,
         child: TextButton.icon(

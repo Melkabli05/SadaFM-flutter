@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/providers/push_registration.dart';
 
 final configurationProvider = Provider(
   (ref) => const MobileConfiguration.environment(),
@@ -30,13 +31,30 @@ class AccountSession extends AsyncNotifier<String?> {
     state = await AsyncValue.guard(ref.read(nativeAuthProvider).signIn);
   }
 
-  Future<void> signOut() async {
-    if (state.isLoading) return;
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      await ref.read(nativeAuthProvider).signOut();
-      return null;
-    });
+  bool _signingOut = false;
+
+  Future<bool> signOut({bool accountDeleted = false}) async {
+    if (state.isLoading || _signingOut) return false;
+    _signingOut = true;
+    try {
+      try {
+        await ref
+            .read(pushRegistrationProvider)
+            .beforeSignOut(accountDeleted: accountDeleted);
+      } catch (_) {
+        // Deletion is already confirmed by the service; never keep a deleted
+        // identity signed in because local device cleanup could not finish.
+        if (!accountDeleted) rethrow;
+      }
+      state = const AsyncLoading();
+      state = await AsyncValue.guard(() async {
+        await ref.read(nativeAuthProvider).signOut();
+        return null;
+      });
+      return true;
+    } finally {
+      _signingOut = false;
+    }
   }
 }
 

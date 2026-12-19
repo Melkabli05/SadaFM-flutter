@@ -328,6 +328,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('language-option-fr')), findsOneWidget);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    final search = find.byKey(const ValueKey('language-picker-search'));
+    expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+    expect(find.text('Your languages'), findsOneWidget);
+    expect(find.byKey(const ValueKey('language-option-ar')), findsOneWidget);
     await tester.enterText(
       find.byKey(const ValueKey('language-picker-search')),
       'portugues',

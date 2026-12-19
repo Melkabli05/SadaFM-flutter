@@ -3,6 +3,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 
 enum _RoomMenuAction { people, pin, hide }
 
@@ -105,12 +106,8 @@ class RoomDiscoveryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = currentRoom
-        ? context.colors.onPrimaryContainer
-        : context.colors.onSurfaceVariant;
-    final titleColor = currentRoom
-        ? context.colors.onPrimaryContainer
-        : context.colors.onSurface;
+    final foreground = context.colors.onSurfaceVariant;
+    final titleColor = context.colors.onSurface;
     final status = ended
         ? context.l.roomEnded
         : currentRoom
@@ -155,9 +152,7 @@ class RoomDiscoveryCard extends StatelessWidget {
       ],
     );
     final action = FilledButton.tonal(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.square(Space.xxxxl),
-      ),
+      style: context.tonalActionStyle,
       onPressed: joining || ended || joinBlocked ? null : onAction,
       child: Semantics(
         liveRegion: joining,
@@ -173,10 +168,8 @@ class RoomDiscoveryCard extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
-      color: currentRoom
-          ? context.colors.primaryContainer
-          : context.colors.surfaceContainerLow,
-      shape: SadaShapes.expressiveSurface,
+      color: context.colors.surfaceContainer,
+      shape: SadaShapes.surface,
       child: Padding(
         padding: const EdgeInsets.all(Space.md),
         child: Column(
@@ -210,12 +203,21 @@ class RoomDiscoveryCard extends StatelessWidget {
                               color: foreground,
                             ),
                           ),
-                          Text(
-                            context.l.roomAttendance(room.count),
-                            style: context.text.bodySmall?.copyWith(
-                              color: foreground,
+                          if (!ended && !availabilityUnknown)
+                            SadaStatusCue(
+                              icon: Icons.sensors,
+                              label: context.l.roomAttendance(room.count),
+                              color: SadaAccent.positive
+                                  .colors(context.colors)
+                                  .ink,
+                            )
+                          else
+                            Text(
+                              context.l.roomAttendance(room.count),
+                              style: context.text.bodySmall?.copyWith(
+                                color: foreground,
+                              ),
                             ),
-                          ),
                           if (followedHost || recommended)
                             Text(
                               followedHost
@@ -276,9 +278,14 @@ class RoomDiscoveryCard extends StatelessWidget {
             ),
             if (status != null) ...[
               const SizedBox(height: Space.xs),
-              Text(
-                status,
-                style: context.text.labelLarge?.copyWith(color: foreground),
+              SadaStatusCue(
+                icon: ended
+                    ? Icons.event_busy_outlined
+                    : currentRoom
+                    ? Icons.headphones_outlined
+                    : Icons.info_outline,
+                label: status,
+                color: currentRoom ? context.colors.primary : foreground,
               ),
             ],
             if (activity != null || poll != null) ...[
@@ -345,46 +352,18 @@ _ActivityPresentation? _activityPresentation(
   BuildContext context,
   String? code,
 ) {
-  final scheme = context.colors;
-  return switch (code) {
-    'HOT_SEAT' => (
-      context.l.hotSeat,
-      Icons.local_fire_department_outlined,
-      scheme.secondaryContainer,
-      scheme.onSecondaryContainer,
-    ),
-    'QUIZ_ROUND' => (
-      context.l.quiz,
-      Icons.bolt,
-      scheme.tertiaryContainer,
-      scheme.onTertiaryContainer,
-    ),
-    'WORD_CHALLENGE' => (
-      context.l.wordClue,
-      Icons.translate,
-      scheme.primaryContainer,
-      scheme.onPrimaryContainer,
-    ),
-    'TWO_TRUTHS' => (
-      context.l.twoTruths,
-      Icons.theater_comedy_outlined,
-      scheme.secondaryContainer,
-      scheme.onSecondaryContainer,
-    ),
-    'FINISH_SENTENCE' => (
-      context.l.storyChain,
-      Icons.auto_stories_outlined,
-      scheme.tertiaryContainer,
-      scheme.onTertiaryContainer,
-    ),
-    'POLL' => (
-      context.l.poll,
-      Icons.poll_outlined,
-      scheme.secondaryContainer,
-      scheme.onSecondaryContainer,
-    ),
+  final content = switch (code) {
+    'HOT_SEAT' => (context.l.hotSeat, Icons.local_fire_department_outlined),
+    'QUIZ_ROUND' => (context.l.quiz, Icons.bolt),
+    'WORD_CHALLENGE' => (context.l.wordClue, Icons.translate),
+    'TWO_TRUTHS' => (context.l.twoTruths, Icons.theater_comedy_outlined),
+    'FINISH_SENTENCE' => (context.l.storyChain, Icons.auto_stories_outlined),
+    'POLL' => (context.l.poll, Icons.poll_outlined),
     _ => null,
   };
+  if (content == null) return null;
+  final tone = activityAccent(code).colors(context.colors);
+  return (content.$1, content.$2, tone.container, tone.onContainer);
 }
 
 class _ActivityBadge extends StatelessWidget {

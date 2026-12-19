@@ -52,8 +52,8 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | DELETE | `/api/v1/notifications/{id}` | Delete one |
 | DELETE | `/api/v1/notifications` | filter all/unread/live/social |
 | GET | `/api/v1/notifications/stream` | Authenticated SSE; Last-Event-ID replay up to 100 missed inbox rows |
-| POST | `/api/v1/notifications/push-subscriptions` | Register/revoke FCM token; removal body or query |
-| DELETE | `/api/v1/notifications/push-subscriptions` | Register/revoke FCM token; removal body or query |
+| POST | `/api/v1/notifications/push-subscriptions` | Register FCM token for authenticated caller; JSON token (10–4096 characters, FCM token alphabet), optional platform (max 24); 204 |
+| DELETE | `/api/v1/notifications/push-subscriptions` | Revoke caller’s FCM token; JSON token body preferred to avoid URL logging; 204 |
 
 ## Discovery
 | Method | Path | Contract |
@@ -147,4 +147,4 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 ## Forbidden client routes
 - POST /api/v1/notifications/internal/presence-visibility and /dispatch: service secret only.
 - POST /webhooks/livekit: signed server webhook, not a mobile operation.
-- No private chat endpoints supplied. Do not substitute room comments.
+- Private chat uses the authenticated user-service /api/v1/dm controller at e9823bcc; see the living API_COVERAGE inventory for all routes. Native room invitations use POST /api/v1/voice-rooms/{roomId}/chat-invites on the live service (a74d539), NOT room comments. Native voice-note grants and contextual history are client-wired. The context route returns the authorized anchor and surrounding messages without advancing the read cursor. Voice-note authoring uses an authenticated upload grant (contentType, sizeBytes, durationMs), an isolated signed HTTPS PUT, and the normal idempotent message send (VOICE_NOTE, mediaObjectKey, voiceDurationMs, voiceCodec). Playback uses the authenticated media-url grant followed by an isolated bounded HTTPS GET. Both use a 5 MiB / 120 second cap and native foreground audio; device and codec compatibility are not yet established.
