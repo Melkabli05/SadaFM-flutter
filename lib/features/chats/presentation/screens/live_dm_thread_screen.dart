@@ -82,7 +82,15 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
     if (me == null) return;
     final latest = thread.messages.where((m) => m.senderId != me).firstOrNull;
     if (latest != null && thread.conversation != null) {
-      unawaited(thread.markRead(latest.id));
+      unawaited(
+        thread.markRead(
+          latest.id,
+          shareIfEligible:
+              _scroll.hasClients &&
+              _scroll.position.hasContentDimensions &&
+              _scroll.position.extentBefore <= 1,
+        ),
+      );
     }
   }
 
@@ -428,6 +436,8 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                     key: ValueKey(message.id),
                                     message: message,
                                     own: message.senderId == me,
+                                    seen:
+                                        thread.peerSeenMessageId == message.id,
                                     connectedBefore:
                                         index + 1 < thread.messages.length &&
                                         _connectMessages(

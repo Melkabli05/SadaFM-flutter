@@ -7,6 +7,7 @@ typedef AccountPreferenceUpdate = Future<void> Function({
   ThemeMode? theme,
   String? language,
   bool? showOnlineStatus,
+  bool? showReadReceipts,
   RoomInvitePolicy? invitePolicy,
   MessagingPreference? messagingPreference,
   String? notification,
@@ -248,6 +249,16 @@ class AccountPreferencesForm extends StatelessWidget {
             ? null
             : (value) => onUpdate(showOnlineStatus: value),
       ),
+      if (preferences.showReadReceipts case final sharing?)
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.l.settingsReadReceipts),
+          subtitle: Text(context.l.settingsReadReceiptsSummary),
+          value: sharing,
+          onChanged: isSaving
+              ? null
+              : (value) => onUpdate(showReadReceipts: value),
+        ),
       ListTile(
         leading: const Icon(Icons.block),
         title: Text(context.l.blockedPeople),

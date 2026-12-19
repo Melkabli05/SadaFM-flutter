@@ -9,6 +9,8 @@ import 'package:sadafm_mobile/features/chats/data/dm_api.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 
 final dmApiProvider = Provider((ref) => DmApi(ref.watch(userClientProvider)));
 final dmUnreadProvider = FutureProvider.autoDispose<int>(
@@ -62,10 +64,16 @@ final dmThreadProvider = Provider.autoDispose.family<DmThread, String>((
     },
   );
   ref.onDispose(thread.dispose);
+  ref.listen<bool>(
+    readReceiptSharingProvider,
+    (_, sharing) => thread.setReceiptSharing(sharing),
+    fireImmediately: true,
+  );
   ref.listen(inboxEventsProvider, (_, next) {
     final signal = next.asData?.value;
     if (signal == null) return;
     if (signal.refresh) {
+      thread.clearPeerReceipt();
       thread.scheduleSync();
     } else if (signal.dmEvent case final event?) {
       final data = jsonDecode(event.data) as Map<String, dynamic>;
@@ -76,7 +84,13 @@ final dmThreadProvider = Provider.autoDispose.family<DmThread, String>((
               data['expiresAt'] is String ? data['expiresAt'] as String : '',
             ),
           );
-        } else if (event.name != 'DM_READ') {
+        } else if (event.name == 'DM_READ') {
+          thread.receivePeerReceipt(
+            actor: data['actorId'],
+            messageId: data['lastReadMessageId'],
+            viewerId: ref.read(memberProfileProvider).asData?.value?.id,
+          );
+        } else {
           thread.scheduleSync();
         }
       }
@@ -106,6 +120,51 @@ class DmThread extends ChangeNotifier {
   DateTime? _lastTyping;
   String? _readInFlight;
   String? _readAcknowledged;
+  bool _shareReceipts = false;
+  String? _peerReceipt;
+
+  String? get peerSeenMessageId =>
+      _shareReceipts && conversation?.active == true ? _peerReceipt : null;
+
+  void setReceiptSharing(bool enabled) {
+    if (_disposed || enabled == _shareReceipts) return;
+    _shareReceipts = enabled;
+    if (!enabled) clearPeerReceipt();
+  }
+
+  void clearPeerReceipt() {
+    if (_peerReceipt == null) return;
+    _peerReceipt = null;
+    _notify();
+  }
+
+  void receivePeerReceipt({
+    required Object? actor,
+    required Object? messageId,
+    required String? viewerId,
+  }) {
+    final chat = conversation;
+    if (_disposed ||
+        !_shareReceipts ||
+        chat?.active != true ||
+        actor != chat!.peerId ||
+        viewerId == null ||
+        messageId is! String) {
+      return;
+    }
+    final index = messages.indexWhere((message) => message.id == messageId);
+    if (index < 0 ||
+        messages[index].senderId != viewerId ||
+        messages[index].deleted) {
+      return;
+    }
+    final previous = messages.indexWhere(
+      (message) => message.id == _peerReceipt,
+    );
+    if (previous >= 0 && previous <= index) return;
+    _peerReceipt = messageId;
+    _notify();
+  }
 
   void _notify() {
     if (!_disposed) notifyListeners();
@@ -119,6 +178,9 @@ class DmThread extends ChangeNotifier {
     }
     for (final messageId in hidden) {
       byId.remove(messageId);
+    }
+    if (_peerReceipt != null && byId[_peerReceipt]?.deleted != false) {
+      _peerReceipt = null;
     }
     messages = byId.values.toList()
       ..sort((a, b) {
@@ -140,6 +202,7 @@ class DmThread extends ChangeNotifier {
       final peers = await api.peers([summary.peerId]);
       if (_invalid) return;
       conversation = summary;
+      if (!summary.active) _peerReceipt = null;
       peer = peers[summary.peerId];
       messages = [];
       _merge(page.items);
@@ -151,6 +214,7 @@ class DmThread extends ChangeNotifier {
         error = e;
         if (e is ApiFailure && [401, 403, 404].contains(e.status)) {
           messages = [];
+          _peerReceipt = null;
           conversation = null;
           peer = null;
         }
@@ -246,6 +310,7 @@ class DmThread extends ChangeNotifier {
       final summary = await api.conversation(id);
       if (_invalid) return;
       conversation = summary;
+      if (!summary.active) _peerReceipt = null;
       error = null;
     } catch (e) {
       if (!_invalid) {
@@ -253,6 +318,7 @@ class DmThread extends ChangeNotifier {
         // Revoked access must remove previously displayed private content.
         if (e is ApiFailure && [401, 403, 404].contains(e.status)) {
           messages = [];
+          _peerReceipt = null;
           conversation = null;
           peer = null;
         }
@@ -339,7 +405,10 @@ class DmThread extends ChangeNotifier {
   Future<bool> mute(DateTime? until) => mutate(() => api.mute(id, until));
   Future<bool> archive(bool value) => mutate(() => api.archive(id, value));
 
-  Future<void> markRead(String messageId) async {
+  Future<void> markRead(
+    String messageId, {
+    bool shareIfEligible = false,
+  }) async {
     if (_invalid ||
         _readInFlight != null ||
         _readAcknowledged == messageId ||
@@ -348,7 +417,18 @@ class DmThread extends ChangeNotifier {
     }
     _readInFlight = messageId;
     try {
-      await api.read(id, messageId);
+      final newest = messages.firstOrNull;
+      await api.read(
+        id,
+        messageId,
+        shareReceipt:
+            shareIfEligible &&
+            _shareReceipts &&
+            conversation?.active == true &&
+            newest?.id == messageId &&
+            newest?.senderId == conversation?.peerId &&
+            newest?.deleted == false,
+      );
       if (!_invalid) {
         _readAcknowledged = messageId;
         onInboxChanged();

@@ -56,6 +56,9 @@ class AccountPreferences {
                 (data['privacy'] as Map?)?['messagingContactPolicy'],
           )
           .firstOrNull,
+      showReadReceipts = (data['privacy'] as Map?)?['showReadReceipts'] is bool
+          ? (data['privacy'] as Map)['showReadReceipts'] as bool
+          : null,
       showOnlineStatus =
           ((data['privacy'] as Map?)?['showOnlineStatus'] as bool?) ?? true,
       invitePolicy = RoomInvitePolicy.values.byName(
@@ -91,6 +94,7 @@ class AccountPreferences {
       messageRequests;
   final RoomInvitePolicy invitePolicy;
   final MessagingPreference? messagingPreference;
+  final bool? showReadReceipts;
   final String? etag;
 }
 
@@ -99,6 +103,29 @@ final accountPreferencesProvider =
       AccountPreferenceController,
       AccountPreferences
     >(AccountPreferenceController.new, retry: (_, _) => null);
+
+final _receiptWritesProvider = NotifierProvider<_ReceiptWrites, int>(
+  _ReceiptWrites.new,
+);
+
+// Keep the saved appearance/language visible while a privacy write is pending.
+class _ReceiptWrites extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void start() => state++;
+  void finish() {
+    if (ref.mounted) state--;
+  }
+}
+
+final readReceiptSharingProvider = Provider.autoDispose<bool>((ref) {
+  final writing = ref.watch(_receiptWritesProvider) > 0;
+  final value = ref.watch(accountPreferencesProvider);
+  return !writing &&
+      !value.isLoading &&
+      value.asData?.value.showReadReceipts == true;
+});
 
 class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
   late PreferencesApi api;
@@ -117,6 +144,7 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
     ThemeMode? theme,
     String? language,
     bool? showOnlineStatus,
+    bool? showReadReceipts,
     RoomInvitePolicy? invitePolicy,
     MessagingPreference? messagingPreference,
     String? notification,
@@ -125,16 +153,18 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
     if (theme != null) 'theme': theme.name.toUpperCase(),
     'uiLanguage': ?language,
     if (showOnlineStatus != null ||
+        showReadReceipts != null ||
         invitePolicy != null ||
         messagingPreference != null)
       'privacy': {
         'showOnlineStatus': ?showOnlineStatus,
+        'showReadReceipts': ?showReadReceipts,
         'allowRoomInvites': ?invitePolicy?.name.toUpperCase(),
         'messagingContactPolicy': ?messagingPreference?.code,
       },
     if (notification != null && enabled != null)
       'notifications': {notification: enabled},
-  });
+  }, receiptWrite: showReadReceipts != null);
 
   Future<void> saveQuietHours(QuietHours? value) => _update({
     'notifications': {
@@ -148,9 +178,16 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
     },
   });
 
-  Future<void> _update(Map<String, Object?> changes) async {
+  Future<void> _update(
+    Map<String, Object?> changes, {
+    bool receiptWrite = false,
+  }) async {
     if (_saving) return;
     _saving = true;
+    final receiptWrites = receiptWrite
+        ? ref.read(_receiptWritesProvider.notifier)
+        : null;
+    receiptWrites?.start();
     try {
       final result = await api.update(changes);
       if (ref.mounted) {
@@ -166,12 +203,15 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
       rethrow;
     } finally {
       _saving = false;
+      receiptWrites?.finish();
     }
   }
 
   Future<void> resetPreferences() async {
     if (_saving) return;
     _saving = true;
+    final receiptWrites = ref.read(_receiptWritesProvider.notifier);
+    receiptWrites.start();
     try {
       final result = await api.reset();
       if (ref.mounted) {
@@ -187,6 +227,7 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
       rethrow;
     } finally {
       _saving = false;
+      receiptWrites.finish();
     }
   }
 }

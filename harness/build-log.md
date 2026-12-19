@@ -786,3 +786,9 @@ Matched both owner-profile references: identity with saved country and language 
 
 - Matches the web account preference choices, hides the row when the server does not advertise a recognized value, and explains that the saved choice does not change who can message you today. Saving sends only privacy.messagingContactPolicy through the existing authenticated preference Merge Patch. The Flutter chat transport, server authorization, blocking and private mark-read behavior are unchanged.
 - `SADA_PUB_OFFLINE=1 ./scripts/verify.sh` on Linux Flutter 3.50.3 checks structure, formatting, analysis and 326 tests. New coverage exercises unknown server settings and the confirmed patch with readable limitations on a compact, enlarged Arabic layout. No staging or device sessions were used.
+
+## 2026-12-19 · Mutual read receipts
+
+- Signed-in Privacy & safety now exposes the server-advertised read-receipt opt-in. The confirmed account value is shared with web. Loading, missing capability, and a pending privacy write or reset are private. Requests continue to advance private unread state, without sharing.
+- The native thread asks for a receipt only for the newest visible incoming message in a foreground, accepted conversation. The existing server gate independently requires both members' consent. The client renders Seen only on an exact loaded outgoing target named by a matching peer DM_READ event. It does not infer historical receipts, replay private reads, or expose receipts in the inbox or detached history.
+- Checked the main user-service receipt request, DM_READ event and mutual-consent path. Linux `SADA_PUB_OFFLINE=1 ./scripts/verify.sh` checked formatting, static analysis and 329 tests. Added tests for confirmed opt-in/opt-out, private and pending reads, target and actor validation, and monotonic realtime Seen. No staging accounts, physical devices, or backend changes.

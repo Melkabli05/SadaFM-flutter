@@ -33,6 +33,7 @@ class DmMessageBubble extends StatefulWidget {
     this.highlighted = false,
     this.connectedBefore = false,
     this.connectedAfter = false,
+    this.seen = false,
     super.key,
   });
   final DmMessage message;
@@ -41,7 +42,7 @@ class DmMessageBubble extends StatefulWidget {
   final VoidCallback? onReplyTap;
   final ValueChanged<String>? onReaction;
   final String? selectedReaction;
-  final bool highlighted, connectedBefore, connectedAfter;
+  final bool highlighted, connectedBefore, connectedAfter, seen;
 
   @override
   State<DmMessageBubble> createState() => _DmMessageBubbleState();
@@ -70,9 +71,12 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
         ].contains(gif.host);
     final hasActions = !message.deleted && onAction != null;
     final hasGif = !message.deleted && message.kind == 'GIF' && allowedGif;
-    final time = message.edited
-        ? '${context.l.dmEdited} · $timestamp'
-        : timestamp;
+    final seen = widget.seen && own && active && !message.deleted;
+    final time = [
+      if (message.edited) context.l.dmEdited,
+      timestamp,
+      if (seen) context.l.dmSeen,
+    ].join(' · ');
     final body = message.body ?? context.l.message;
     return ChatBubbleFrame(
       own: own,
@@ -198,12 +202,14 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
           ] else
             Text(
               body,
-              semanticsLabel: widget.connectedAfter ? '$body, $time' : null,
+              semanticsLabel: widget.connectedAfter && !seen
+                  ? '$body, $time'
+                  : null,
               textDirection: Bidi.detectRtlDirectionality(body)
                   ? TextDirection.rtl
                   : TextDirection.ltr,
             ),
-          if (!widget.connectedAfter) ...[
+          if (!widget.connectedAfter || seen) ...[
             const SizedBox(height: Space.xs),
             Text(time, style: context.text.labelSmall),
           ],

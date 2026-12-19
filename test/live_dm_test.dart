@@ -115,6 +115,101 @@ Widget _app(
 );
 
 void main() {
+  test(
+    'private read is never upgraded and only eligible active reads can share',
+    () async {
+      final payloads = <Map>[];
+      final client = MockClient((request) async {
+        expect(request.url.path, '/api/v1/dm/conversations/chat/read');
+        payloads.add(jsonDecode(request.body) as Map);
+        return http.Response('', 204);
+      });
+      addTearDown(client.close);
+
+      DmThread thread({bool active = true, bool ownNewest = false}) {
+        final t = DmThread(DmApi(_api(client)), 'chat', onInboxChanged: () {})
+          ..conversation = DmConversation.fromJson({
+            ..._conversation,
+            'state': active ? 'ACTIVE' : 'PENDING_REQUEST',
+          })
+          ..messages = [
+            if (ownNewest) DmMessage.fromJson(_message('own', sender: 'me')),
+            DmMessage.fromJson(_message('target')),
+          ];
+        addTearDown(t.dispose);
+        return t;
+      }
+
+      final private = thread();
+      await private.markRead('target', shareIfEligible: true);
+      private.setReceiptSharing(true);
+      await private.markRead('target', shareIfEligible: true);
+      await (thread()..setReceiptSharing(true)).markRead('target');
+      await (thread(
+        active: false,
+      )..setReceiptSharing(true)).markRead('target', shareIfEligible: true);
+      await (thread(
+        ownNewest: true,
+      )..setReceiptSharing(true)).markRead('target', shareIfEligible: true);
+      await (thread()..setReceiptSharing(true)).markRead(
+        'target',
+        shareIfEligible: true,
+      );
+
+      expect(payloads.map((payload) => payload['shareReceipt']), [
+        false,
+        false,
+        false,
+        false,
+        true,
+      ]);
+    },
+  );
+
+  test(
+    'seen only follows the peer’s receipt for a loaded outgoing message',
+    () {
+      final t =
+          DmThread(
+              DmApi(
+                _api(
+                  MockClient(
+                    (_) async => throw StateError('Unexpected network call'),
+                  ),
+                ),
+              ),
+              'chat',
+              onInboxChanged: () {},
+            )
+            ..conversation = DmConversation.fromJson(_conversation)
+            ..messages = [
+              DmMessage.fromJson(_message('own-new', sender: 'me')),
+              DmMessage.fromJson(_message('own-old', sender: 'me')),
+              DmMessage.fromJson(_message('incoming')),
+            ];
+      addTearDown(t.dispose);
+      void receipt(String actor, String message) => t.receivePeerReceipt(
+        actor: actor,
+        messageId: message,
+        viewerId: 'me',
+      );
+
+      receipt('peer', 'own-new');
+      expect(t.peerSeenMessageId, isNull);
+      t.setReceiptSharing(true);
+      receipt('someone-else', 'own-new');
+      receipt('peer', 'missing');
+      receipt('peer', 'incoming');
+      expect(t.peerSeenMessageId, isNull);
+      receipt('peer', 'own-new');
+      receipt('peer', 'own-old');
+      expect(t.peerSeenMessageId, 'own-new');
+      t.setReceiptSharing(false);
+      t.setReceiptSharing(true);
+      expect(t.peerSeenMessageId, isNull);
+    },
+  );
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('voice grants authenticate to the service but not the signed storage URL; retry retains the media key', () async {
