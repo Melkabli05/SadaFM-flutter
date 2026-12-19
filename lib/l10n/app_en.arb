@@ -985,5 +985,10 @@
       }
     }
   },
-  "roomOriginalUnavailable": "Original comment unavailable"
+  "roomOriginalUnavailable": "Original comment unavailable",
+  "publicPrivacyPolicy": "Privacy policy",
+  "publicAboutSada": "About SadaFM",
+  "publicResourceOpenFailed": "Couldn’t open the browser.",
+  "publicResourceCopy": "Copy link",
+  "publicResourceCopied": "Link copied."
 }

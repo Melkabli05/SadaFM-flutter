@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/public_resource_link.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
@@ -179,6 +180,16 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                   },
                 ),
               ],
+            ),
+            const SizedBox(height: Space.lg),
+            const Card(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PublicResourceLink(PublicResource.privacy),
+                  PublicResourceLink(PublicResource.about),
+                ],
+              ),
             ),
             if (saving) const LinearProgressIndicator(),
             if (error != null)

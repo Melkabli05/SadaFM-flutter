@@ -756,5 +756,10 @@
   "quizQuestionNumber": "السؤال {number}",
   "quizRemoveQuestion": "احذف السؤال {number}",
   "quizDifferentOptions": "أدخل إجابتين مختلفتين.",
-  "roomOriginalUnavailable": "التعليق الأصلي غير متاح"
+  "roomOriginalUnavailable": "التعليق الأصلي غير متاح",
+  "publicPrivacyPolicy": "سياسة الخصوصية",
+  "publicAboutSada": "حول SadaFM",
+  "publicResourceOpenFailed": "تعذّر فتح المتصفح.",
+  "publicResourceCopy": "نسخ الرابط",
+  "publicResourceCopied": "تم نسخ الرابط."
 }

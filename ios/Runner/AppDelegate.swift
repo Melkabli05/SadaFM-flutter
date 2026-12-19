@@ -17,6 +17,19 @@ import UserNotifications
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     voiceNoteAudio = VoiceNoteAudio(messenger: engineBridge.applicationRegistrar.messenger())
+    let resources = FlutterMethodChannel(name: "sadafm/public_resources",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    resources.setMethodCallHandler { call, result in
+      guard call.method == "open" else { result(FlutterMethodNotImplemented); return }
+      let path: String
+      switch call.arguments as? String {
+      case "privacy": path = "/privacy"
+      case "about": path = "/about"
+      default: result(false); return
+      }
+      guard let url = URL(string: "https://sadafm.com" + path) else { result(false); return }
+      UIApplication.shared.open(url) { opened in result(opened) }
+    }
     let push = FlutterMethodChannel(name: "sadafm/push_consent",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
     push.setMethodCallHandler { call, result in

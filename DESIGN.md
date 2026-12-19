@@ -181,6 +181,13 @@ The production Profile tab follows the Angular mobile overview order: identity a
 
 Keep the screen's Riverpod container responsible for query, pagination, follow/block operations and restoration. `MemberDirectoryView` and `MemberDirectoryItem` receive server-backed values and callbacks. Use calm rows for Explore and connection lists, and concise tonal cards for matches. Keep language filters in a native bottom sheet, show quick spoken-language chips only when they help matchmaking, and preserve clear loading, empty, retry and no-learning-language states. At wide content widths, match cards may form two columns while Explore remains a single list.
 
+### Public app information
+
+Make the published privacy policy available before sign-in and from Settings.
+Group it with About in Settings, use the system browser, and provide a copy-link
+fallback if the browser cannot open. Do not transmit account or session data
+with these links or use them as a substitute for in-app account deletion.
+
 ## Intelligent interaction rules
 
 - Keep actions specific to the current role, permissions, connection and server state.

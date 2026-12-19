@@ -756,5 +756,10 @@
   "quizQuestionNumber": "Question {number}",
   "quizRemoveQuestion": "Retirer la question {number}",
   "quizDifferentOptions": "Saisissez deux réponses différentes.",
-  "roomOriginalUnavailable": "Commentaire d’origine indisponible"
+  "roomOriginalUnavailable": "Commentaire d’origine indisponible",
+  "publicPrivacyPolicy": "Politique de confidentialité",
+  "publicAboutSada": "À propos de SadaFM",
+  "publicResourceOpenFailed": "Impossible d’ouvrir le navigateur.",
+  "publicResourceCopy": "Copier le lien",
+  "publicResourceCopied": "Lien copié."
 }
