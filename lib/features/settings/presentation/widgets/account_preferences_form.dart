@@ -18,6 +18,7 @@ class AccountPreferencesForm extends StatelessWidget {
     required this.isSaving,
     required this.onUpdate,
     required this.onOpenBlocked,
+    this.devicePush,
     super.key,
   });
 
@@ -25,6 +26,7 @@ class AccountPreferencesForm extends StatelessWidget {
   final bool isSaving;
   final AccountPreferenceUpdate onUpdate;
   final VoidCallback onOpenBlocked;
+  final Widget? devicePush;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -53,7 +55,7 @@ class AccountPreferencesForm extends StatelessWidget {
         tone: context.colors.secondaryContainer,
         onTone: context.colors.onSecondaryContainer,
         shape: SadaShapes.extraSmall,
-        children: [_buildNotificationSection(context)],
+        children: [?devicePush, _buildNotificationSection(context)],
       ),
       const SizedBox(height: 2),
       SettingsSection(

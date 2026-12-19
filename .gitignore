@@ -12,3 +12,7 @@ android/local.properties
 ios/Pods/
 lib/l10n/app_localizations*.dart
 config.local.json
+
+# Native Firebase config is generated from untracked build options.
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist

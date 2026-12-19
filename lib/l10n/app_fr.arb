@@ -721,5 +721,15 @@
   "dmStartRecording": "Enregistrer",
   "dmStopRecording": "Arrêter l’enregistrement",
   "dmRecordAgain": "Réenregistrer",
-  "dmMicrophoneDenied": "L’autorisation du microphone est nécessaire pour enregistrer."
+  "dmMicrophoneDenied": "L’autorisation du microphone est nécessaire pour enregistrer.",
+  "devicePush": "Notifications sur cet appareil",
+  "pushUnavailable": "Les notifications push ne sont pas configurées. Les alertes intégrées restent disponibles.",
+  "pushOff": "Recevez des alertes sur cet appareil lorsque l’application est fermée.",
+  "pushWorking": "Mise à jour de l’inscription de l’appareil…",
+  "pushWaiting": "En attente du jeton de l’appareil. Vous pouvez réessayer.",
+  "pushOn": "Appareil inscrit aux alertes.",
+  "pushDenied": "Les notifications ne sont pas autorisées dans les réglages système.",
+  "pushFailed": "Impossible de confirmer l’inscription de l’appareil. Réessayez.",
+  "pushOpenSettings": "Ouvrir les réglages de l’appareil",
+  "pushSignOutFailed": "Impossible de désactiver les notifications de l’appareil. Réessayez de vous déconnecter avec une connexion réseau."
 }

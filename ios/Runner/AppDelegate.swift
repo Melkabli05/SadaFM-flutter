@@ -1,6 +1,7 @@
 import AVFAudio
 import Flutter
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -16,6 +17,30 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     voiceNoteAudio = VoiceNoteAudio(messenger: engineBridge.applicationRegistrar.messenger())
+    let push = FlutterMethodChannel(name: "sadafm/push_consent",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    push.setMethodCallHandler { call, result in
+      let key = "sadafm.pushConsent"
+      switch call.method {
+      case "read":
+        result(UserDefaults.standard.dictionary(forKey: key))
+      case "write":
+        if let data = call.arguments as? [String: String] {
+          UserDefaults.standard.set(data, forKey: key)
+        } else {
+          UserDefaults.standard.removeObject(forKey: key)
+        }
+        result(nil)
+      case "register":
+        UIApplication.shared.registerForRemoteNotifications()
+        result(nil)
+      case "clearNotifications":
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
     let channel = FlutterMethodChannel(
       name: "sadafm/device_timezone",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()

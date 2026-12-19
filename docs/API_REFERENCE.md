@@ -52,8 +52,8 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | DELETE | `/api/v1/notifications/{id}` | Delete one |
 | DELETE | `/api/v1/notifications` | filter all/unread/live/social |
 | GET | `/api/v1/notifications/stream` | Authenticated SSE; Last-Event-ID replay up to 100 missed inbox rows |
-| POST | `/api/v1/notifications/push-subscriptions` | Register/revoke FCM token; removal body or query |
-| DELETE | `/api/v1/notifications/push-subscriptions` | Register/revoke FCM token; removal body or query |
+| POST | `/api/v1/notifications/push-subscriptions` | Register FCM token for authenticated caller; JSON token (10–4096 characters, FCM token alphabet), optional platform (max 24); 204 |
+| DELETE | `/api/v1/notifications/push-subscriptions` | Revoke caller’s FCM token; JSON token body preferred to avoid URL logging; 204 |
 
 ## Discovery
 | Method | Path | Contract |

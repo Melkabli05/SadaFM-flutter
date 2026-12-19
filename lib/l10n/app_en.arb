@@ -917,5 +917,15 @@
   "dmStartRecording": "Record",
   "dmStopRecording": "Stop recording",
   "dmRecordAgain": "Record again",
-  "dmMicrophoneDenied": "Microphone permission is required to record."
+  "dmMicrophoneDenied": "Microphone permission is required to record.",
+  "devicePush": "Device notifications",
+  "pushUnavailable": "Push is not configured in this build. In-app alerts still work.",
+  "pushOff": "Receive alerts on this device when the app is closed.",
+  "pushWorking": "Updating device registration…",
+  "pushWaiting": "Waiting for the device token. You can retry.",
+  "pushOn": "Device registered for alerts.",
+  "pushDenied": "Notifications are not allowed in system settings.",
+  "pushFailed": "Device registration could not be confirmed. Retry.",
+  "pushOpenSettings": "Open device settings",
+  "pushSignOutFailed": "Could not turn off device notifications. Retry sign-out when connected."
 }

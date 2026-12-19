@@ -318,16 +318,18 @@
     "feature": "notifications",
     "method": "POST",
     "path": "/api/v1/notifications/push-subscriptions",
-    "requirement": "Register/revoke FCM token; removal body or query",
-    "status": "not integrated"
+    "requirement": "Authenticated FCM token registration; token, optional platform; 204; explicit device opt-in and refresh",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/notifications/data/notifications_api.dart; lib/features/notifications/data/native_push.dart; lib/features/notifications/presentation/providers/push_registration.dart; test/native_push_test.dart; harness/build-log.md"
   },
   {
     "service": "user",
     "feature": "notifications",
     "method": "DELETE",
     "path": "/api/v1/notifications/push-subscriptions",
-    "requirement": "Register/revoke FCM token; removal body or query",
-    "status": "not integrated"
+    "requirement": "Authenticated token revocation; JSON token body; 204; revoke before logout or vendor invalidation",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/notifications/data/notifications_api.dart; lib/features/notifications/data/native_push.dart; lib/features/notifications/presentation/providers/push_registration.dart; test/native_push_test.dart; harness/build-log.md"
   },
   {
     "service": "live",

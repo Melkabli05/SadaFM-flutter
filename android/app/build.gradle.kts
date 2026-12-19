@@ -34,6 +34,23 @@ android {
         manifestPlaceholders["auth0Domain"] = dartDefines["AUTH0_DOMAIN"] ?: "unconfigured.invalid"
         manifestPlaceholders["auth0Scheme"] = "com.sadafm.mobile"
         manifestPlaceholders["usesCleartextTraffic"] = localDevelopment.toString()
+        // FirebaseInitProvider needs native resources when Android starts the
+        // process to deliver a notification, before the Dart isolate exists.
+        val firebaseResources = mapOf(
+            "google_app_id" to dartDefines["FIREBASE_ANDROID_APP_ID"],
+            "google_api_key" to dartDefines["FIREBASE_ANDROID_API_KEY"],
+            "gcm_defaultSenderId" to dartDefines["FIREBASE_MESSAGING_SENDER_ID"],
+            "project_id" to dartDefines["FIREBASE_PROJECT_ID"],
+        )
+        val firebaseSender = dartDefines["FIREBASE_MESSAGING_SENDER_ID"].orEmpty()
+        if (firebaseResources.values.all { !it.isNullOrBlank() && !it.startsWith("YOUR_") } &&
+            firebaseSender.matches(Regex("[0-9]+")) &&
+            dartDefines["FIREBASE_ANDROID_APP_ID"].orEmpty().startsWith("1:$firebaseSender:android:")
+        ) {
+            firebaseResources.forEach { (name, value) ->
+                resValue("string", name, requireNotNull(value))
+            }
+        }
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
