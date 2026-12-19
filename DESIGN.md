@@ -64,7 +64,7 @@ Ocean & Coral is the mobile identity: Ocean blue and Sky for communication, Cora
 
 ### Preview parity and visual review
 
-- The offline preview keeps sample data explicit. Reuse the real mobile dock, discovery cards, room creation sheet, room return bar and proficiency sheet; sample data is not a reason to maintain different layout primitives.
+- The offline preview keeps sample data explicit. Reuse the real mobile dock, discovery cards, room creation sheet, room return bar, comment input, participation control and proficiency sheet; sample data is not a reason to maintain different layout primitives.
 - Create room lives in the dock (or rail) only. If five 48 dp targets and the selected label do not fit beside Create, put Create above the capsule before falling back to labeled stacked navigation for large text.
 - Keep a single compose action in Chats, the aggregate unread count in the Alerts badge, and spoken/learning languages before secondary profile content. Use a quiet secondary action for Follow; don't put demo-only awards in the profile.
 - Before calling a visual pass complete, inspect actual screens in light and dark, including a narrow phone and large RTL text. A passing build and widget suite do not verify appearance, real sign-in, or physical-device behavior.

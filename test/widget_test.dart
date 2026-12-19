@@ -191,6 +191,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('preview room comments stay usable above the keyboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+
+    await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Join room').first),
+      alignment: .35,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join room').first);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Unmute'), findsOneWidget);
+    await tester.tap(find.byTooltip('Unmute'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Mute'), findsOneWidget);
+
+    final input = find.byType(TextField);
+    await tester.enterText(input, 'Hello from the preview');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('On stage ·'), findsNothing);
+    expect(find.byKey(const ValueKey('preview-room-toolbar')), findsNothing);
+    final send = find.byTooltip('Send comment');
+    expect(tester.getRect(send).bottom, lessThanOrEqualTo(340));
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(find.text('Hello from the preview'), findsOneWidget);
+    expect(tester.widget<TextField>(input).controller?.text, '');
+
+    await tester.enterText(input, 'Keep my draft');
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Minimize'));
+    await tester.pumpAndSettle();
+    final bar = find.byKey(const ValueKey('preview-room-return-bar'));
+    final title = find.descendant(
+      of: bar,
+      matching: find.text('English practice'),
+    );
+    await tester.tap(title);
+    await tester.pumpAndSettle();
+    expect(find.text('Keep my draft'), findsOneWidget);
+    expect(find.byTooltip('Mute'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('navigation adapts at the app rail width breakpoint', (
     tester,
   ) async {

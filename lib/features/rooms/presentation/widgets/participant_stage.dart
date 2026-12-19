@@ -4,101 +4,163 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 
-class ParticipantStage extends StatelessWidget {
+class ParticipantStage extends StatefulWidget {
   const ParticipantStage({
-    super.key,
     required this.room,
     required this.session,
+    super.key,
   });
+
   final DemoRoom room;
   final RoomSession session;
 
   @override
+  State<ParticipantStage> createState() => _ParticipantStageState();
+}
+
+class _ParticipantStageState extends State<ParticipantStage> {
+  bool showAll = false;
+
+  @override
   Widget build(BuildContext context) {
+    final room = widget.room;
+    final session = widget.session;
     final speakers = room.speakers
         .take(room.count)
         .where(
           (name) => session.onStage || name != 'Jilali' || name == room.host,
         )
         .toList();
-    final audience = (room.count - speakers.length).clamp(0, 8).toInt();
+    final listenerCount = room.count - speakers.length;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          '${context.l.stage} · ${speakers.length}/${room.maxStageSeats}',
-          style: context.text.titleMedium,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: Space.sm,
+          runSpacing: Space.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                '${context.l.stage} · ${speakers.length}/${room.maxStageSeats}',
+                style: context.text.titleMedium,
+              ),
+            ),
+            if (listenerCount > 0)
+              Text(
+                '${context.l.listeners} · $listenerCount',
+                style: context.text.labelMedium?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+          ],
         ),
-        const SizedBox(height: 12),
-        Card.filled(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: LayoutBuilder(
-              builder: (c, b) {
-                final largeText = SadaLayout.stacksForLargeText(c);
-                final columns = largeText
-                    ? (b.maxWidth < 220 ? 1 : 2)
-                    : speakers.length <= 2
-                    ? speakers.length.clamp(1, 2).toInt()
-                    : b.maxWidth < 300
-                    ? 2
-                    : b.maxWidth < 420
-                    ? 3
-                    : speakers.length <= 6
-                    ? 3
-                    : 4;
-                final width = b.maxWidth / columns;
-                final radius = (width * .32)
-                    .clamp(20.0, speakers.length <= 2 ? 40.0 : 30.0)
-                    .toDouble();
-                return Wrap(
+        const SizedBox(height: Space.xs),
+        LayoutBuilder(
+          builder: (context, bounds) {
+            final largeText = SadaLayout.stacksForLargeText(context);
+            final columns = largeText
+                ? (bounds.maxWidth < 220 ? 1 : 2)
+                : (bounds.maxWidth < 300 ? 3 : 4);
+            const spacing = Space.xs;
+            final width = (bounds.maxWidth - spacing * (columns - 1)) / columns;
+            final previewLimit = columns * 2;
+            return Column(
+              children: [
+                Wrap(
                   alignment: WrapAlignment.center,
-                  runSpacing: 16,
+                  spacing: spacing,
+                  runSpacing: Space.sm,
                   children: [
-                    for (final name in speakers)
+                    for (final name in speakers.take(
+                      showAll ? speakers.length : previewLimit,
+                    ))
                       SizedBox(
                         width: width,
-                        child: Column(
-                          children: [
-                            PersonAvatar(name, radius: radius),
-                            const SizedBox(height: 6),
-                            Text(name, textAlign: TextAlign.center),
-                            if (name == 'Jilali' && session.onStage)
-                              Icon(
-                                session.muted ? Icons.mic_off : Icons.mic,
-                                size: 18,
-                                semanticLabel: session.muted
-                                    ? c.l.micOff
-                                    : c.l.micOn,
-                              ),
-                          ],
+                        child: _SpeakerTile(
+                          name: name,
+                          host: name == room.host,
+                          muted:
+                              (room.owned || name == 'Jilali') &&
+                                  session.onStage
+                              ? session.muted
+                              : null,
                         ),
                       ),
                   ],
-                );
-              },
-            ),
-          ),
+                ),
+                if (speakers.length > previewLimit)
+                  TextButton.icon(
+                    key: const ValueKey('preview-toggle-speakers'),
+                    onPressed: () => setState(() => showAll = !showAll),
+                    icon: Icon(showAll ? Icons.expand_less : Icons.expand_more),
+                    label: Text(
+                      showAll
+                          ? context.l.roomShowFewerSpeakers
+                          : context.l.roomSeeAllSpeakers,
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
-        const SizedBox(height: 20),
-        Text(
-          '${context.l.listeners} · ${room.count - speakers.length}',
-          style: context.text.titleMedium,
-        ),
-        if (audience > 0) ...[
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 48,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: audience,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (_, i) => PersonAvatar('L${i + 1}', radius: 20),
-            ),
-          ),
-        ],
-        const SizedBox(height: 16),
       ],
     );
   }
+}
+
+class _SpeakerTile extends StatelessWidget {
+  const _SpeakerTile({
+    required this.name,
+    required this.host,
+    required this.muted,
+  });
+
+  final String name;
+  final bool host;
+  final bool? muted;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Stack(
+        clipBehavior: Clip.none,
+        children: [
+          PersonAvatar(name, radius: 22),
+          if (muted case final micOff?)
+            PositionedDirectional(
+              end: -2,
+              bottom: -2,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: context.colors.surfaceContainerHigh,
+                  shape: BoxShape.circle,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Icon(
+                    micOff ? Icons.mic_off : Icons.mic,
+                    size: 13,
+                    color: context.colors.onSurfaceVariant,
+                    semanticLabel: micOff ? context.l.micOff : context.l.micOn,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: Space.xs),
+      Text(name, style: context.text.labelLarge, textAlign: TextAlign.center),
+      if (host)
+        Text(
+          context.l.host,
+          style: context.text.labelSmall?.copyWith(
+            color: context.colors.primary,
+          ),
+          textAlign: TextAlign.center,
+        ),
+    ],
+  );
 }

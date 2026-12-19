@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -491,7 +493,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
   Future<void> _sendText() async {
     final draft = _controller.text;
     final value = draft.trim();
-    if (value.isEmpty || value.characters.length > 500) return;
+    if (value.isEmpty || value.characters.length > roomCommentLimit) return;
     final roomId = widget.room.room.id;
     final voice = widget.voice;
     final myId = widget.myId;
@@ -662,45 +664,19 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
               ],
             ),
           ),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (gifEnabled)
-              IconButton(
-                tooltip: context.l.openGifs,
-                onPressed: canSend ? _openGifPicker : null,
-                icon: const Icon(Icons.gif_box_outlined),
-              ),
-            Expanded(
-              child: TextField(
-                key: ValueKey('room-comment-composer-${widget.room.room.id}'),
-                controller: _controller,
-                focusNode: widget.focusNode,
-                maxLength: 500,
-                minLines: 1,
-                maxLines: 3,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.newline,
-                onChanged: _onDraftChanged,
-                decoration: InputDecoration(
-                  labelText: context.l.roomWriteComment,
-                  counterText: _controller.text.characters.length < 450
-                      ? ''
-                      : null,
-                  isDense: true,
-                ),
-              ),
-            ),
-            const SizedBox(width: Space.xs),
-            IconButton.filled(
-              key: const ValueKey('room-send-comment'),
-              tooltip: context.l.roomSendComment,
-              onPressed: canSend && _controller.text.trim().isNotEmpty
-                  ? _sendText
-                  : null,
-              icon: const Icon(Icons.send),
-            ),
-          ],
+        RoomCommentInput(
+          fieldKey: ValueKey('room-comment-composer-${widget.room.room.id}'),
+          controller: _controller,
+          focusNode: widget.focusNode,
+          onChanged: _onDraftChanged,
+          onSend: canSend ? _sendText : null,
+          leading: gifEnabled
+              ? IconButton(
+                  tooltip: context.l.openGifs,
+                  onPressed: canSend ? _openGifPicker : null,
+                  icon: const Icon(Icons.gif_box_outlined),
+                )
+              : null,
         ),
       ],
     );
