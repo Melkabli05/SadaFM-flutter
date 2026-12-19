@@ -497,6 +497,8 @@
   "showOnlineStatus": "Afficher votre présence en ligne",
   "alertPreferences": "Notifications",
   "restorePreferences": "Rétablir les réglages par défaut",
+  "restorePreferencesConfirm": "Rétablir les paramètres par défaut pour l’apparence, la langue, la confidentialité et les notifications ?",
+  "restorePreferencesAction": "Rétablir",
   "preferencesRestored": "Les réglages par défaut sont rétablis.",
   "liveNotifications": "Alertes de direct",
   "liveNotificationsDescription": "Recevoir une alerte lorsque {name} ouvre un salon.",

@@ -569,9 +569,9 @@ class _AppliedLanguage extends StatelessWidget {
       onDeleted: onRemove,
       backgroundColor: spoken
           ? colors.primaryContainer
-          : colors.secondaryContainer,
+          : colors.tertiaryContainer,
       labelStyle: TextStyle(
-        color: spoken ? colors.onPrimaryContainer : colors.onSecondaryContainer,
+        color: spoken ? colors.onPrimaryContainer : colors.onTertiaryContainer,
       ),
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,

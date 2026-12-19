@@ -643,6 +643,8 @@
   "showOnlineStatus": "Show your online status",
   "alertPreferences": "Notifications",
   "restorePreferences": "Restore default settings",
+  "restorePreferencesConfirm": "Restore the default appearance, language, privacy and notification preferences?",
+  "restorePreferencesAction": "Restore defaults",
   "preferencesRestored": "Default settings restored.",
   "liveNotifications": "Live alerts",
   "liveNotificationsDescription": "Get notified when {name} starts a room.",

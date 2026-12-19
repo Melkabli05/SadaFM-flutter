@@ -51,6 +51,13 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
 
   Future<void> restorePreferences() async {
     if (saving) return;
+    final confirmed = await confirmAction(
+      context,
+      context.l.restorePreferences,
+      description: context.l.restorePreferencesConfirm,
+      action: context.l.restorePreferencesAction,
+    );
+    if (!confirmed || !mounted || saving) return;
     setState(() {
       saving = true;
       error = null;

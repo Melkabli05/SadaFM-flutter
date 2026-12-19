@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
@@ -53,15 +54,20 @@ JoinedRoom _room() => JoinedRoom.fromJson({
   },
 });
 
-LiveVoice _voice() => LiveVoice(
-  RoomApi(
-    ApiClient(
-      origin: Uri.https('rooms.test'),
-      client: MockClient((_) async => throw StateError('unexpected API call')),
-      accessToken: () async => 'token',
-    ),
-  ),
-)..joined = _room();
+LiveVoice _voice() =>
+    LiveVoice(
+        RoomApi(
+          ApiClient(
+            origin: Uri.https('rooms.test'),
+            client: MockClient(
+              (_) async => throw StateError('unexpected API call'),
+            ),
+            accessToken: () async => 'token',
+          ),
+        ),
+      )
+      ..roomId = "room"
+      ..joined = _room();
 
 void main() {
   testWidgets('room people show language context in quick profiles', (
@@ -88,6 +94,26 @@ void main() {
                   room: voice.joined!,
                   currentUserId: 'host',
                 ),
+                Builder(
+                  builder: (context) => TextButton(
+                    key: const ValueKey('raised-hands-test-trigger'),
+                    onPressed: () => showRoomSessionSheet<void>(
+                      context: context,
+                      voice: voice,
+                      isScrollControlled: true,
+                      builder: (_) => SingleChildScrollView(
+                        child: RoomRaisedHands(
+                          voice: voice,
+                          room: voice.joined!,
+                          members: voice.joined!.queue,
+                          canManageRoom: true,
+                          imageOrigin: null,
+                        ),
+                      ),
+                    ),
+                    child: const Text('Raised hands'),
+                  ),
+                ),
               ],
             ),
           ),
@@ -96,7 +122,12 @@ void main() {
     );
 
     expect(find.text('Native language: French'), findsNothing);
+    expect(find.text('Native language: Arabic'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('raised-hands-test-trigger')));
+    await tester.pumpAndSettle();
     expect(find.text('Native language: Arabic'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('room-speaker-profile-host')));
     await tester.pumpAndSettle();
     expect(find.text('Native language: French'), findsOneWidget);
@@ -135,6 +166,26 @@ void main() {
                   room: voice.joined!,
                   currentUserId: 'host',
                 ),
+                Builder(
+                  builder: (context) => TextButton(
+                    key: const ValueKey('raised-hands-test-trigger'),
+                    onPressed: () => showRoomSessionSheet<void>(
+                      context: context,
+                      voice: voice,
+                      isScrollControlled: true,
+                      builder: (_) => SingleChildScrollView(
+                        child: RoomRaisedHands(
+                          voice: voice,
+                          room: voice.joined!,
+                          members: voice.joined!.queue,
+                          canManageRoom: true,
+                          imageOrigin: null,
+                        ),
+                      ),
+                    ),
+                    child: const Text('Raised hands'),
+                  ),
+                ),
               ],
             ),
           ),
@@ -143,7 +194,12 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('اللغة الأم: الفرنسية'), findsNothing);
+    expect(find.text('اللغة الأم: العربية'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('raised-hands-test-trigger')));
+    await tester.pumpAndSettle();
     expect(find.text('اللغة الأم: العربية'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const ValueKey('room-audience-profile-listener')),
     );

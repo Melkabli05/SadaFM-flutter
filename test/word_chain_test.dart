@@ -320,10 +320,10 @@ void main() {
         find.text('سلسلة كلمات · اللغز 1 من 3 · المتبقي 2'),
         findsOneWidget,
       );
-      await tester.tap(
-        find.byKey(const PageStorageKey('room-activity-room-1')),
+      expect(
+        find.byKey(const ValueKey('room-expanded-activity')),
+        findsOneWidget,
       );
-      await tester.pumpAndSettle();
       var advance = find.text('اللغز التالي');
       await tester.ensureVisible(advance);
       await tester.tap(advance);
@@ -360,7 +360,7 @@ void main() {
       );
       expect(
         find.text('سلسلة كلمات · اللغز 2 من 3 · المتبقي 1'),
-        findsNWidgets(2),
+        findsOneWidget,
       );
 
       final stop = find.text('أوقف سلسلة الألغاز');

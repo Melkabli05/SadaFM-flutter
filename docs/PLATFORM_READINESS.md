@@ -1,11 +1,11 @@
 # Android and iOS readiness audit
 
-Audit date: 2026-12-14. This is a source and local-tool audit, not a store-compliance or production-readiness claim.
+Audit date: 2026-12-14; navigation description reconciled with the production route on 2026-12-19. This is a source and local-tool audit, not a store-compliance or production-readiness claim.
 
 ## Shared design and navigation
 
 - The app remains one Flutter project with feature-first screens, Riverpod state and `go_router` navigation. Room, people, settings and server state are not duplicated by platform.
-- Compact Android windows use Material 3 `NavigationBar`; compact iOS windows use Flutter-team `CupertinoTabBar`. The same destinations keep the existing indexed branch stacks. Widths of 700 dp and above use the existing `NavigationRail`.
+- The production Android/iOS shell shares `SadaExpressiveNavigation`: a floating capsule and separate Create Room action, with labelled destinations when the capsule cannot fit at the current width or text scale. The destinations keep the existing indexed branch stacks. Widths of 700 dp and above use the existing `NavigationRail`. Keyboard insets temporarily hide the compact tabs.
 - `SadaWindowMode` uses compact below 600 dp, medium from 600–839 dp and expanded at 840 dp. Expanded active rooms place stage/activity beside comments while sharing the same app-scoped `LiveVoice`; the fixed composer and room-scoped expandable sections keep their state when the window changes. Other thresholds are 360 dp (extra-compact padding), 600 dp (discovery columns), 700 dp (navigation rail) and 840 dp (content cap). The single-pane app shell uses Flutter's `DisplayFeatureSubScreen` to keep route content on the logical-start foldable pane and clears the hinge from descendant layout constraints.
 - Confirmation prompts use `showAdaptiveDialog` and `AlertDialog.adaptive`. Account deletion, ending a live room, blocking a member, stopping an activity and deleting a room comment use the platform's destructive action styling.
 - Discovery switches to two columns at 600 dp of available content width. Narrow windows keep a single list. Both layouts call the same room-entry action and render the same service data.

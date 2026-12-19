@@ -181,10 +181,8 @@ class _MemberDirectoryFilterSheetState
     final selection = spoken ? _spokenLanguage : _learningLanguage;
     final title = spoken ? context.l.theySpeak : context.l.theyAreLearning;
     final colors = context.colors;
-    final ink = spoken
-        ? colors.onPrimaryContainer
-        : colors.onSecondaryContainer;
-    final active = spoken ? colors.primaryContainer : colors.secondaryContainer;
+    final ink = colors.onPrimaryContainer;
+    final active = colors.primaryContainer;
 
     Widget choice(String? code, String label) => ChoiceChip(
       key: ValueKey('people-filter-${role.name}-${code ?? "all"}'),
@@ -212,7 +210,7 @@ class _MemberDirectoryFilterSheetState
             children: [
               Icon(
                 spoken ? Icons.graphic_eq : Icons.school_outlined,
-                color: spoken ? colors.primary : colors.secondary,
+                color: spoken ? colors.primary : colors.tertiary,
               ),
               const SizedBox(width: Space.sm),
               Expanded(

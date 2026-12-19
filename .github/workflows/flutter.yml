@@ -8,7 +8,5 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter pub get
-      - run: flutter gen-l10n
-      - run: flutter analyze
-      - run: flutter test
+          flutter-version: 3.50.3
+      - run: ./scripts/verify.sh

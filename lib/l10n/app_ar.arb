@@ -497,6 +497,8 @@
   "showOnlineStatus": "إظهار حالة اتصالك",
   "alertPreferences": "الإشعارات",
   "restorePreferences": "استعادة الإعدادات الافتراضية",
+  "restorePreferencesConfirm": "هل تريد استعادة الإعدادات الافتراضية للمظهر واللغة والخصوصية والإشعارات؟",
+  "restorePreferencesAction": "استعادة الافتراضي",
   "preferencesRestored": "تمت استعادة الإعدادات الافتراضية.",
   "liveNotifications": "تنبيهات البث المباشر",
   "liveNotificationsDescription": "تلقي تنبيه عندما يبدأ {name} غرفة.",
