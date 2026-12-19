@@ -40,6 +40,9 @@ class LiveAlertsView extends StatelessWidget {
     required this.onRetryStream,
     required this.onLoadMore,
     required this.onEmptyAction,
+    this.viewerId,
+    this.onMessage,
+    this.messageBusy = false,
     this.revealedAlertId,
     this.onSwipeChanged,
     super.key,
@@ -73,7 +76,9 @@ class LiveAlertsView extends StatelessWidget {
   final VoidCallback onRetryStream;
   final VoidCallback onLoadMore;
   final VoidCallback onEmptyAction;
-  final String? revealedAlertId;
+  final String? revealedAlertId, viewerId;
+  final bool messageBusy;
+  final ValueChanged<InboxItem>? onMessage;
   final void Function(String id, bool open)? onSwipeChanged;
 
   List<InboxItem> get _filteredItems =>
@@ -241,6 +246,10 @@ class LiveAlertsView extends StatelessWidget {
       roomStatus: roomStatusFor(item),
       onOpen: () => revealed ? swipe(item.id, false) : onOpen(item),
       onOpenProfile: () => onOpenProfile(item),
+      onMessage: onMessage != null && canMessageAlert(item, viewerId)
+          ? () => onMessage!(item)
+          : null,
+      messageBusy: messageBusy,
       onMarkRead: () => onMarkRead(item),
       onRemove: () => onRemove(item),
       onFollowBack: () => onFollowBack(item),

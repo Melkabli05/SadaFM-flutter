@@ -44,6 +44,16 @@ bool isRoomAlert(InboxItem item) => switch (item.type) {
   _ => false,
 };
 
+bool canMessageAlert(InboxItem item, String? viewerId) {
+  final actor = item.actorId?.trim();
+  return viewerId != null &&
+      viewerId.isNotEmpty &&
+      actor != null &&
+      actor.isNotEmpty &&
+      actor != viewerId &&
+      (item.type == 'NEW_FOLLOWER' || item.type == 'ROOM_DIRECT_INVITE');
+}
+
 AlertAction alertAction(
   InboxItem item, {
   required AlertRoomStatus room,

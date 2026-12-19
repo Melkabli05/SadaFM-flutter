@@ -804,3 +804,9 @@ Matched both owner-profile references: identity with saved country and language 
 - Matched mobile web's explicit Check room action for an invite with unknown room status. Flutter reuses the authorized room metadata GET without optional speaker details. The check never joins, marks read, opens another route, or schedules more requests. A verified matching ACTIVE response can reveal Join; confirmed closure and inaccessible rooms do not. Network error or unexpected data leaves the action retryable.
 - Checked results are local to the account and expire after 30 seconds. The shared directory's confirmed closure and live room session remain authoritative; a directory without the room is not evidence that an invite has expired.
 - Linux `SADA_PUB_OFFLINE=1 ./scripts/verify.sh` checked formatting, analysis and 332 tests. Added coverage for a user-initiated, read-only check, loading, a matching active response, automatic expiration without requery, and inaccessible or invalid responses. No staging or device sessions were used.
+
+## 2026-12-19 · Message from an alert
+
+- The Flutter Alerts overflow now offers Message on follower and direct room-invite alerts, matching mobile web. It excludes self and missing actor IDs, retains existing profile-availability rules, and asks the existing DM endpoint to resolve an authorized thread. It never sends a message. A refused or mismatched chat leaves the alert unchanged; navigation requires the initiating account and Alerts route still to be current.
+- Valid opens hand off to the existing chat route and then mark an unread alert read. No authorization, blocking, chat request, or delivery rules changed.
+- Linux `SADA_PUB_OFFLINE=1 ./scripts/verify.sh` checked formatting, analysis and 334 tests. Added scenarios for eligibility and an actual alert-menu flow through refusal, retry, authorized chat navigation, and post-open read handling. No staging or physical devices were used.

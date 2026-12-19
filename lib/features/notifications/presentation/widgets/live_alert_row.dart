@@ -24,6 +24,8 @@ class LiveAlertRow extends ConsumerStatefulWidget {
     required this.onFollowBack,
     required this.onUnfollow,
     required this.onToggleLiveAlerts,
+    this.onMessage,
+    this.messageBusy = false,
     this.compact = false,
     this.first = true,
     this.last = true,
@@ -33,10 +35,11 @@ class LiveAlertRow extends ConsumerStatefulWidget {
   final InboxItem item;
   final String title;
   final Uri imageOrigin;
-  final bool busy, relationshipBusy, compact, first, last;
+  final bool busy, relationshipBusy, compact, first, last, messageBusy;
   final AlertAction action;
   final AlertRoomStatus roomStatus;
   final VoidCallback onOpen, onOpenProfile, onMarkRead, onRemove;
+  final VoidCallback? onMessage;
   final VoidCallback onFollowBack, onUnfollow;
   final ValueChanged<bool> onToggleLiveAlerts;
 
@@ -226,6 +229,14 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                         MenuItemButton(
                           onPressed: widget.onMarkRead,
                           child: Text(context.l.markOneRead),
+                        ),
+                      if (canOpenProfile && widget.onMessage != null)
+                        MenuItemButton(
+                          onPressed: widget.messageBusy
+                              ? null
+                              : widget.onMessage,
+                          leadingIcon: const Icon(Icons.chat_bubble_outline),
+                          child: Text(context.l.message),
                         ),
                       if (canOpenProfile)
                         MenuItemButton(

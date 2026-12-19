@@ -7,6 +7,8 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
@@ -28,7 +30,7 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
     with RestorationMixin {
   final List<InboxCursor?> _cursors = [null];
   final RestorableString _filter = RestorableString('all');
-  bool _busy = false;
+  bool _busy = false, _openingChat = false;
   String? _openingRoom, _revealedAlert;
   final _relationshipBusy = <String>{};
   final _checkingRooms = <(String, String)>{};
@@ -240,6 +242,53 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
     }
   }
 
+  Future<void> _messageSender(InboxItem item) async {
+    final account = ref.read(sessionProvider).asData?.value;
+    final viewer = ref.read(memberProfileProvider).asData?.value?.id;
+    final actor = item.actorId?.trim();
+    if (_busy ||
+        _openingChat ||
+        account == null ||
+        actor == null ||
+        !canMessageAlert(item, viewer) ||
+        !_canOpenProfile(item)) {
+      return;
+    }
+
+    final router = GoRouter.of(context);
+    bool stillOnAlerts() =>
+        mounted &&
+        router.routerDelegate.currentConfiguration.uri.path == '/alerts' &&
+        ref.read(sessionProvider).asData?.value == account &&
+        ref.read(memberProfileProvider).asData?.value?.id == viewer &&
+        ModalRoute.of(context)?.isCurrent == true;
+
+    setState(() {
+      _openingChat = true;
+      _revealedAlert = null;
+    });
+    try {
+      final chat = await ref.read(dmApiProvider).open(actor);
+      if (!mounted || !stillOnAlerts()) return;
+      if (chat.id.isEmpty || chat.peerId != actor) {
+        throw const FormatException('Unexpected chat recipient');
+      }
+      unawaited(router.push<void>('/chat/${Uri.encodeComponent(chat.id)}'));
+      ref.invalidate(dmInboxProvider);
+      if (!item.read) {
+        unawaited(_change((actions) => actions.read(item.id)));
+      }
+    } catch (error) {
+      if (mounted && stillOnAlerts()) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(requestMessage(context, error))));
+      }
+    } finally {
+      if (mounted) setState(() => _openingChat = false);
+    }
+  }
+
   bool _canOpenProfile(InboxItem item) {
     final id = item.actorId;
     if (id == null || id.isEmpty) return false;
@@ -348,6 +397,9 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
     if (items.any(isRoomAlert)) ref.watch(liveDirectoryProvider(null));
     final voice = ref.watch(liveVoiceProvider);
     final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
+    final viewerId = ref.watch(
+      memberProfileProvider.select((state) => state.asData?.value?.id),
+    );
     return ListenableBuilder(
       listenable: voice,
       builder: (context, _) => LiveAlertsView(
@@ -371,6 +423,9 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
         onToggleLiveAlerts: (item, previous) =>
             unawaited(_toggleLiveAlerts(item, previous)),
         onOpen: (item) => unawaited(_openItem(item)),
+        viewerId: viewerId,
+        onMessage: (item) => unawaited(_messageSender(item)),
+        messageBusy: _openingChat,
         onOpenProfile: (item) {
           final actorId = item.actorId;
           if (actorId != null && _canOpenProfile(item)) {

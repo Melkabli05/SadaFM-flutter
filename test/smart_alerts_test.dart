@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,8 @@ import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/screens/live_alerts_screen.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
@@ -42,6 +45,12 @@ InboxItem _item(
 class _InviteAlertSession extends AccountSession {
   @override
   Future<String?> build() async => 'viewer';
+}
+
+class _AlertViewer extends MemberProfileController {
+  @override
+  Future<MemberProfile?> build() async =>
+      const MemberProfile('viewer', 'Viewer', 'viewer', 'en', ['fr'], '', null);
 }
 
 void main() {
@@ -119,6 +128,7 @@ void main() {
       ProviderScope(
         overrides: [
           sessionProvider.overrideWith(_InviteAlertSession.new),
+          memberProfileProvider.overrideWith(_AlertViewer.new),
           userClientProvider.overrideWithValue(api),
           roomClientProvider.overrideWithValue(api),
           inboxEventsProvider.overrideWith((_) => const Stream.empty()),
@@ -189,6 +199,129 @@ void main() {
         checkInviteRoom(api, 'requested'),
         throwsFormatException,
       );
+    },
+  );
+
+  test('alert messaging only accepts supported types and another member', () {
+    final follow = _item('follow', type: 'NEW_FOLLOWER');
+    final invite = _item('invite', type: 'ROOM_DIRECT_INVITE');
+    expect(canMessageAlert(follow, 'viewer'), isTrue);
+    expect(canMessageAlert(invite, 'viewer'), isTrue);
+    expect(canMessageAlert(follow, 'actor'), isFalse);
+    expect(canMessageAlert(follow, null), isFalse);
+    expect(canMessageAlert(_item('live'), 'viewer'), isFalse);
+  });
+
+  testWidgets(
+    'Message opens the authorized chat and only then reads the alert',
+    (tester) async {
+      var openCount = 0;
+      var readCount = 0;
+      final client = MockClient((request) async {
+        switch (request.url.path) {
+          case '/api/v1/notifications':
+            expect(request.method, 'GET');
+            return http.Response(
+              jsonEncode({
+                'content': [
+                  {
+                    'id': 'notice',
+                    'type': 'ROOM_DIRECT_INVITE',
+                    'actorId': 'host',
+                    'createdAt': DateTime.now().toIso8601String(),
+                    'read': readCount > 0,
+                    'title': 'Room invitation',
+                  },
+                ],
+              }),
+              200,
+            );
+          case '/api/v1/notifications/unread-count':
+            return http.Response(
+              jsonEncode({'count': readCount == 0 ? 1 : 0}),
+              200,
+            );
+          case '/api/v1/dm/conversations/host':
+            expect(request.method, 'POST');
+            if (++openCount == 1) return http.Response('', 403);
+            return http.Response(
+              jsonEncode({
+                'id': 'thread',
+                'peerId': 'host',
+                'state': 'ACTIVE',
+                'incomingRequest': false,
+                'lastMessageAt': '2026-12-19T12:00:00Z',
+                'muted': false,
+                'archived': false,
+                'unreadCount': 0,
+              }),
+              200,
+            );
+          case '/api/v1/notifications/notice/read':
+            expect(request.method, 'PATCH');
+            expect(openCount, 2);
+            readCount++;
+            return http.Response('', 204);
+          default:
+            fail('Unexpected request: ${request.method} ${request.url}');
+        }
+      });
+      addTearDown(client.close);
+      final api = ApiClient(
+        origin: Uri.https('service.test'),
+        client: client,
+        accessToken: () async => 'fixture',
+      );
+      final router = GoRouter(
+        initialLocation: '/alerts',
+        routes: [
+          GoRoute(path: '/alerts', builder: (_, _) => const LiveAlertsScreen()),
+          GoRoute(
+            path: '/chat/:id',
+            builder: (_, state) =>
+                Scaffold(body: Text('Opened ${state.pathParameters['id']}')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sessionProvider.overrideWith(_InviteAlertSession.new),
+            memberProfileProvider.overrideWith(_AlertViewer.new),
+            userClientProvider.overrideWithValue(api),
+            roomClientProvider.overrideWithValue(api),
+            inboxEventsProvider.overrideWith((_) => const Stream.empty()),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final menu = find.descendant(
+        of: find.byKey(const ValueKey('notice')),
+        matching: find.byTooltip('More actions'),
+      );
+      Future<void> message() async {
+        await tester.tap(menu);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(MenuItemButton, 'Message'));
+        await tester.pumpAndSettle();
+      }
+
+      expect(openCount, 0);
+      await message();
+      expect(openCount, 1);
+      expect(readCount, 0);
+      expect(find.text('Opened thread'), findsNothing);
+      await message();
+      expect(openCount, 2);
+      expect(readCount, 1);
+      expect(find.text('Opened thread'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 
