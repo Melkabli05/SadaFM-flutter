@@ -739,5 +739,10 @@
   "roomStandingRank": "Rang {rank}",
   "privateMessageAlerts": "Alertes de messages privés",
   "messageRequestAlerts": "Alertes de demandes de messages",
-  "messageRequestAlertsRequiresPrivate": "Activez d’abord les alertes de messages privés."
+  "messageRequestAlertsRequiresPrivate": "Activez d’abord les alertes de messages privés.",
+  "readyQuizPacks": "Prêts à jouer",
+  "writeQuizQuestion": "Écrire une question",
+  "quizPack": "Pack de quiz",
+  "quizPackQuestionCount": "{count} questions",
+  "quizRoundProgress": "Question {current} sur {total}"
 }

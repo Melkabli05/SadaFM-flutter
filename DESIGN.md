@@ -253,6 +253,15 @@ For UI changes, read this file, inspect the existing feature and tests, then imp
 - [Flutter adaptive and responsive design](https://docs.flutter.dev/ui/adaptive-responsive)
 - [Flutter platform adaptations](https://docs.flutter.dev/ui/adaptive-responsive/platform-adaptations)
 
+### Quick Quiz setup and progress
+
+Offer a small ready-made selection for the room's practice language with one
+start action. Keep writing a question available in the same sheet and preserve
+its draft when switching between the two. If there are no verified packs in the
+room's language, show custom entry directly rather than substituting another
+language. During a chain, show the server's current and total question counts
+without duplicating scores or exposing answers before reveal.
+
 ### Live room standings
 
 The web redesign's standings presentation is adapted for native windows: a docked
@@ -265,4 +274,6 @@ room roster for display names. Unresolved identities use the localized participa
 label. The active room session and audio continue uninterrupted; changing rooms
 dismisses the surface. A stale connection is labelled with the last available
 standings. No podium, invented award, score calculation, extra server request or
-sound effect is required by this native live standings view.
+sound effect is required by this native live standings view. When a focused quiz
+ends and server ranks exist, offer one action that lands on the Quiz tab without
+opening a sheet automatically.

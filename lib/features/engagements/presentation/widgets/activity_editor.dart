@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
+import 'package:sadafm_mobile/features/engagements/models/ready_quiz_pack.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 enum RoomActivity {
@@ -47,7 +48,12 @@ Future<void> showRoomActivityPicker(
     context: context,
     voice: voice,
     isScrollControlled: true,
-    builder: (_) => ActivityEditor(voice, modes, roomTopic: room.room.topic),
+    builder: (_) => ActivityEditor(
+      voice,
+      modes,
+      roomTopic: room.room.topic,
+      roomLanguage: room.room.language,
+    ),
   );
 }
 
@@ -56,17 +62,23 @@ class ActivityEditor extends ConsumerStatefulWidget {
     this.voice,
     this.modes, {
     this.roomTopic = '',
+    this.roomLanguage = '',
     super.key,
   });
   final LiveVoice voice;
   final List<RoomActivity> modes;
-  final String roomTopic;
+  final String roomTopic, roomLanguage;
   @override
   ConsumerState<ActivityEditor> createState() => _EditState();
 }
 
 class _EditState extends ConsumerState<ActivityEditor> {
   late RoomActivity mode = widget.modes.first;
+  late final _quizPacks = ReadyQuizPack.forLanguage(widget.roomLanguage);
+  late ReadyQuizPack? _selectedPack = _quizPacks.firstOrNull;
+  bool _customQuiz = false;
+  ReadyQuizPack? get _activePack =>
+      mode == RoomActivity.quiz && !_customQuiz ? _selectedPack : null;
   final fields = List.generate(4, (_) => TextEditingController());
   final queuedWordClues = <_WordClueDraft>[];
   final form = GlobalKey<FormState>();
@@ -92,7 +104,10 @@ class _EditState extends ConsumerState<ActivityEditor> {
     });
     final actions = ref.read(liveActivityActionsProvider(widget.voice));
     final values = [for (final f in fields) f.text.trim()];
-    final success = mode == RoomActivity.poll
+    final pack = _activePack;
+    final success = pack != null
+        ? await actions.start(pack.startFields)
+        : mode == RoomActivity.poll
         ? await actions.openPoll(values[0], values[1], values[2])
         : await actions.start({
             'type': mode.code,
@@ -170,6 +185,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
     ];
     final choices = mode == RoomActivity.quiz || mode == RoomActivity.poll;
     final truths = mode == RoomActivity.truths;
+    final readyQuiz = _activePack != null;
     final labels = truths
         ? [for (var n = 1; n <= 3; n++) c.l.statementNumber(n)]
         : [
@@ -246,7 +262,54 @@ class _EditState extends ConsumerState<ActivityEditor> {
                   ),
               ],
               const SizedBox(height: Space.sm),
-              for (var i = 0; i < labels.length; i++)
+              if (mode == RoomActivity.quiz && _quizPacks.isNotEmpty) ...[
+                Wrap(
+                  spacing: Space.sm,
+                  children: [
+                    ChoiceChip(
+                      label: Text(c.l.readyQuizPacks),
+                      selected: !_customQuiz,
+                      onSelected: busy
+                          ? null
+                          : (_) => setState(() => _customQuiz = false),
+                    ),
+                    ChoiceChip(
+                      label: Text(c.l.writeQuizQuestion),
+                      selected: _customQuiz,
+                      onSelected: busy
+                          ? null
+                          : (_) => setState(() => _customQuiz = true),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Space.sm),
+              ],
+              if (readyQuiz)
+                DropdownButtonFormField<ReadyQuizPack>(
+                  initialValue: _selectedPack,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: c.l.quizPack),
+                  items: [
+                    for (final pack in _quizPacks)
+                      DropdownMenuItem(
+                        value: pack,
+                        child: Text(
+                          pack.title,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: busy
+                      ? null
+                      : (pack) => setState(() => _selectedPack = pack),
+                ),
+              if (readyQuiz) ...[
+                const SizedBox(height: Space.sm),
+                Text(
+                  c.l.quizPackQuestionCount(_activePack!.questionIds.length),
+                ),
+              ],
+              for (var i = 0; !readyQuiz && i < labels.length; i++)
                 TextFormField(
                   controller: fields[i],
                   enabled: !busy,
@@ -297,9 +360,10 @@ class _EditState extends ConsumerState<ActivityEditor> {
                     ),
                 ],
               ],
-              if (truths || mode == RoomActivity.quiz)
+              if (truths || (mode == RoomActivity.quiz && !readyQuiz))
                 DropdownButtonFormField<int>(
                   key: ValueKey(mode),
+                  initialValue: answer,
                   decoration: InputDecoration(
                     labelText: truths ? c.l.oddStatement : c.l.correctAnswer,
                   ),

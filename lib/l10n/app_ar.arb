@@ -739,5 +739,10 @@
   "roomStandingRank": "المركز {rank}",
   "privateMessageAlerts": "تنبيهات الرسائل الخاصة",
   "messageRequestAlerts": "تنبيهات طلبات المراسلة",
-  "messageRequestAlertsRequiresPrivate": "فعّل تنبيهات الرسائل الخاصة أولاً."
+  "messageRequestAlertsRequiresPrivate": "فعّل تنبيهات الرسائل الخاصة أولاً.",
+  "readyQuizPacks": "جاهزة للعب",
+  "writeQuizQuestion": "اكتب سؤالًا",
+  "quizPack": "حزمة الأسئلة",
+  "quizPackQuestionCount": "عدد الأسئلة: {count}",
+  "quizRoundProgress": "السؤال {current} من {total}"
 }

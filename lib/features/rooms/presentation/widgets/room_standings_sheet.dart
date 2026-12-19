@@ -10,8 +10,9 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_s
 Future<void> showRoomStandings(
   BuildContext context,
   LiveVoice voice,
-  String currentUserId,
-) async {
+  String currentUserId, {
+  RoomStandingMode initialMode = RoomStandingMode.overall,
+}) async {
   final joined = voice.joined;
   if (joined == null || joined.standings.isEmpty) return;
   final wide = SadaLayout.windowMode(context) != SadaWindowMode.compact;
@@ -29,6 +30,7 @@ Future<void> showRoomStandings(
           voice: voice,
           roomId: joined.room.id,
           currentUserId: currentUserId,
+          initialMode: initialMode,
         ),
       );
       return wide
@@ -52,14 +54,17 @@ class _RoomStandings extends StatelessWidget {
     required this.voice,
     required this.roomId,
     required this.currentUserId,
+    required this.initialMode,
   });
 
   final LiveVoice voice;
   final String roomId, currentUserId;
+  final RoomStandingMode initialMode;
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
     length: RoomStandingMode.values.length,
+    initialIndex: initialMode.index,
     child: ListenableBuilder(
       listenable: voice,
       builder: (context, _) {

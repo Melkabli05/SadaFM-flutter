@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/engagements/models/ready_quiz_pack.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
@@ -106,6 +107,123 @@ Widget _app(Widget child, {Locale locale = const Locale('en')}) =>
     );
 
 void main() {
+  test(
+    'ready-made quiz packs match the practice language without fallback',
+    () {
+      expect(ReadyQuizPack.forLanguage('es'), isEmpty);
+      for (final tag in ['en', 'fr-CA', 'ar_MA']) {
+        final packs = ReadyQuizPack.forLanguage(tag);
+        expect(packs, hasLength(5));
+        for (final pack in packs) {
+          expect(pack.questionIds.toSet(), hasLength(5));
+          expect(pack.startFields.keys, ['type', 'quizPackSelection']);
+        }
+      }
+    },
+  );
+
+  testWidgets('ready-made quiz posts only the selected pack and question IDs', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final transport = MockClient((request) async {
+      requests.add(request);
+      if (request.method == 'POST') return http.Response('{}', 200);
+      return http.Response(jsonEncode(_snapshot()), 200);
+    });
+    addTearDown(transport.close);
+    final voice = _ConnectedVoice(RoomApi(_api(transport)))
+      ..roomId = 'room-1'
+      ..fresh = true;
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(
+      _app(
+        Builder(
+          builder: (context) => FilledButton(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => ActivityEditor(voice, [
+                RoomActivity.quiz,
+              ], roomLanguage: 'en'),
+            ),
+            child: const Text('Open editor'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open editor'));
+    await tester.pumpAndSettle();
+    expect(find.text('5 questions'), findsOneWidget);
+    expect(find.byType(TextFormField), findsNothing);
+    await tester.tap(find.text('Write a question'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNWidgets(3));
+    await tester.enterText(find.byType(TextFormField).first, 'Keep this draft');
+    await tester.tap(find.text('Ready-made'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Write a question'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keep this draft'), findsOneWidget);
+    await tester.tap(find.text('Ready-made'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Capital cities'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Landmark trail').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Start an activity'));
+    await tester.pumpAndSettle();
+    final start = requests.singleWhere((request) => request.method == 'POST');
+    expect(start.url.path, '/api/v1/voice-rooms/room-1/activity');
+    expect(jsonDecode(start.body), {
+      'type': 'QUIZ_ROUND',
+      'quizPackSelection': {
+        'packId': 'landmarks',
+        'questionIds': [for (var i = 1; i <= 5; i++) 'landmarks-$i'],
+      },
+    });
+  });
+
+  testWidgets('Arabic quiz setup fits with large text and dark high contrast', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 600);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final transport = MockClient((_) async => http.Response('', 404));
+    addTearDown(transport.close);
+    final voice = _ConnectedVoice(RoomApi(_api(transport)));
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          darkTheme: SadaTheme.dark,
+          highContrastDarkTheme: SadaTheme.highContrastDark,
+          themeMode: ThemeMode.dark,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.8),
+              highContrast: true,
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: ActivityEditor(voice, [
+              RoomActivity.quiz,
+            ], roomLanguage: 'ar'),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('عواصم العالم'), findsOneWidget);
+    expect(find.textContaining('عدد الأسئلة:'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'quiz results distinguish the confirmed answer and my wrong choice',
     (tester) async {
@@ -119,6 +237,7 @@ void main() {
           'authorId': 'host',
           'prompt': 'Choose the word',
           'options': ['Horse', 'Cat', 'Dog'],
+          'quizChain': {'currentNumber': 2, 'totalCount': 5},
         },
       );
       final engagement =
@@ -132,6 +251,7 @@ void main() {
       Widget app() => _app(LiveActivityPanel(voice, voice.joined!, 'speaker'));
       await tester.pumpWidget(app());
       expect(find.byType(ChoiceChip), findsNWidgets(3));
+      expect(find.text('Question 2 of 5'), findsOneWidget);
       expect(find.byIcon(Icons.close), findsNothing);
 
       engagement['activity'] = {
@@ -162,6 +282,19 @@ void main() {
         tester.widget<Text>(find.text('Cat')).semanticsLabel,
         'Cat, Incorrect answer',
       );
+      final finished = _snapshot(role: 'SPEAKER');
+      finished['snapshot']['engagement']['gamification'] = {
+        'players': [
+          {'userId': 'host', 'quizRank': 1, 'quizPoints': 12},
+        ],
+      };
+      voice.joined = JoinedRoom.fromJson(finished);
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+      expect(find.text('Activity ended'), findsOneWidget);
+      await tester.tap(find.text('Room standings'));
+      await tester.pumpAndSettle();
+      expect(find.text('12 pts'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

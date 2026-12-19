@@ -6,6 +6,8 @@ import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_standings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class LiveActivityPanel extends ConsumerStatefulWidget {
@@ -27,6 +29,7 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
 class _PanelState extends ConsumerState<LiveActivityPanel> {
   late final text = TextEditingController(text: _restoredDraft());
   bool _endedWhileFocused = false;
+  bool _quizEndedWhileFocused = false;
 
   String _restoredDraft() {
     final voice = widget.voice;
@@ -50,8 +53,10 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         widget.room.activity == null &&
         oldWidget.onOpenFocus == null) {
       _endedWhileFocused = true;
+      _quizEndedWhileFocused = oldWidget.room.activity?['type'] == 'QUIZ_ROUND';
     } else if (widget.room.activity != null || widget.onOpenFocus != null) {
       _endedWhileFocused = false;
+      _quizEndedWhileFocused = false;
     }
     if (oldWidget.room.activityDraftKey != widget.room.activityDraftKey) {
       widget.voice.clearActivityDraft();
@@ -89,6 +94,16 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     final enabled = voice.fresh && !voice.busy;
     final type = a?['type'], turn = room.activityTurnUserId == me;
     final selectedOption = room.snapshot['engagement']?['myGuess'];
+    final quizChain = type == 'QUIZ_ROUND' && a != null ? a['quizChain'] : null;
+    final currentRound = quizChain is Map ? quizChain['currentNumber'] : null;
+    final totalRounds = quizChain is Map ? quizChain['totalCount'] : null;
+    final quizProgress =
+        currentRound is int &&
+            totalRounds is int &&
+            currentRound >= 1 &&
+            totalRounds >= currentRound
+        ? c.l.quizRoundProgress(currentRound, totalRounds)
+        : null;
     final wordChain = a?['wordChain'] as Map<String, dynamic>?;
     final categoryLabel = wordChain?['categoryLabel'];
     final chainProgress = wordChain == null
@@ -136,7 +151,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
               selectedOption >= 0 &&
               selectedOption < options.length
         ? c.l.activityAnswerSubmitted
-        : chainProgress;
+        : quizProgress ?? chainProgress;
     if (widget.onOpenFocus case final open?) {
       if (a == null) return const SizedBox.shrink();
       return Material(
@@ -168,8 +183,24 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (a == null && _endedWhileFocused)
+        if (a == null && _endedWhileFocused) ...[
           Semantics(liveRegion: true, child: Text(c.l.activityEndedNotice)),
+          if (_quizEndedWhileFocused &&
+              room.standings.forMode(RoomStandingMode.quiz).isNotEmpty)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                icon: const Icon(Icons.leaderboard_outlined),
+                label: Text(c.l.roomStandings),
+                onPressed: () => showRoomStandings(
+                  c,
+                  voice,
+                  me,
+                  initialMode: RoomStandingMode.quiz,
+                ),
+              ),
+            ),
+        ],
         if (a != null)
           Material(
             color: activityBackground,
@@ -192,6 +223,14 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (quizProgress != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: Space.xs),
+                            child: Text(
+                              quizProgress,
+                              style: c.text.labelMedium,
+                            ),
+                          ),
                         if (a['prompt'] is String) Text(a['prompt'] as String),
                         if (a['wordMask'] is String)
                           Text(

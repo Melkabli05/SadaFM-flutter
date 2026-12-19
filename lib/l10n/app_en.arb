@@ -937,5 +937,27 @@
   "@roomStandingRank": {"placeholders": {"rank": {"type": "int"}}},
   "privateMessageAlerts": "Private message alerts",
   "messageRequestAlerts": "Message request alerts",
-  "messageRequestAlertsRequiresPrivate": "Turn on private message alerts first."
+  "messageRequestAlertsRequiresPrivate": "Turn on private message alerts first.",
+  "readyQuizPacks": "Ready-made",
+  "writeQuizQuestion": "Write a question",
+  "quizPack": "Quiz pack",
+  "quizPackQuestionCount": "{count} questions",
+  "quizRoundProgress": "Question {current} of {total}",
+  "@quizPackQuestionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@quizRoundProgress": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }
