@@ -173,7 +173,7 @@ The live People tab follows the Angular mobile journey: **For you** matchmaking,
 
 ## Notifications inbox
 
-The production inbox uses the mobile-web categories **All**, **Unread**, **Rooms** and **Social**. It filters already loaded cursor pages locally because the verified GET contract has no category parameter; history clearing uses the server's existing filter parameter. Rows expose the actor, event, time and read state with contextual profile/deep-link, mark-read and remove actions. Empty states lead to a relevant next action, while load, pagination, request failure and SSE recovery remain visible. Notification preferences continue to use Settings. The Device notifications row is separate from server-side alert category preferences. Explicit opt-in uses the platform permission dialog; unconfigured builds show an unavailable explanation, waiting/retry and denied states never imply delivery. Use the native switch, local status text and a settings recovery action. Foreground SSE avoids duplicate alerts. A normal remote tap opens the authenticated inbox; an account-scoped DM tap opens its authorized thread. Actual background delivery remains a platform release gate.
+The production inbox uses the mobile-web categories **All**, **Unread**, **Rooms** and **Social**. It filters already loaded cursor pages locally because the verified GET contract has no category parameter; history clearing uses the server's existing filter parameter. Rows expose the actor, event, time and read state with contextual profile/deep-link, mark-read and remove actions. Empty states lead to a relevant next action, while load, pagination, request failure and SSE recovery remain visible. Notification preferences continue to use Settings. The Device notifications row is separate from server-side alert category preferences. Explicit opt-in uses the platform permission dialog; unconfigured builds show an unavailable explanation, waiting/retry and denied states never imply delivery. Use the native switch, local status text and a settings recovery action. Separate the device's OS permission from the account's private-message and message-request alert switches; disable the request switch when its parent is off without changing the stored request setting. Foreground SSE avoids duplicate alerts. A normal remote tap opens the authenticated inbox; an account-scoped DM tap opens its authorized thread. The companion user-service draft PR #35 adds generic OS-visible native DM alerts without private previews; existing browser data-only alerts remain unchanged. Actual background delivery remains a platform release gate.
 
 ## Account profile
 
@@ -252,3 +252,17 @@ For UI changes, read this file, inspect the existing feature and tests, then imp
 - [Google Design: Researching Material 3 Expressive](https://design.google/library/expressive-material-design-google-research)
 - [Flutter adaptive and responsive design](https://docs.flutter.dev/ui/adaptive-responsive)
 - [Flutter platform adaptations](https://docs.flutter.dev/ui/adaptive-responsive/platform-adaptations)
+
+### Live room standings
+
+The web redesign's standings presentation is adapted for native windows: a docked
+Material bottom sheet on compact screens, and a constrained dialog on medium and
+expanded screens. The header and mode tabs stay visible while scores scroll.
+Use the live joined-room snapshot's `engagement.gamification` (overall leaderboard
+and ranked player statistics) directly. Show only authoritative ranks and points,
+including ties; use the current participant's local identity and the existing
+room roster for display names. Unresolved identities use the localized participant
+label. The active room session and audio continue uninterrupted; changing rooms
+dismisses the surface. A stale connection is labelled with the last available
+standings. No podium, invented award, score calculation, extra server request or
+sound effect is required by this native live standings view.

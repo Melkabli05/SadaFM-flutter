@@ -1,0 +1,191 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
+
+/// Opens a read-only view of the existing room snapshot. It shares the live
+/// session and dismisses with it; no new request or subscription is started.
+Future<void> showRoomStandings(
+  BuildContext context,
+  LiveVoice voice,
+  String currentUserId,
+) async {
+  final joined = voice.joined;
+  if (joined == null || joined.standings.isEmpty) return;
+  final wide = SadaLayout.windowMode(context) != SadaWindowMode.compact;
+  await showRoomSessionSheet<void>(
+    context: context,
+    voice: voice,
+    asDialog: wide,
+    isScrollControlled: true,
+    showDragHandle: !wide,
+    builder: (context) {
+      final content = SizedBox(
+        width: SadaBreakpoints.modalMaxWidth,
+        height: MediaQuery.sizeOf(context).height * .78,
+        child: _RoomStandings(
+          voice: voice,
+          roomId: joined.room.id,
+          currentUserId: currentUserId,
+        ),
+      );
+      return wide
+          ? Dialog(child: content)
+          : SafeArea(top: false, child: content);
+    },
+  );
+}
+
+String _modeLabel(BuildContext context, RoomStandingMode mode) =>
+    switch (mode) {
+      RoomStandingMode.overall => context.l.all,
+      RoomStandingMode.quiz => context.l.quiz,
+      RoomStandingMode.word => context.l.wordClue,
+      RoomStandingMode.truths => context.l.twoTruths,
+      RoomStandingMode.story => context.l.storyChain,
+    };
+
+class _RoomStandings extends StatelessWidget {
+  const _RoomStandings({
+    required this.voice,
+    required this.roomId,
+    required this.currentUserId,
+  });
+
+  final LiveVoice voice;
+  final String roomId, currentUserId;
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: RoomStandingMode.values.length,
+    child: ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) {
+        final room = voice.joined;
+        if (room == null || voice.roomId != roomId || room.room.id != roomId) {
+          return const SizedBox.shrink();
+        }
+        final standings = room.standings;
+        final names = {
+          for (final person in [...room.speakers, ...room.audience])
+            person.id: person.name ?? person.username,
+        };
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                Space.lg,
+                Space.sm,
+                Space.sm,
+                Space.sm,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.l.roomStandings,
+                      style: context.text.titleLarge,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: context.l.close,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              tabs: [
+                for (final mode in RoomStandingMode.values)
+                  Tab(text: _modeLabel(context, mode)),
+              ],
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  for (final mode in RoomStandingMode.values)
+                    _StandingRows(
+                      key: PageStorageKey(mode),
+                      standings: standings.forMode(mode),
+                      names: names,
+                      currentUserId: currentUserId,
+                      stale: !voice.fresh,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _StandingRows extends StatelessWidget {
+  const _StandingRows({
+    super.key,
+    required this.standings,
+    required this.names,
+    required this.currentUserId,
+    required this.stale,
+  });
+
+  final List<RoomStanding> standings;
+  final Map<String, String?> names;
+  final String currentUserId;
+  final bool stale;
+
+  @override
+  Widget build(BuildContext context) => ListView.builder(
+    padding: const EdgeInsets.all(Space.lg),
+    itemCount: (stale ? 1 : 0) + (standings.isEmpty ? 1 : standings.length),
+    itemBuilder: (context, index) {
+      if (stale && index == 0) {
+        return Padding(
+          padding: const EdgeInsets.only(bottom: Space.md),
+          child: Text(context.l.roomStandingsStale),
+        );
+      }
+      if (standings.isEmpty) {
+        return EmptyContent(
+          icon: Icons.emoji_events_outlined,
+          text: context.l.roomStandingsEmpty,
+        );
+      }
+      final entry = standings[index - (stale ? 1 : 0)];
+      final isMe = entry.userId == currentUserId;
+      final ink = isMe
+          ? context.colors.onSecondaryContainer
+          : context.colors.onSurface;
+      return Padding(
+        key: ValueKey(entry.userId),
+        padding: const EdgeInsets.only(bottom: Space.xs),
+        child: Material(
+          color: isMe
+              ? context.colors.secondaryContainer
+              : context.colors.surfaceContainer,
+          shape: SadaShapes.large,
+          child: ListTile(
+            textColor: ink,
+            title: Text(
+              isMe
+                  ? context.l.you
+                  : names[entry.userId] ?? context.l.participant,
+            ),
+            subtitle: Text(context.l.roomStandingPoints(entry.points)),
+            leading: Text(
+              context.l.roomStandingRank(entry.rank),
+              style: context.text.titleMedium?.copyWith(color: ink),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}

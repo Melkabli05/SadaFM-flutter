@@ -23,6 +23,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invi
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_bluetooth_permission_notice.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_standings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_invite_sheet.dart';
@@ -468,6 +469,12 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                 ),
               ),
               actions: [
+                if (isHere && joined != null && !joined.standings.isEmpty)
+                  IconButton(
+                    tooltip: context.l.roomStandings,
+                    icon: const Icon(Icons.leaderboard_outlined),
+                    onPressed: () => showRoomStandings(context, voice, myId),
+                  ),
                 if (isHere && joined != null && !voice.connected)
                   IconButton(
                     tooltip: context.l.leave,

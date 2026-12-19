@@ -78,6 +78,8 @@ Future<void> accountJourney(WidgetTester tester) async {
       'roomDirectInvite': true,
       'commentMentions': true,
       'newFollower': true,
+      'privateMessages': true,
+      'messageRequests': true,
     },
   };
   final preferenceWrites = <Map<String, dynamic>>[];
@@ -262,6 +264,8 @@ Future<void> accountJourney(WidgetTester tester) async {
             'roomDirectInvite': true,
             'commentMentions': true,
             'newFollower': true,
+            'privateMessages': true,
+            'messageRequests': true,
           },
         });
       }
@@ -634,6 +638,18 @@ Future<void> accountJourney(WidgetTester tester) async {
   expect(preferenceWrites[2]['privacy'], {'allowRoomInvites': 'NOBODY'});
   expect(preferenceWrites[3]['privacy'], {'allowRoomInvites': 'EVERYONE'});
   expect(preferenceWrites[4]['notifications'], {'commentMentions': false});
+  await tapText('Message request alerts');
+  expect(preferences['notifications']['messageRequests'], false);
+  expect(preferenceWrites[5]['notifications'], {'messageRequests': false});
+  await tapText('Private message alerts');
+  expect(preferences['notifications']['privateMessages'], false);
+  expect(preferenceWrites[6]['notifications'], {'privateMessages': false});
+  final requestTile = find.ancestor(
+    of: find.text('Message request alerts'),
+    matching: find.byType(SwitchListTile),
+  );
+  expect(tester.widget<SwitchListTile>(requestTile).onChanged, isNull);
+  expect(preferences['notifications']['messageRequests'], false);
   await tester.drag(find.byType(ListView).last, const Offset(0, -1100));
   await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Account'));
@@ -661,6 +677,8 @@ Future<void> accountJourney(WidgetTester tester) async {
     'showOnlineStatus': true,
   });
   expect(preferences['notifications']['commentMentions'], true);
+  expect(preferences['notifications']['privateMessages'], true);
+  expect(preferences['notifications']['messageRequests'], true);
   expect(find.text('Default settings restored.'), findsOneWidget);
   await tester.pump(const Duration(seconds: 5));
   await tester.pumpAndSettle();

@@ -657,7 +657,7 @@
   "followerAlerts": "New followers",
   "settingsAccount": "Account",
   "settingsAppearanceSummary": "Theme and app language",
-  "settingsNotificationsSummary": "Room and social alerts",
+  "settingsNotificationsSummary": "Room, social and message alerts",
   "settingsPrivacySummary": "Visibility and blocked people",
   "settingsAccountSummary": "Restore preferences or delete your account",
   "deleteAccount": "Delete account",
@@ -927,5 +927,15 @@
   "pushDenied": "Notifications are not allowed in system settings.",
   "pushFailed": "Device registration could not be confirmed. Retry.",
   "pushOpenSettings": "Open device settings",
-  "pushSignOutFailed": "Could not turn off device notifications. Retry sign-out when connected."
+  "pushSignOutFailed": "Could not turn off device notifications. Retry sign-out when connected.",
+  "roomStandings": "Room standings",
+  "roomStandingsEmpty": "No scores in this game yet.",
+  "roomStandingsStale": "Showing the last available standings.",
+  "roomStandingPoints": "{points} pts",
+  "roomStandingRank": "Rank {rank}",
+  "@roomStandingPoints": {"placeholders": {"points": {"type": "int"}}},
+  "@roomStandingRank": {"placeholders": {"rank": {"type": "int"}}},
+  "privateMessageAlerts": "Private message alerts",
+  "messageRequestAlerts": "Message request alerts",
+  "messageRequestAlertsRequiresPrivate": "Turn on private message alerts first."
 }

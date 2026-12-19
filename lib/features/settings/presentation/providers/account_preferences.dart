@@ -25,14 +25,22 @@ class AccountPreferences {
           ((data['notifications'] as Map?)?['commentMentions'] as bool?) ??
           true,
       newFollower =
-          ((data['notifications'] as Map?)?['newFollower'] as bool?) ?? true;
+          ((data['notifications'] as Map?)?['newFollower'] as bool?) ?? true,
+      privateMessages =
+          ((data['notifications'] as Map?)?['privateMessages'] as bool?) ??
+          true,
+      messageRequests =
+          ((data['notifications'] as Map?)?['messageRequests'] as bool?) ??
+          true;
   final ThemeMode theme;
   final Locale locale;
   final bool showOnlineStatus,
       hostWentLive,
       roomDirectInvite,
       commentMentions,
-      newFollower;
+      newFollower,
+      privateMessages,
+      messageRequests;
   final RoomInvitePolicy invitePolicy;
   final String? etag;
 }

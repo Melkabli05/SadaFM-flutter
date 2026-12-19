@@ -511,7 +511,7 @@
   "followerAlerts": "Nouveaux abonnés",
   "settingsAccount": "Compte",
   "settingsAppearanceSummary": "Thème et langue de l’application",
-  "settingsNotificationsSummary": "Alertes de salons et notifications sociales",
+  "settingsNotificationsSummary": "Alertes de salons, notifications sociales et messages",
   "settingsPrivacySummary": "Visibilité et personnes bloquées",
   "settingsAccountSummary": "Rétablir les préférences ou supprimer le compte",
   "deleteAccount": "Supprimer le compte",
@@ -731,5 +731,13 @@
   "pushDenied": "Les notifications ne sont pas autorisées dans les réglages système.",
   "pushFailed": "Impossible de confirmer l’inscription de l’appareil. Réessayez.",
   "pushOpenSettings": "Ouvrir les réglages de l’appareil",
-  "pushSignOutFailed": "Impossible de désactiver les notifications de l’appareil. Réessayez de vous déconnecter avec une connexion réseau."
+  "pushSignOutFailed": "Impossible de désactiver les notifications de l’appareil. Réessayez de vous déconnecter avec une connexion réseau.",
+  "roomStandings": "Classement du salon",
+  "roomStandingsEmpty": "Aucun score dans ce jeu pour le moment.",
+  "roomStandingsStale": "Dernier classement disponible.",
+  "roomStandingPoints": "{points} pts",
+  "roomStandingRank": "Rang {rank}",
+  "privateMessageAlerts": "Alertes de messages privés",
+  "messageRequestAlerts": "Alertes de demandes de messages",
+  "messageRequestAlertsRequiresPrivate": "Activez d’abord les alertes de messages privés."
 }

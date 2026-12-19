@@ -511,7 +511,7 @@
   "followerAlerts": "المتابعون الجدد",
   "settingsAccount": "الحساب",
   "settingsAppearanceSummary": "المظهر ولغة التطبيق",
-  "settingsNotificationsSummary": "تنبيهات الغرف والإشعارات الاجتماعية",
+  "settingsNotificationsSummary": "تنبيهات الغرف والإشعارات الاجتماعية والرسائل",
   "settingsPrivacySummary": "الظهور والأشخاص المحظورون",
   "settingsAccountSummary": "استعادة التفضيلات أو حذف الحساب",
   "deleteAccount": "حذف الحساب",
@@ -731,5 +731,13 @@
   "pushDenied": "الإشعارات غير مسموح بها في إعدادات النظام.",
   "pushFailed": "تعذّر تأكيد تسجيل الجهاز. أعد المحاولة.",
   "pushOpenSettings": "فتح إعدادات الجهاز",
-  "pushSignOutFailed": "تعذّر إيقاف إشعارات الجهاز. أعد محاولة تسجيل الخروج عند الاتصال بالشبكة."
+  "pushSignOutFailed": "تعذّر إيقاف إشعارات الجهاز. أعد محاولة تسجيل الخروج عند الاتصال بالشبكة.",
+  "roomStandings": "ترتيب الغرفة",
+  "roomStandingsEmpty": "لا توجد نتائج في هذه اللعبة بعد.",
+  "roomStandingsStale": "عرض آخر ترتيب متاح.",
+  "roomStandingPoints": "{points} نقطة",
+  "roomStandingRank": "المركز {rank}",
+  "privateMessageAlerts": "تنبيهات الرسائل الخاصة",
+  "messageRequestAlerts": "تنبيهات طلبات المراسلة",
+  "messageRequestAlertsRequiresPrivate": "فعّل تنبيهات الرسائل الخاصة أولاً."
 }
