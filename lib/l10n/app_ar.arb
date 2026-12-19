@@ -741,7 +741,7 @@
   "messageRequestAlerts": "تنبيهات طلبات المراسلة",
   "messageRequestAlertsRequiresPrivate": "فعّل تنبيهات الرسائل الخاصة أولاً.",
   "readyQuizPacks": "جاهزة للعب",
-  "writeQuizQuestion": "اكتب سؤالًا",
+  "writeQuiz": "اكتب اختبارًا",
   "quizPack": "حزمة الأسئلة",
   "quizPackQuestionCount": "عدد الأسئلة: {count}",
   "quizRoundProgress": "السؤال {current} من {total}",
@@ -751,5 +751,9 @@
   "quizFlagClueCa": "جانبان أحمران وورقة قيقب حمراء على خلفية بيضاء في الوسط.",
   "quizFlagClueMx": "أشرطة عمودية خضراء وبيضاء وحمراء يتوسطها نسر.",
   "quizFlagClueGt": "أشرطة عمودية بالأزرق الفاتح والأبيض والأزرق الفاتح، يتوسطها شعار.",
-  "quizFlagClueCu": "خطوط زرقاء وبيضاء ومثلث أحمر بداخله نجمة بيضاء على اليسار."
+  "quizFlagClueCu": "خطوط زرقاء وبيضاء ومثلث أحمر بداخله نجمة بيضاء على اليسار.",
+  "quizAddQuestion": "أضف سؤالًا",
+  "quizQuestionNumber": "السؤال {number}",
+  "quizRemoveQuestion": "احذف السؤال {number}",
+  "quizDifferentOptions": "أدخل إجابتين مختلفتين."
 }

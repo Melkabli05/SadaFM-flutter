@@ -10,7 +10,7 @@ This Flutter repository contains the native Android and iOS app. The earlier v0.
 - Room discovery requests one server first page of up to 100 rooms for the chosen language; language-scoped discovery SSE supplies live room and participant-count updates. There is no local room search or load-more action on this Angular-aligned page.
 - Voice controls and room activity state are server-authoritative. The app-scoped LiveKit session survives route changes; the native app joins muted and allows an explicit local mute while recovering.
 - Match reasons, languages, unread counts, achievements and preferences are displayed from their owning services. The client does not calculate matching or achievement progress.
-- Private messaging has no approved backend contract and remains absent from production navigation. Its preview is explicitly labeled demo-only. Remote notification delivery is also not integrated.
+- Private messaging is client-wired on the redesign branch, including native Chats and voice notes. The separate demo preview stays isolated. Native push registration and tap routing are client-wired; configured-device delivery and staging verification remain open.
 
 ## Expressive treatments now in the native UI
 
@@ -20,10 +20,10 @@ This Flutter repository contains the native Android and iOS app. The earlier v0.
 - Stage actions prioritize the current user's available task, including microphone, invitation, stage and raised-hand states. Microphone labels and icons change together, and local transition timing respects reduced motion.
 - Activity selection uses a compact native list with tonal activity marks. Activity containers use their individual semantic tones; confirmed correct and chosen incorrect answers use green/check and error/cross cues respectively.
 - Owner and public profiles share the same calm, neutral identity header. Spoken-language details use aqua containers; learning-language details use lavender. Achievements use the Material gem shape and only display server-provided descriptions and progress.
-- Chats, alerts and settings retain calm list/form layouts through shared component themes; alert event marks use role-specific accents while unread surfaces remain neutral. The demo messaging preview is not described as production messaging.
+- Chats, alerts and settings retain calm list/form layouts through shared component themes; alert event marks use role-specific accents while unread surfaces remain neutral. The live Chats tab and the separate demo preview do not share data.
 
 ## Verification limits
 
 Widget tests cover expressive theme variants and semantic color contrast, a 320 dp Arabic RTL high-contrast room-discovery layout at 200% text, Android/iOS tap-target sizes, tap labels and text contrast. Adaptive tests cover the 600 dp discovery grid, 700 dp rail, 840 dp content cap, split-display hinge selection and a landscape speaker stage. Motion tests cover Android remove-animations and iOS Reduce Motion. The active-room composer is checked above a simulated keyboard inset; source and device evidence, including screenshots, is recorded in `harness/build-log.md` after execution.
 
-Local tests and controlled integration responses are not staging or production evidence. `scripts/check_release.py` remains the release gate. Private messaging, remote push delivery, deployed-service authorization, comparative usability results and complete iOS physical-device verification remain outside the evidence recorded for this visual pass.
+Local tests and controlled integration responses are not staging or production evidence. `scripts/check_release.py` remains the release gate. Private messaging staging and device checks, remote push delivery, deployed-service authorization, comparative usability results and complete iOS physical-device verification remain outside the evidence recorded for this visual pass.

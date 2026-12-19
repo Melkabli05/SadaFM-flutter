@@ -255,13 +255,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('5 questions'), findsOneWidget);
     expect(find.byType(TextFormField), findsNothing);
-    await tester.tap(find.text('Write a question'));
+    await tester.tap(find.text('Write a quiz'));
     await tester.pumpAndSettle();
     expect(find.byType(TextFormField), findsNWidgets(3));
     await tester.enterText(find.byType(TextFormField).first, 'Keep this draft');
     await tester.tap(find.text('Ready-made'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Write a question'));
+    await tester.tap(find.text('Write a quiz'));
     await tester.pumpAndSettle();
     expect(find.text('Keep this draft'), findsOneWidget);
     await tester.tap(find.text('Ready-made'));
@@ -282,6 +282,102 @@ void main() {
       },
     });
   });
+
+  testWidgets(
+    'custom quiz sends questions in order and validates each answer',
+    (tester) async {
+      final requests = <http.Request>[];
+      final transport = MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'POST') return http.Response('{}', 200);
+        return http.Response(jsonEncode(_snapshot()), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..fresh = true;
+      addTearDown(voice.dispose);
+
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => FilledButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => ActivityEditor(voice, [RoomActivity.quiz]),
+              ),
+              child: const Text('Open editor'),
+            ),
+          ),
+        ),
+      );
+      Future<void> tapVisible(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tapVisible(find.text('Open editor'));
+      final add = find.text('Add a question');
+      await tapVisible(add);
+      await tapVisible(add);
+
+      final fields = find.byType(TextFormField);
+      final values = [
+        'First question',
+        'First answer',
+        ' FIRST ANSWER ',
+        'Remove this question',
+        'Old one',
+        'Old two',
+        'Final question',
+        'Wrong',
+        'Right',
+      ];
+      for (var i = 0; i < values.length; i++) {
+        final field = fields.at(i);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, values[i]);
+      }
+      await tapVisible(find.byTooltip('Remove question 2'));
+      expect(find.text('Remove this question'), findsNothing);
+      expect(find.text('Final question'), findsOneWidget);
+      final submit = find.text('Start an activity');
+      await tapVisible(submit);
+      expect(find.text('Enter two different answers.'), findsOneWidget);
+      expect(requests, isEmpty);
+      await tester.ensureVisible(fields.at(2));
+      await tester.enterText(fields.at(2), 'Second answer');
+
+      final answers = find.byType(DropdownButtonFormField<int>);
+      await tapVisible(answers.at(0));
+      await tapVisible(find.text('Option 1').last);
+      await tapVisible(answers.at(1));
+      await tapVisible(find.text('Option 2').last);
+      await tapVisible(submit);
+
+      final post = requests.singleWhere((r) => r.method == 'POST');
+      expect(post.url.path, '/api/v1/voice-rooms/room-1/activity');
+      expect(jsonDecode(post.body), {
+        'type': 'QUIZ_ROUND',
+        'prompt': 'First question',
+        'options': ['First answer', 'Second answer'],
+        'answerIndex': 0,
+        'quizChain': {
+          'categoryLabel': 'Quick quiz',
+          'items': [
+            {
+              'prompt': 'Final question',
+              'options': ['Wrong', 'Right'],
+              'answerIndex': 1,
+            },
+          ],
+        },
+      });
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Arabic quiz setup fits with large text and dark high contrast', (
     tester,

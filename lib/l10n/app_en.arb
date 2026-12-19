@@ -939,7 +939,7 @@
   "messageRequestAlerts": "Message request alerts",
   "messageRequestAlertsRequiresPrivate": "Turn on private message alerts first.",
   "readyQuizPacks": "Ready-made",
-  "writeQuizQuestion": "Write a question",
+  "writeQuiz": "Write a quiz",
   "quizPack": "Quiz pack",
   "quizPackQuestionCount": "{count} questions",
   "quizRoundProgress": "Question {current} of {total}",
@@ -966,5 +966,23 @@
   "quizFlagClueCa": "Two red sides and a white centre with a red maple leaf.",
   "quizFlagClueMx": "Green, white and red vertical bands with an eagle in the centre.",
   "quizFlagClueGt": "Light blue, white and light blue vertical bands with a coat of arms in the centre.",
-  "quizFlagClueCu": "Blue and white stripes with a red triangle and a white star on the left."
+  "quizFlagClueCu": "Blue and white stripes with a red triangle and a white star on the left.",
+  "quizAddQuestion": "Add a question",
+  "quizQuestionNumber": "Question {number}",
+  "quizRemoveQuestion": "Remove question {number}",
+  "quizDifferentOptions": "Enter two different answers.",
+  "@quizQuestionNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@quizRemoveQuestion": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  }
 }

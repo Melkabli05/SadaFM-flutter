@@ -81,6 +81,8 @@ class _EditState extends ConsumerState<ActivityEditor> {
       mode == RoomActivity.quiz && !_customQuiz ? _selectedPack : null;
   final fields = List.generate(4, (_) => TextEditingController());
   final queuedWordClues = <_WordClueDraft>[];
+  static const _quizQuestionLimit = 20;
+  final _quizQuestions = [_QuizQuestionDraft()];
   final form = GlobalKey<FormState>();
   int? answer;
   Object? error;
@@ -92,6 +94,9 @@ class _EditState extends ConsumerState<ActivityEditor> {
     }
     for (final clue in queuedWordClues) {
       clue.dispose();
+    }
+    for (final question in _quizQuestions) {
+      question.dispose();
     }
     super.dispose();
   }
@@ -117,9 +122,15 @@ class _EditState extends ConsumerState<ActivityEditor> {
                 'oddIndex': answer!,
               },
               RoomActivity.quiz => {
-                'prompt': values[0],
-                'options': values.sublist(1, 3),
-                'answerIndex': answer!,
+                ..._quizQuestions.first.toFields(),
+                if (_quizQuestions.length > 1)
+                  'quizChain': {
+                    'categoryLabel': context.l.quiz,
+                    'items': [
+                      for (final question in _quizQuestions.skip(1))
+                        question.toFields(),
+                    ],
+                  },
               },
               RoomActivity.word => {
                 'prompt': values[0],
@@ -183,7 +194,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
       (c.l.activityCreate, [RoomActivity.story]),
       (c.l.activityDecide, [RoomActivity.poll]),
     ];
-    final choices = mode == RoomActivity.quiz || mode == RoomActivity.poll;
+    final choices = mode == RoomActivity.poll;
     final truths = mode == RoomActivity.truths;
     final readyQuiz = _activePack != null;
     final labels = truths
@@ -274,7 +285,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
                           : (_) => setState(() => _customQuiz = false),
                     ),
                     ChoiceChip(
-                      label: Text(c.l.writeQuizQuestion),
+                      label: Text(c.l.writeQuiz),
                       selected: _customQuiz,
                       onSelected: busy
                           ? null
@@ -309,7 +320,33 @@ class _EditState extends ConsumerState<ActivityEditor> {
                   c.l.quizPackQuestionCount(_activePack!.questionIds.length),
                 ),
               ],
-              for (var i = 0; !readyQuiz && i < labels.length; i++)
+              if (mode == RoomActivity.quiz && !readyQuiz) ...[
+                for (var i = 0; i < _quizQuestions.length; i++)
+                  _quizQuestionFields(c, _quizQuestions[i], i),
+                if (_quizQuestions.length < _quizQuestionLimit)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () {
+                              if (_quizQuestions.length < _quizQuestionLimit) {
+                                setState(
+                                  () =>
+                                      _quizQuestions.add(_QuizQuestionDraft()),
+                                );
+                              }
+                            },
+                      icon: const Icon(Icons.add),
+                      label: Text(c.l.quizAddQuestion),
+                    ),
+                  ),
+              ],
+              for (
+                var i = 0;
+                mode != RoomActivity.quiz && i < labels.length;
+                i++
+              )
                 TextFormField(
                   controller: fields[i],
                   enabled: !busy,
@@ -360,26 +397,16 @@ class _EditState extends ConsumerState<ActivityEditor> {
                     ),
                 ],
               ],
-              if (truths || (mode == RoomActivity.quiz && !readyQuiz))
-                DropdownButtonFormField<int>(
+              if (truths)
+                _answerField(
+                  c,
                   key: ValueKey(mode),
-                  initialValue: answer,
-                  decoration: InputDecoration(
-                    labelText: truths ? c.l.oddStatement : c.l.correctAnswer,
-                  ),
-                  items: [
-                    for (var i = 0; i < (truths ? 3 : 2); i++)
-                      DropdownMenuItem(
-                        value: i,
-                        child: Text(
-                          truths
-                              ? c.l.statementNumber(i + 1)
-                              : c.l.optionNumber(i + 1),
-                        ),
-                      ),
+                  selected: answer,
+                  label: c.l.oddStatement,
+                  choices: [
+                    for (var i = 1; i <= 3; i++) c.l.statementNumber(i),
                   ],
-                  onChanged: busy ? null : (v) => setState(() => answer = v),
-                  validator: (v) => v == null ? c.l.chooseOption : null,
+                  onChanged: (value) => answer = value,
                 ),
               if (error != null) Text(requestMessage(c, error!)),
               const SizedBox(height: 12),
@@ -393,6 +420,104 @@ class _EditState extends ConsumerState<ActivityEditor> {
       ),
     );
   }
+
+  Widget _quizQuestionFields(
+    BuildContext c,
+    _QuizQuestionDraft question,
+    int index,
+  ) => Padding(
+    key: ObjectKey(question),
+    padding: const EdgeInsets.only(bottom: Space.sm),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_quizQuestions.length > 1)
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    c.l.quizQuestionNumber(index + 1),
+                    style: c.text.titleMedium,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: c.l.quizRemoveQuestion(index + 1),
+                onPressed: busy
+                    ? null
+                    : () {
+                        if (_quizQuestions.length <= 1 ||
+                            !_quizQuestions.contains(question)) {
+                          return;
+                        }
+                        setState(() => _quizQuestions.remove(question));
+                        WidgetsBinding.instance.addPostFrameCallback(
+                          (_) => question.dispose(),
+                        );
+                      },
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+        TextFormField(
+          controller: question.prompt,
+          enabled: !busy,
+          maxLength: 200,
+          decoration: InputDecoration(labelText: c.l.activityPrompt),
+          validator: (value) =>
+              (value ?? '').trim().isEmpty ? c.l.requiredField : null,
+        ),
+        for (var i = 0; i < question.options.length; i++)
+          TextFormField(
+            controller: question.options[i],
+            enabled: !busy,
+            maxLength: 160,
+            decoration: InputDecoration(labelText: c.l.optionNumber(i + 1)),
+            validator: (value) {
+              final option = (value ?? '').trim().toLowerCase();
+              if (option.isEmpty) return c.l.requiredField;
+              if (i > 0 &&
+                  option == question.options.first.text.trim().toLowerCase()) {
+                return c.l.quizDifferentOptions;
+              }
+              return null;
+            },
+          ),
+        _answerField(
+          c,
+          selected: question.answer,
+          label: c.l.correctAnswer,
+          choices: [
+            for (var i = 1; i <= question.options.length; i++)
+              c.l.optionNumber(i),
+          ],
+          onChanged: (value) => question.answer = value,
+        ),
+      ],
+    ),
+  );
+
+  Widget _answerField(
+    BuildContext c, {
+    Key? key,
+    required int? selected,
+    required String label,
+    required List<String> choices,
+    required ValueChanged<int?> onChanged,
+  }) => DropdownButtonFormField<int>(
+    key: key,
+    initialValue: selected,
+    isExpanded: true,
+    decoration: InputDecoration(labelText: label),
+    items: [
+      for (var i = 0; i < choices.length; i++)
+        DropdownMenuItem(value: i, child: Text(choices[i])),
+    ],
+    onChanged: busy ? null : onChanged,
+    validator: (value) => value == null ? c.l.chooseOption : null,
+  );
 
   Widget _queuedClueFields(BuildContext c, _WordClueDraft clue, int index) =>
       KeyedSubtree(
@@ -450,5 +575,24 @@ class _WordClueDraft {
   void dispose() {
     prompt.dispose();
     answer.dispose();
+  }
+}
+
+class _QuizQuestionDraft {
+  final prompt = TextEditingController();
+  final options = List.generate(2, (_) => TextEditingController());
+  int? answer;
+
+  Map<String, Object> toFields() => {
+    'prompt': prompt.text.trim(),
+    'options': [for (final option in options) option.text.trim()],
+    'answerIndex': answer!,
+  };
+
+  void dispose() {
+    prompt.dispose();
+    for (final option in options) {
+      option.dispose();
+    }
   }
 }
