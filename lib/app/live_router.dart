@@ -452,6 +452,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
                       selectedIndex: shell.currentIndex,
                       onDestinationSelected: select,
                       labelType: NavigationRailLabelType.all,
+                      scrollable: true,
                       leading: Padding(
                         padding: const EdgeInsets.only(bottom: Space.lg),
                         child: IconButton.filled(

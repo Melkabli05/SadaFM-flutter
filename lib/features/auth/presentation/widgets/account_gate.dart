@@ -33,28 +33,30 @@ class AccountGate extends ConsumerWidget {
                       Theme.of(context).brightness == Brightness.dark
                           ? 'assets/brand/mark_dark.png'
                           : 'assets/brand/mark.png',
-                      width: 72,
-                      height: 60,
+                      width: 48,
+                      height: 40,
                       excludeFromSemantics: true,
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: Space.md),
                   Text('SadaFM', style: context.text.brandTitle),
                   const SizedBox(height: 8),
                   Semantics(
                     header: true,
                     child: Text(
                       context.l.signInTitle,
-                      style: context.text.displaySmall,
+                      style: context.text.headlineMedium,
                     ),
                   ),
                   const SizedBox(height: 16),
-                  Text(
-                    config.configured
-                        ? context.l.signInHint
-                        : context.l.setupPending,
-                    style: context.text.bodyLarge,
-                  ),
+                  if (config.configured)
+                    Text(context.l.signInHint, style: context.text.bodyLarge)
+                  else
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.info_outline),
+                      title: Text(context.l.setupPending),
+                    ),
                   if (session.hasError)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
@@ -72,12 +74,19 @@ class AccountGate extends ConsumerWidget {
                       child: Text(context.l.signIn),
                     ),
                   const SizedBox(height: Space.sm),
-                  const Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: PublicResourceLink(
-                      PublicResource.privacy,
-                      asTextButton: true,
-                    ),
+                  Wrap(
+                    spacing: Space.xs,
+                    children: [
+                      if (!config.configured)
+                        const PublicResourceLink(
+                          PublicResource.about,
+                          asTextButton: true,
+                        ),
+                      const PublicResourceLink(
+                        PublicResource.privacy,
+                        asTextButton: true,
+                      ),
+                    ],
                   ),
                 ],
               ),

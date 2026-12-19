@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/screens/rooms_screen.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/active_room_bar.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/chat_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
@@ -20,14 +22,37 @@ class AppShell extends ConsumerWidget {
         .length;
     final alerts = ref.watch(alertsProvider).length;
     final destinations = [
-      (Icons.mic_none, context.l.rooms, 0),
-      (Icons.people_outline, context.l.people, 0),
-      (Icons.chat_bubble_outline, context.l.chats, unread),
-      (Icons.notifications_none, context.l.alerts, alerts),
-      (Icons.person_outline, context.l.profile, 0),
+      (
+        Icons.spatial_audio_off_outlined,
+        Icons.graphic_eq,
+        context.l.rooms,
+        0,
+        null,
+      ),
+      (Icons.people_outline, Icons.people, context.l.people, 0, null),
+      (
+        Icons.chat_bubble_outline,
+        Icons.chat_bubble,
+        context.l.chats,
+        unread,
+        unread > 0 ? '${context.l.unread}: $unread' : null,
+      ),
+      (
+        Icons.notifications_none,
+        Icons.notifications,
+        context.l.alerts,
+        alerts,
+        alerts > 0 ? context.l.navUnreadAlerts(alerts) : null,
+      ),
+      (Icons.person_outline, Icons.person, context.l.profile, 0, null),
     ];
-    Widget icon(IconData i, int count) =>
-        Badge(isLabelVisible: count > 0, label: Text('$count'), child: Icon(i));
+    Widget icon(IconData i, int count) => Badge.count(
+      isLabelVisible: count > 0,
+      count: count,
+      maxCount: 99,
+      child: Icon(i),
+    );
+    void create() => createDemoRoom(context, ref);
     void select(int index) => shell.goBranch(index, initialLocation: false);
     return DisplayFeatureSubScreen(
       child: LayoutBuilder(
@@ -41,11 +66,19 @@ class AppShell extends ConsumerWidget {
                     selectedIndex: shell.currentIndex,
                     onDestinationSelected: select,
                     labelType: NavigationRailLabelType.all,
+                    scrollable: true,
+                    leading: IconButton.filled(
+                      tooltip: context.l.createRoom,
+                      onPressed: create,
+                      icon: const Icon(Icons.add),
+                    ),
                     destinations: [
-                      for (final (i, label, count) in destinations)
+                      for (final (i, selected, label, count, hint)
+                          in destinations)
                         NavigationRailDestination(
                           icon: icon(i, count),
-                          label: Text(label),
+                          selectedIcon: icon(selected, count),
+                          label: Semantics(hint: hint, child: Text(label)),
                         ),
                     ],
                   ),
@@ -61,14 +94,19 @@ class AppShell extends ConsumerWidget {
             ),
             bottomNavigationBar: wide
                 ? null
-                : SadaBottomNavigationBar(
+                : SadaExpressiveNavigation(
+                    createLabel: context.l.createRoom,
+                    onCreate: create,
                     selectedIndex: shell.currentIndex,
-                    onDestinationSelected: select,
+                    onSelect: select,
                     destinations: [
-                      for (final (i, label, count) in destinations)
-                        NavigationDestination(
+                      for (final (i, selected, label, count, hint)
+                          in destinations)
+                        (
                           icon: icon(i, count),
+                          selectedIcon: icon(selected, count),
                           label: label,
+                          hint: hint,
                         ),
                     ],
                   ),

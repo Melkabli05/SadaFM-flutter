@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_languages.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/language_level_sheet.dart';
 
 class LanguageMatrixSection extends ConsumerStatefulWidget {
   const LanguageMatrixSection({
@@ -52,6 +53,23 @@ class _LanguageMatrixSectionState extends ConsumerState<LanguageMatrixSection> {
       selectedCode,
       () => ref.read(memberProfileProvider.notifier).addLearning(selectedCode),
     );
+  }
+
+  Future<void> _manageLanguage(String code, String current) async {
+    if (pending.contains(code)) return;
+    final next = await showLanguageLevelSheet(
+      context,
+      language: code,
+      current: current,
+      levels: _levels,
+      removeValue: _removeAction,
+    );
+    if (!mounted || next == null || next == current) return;
+    if (next == _removeAction) {
+      await _removeLanguage(code);
+    } else {
+      await _updateLevel(code, next);
+    }
   }
 
   Future<void> _updateLevel(String code, String level) => _mutate(
@@ -140,34 +158,13 @@ class _LanguageMatrixSectionState extends ConsumerState<LanguageMatrixSection> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : PopupMenuButton<String>(
+                              : IconButton(
                                   tooltip: context.l.manageLanguage,
-                                  onSelected:
-                                      pending.contains(entry.languageCode)
-                                      ? null
-                                      : (value) {
-                                          if (value == _removeAction) {
-                                            _removeLanguage(entry.languageCode);
-                                          } else if (value !=
-                                              entry.proficiencyLevel) {
-                                            _updateLevel(
-                                              entry.languageCode,
-                                              value,
-                                            );
-                                          }
-                                        },
-                                  itemBuilder: (context) => [
-                                    for (final level in _levels)
-                                      PopupMenuItem(
-                                        value: level,
-                                        child: Text(levelLabel(context, level)),
-                                      ),
-                                    const PopupMenuDivider(),
-                                    PopupMenuItem(
-                                      value: _removeAction,
-                                      child: Text(context.l.removeLanguage),
-                                    ),
-                                  ],
+                                  icon: const Icon(Icons.chevron_right),
+                                  onPressed: () => _manageLanguage(
+                                    entry.languageCode,
+                                    entry.proficiencyLevel,
+                                  ),
                                 )
                         : null,
                   ),

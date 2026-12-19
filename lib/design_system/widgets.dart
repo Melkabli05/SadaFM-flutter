@@ -147,9 +147,15 @@ class PersonAvatar extends StatelessWidget {
 }
 
 class PageBody extends StatelessWidget {
-  const PageBody({super.key, required this.children, this.scrollController});
+  const PageBody({
+    super.key,
+    required this.children,
+    this.scrollController,
+    this.topPadding = Space.xl,
+  });
   final List<Widget> children;
   final ScrollController? scrollController;
+  final double topPadding;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
@@ -163,9 +169,11 @@ class PageBody extends StatelessWidget {
       return ListView(
         controller: scrollController,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.symmetric(
-          horizontal: horizontalPadding,
-          vertical: Space.xl,
+        padding: EdgeInsets.fromLTRB(
+          horizontalPadding,
+          topPadding,
+          horizontalPadding,
+          Space.xl,
         ),
         children: children,
       );
@@ -257,7 +265,7 @@ class DemoNote extends StatelessWidget {
   const DemoNote({super.key});
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.md),
+    padding: const EdgeInsets.only(bottom: Space.sm),
     child: Row(
       children: [
         Icon(
@@ -266,7 +274,14 @@ class DemoNote extends StatelessWidget {
           color: context.colors.onSurfaceVariant,
         ),
         const SizedBox(width: 8),
-        Expanded(child: Text(context.l.demo, style: context.text.labelSmall)),
+        Expanded(
+          child: Text(
+            context.l.demo,
+            style: context.text.labelSmall?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+        ),
       ],
     ),
   );

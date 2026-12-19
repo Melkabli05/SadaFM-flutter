@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/preferences_provider.dart';
 
 void main() {
@@ -19,11 +20,90 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
     await tester.pumpAndSettle();
-    for (final label in ['People', 'Chats', 'Alerts', 'Profile', 'Rooms']) {
-      await tester.tap(find.widgetWithText(NavigationDestination, label));
+    final dock = find.byType(SadaExpressiveNavigation);
+    expect(find.byKey(const ValueKey('sada-nav-capsule')), findsOneWidget);
+    expect(find.byKey(const ValueKey('sada-nav-create')), findsOneWidget);
+    for (final index in [1, 2, 3, 4, 0]) {
+      await tester.tap(find.byKey(ValueKey('sada-nav-destination-$index')));
       await tester.pumpAndSettle();
+      expect(
+        tester.widget<SadaExpressiveNavigation>(dock).selectedIndex,
+        index,
+      );
       expect(tester.takeException(), isNull);
     }
+  });
+
+  testWidgets('demo uses one compose action and keeps unread count in dock', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('New chat'), findsOneWidget);
+    expect(find.text('New chat'), findsNothing);
+    await tester.tap(find.byTooltip('New chat'));
+    await tester.pumpAndSettle();
+    expect(find.text('New chat'), findsOneWidget);
+    expect(find.byTooltip('New chat'), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sada-nav-destination-3')));
+    await tester.pumpAndSettle();
+    expect(find.text('2 Unread'), findsNothing);
+    expect(find.text('Unread 2'), findsNothing);
+    expect(find.text('Unread'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'profile proficiency opens a sheet and saves the selected level',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sada-nav-destination-4')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit profile'));
+      await tester.pumpAndSettle();
+      final level = find.byKey(const ValueKey('profile-level-en'));
+      await tester.ensureVisible(level);
+      await tester.tap(level);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.tap(find.text('Advanced'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Save'));
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(find.text('Learning · Advanced'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('the dock opens the only create room entry point', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
+    await tester.pumpAndSettle();
+    expect(find.text('Create room'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('sada-nav-create')));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Create room'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('navigation adapts at the app rail width breakpoint', (
@@ -37,12 +117,12 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
     await tester.pumpAndSettle();
     expect(find.byType(NavigationRail), findsNothing);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(SadaExpressiveNavigation), findsOneWidget);
 
     tester.view.physicalSize = const Size(700, 900);
     await tester.pumpAndSettle();
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(SadaExpressiveNavigation), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

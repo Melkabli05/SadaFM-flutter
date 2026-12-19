@@ -7,7 +7,7 @@ final themeProvider = NotifierProvider<ThemePreference, ThemeMode>(
 
 class ThemePreference extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() => ThemeMode.system;
+  ThemeMode build() => ThemeMode.light;
   void select(ThemeMode mode) => state = mode;
 }
 

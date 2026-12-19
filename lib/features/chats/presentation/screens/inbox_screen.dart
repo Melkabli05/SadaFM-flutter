@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/people/data/demo_people.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/chat_provider.dart';
@@ -15,6 +16,22 @@ class ChatsScreen extends ConsumerStatefulWidget {
 class _ChatsScreenState extends ConsumerState<ChatsScreen> {
   int filter = 0;
   String search = '';
+  final searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
+  void _setMode(int mode) {
+    searchController.clear();
+    setState(() {
+      filter = mode;
+      search = '';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(chatProvider);
@@ -36,42 +53,49 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         .toList();
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.l.chats),
+        title: Text(filter == 3 ? context.l.newChat : context.l.chats),
+        leading: filter == 3 ? BackButton(onPressed: () => _setMode(0)) : null,
         actions: [
-          IconButton(
-            tooltip: context.l.newChat,
-            onPressed: () => setState(() => filter = 3),
-            icon: const Icon(Icons.edit_square),
-          ),
+          if (filter != 3)
+            IconButton(
+              tooltip: context.l.newChat,
+              onPressed: () => _setMode(3),
+              icon: const Icon(Icons.edit_square),
+            ),
         ],
       ),
       body: PageBody(
+        topPadding: Space.sm,
         children: [
           const DemoNote(),
           TextField(
+            controller: searchController,
             onChanged: (v) => setState(() => search = v),
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
-              hintText: context.l.searchChats,
+              hintText: filter == 3
+                  ? context.l.searchPeople
+                  : context.l.searchChats,
+              isDense: true,
             ),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final (i, label) in [
-                context.l.all,
-                context.l.unread,
-                '${context.l.requests} (${s.requests.difference(blocked).length})',
-                context.l.newChat,
-              ].indexed)
-                FilterChip(
-                  label: Text(label),
-                  selected: filter == i,
-                  onSelected: (_) => setState(() => filter = i),
-                ),
-            ],
-          ),
+          if (filter != 3)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final (i, label) in [
+                  context.l.all,
+                  context.l.unread,
+                  '${context.l.requests} (${s.requests.difference(blocked).length})',
+                ].indexed)
+                  FilterChip(
+                    label: Text(label),
+                    selected: filter == i,
+                    onSelected: (_) => setState(() => filter = i),
+                  ),
+              ],
+            ),
           if (matches.isEmpty)
             EmptyContent(
               icon: Icons.chat_bubble_outline,

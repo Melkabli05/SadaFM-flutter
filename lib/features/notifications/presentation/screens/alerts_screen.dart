@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/notifications_provider.dart';
 
 class AlertsScreen extends ConsumerStatefulWidget {
@@ -26,6 +27,19 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
             )
             .toList()
           ..sort();
+    final filters = [
+      for (final (i, label) in [
+        context.l.all,
+        context.l.unread,
+        context.l.roomUpdates,
+        context.l.social,
+      ].indexed)
+        ChoiceChip(
+          label: Text(label),
+          selected: filter == i,
+          onSelected: (_) => setState(() => filter = i),
+        ),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l.alerts),
@@ -61,29 +75,16 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
         ],
       ),
       body: PageBody(
+        topPadding: Space.sm,
         children: [
           const DemoNote(),
-          Text(
-            '${unread.length} ${context.l.unread}',
-            style: context.text.headlineSmall,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final (i, label) in [
-                context.l.all,
-                '${context.l.unread} ${unread.length}',
-                context.l.roomUpdates,
-                context.l.social,
-              ].indexed)
-                ChoiceChip(
-                  label: Text(label),
-                  selected: filter == i,
-                  onSelected: (_) => setState(() => filter = i),
-                ),
-            ],
-          ),
+          if (SadaLayout.stacksForLargeText(context, at: 14))
+            Wrap(spacing: Space.sm, children: filters)
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(spacing: Space.sm, children: filters),
+            ),
           const SizedBox(height: 12),
           if (items.isEmpty)
             EmptyContent(

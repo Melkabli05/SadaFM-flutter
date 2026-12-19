@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/preferences_provider.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -10,6 +11,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(title: Text(context.l.settings)),
     body: PageBody(
+      topPadding: Space.sm,
       children: [
         const DemoNote(),
         const SizedBox(height: 8),
@@ -28,6 +30,7 @@ class SettingsScreen extends ConsumerWidget {
             ])
               ChoiceChip(
                 avatar: Icon(icon),
+                showCheckmark: false,
                 label: Text(label),
                 selected: ref.watch(themeProvider) == mode,
                 onSelected: (_) =>
@@ -64,7 +67,6 @@ class SettingsScreen extends ConsumerWidget {
           onTap: () => context.push('/blocks'),
         ),
         Text(context.l.settingsDemo, style: context.text.bodySmall),
-        Text(context.l.notConnected, style: context.text.bodySmall),
       ],
     ),
   );

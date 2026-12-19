@@ -18,7 +18,7 @@ These are design hypotheses for SadaFM. The Google studies report faster discove
 
 ## Brand and themes
 
-Ocean & Coral is the mobile identity: Ocean blue and Sky for communication, Coral and Rose for social energy, Lavender and Periwinkle for language learning and creative moments, and cool slate-neutral surfaces. The source for the palette and semantic redesign is the web `design/expressive-state-cues` branch; the implementation is native Material 3, not an Angular layout port. Keep the existing SadaFM mark and system/user appearance preference.
+Ocean & Coral is the mobile identity: Ocean blue and Sky for communication, Coral and Rose for social energy, Lavender and Periwinkle for language learning and creative moments, and cool slate-neutral surfaces. The source for the palette and semantic redesign is the web `design/expressive-state-cues` branch; the implementation is native Material 3, not an Angular layout port. Keep the existing SadaFM mark. Start in Light when there is no saved preference; honor explicit Light, Dark and System choices.
 
 `lib/design_system/theme.dart` owns the complete light/dark Material `ColorScheme`, fixed roles and supporting surfaces; normal appearance pins the approved web roles. High contrast retains the brand pairs and delegates supporting neutral surfaces, error roles and boundaries to Flutter's fidelity scheme at contrast level 1. Native text scaling and device preferences remain authoritative.
 
@@ -57,10 +57,17 @@ Ocean & Coral is the mobile identity: Ocean blue and Sky for communication, Cora
 
 - Use the Ocean → Sky, Coral → Rose and Lavender → Periwinkle families only as restrained background washes on the daily discovery card, language-choice cards and small event/feature marks. A verified featured live room uses the distinct orange → apricot background; joining switches to Ocean. The native light orange ink is slightly deeper (#984411) to preserve contrast on neutral surfaces. Solid paired foreground roles remain readable. High contrast removes the wash. No continuous decorative motion or gradient on the app canvas.
 - Selected states and normal tonal actions use the primary container and its ink. Coral identifies social content only, not generic selection. Spoken/native language uses Ocean and learning-language context uses Lavender. Neutral surfaces group routine content.
-- Confirmed live, speaking and correct-answer state use separate green accents (`SadaAccent.positive`), with a recognizable icon or label. Connected audio uses an Ocean sensors icon and label. Unknown availability, reconnecting, ended and muted states stay distinguishable and never masquerade as live/success. Use neutral containment for Leave; reserve Material error roles for confirmed failures, incorrect chosen answers after a reveal, and destructive actions.
+- Confirmed live directory attendance uses a small Coral cue with an icon and count. Speaking and correct-answer state use green (`SadaAccent.positive`), with a recognizable icon or label. Connected audio uses an Ocean sensors icon and label. Unknown availability, reconnecting, ended and muted states stay distinguishable and never masquerade as live/success. Use neutral containment for Leave; reserve Material error roles for confirmed failures, incorrect chosen answers after a reveal, and destructive actions.
 - Activity accents: Hot Seat uses Coral, Quiz Lavender, Word Clue Ocean; Two Truths uses Rose, Story Chain Periwinkle and Poll Amber. These extra paired tokens live only in `SadaAccent` and are not global selection colors. Result chips use actual revealed answer indices and current server-provided choice, not inferred results or scores.
 - Alerts preserve actor identity and a small event mark: Ocean for room activity, Coral for invitations/follows, Lavender for comments. Read/unread rows are neutral with explicit unread labeling, a dot, and text emphasis. Connection and availability remain separate.
 - Keep native ripples, safe areas, keyboard insets, system back, adaptive dialogs and modal sheets. Use the existing bounded Flutter motion rather than porting CSS keyframes. A static state must remain meaningful when reduced motion is active.
+
+### Preview parity and visual review
+
+- The offline preview keeps sample data explicit. Reuse the real mobile dock, discovery cards and proficiency sheet; sample data is not a reason to maintain different layout primitives.
+- Create room lives in the dock (or rail) only. If five 48 dp targets and the selected label do not fit beside Create, put Create above the capsule before falling back to labeled stacked navigation for large text.
+- Keep a single compose action in Chats, the aggregate unread count in the Alerts badge, and spoken/learning languages before secondary profile content. Use a quiet secondary action for Follow; don't put demo-only awards in the profile.
+- Before calling a visual pass complete, inspect actual screens in light and dark, including a narrow phone and large RTL text. A passing build and widget suite do not verify appearance, real sign-in, or physical-device behavior.
 
 ## Typography
 

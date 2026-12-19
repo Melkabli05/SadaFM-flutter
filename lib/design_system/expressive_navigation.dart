@@ -78,8 +78,12 @@ class SadaExpressiveNavigation extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 488),
             child: LayoutBuilder(
               builder: (context, bounds) {
-                final capsuleWidth = bounds.maxWidth - createExtent - Space.sm;
-                final usable = capsuleWidth - Space.xs * 2;
+                final fullWidth = bounds.maxWidth - Space.xs * 2;
+                final inlineWidth = fullWidth - createExtent - Space.sm;
+                final inline =
+                    (inlineWidth - extra) / destinations.length >=
+                    Space.xxxxl + 0.01;
+                final usable = inline ? inlineWidth : fullWidth;
                 final base = (usable - extra) / destinations.length;
                 final fallback =
                     base < Space.xxxxl + 0.01 ||
@@ -124,46 +128,59 @@ class SadaExpressiveNavigation extends StatelessWidget {
                     ],
                   );
                 }
-                return Row(
-                  children: [
-                    Expanded(
-                      child: Material(
-                        key: const ValueKey('sada-nav-capsule'),
-                        color: context.colors.surfaceContainer,
-                        shape: SadaShapes.pill,
-                        child: Padding(
-                          padding: const EdgeInsets.all(Space.xs),
-                          child: _tabBar(
-                            Row(
-                              children: [
-                                for (var i = 0; i < destinations.length; i++)
-                                  TweenAnimationBuilder<double>(
-                                    key: ValueKey('sada-nav-motion-$i'),
-                                    duration: SadaMotion.duration(
-                                      context,
-                                      SadaMotion.emphasized,
-                                    ),
-                                    curve: SadaMotion.spatialCurve,
-                                    tween: Tween(
-                                      begin: i == selectedIndex ? 1.0 : 0.0,
-                                      end: i == selectedIndex ? 1.0 : 0.0,
-                                    ),
-                                    builder: (context, progress, _) => SizedBox(
-                                      width: base + extra * progress - 0.01,
-                                      child: _destination(
-                                        context,
-                                        i,
-                                        labelWidth: extra,
-                                        labelProgress: progress,
-                                      ),
-                                    ),
-                                  ),
-                              ],
+                final capsule = Material(
+                  key: const ValueKey('sada-nav-capsule'),
+                  color: context.colors.surfaceContainer,
+                  shape: SadaShapes.pill,
+                  child: Padding(
+                    padding: const EdgeInsets.all(Space.xs),
+                    child: _tabBar(
+                      Row(
+                        children: [
+                          for (var i = 0; i < destinations.length; i++)
+                            TweenAnimationBuilder<double>(
+                              key: ValueKey('sada-nav-motion-$i'),
+                              duration: SadaMotion.duration(
+                                context,
+                                SadaMotion.emphasized,
+                              ),
+                              curve: SadaMotion.spatialCurve,
+                              tween: Tween(
+                                begin: i == selectedIndex ? 1.0 : 0.0,
+                                end: i == selectedIndex ? 1.0 : 0.0,
+                              ),
+                              builder: (context, progress, _) => SizedBox(
+                                width: base + extra * progress - 0.01,
+                                child: _destination(
+                                  context,
+                                  i,
+                                  labelWidth: extra,
+                                  labelProgress: progress,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
+                        ],
                       ),
                     ),
+                  ),
+                );
+                if (!inline) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: create,
+                      ),
+                      const SizedBox(height: Space.xs),
+                      capsule,
+                    ],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: capsule),
                     const SizedBox(width: Space.sm),
                     create,
                   ],
