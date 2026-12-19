@@ -77,6 +77,13 @@ Use Angular mobile as the reference for page structure, component hierarchy and 
 
 Verify each screen and its component interactions separately. Similarity of a layout is not evidence that backend, device, or browser-only features are at parity.
 
+### My profile
+
+- Put the avatar beside the name, handle and saved country. Use compact Ocean and Lavender language labels, then connection counts, Edit profile, and the read-only public preview. Change the photo from the avatar control; don't invent a Notebook action in Flutter.
+- Show a green room summary only for the confirmed owner of a connected, fresh room; the CTA returns to that session without reconnecting. The mini-player remains available separately.
+- Put full-width spoken-language tiles above paired learning tiles and their accessible proficiency labels. Stack the pair on tight screens or at large text. Keep language edits on the existing picker and proficiency actions.
+- Use quiet interests and learning goals. The availability summary describes the saved weekly schedule, not online presence; the weekly sheet preserves the recorded timezone. Earned badges come from the server, with at most three in the profile and a link to the gallery. Never fill empty sections with invented data.
+
 ### Preview parity and visual review
 
 - The offline preview keeps sample data explicit. Reuse the real mobile dock, discovery cards, room creation sheet, room return bar, comment input, participation control, chat bubbles and composer, and proficiency sheet; sample data is not a reason to maintain different layout primitives.

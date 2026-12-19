@@ -15,6 +15,7 @@ import 'package:sadafm_mobile/features/discovery/presentation/providers/live_dir
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/account_profile_view.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_language_tile.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class TestLogin implements NativeAuth {
@@ -585,7 +586,12 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('language-option-de')));
   await tester.pumpAndSettle();
-  await waitFor(find.text('German'));
+  await waitFor(
+    find.descendant(
+      of: find.byType(ProfileLanguageTile),
+      matching: find.text('German'),
+    ),
+  );
   expect(profile!['learningLanguages'].single['languageCode'], 'de');
   final languageMenu = find.byTooltip('Manage learning language');
   await tester.ensureVisible(languageMenu);

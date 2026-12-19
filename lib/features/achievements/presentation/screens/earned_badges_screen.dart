@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/achievements/models/engagement_progress.dart';
 import 'package:sadafm_mobile/features/achievements/presentation/providers/earned_badges.dart';
+import 'package:sadafm_mobile/features/achievements/presentation/widgets/achievement_icon.dart';
 
 class EarnedBadgesScreen extends ConsumerStatefulWidget {
   const EarnedBadgesScreen({super.key});
@@ -227,7 +228,7 @@ class _AchievementRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final unlocked = badge.unlocked;
-    final icon = unlocked ? _badgeIcon(badge.icon) : Icons.lock_outline;
+    final icon = unlocked ? achievementIcon(badge.icon) : Icons.lock_outline;
     final category = badge.category == 'word_clues'
         ? context.l.words
         : context.l.room;
@@ -290,18 +291,4 @@ class _AchievementRow extends StatelessWidget {
       ),
     );
   }
-
-  IconData _badgeIcon(String name) => switch (name) {
-    'spellcheck' => Icons.spellcheck,
-    'bolt' => Icons.bolt,
-    'trending_up' => Icons.trending_up,
-    'menu_book' => Icons.menu_book,
-    'quiz' => Icons.quiz,
-    'psychology' => Icons.psychology,
-    'forum' => Icons.forum,
-    'how_to_vote' => Icons.how_to_vote,
-    'edit_note' => Icons.edit_note,
-    'calendar_month' => Icons.calendar_month,
-    _ => Icons.workspace_premium,
-  };
 }

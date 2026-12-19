@@ -753,3 +753,7 @@ Flutter's persistent player now uses the Angular layout and Ocean & Coral varian
 ## 2026-12-19 · Rooms daily conversation banner
 
 Rebuilt the shared Flutter daily banner against the selected mobile screenshot and Angular discovery-banner template: compact Today eyebrow, a soft blue wash with the web's daily-blue palette, a two-line prompt on typical phones and adjacent Start a room / Another idea actions. The headline fades after a deliberate rotation and respects reduced motion; the background does not loop. Removed the redundant close icon to match the reference and kept the existing start prefill and verified-room priority rules. Rendered the actual Flutter widget with the selected topic in both light and dark. Physical devices were not used.
+
+## 2026-12-19 · My profile mobile web parity
+
+Matched both owner-profile references: identity with saved country and language summary, direct Edit and public Preview, a verified hosting card, paired learning tiles with labeled proficiency, conversation interests/goals, weekly availability, up to three earned badges, and member-since. The public preview is read-only. Availability uses recorded days and timezone; profile rendering never fabricates achievements or presence. The existing Flutter Notebook route is absent, so no placeholder button is rendered. Inspected top and scrolled 390 dp widget fixture renders. All fixtures were local; no signed-in service, physical device, audio or push verification was attempted.

@@ -92,7 +92,8 @@ void main() {
       await tester.ensureVisible(find.text('Save'));
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(find.text('Learning · Advanced'), findsOneWidget);
+      expect(find.text('Advanced'), findsOneWidget);
+      expect(find.text('I’m learning'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

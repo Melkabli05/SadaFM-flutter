@@ -83,8 +83,9 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
 
-        final edit = find.text(labels.editProfile);
+        final edit = find.widgetWithText(FilledButton, labels.editProfile);
         await tester.ensureVisible(edit);
+        await tester.pumpAndSettle();
         await tester.tap(edit);
         await tester.pumpAndSettle();
         expect(find.byType(EditProfileScreen), findsOneWidget);

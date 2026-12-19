@@ -3,8 +3,32 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
-/// One language row, with the same language role and action affordance in both
-/// preview and signed-in profiles. State and permitted edits belong to callers.
+/// Learning languages sit side by side only when their labels have room.
+class ProfileLearningTiles extends StatelessWidget {
+  const ProfileLearningTiles({required this.tiles, super.key});
+
+  final List<Widget> tiles;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final paired =
+          tiles.length > 1 &&
+          bounds.maxWidth >= 280 &&
+          !SadaLayout.stacksForLargeText(context, at: 14);
+      final width = paired ? (bounds.maxWidth - Space.sm) / 2 : bounds.maxWidth;
+      return Wrap(
+        spacing: Space.sm,
+        runSpacing: Space.sm,
+        children: [
+          for (final tile in tiles) SizedBox(width: width, child: tile),
+        ],
+      );
+    },
+  );
+}
+
+/// Compact role and proficiency tile used by both preview and signed-in profiles.
 class ProfileLanguageTile extends StatelessWidget {
   const ProfileLanguageTile({
     required this.code,
@@ -21,49 +45,161 @@ class ProfileLanguageTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final level = this.level;
     final learning = level != null;
-    return Material(
-      color: context.colors.surfaceContainerLow,
-      shape: SadaShapes.large,
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        contentPadding: const EdgeInsetsDirectional.fromSTEB(
-          Space.md,
-          Space.xs,
-          Space.sm,
-          Space.xs,
-        ),
-        leading: ExcludeSemantics(
-          child: CircleAvatar(
-            backgroundColor: learning
-                ? context.colors.tertiaryContainer
-                : context.colors.primaryContainer,
-            foregroundColor: learning
-                ? context.colors.onTertiaryContainer
-                : context.colors.onPrimaryContainer,
-            child: Icon(
-              learning ? Icons.translate : Icons.record_voice_over_outlined,
+    final accent = learning ? SadaAccent.lavender : SadaAccent.ocean;
+    final tone = accent.colors(context.colors);
+    final nativeName = languageNativeLabel(code);
+    final codePoint = baseLanguageCode(code);
+    final mark = switch (codePoint) {
+      'ar' => 'ع',
+      '' => '–',
+      _ when languageOption(code)?.rtl == true && nativeName.isNotEmpty =>
+        nativeName.characters.first,
+      _ => codePoint[0].toUpperCase() + codePoint.substring(1),
+    };
+    final label = learning ? levelLabel(context, level) : context.l.native;
+    final identity = Row(
+      children: [
+        ExcludeSemantics(
+          child: Container(
+            constraints: const BoxConstraints(
+              minHeight: Space.xxxxl,
+              minWidth: Space.xxxxl,
+            ),
+            alignment: AlignmentDirectional.center,
+            padding: const EdgeInsets.all(Space.xs),
+            width: Space.xxxxl,
+            decoration: ShapeDecoration(
+              color: context.colors.surface,
+              shape: SadaShapes.small,
+            ),
+            child: Text(
+              mark,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.titleSmall?.copyWith(color: tone.onContainer),
             ),
           ),
         ),
-        title: Text(languageLabel(context, code)),
-        subtitle: Text(
-          learning
-              ? '${context.l.learning} · ${levelLabel(context, level!)}'
-              : context.l.native,
-        ),
-        trailing: busy
-            ? const SizedBox.square(
-                dimension: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : onManage == null
-            ? null
-            : IconButton(
-                tooltip: context.l.manageLanguage,
-                icon: const Icon(Icons.chevron_right),
-                onPressed: onManage,
+        const SizedBox(width: Space.sm),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                learning
+                    ? context.l.profileImLearning
+                    : context.l.profileISpeak,
+                style: context.text.bodySmall?.copyWith(
+                  color: tone.onContainer,
+                ),
               ),
+              Text(
+                languageLabel(context, code),
+                style: context.text.titleMedium?.copyWith(
+                  color: tone.onContainer,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final proficiency = busy
+        ? SizedBox.square(
+            dimension: Space.lg,
+            child: CircularProgressIndicator(strokeWidth: 2, color: tone.ink),
+          )
+        : Wrap(
+            spacing: Space.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.end,
+            children: [
+              if (learning)
+                _ProficiencyBars(level: level, ink: tone.onContainer),
+              Text(
+                label,
+                style: context.text.labelLarge?.copyWith(
+                  color: tone.onContainer,
+                ),
+              ),
+            ],
+          );
+    final stacked = learning || SadaLayout.stacksForLargeText(context, at: 14);
+    final tile = Material(
+      color: tone.container,
+      shape: SadaShapes.large,
+      clipBehavior: Clip.antiAlias,
+      child: Ink(
+        decoration: BoxDecoration(gradient: accent.wash(context)),
+        child: InkWell(
+          onTap: busy ? null : onManage,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.sm),
+            child: stacked
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      identity,
+                      const SizedBox(height: Space.xs),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: proficiency,
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: identity),
+                      const SizedBox(width: Space.sm),
+                      proficiency,
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+    return onManage == null
+        ? tile
+        : Tooltip(message: context.l.manageLanguage, child: tile);
+  }
+}
+
+class _ProficiencyBars extends StatelessWidget {
+  const _ProficiencyBars({required this.level, required this.ink});
+
+  final String level;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) {
+    final value = switch (level.toUpperCase()) {
+      'BEGINNER' => 1,
+      'INTERMEDIATE' => 2,
+      'ADVANCED' => 3,
+      'FLUENT' => 4,
+      _ => 0,
+    };
+    return ExcludeSemantics(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: 2,
+        children: [
+          for (var index = 0; index < 4; index++)
+            Container(
+              width: 4,
+              height: 6 + index * 3,
+              decoration: ShapeDecoration(
+                color: index < value
+                    ? context.colors.primary
+                    : ink.withValues(alpha: .24),
+                shape: SadaShapes.pill,
+              ),
+            ),
+        ],
       ),
     );
   }

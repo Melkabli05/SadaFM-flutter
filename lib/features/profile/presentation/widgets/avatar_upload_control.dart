@@ -18,6 +18,7 @@ class AvatarUploadControl extends StatefulWidget {
     this.createPicker = ImagePicker.new,
     this.stageOnly = false,
     this.onboardingAvatar,
+    this.ownerAvatar,
     this.enabled = true,
     super.key,
   });
@@ -25,6 +26,7 @@ class AvatarUploadControl extends StatefulWidget {
   final ImagePicker Function() createPicker;
   final bool stageOnly;
   final Widget? onboardingAvatar;
+  final Widget? ownerAvatar;
   final bool enabled;
 
   @override
@@ -110,6 +112,20 @@ class _AvatarUploadControlState extends State<AvatarUploadControl> {
             child: CircularProgressIndicator(strokeWidth: 2),
           )
         : null;
+    if (widget.ownerAvatar case final avatar?) {
+      final label = busy ? context.l.uploadingAvatar : context.l.changeAvatar;
+      return Tooltip(
+        message: label,
+        child: TextButton(
+          style: TextButton.styleFrom(
+            shape: const CircleBorder(),
+            padding: EdgeInsets.zero,
+          ),
+          onPressed: onPressed,
+          child: ExcludeSemantics(child: _avatarMark(avatar, progress)),
+        ),
+      );
+    }
     if (widget.onboardingAvatar case final avatar?) {
       return TextButton.icon(
         style: TextButton.styleFrom(
@@ -117,35 +133,7 @@ class _AvatarUploadControlState extends State<AvatarUploadControl> {
           alignment: AlignmentDirectional.centerStart,
         ),
         onPressed: onPressed,
-        icon: ExcludeSemantics(
-          child: Stack(
-            children: [
-              avatar,
-              PositionedDirectional(
-                bottom: 0,
-                end: 0,
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: context.colors.surfaceContainerHigh,
-                    shape: const CircleBorder(),
-                  ),
-                  child: SizedBox.square(
-                    dimension: Space.xxl,
-                    child: Center(
-                      child:
-                          progress ??
-                          Icon(
-                            Icons.photo_camera_outlined,
-                            size: 16,
-                            color: context.colors.onSurface,
-                          ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        icon: ExcludeSemantics(child: _avatarMark(avatar, progress)),
         label: Text(context.l.onboardingPhoto),
       );
     }
@@ -161,6 +149,34 @@ class _AvatarUploadControlState extends State<AvatarUploadControl> {
       ),
     );
   }
+
+  Widget _avatarMark(Widget avatar, Widget? progress) => Stack(
+    children: [
+      avatar,
+      PositionedDirectional(
+        bottom: 0,
+        end: 0,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: context.colors.surfaceContainerHigh,
+            shape: const CircleBorder(),
+          ),
+          child: SizedBox.square(
+            dimension: Space.xxl,
+            child: Center(
+              child:
+                  progress ??
+                  Icon(
+                    Icons.photo_camera_outlined,
+                    size: 16,
+                    color: context.colors.onSurface,
+                  ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 String? _imageContentType(List<int> bytes) {

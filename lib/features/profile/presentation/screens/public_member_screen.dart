@@ -95,6 +95,13 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                         username: m.username,
                         avatarUrl: m.avatarUrl,
                         imageOrigin: imageOrigin,
+                        countryCode: m.countryCode,
+                        spokenLanguages:
+                            m.nativeLanguages.isEmpty &&
+                                m.nativeLanguage.isNotEmpty
+                            ? [m.nativeLanguage]
+                            : m.nativeLanguages,
+                        learningLanguages: m.learning,
                         compactPublic: true,
                         summary: Text(
                           '${value.followers} ${c.l.followers}',
@@ -143,7 +150,7 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                         Text(m.bio),
                         const SizedBox(height: Space.lg),
                       ],
-                      LanguageMatrixSection(userId: m.id, editable: own),
+                      LanguageMatrixSection(userId: m.id, editable: false),
                       if (!own && m.matchExplanation != null)
                         for (final reason in m.matchExplanation!.reasons.take(
                           3,

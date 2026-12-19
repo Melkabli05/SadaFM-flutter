@@ -285,10 +285,24 @@ void main() {
       ),
     );
 
-    expect(find.text('Interests'), findsOneWidget);
-    expect(find.text('Music'), findsOneWidget);
-    expect(find.text('Travel'), findsOneWidget);
-    expect(find.text('Mon: Evening'), findsOneWidget);
+    expect(find.text('Conversation'), findsOneWidget);
+    expect(find.text('Let’s talk about'), findsOneWidget);
+    expect(find.widgetWithText(Chip, 'Music'), findsOneWidget);
+    expect(
+      find.text('Learning goals · Travel', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Mon'), findsOneWidget);
+    expect(find.textContaining('Africa/Casablanca'), findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-availability-1')), findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey('profile-view-weekly-availability')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-availability-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('weekly-availability-2')), findsNothing);
+    expect(find.text('Monday'), findsOneWidget);
     expect(
       find.text('Availability times use Africa/Casablanca'),
       findsOneWidget,

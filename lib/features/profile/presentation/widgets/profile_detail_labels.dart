@@ -120,18 +120,3 @@ String availabilityDayLabel(BuildContext context, int dayOfWeek) {
   final locale = Localizations.localeOf(context).toLanguageTag();
   return DateFormat.E(locale).format(date);
 }
-
-String describeAvailability(BuildContext context, ProfileDetails details) {
-  final days = <int, List<String>>{};
-  for (final entry in details.availability) {
-    days.putIfAbsent(entry.dayOfWeek, () => []).add(entry.slot);
-  }
-  return days.entries
-      .map((entry) {
-        final slots = entry.value
-            .map((slot) => availabilitySlotLabel(context, slot))
-            .join(', ');
-        return '${availabilityDayLabel(context, entry.key)}: $slots';
-      })
-      .join(' · ');
-}
