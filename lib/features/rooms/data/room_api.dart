@@ -9,8 +9,12 @@ class RoomApi {
     id,
     ...suffix,
   ];
-  Future<ApiResponse> room(String id) =>
-      http.request('GET', _room(id, []), query: {'expand': 'speakers'});
+  Future<ApiResponse> room(String id, {bool includeSpeakers = true}) =>
+      http.request(
+        'GET',
+        _room(id, []),
+        query: {if (includeSpeakers) 'expand': 'speakers'},
+      );
   Future<ApiResponse> snapshot(String id) =>
       http.request('GET', _room(id, ['participants', 'snapshot']));
   Future<ApiResponse> create({

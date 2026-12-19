@@ -1,8 +1,40 @@
+import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+
 import 'live_inbox.dart';
 
 enum AlertRoomStatus { unknown, live, ended, unavailable }
 
-enum AlertAction { none, join, joining, returnToRoom, discussion, profile }
+enum AlertAction {
+  none,
+  checkRoom,
+  checkingRoom,
+  join,
+  joining,
+  returnToRoom,
+  discussion,
+  profile,
+}
+
+Future<AlertRoomStatus> checkInviteRoom(RoomApi api, String id) async {
+  try {
+    final response = await api.room(id, includeSpeakers: false);
+    final data = response.data;
+    return switch (data) {
+      {'id': String roomId, 'status': 'ACTIVE'} when roomId == id =>
+        AlertRoomStatus.live,
+      {'id': String roomId, 'status': 'CLOSED'} when roomId == id =>
+        AlertRoomStatus.ended,
+      _ => throw const FormatException('Invalid room status'),
+    };
+  } on ApiFailure catch (error) {
+    // Do not reveal whether a missing or inaccessible room ever existed.
+    if ([403, 404, 410].contains(error.status)) {
+      return AlertRoomStatus.unavailable;
+    }
+    rethrow;
+  }
+}
 
 bool isRoomAlert(InboxItem item) => switch (item.type) {
   'HOST_WENT_LIVE' ||
@@ -17,6 +49,7 @@ AlertAction alertAction(
   required AlertRoomStatus room,
   bool current = false,
   bool joining = false,
+  bool checking = false,
 }) {
   if (item.type == 'NEW_FOLLOWER' && item.actorId?.isNotEmpty == true) {
     return AlertAction.profile;
@@ -27,7 +60,13 @@ AlertAction alertAction(
     return AlertAction.none;
   }
   if (joining) return AlertAction.joining;
-  if (room != AlertRoomStatus.live && !current) return AlertAction.none;
+  if (room != AlertRoomStatus.live && !current) {
+    if (item.type != 'ROOM_DIRECT_INVITE' ||
+        item.referenceId?.trim().isNotEmpty != true) {
+      return AlertAction.none;
+    }
+    return checking ? AlertAction.checkingRoom : AlertAction.checkRoom;
+  }
   return switch (item.type) {
     'COMMENT_MENTION' || 'COMMENT_REPLY' => AlertAction.discussion,
     _ => current ? AlertAction.returnToRoom : AlertAction.join,

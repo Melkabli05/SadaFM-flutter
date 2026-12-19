@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -8,6 +11,11 @@ import 'package:sadafm_mobile/core/network/server_events.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/screens/live_alerts_screen.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
@@ -31,6 +39,11 @@ InboxItem _item(
   'read': read,
 });
 
+class _InviteAlertSession extends AccountSession {
+  @override
+  Future<String?> build() async => 'viewer';
+}
+
 void main() {
   test('historical events cannot look joinable without fresh availability', () {
     final room = _item('room-notification');
@@ -39,7 +52,7 @@ void main() {
     for (final item in [room, invite, reply]) {
       expect(
         alertAction(item, room: AlertRoomStatus.unknown),
-        AlertAction.none,
+        item == invite ? AlertAction.checkRoom : AlertAction.none,
       );
       expect(alertAction(item, room: AlertRoomStatus.ended), AlertAction.none);
       expect(
@@ -61,6 +74,123 @@ void main() {
       AlertAction.discussion,
     );
   });
+
+  testWidgets('checking an invite is on demand, read-only, and expires', (
+    tester,
+  ) async {
+    final response = Completer<http.Response>();
+    final checks = <http.Request>[];
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      switch (request.url.path) {
+        case '/api/v1/notifications':
+          return http.Response(
+            jsonEncode({
+              'content': [
+                {
+                  'id': 'notice',
+                  'type': 'ROOM_DIRECT_INVITE',
+                  'referenceId': 'unlisted',
+                  'createdAt': DateTime.now().toIso8601String(),
+                  'read': false,
+                  'title': 'Room invitation',
+                },
+              ],
+            }),
+            200,
+          );
+        case '/api/v1/notifications/unread-count':
+          return http.Response('{"count":1}', 200);
+        case '/api/v1/voice-rooms/unlisted':
+          checks.add(request);
+          expect(request.url.query, isEmpty);
+          return response.future;
+        default:
+          fail('Unexpected endpoint: ${request.url}');
+      }
+    });
+    addTearDown(client.close);
+    final api = ApiClient(
+      origin: Uri.https('service.test'),
+      client: client,
+      accessToken: () async => 'fixture',
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionProvider.overrideWith(_InviteAlertSession.new),
+          userClientProvider.overrideWithValue(api),
+          roomClientProvider.overrideWithValue(api),
+          inboxEventsProvider.overrideWith((_) => const Stream.empty()),
+          liveDirectoryProvider.overrideWith(
+            (_, _) => Stream.value(const LiveDirectoryUpdate([], {})),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const LiveAlertsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final check = find.text('Check room');
+    expect(checks, isEmpty);
+    expect(find.text('Join room'), findsNothing);
+    await tester.tap(check);
+    await tester.pump();
+    expect(checks, hasLength(1));
+    expect(find.text('Checking room…'), findsOneWidget);
+    response.complete(
+      http.Response('{"id":"unlisted","status":"ACTIVE"}', 200),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Join room'), findsOneWidget);
+    expect(checks, hasLength(1));
+
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(find.text('Join room'), findsNothing);
+    expect(check, findsOneWidget);
+    expect(checks, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
+    'room checks do not turn transient failures or mismatched data into live',
+    () async {
+      var status = 404;
+      final client = MockClient(
+        (_) async => http.Response(
+          status == 200 ? '{"id":"other","status":"ACTIVE"}' : '{}',
+          status,
+        ),
+      );
+      addTearDown(client.close);
+      final api = RoomApi(
+        ApiClient(
+          origin: Uri.https('service.test'),
+          client: client,
+          accessToken: () async => 'fixture',
+        ),
+      );
+
+      expect(
+        await checkInviteRoom(api, 'requested'),
+        AlertRoomStatus.unavailable,
+      );
+      status = 503;
+      await expectLater(
+        checkInviteRoom(api, 'requested'),
+        throwsA(isA<ApiFailure>()),
+      );
+      status = 200;
+      await expectLater(
+        checkInviteRoom(api, 'requested'),
+        throwsFormatException,
+      );
+    },
+  );
 
   test('digests keep individual read state and invitations independent', () {
     final items = [

@@ -13,6 +13,7 @@ import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart
 import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/live_alerts_view.dart';
 
@@ -30,6 +31,8 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
   bool _busy = false;
   String? _openingRoom, _revealedAlert;
   final _relationshipBusy = <String>{};
+  final _checkingRooms = <(String, String)>{};
+  final _checkedRooms = <(String, String), (AlertRoomStatus, Timer)>{};
 
   @override
   String? get restorationId => 'live_alerts';
@@ -53,6 +56,9 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
 
   @override
   void dispose() {
+    for (final (_, timer) in _checkedRooms.values) {
+      timer.cancel();
+    }
     _filter.dispose();
     super.dispose();
   }
@@ -126,8 +132,10 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
   }
 
   AlertRoomStatus _roomStatus(InboxItem item, LiveVoice voice) {
-    final id = item.referenceId;
-    if (!isRoomAlert(item) || id == null) return AlertRoomStatus.unknown;
+    final id = item.referenceId?.trim();
+    if (!isRoomAlert(item) || id == null || id.isEmpty) {
+      return AlertRoomStatus.unknown;
+    }
     final live = ref.read(liveDirectoryProvider(null));
     final update = live.asData?.value;
     if (update?.closedRoomIds.contains(id) == true) {
@@ -139,20 +147,61 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
           ? AlertRoomStatus.ended
           : AlertRoomStatus.unavailable;
     }
+    final account = ref.read(sessionProvider).asData?.value;
+    final checked = account == null ? null : _checkedRooms[(account, id)]?.$1;
+    if (checked != null && checked != AlertRoomStatus.live) return checked;
     if (!live.isLoading &&
         !live.hasError &&
         update?.rooms.any((room) => room.id == id) == true) {
       return AlertRoomStatus.live;
     }
-    return AlertRoomStatus.unknown;
+    return checked ?? AlertRoomStatus.unknown;
+  }
+
+  Future<void> _checkInvite(InboxItem item) async {
+    final id = item.referenceId?.trim();
+    final account = ref.read(sessionProvider).asData?.value;
+    if (id == null || id.isEmpty || account == null) return;
+    final key = (account, id);
+    if (_checkingRooms.contains(key)) return;
+    setState(() => _checkingRooms.add(key));
+    try {
+      final status = await checkInviteRoom(
+        RoomApi(ref.read(roomClientProvider)),
+        id,
+      );
+      if (!mounted || ref.read(sessionProvider).asData?.value != account) {
+        return;
+      }
+      _checkedRooms.remove(key)?.$2.cancel();
+      final expiry = Timer(const Duration(seconds: 30), () {
+        if (mounted) setState(() => _checkedRooms.remove(key));
+      });
+      setState(() => _checkedRooms[key] = (status, expiry));
+    } catch (error) {
+      if (mounted &&
+          ref.read(sessionProvider).asData?.value == account &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(requestMessage(context, error))));
+      }
+    } finally {
+      if (mounted) setState(() => _checkingRooms.remove(key));
+    }
   }
 
   AlertAction _action(InboxItem item, LiveVoice voice) {
-    final id = item.referenceId;
+    final id = item.referenceId?.trim();
+    final account = ref.read(sessionProvider).asData?.value;
     final current = id != null && voice.roomId == id;
     return alertAction(
       item,
       room: _roomStatus(item, voice),
+      checking:
+          account != null &&
+          id != null &&
+          _checkingRooms.contains((account, id)),
       current:
           current &&
           (voice.connected || voice.reconnecting || voice.joined != null),
@@ -164,7 +213,14 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
 
   Future<void> _openItem(InboxItem item) async {
     final action = _action(item, ref.read(liveVoiceProvider));
-    if (_busy || action == AlertAction.none || action == AlertAction.joining) {
+    if (_busy ||
+        action == AlertAction.none ||
+        action == AlertAction.joining ||
+        action == AlertAction.checkingRoom) {
+      return;
+    }
+    if (action == AlertAction.checkRoom) {
+      await _checkInvite(item);
       return;
     }
     final destination = item.destination;

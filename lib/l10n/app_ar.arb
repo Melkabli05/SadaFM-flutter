@@ -478,6 +478,8 @@
   "endActivity": "إنهاء النشاط",
   "closePoll": "إغلاق التصويت",
   "blockEffect": "سيؤدي هذا إلى إزالة المتابعة والحدّ من التواصل. يمكنك إلغاء الحظر من الإعدادات.",
+  "alertCheckRoom": "تحقّق من الغرفة",
+  "alertCheckingRoom": "جارٍ التحقق من الغرفة…",
   "alertSwipeRemove": "إزالة التنبيه",
   "removeAlertConfirm": "هل تريد حذف هذا الإشعار؟",
   "someone": "أحد الأعضاء",

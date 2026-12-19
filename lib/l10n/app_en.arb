@@ -575,6 +575,8 @@
   "endActivity": "End activity",
   "closePoll": "Close voting",
   "blockEffect": "This removes the follow relationship and limits contact. You can unblock this person in Settings.",
+  "alertCheckRoom": "Check room",
+  "alertCheckingRoom": "Checking room…",
   "alertSwipeRemove": "Remove alert",
   "removeAlertConfirm": "Remove this notification?",
   "someone": "Someone",
