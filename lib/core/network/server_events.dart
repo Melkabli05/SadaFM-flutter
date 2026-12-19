@@ -42,6 +42,7 @@ Stream<ServerEvent> openEvents(
   List<String> path, {
   String? lastId,
   Map<String, String?>? query,
+  bool emitConnected = false,
 }) async* {
   final queryParameters = {
     for (final entry in query?.entries ?? const <MapEntry<String, String?>>[])
@@ -62,5 +63,6 @@ Stream<ServerEvent> openEvents(
       'text/event-stream') {
     throw const FormatException('Expected an event stream');
   }
+  if (emitConnected) yield const ServerEvent("connected", "", null);
   yield* decodeEvents(response.stream.timeout(const Duration(seconds: 65)));
 }

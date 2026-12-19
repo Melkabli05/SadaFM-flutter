@@ -82,7 +82,13 @@ void main() {
           null,
         ),
       ),
-      (actorId: 'actor', following: false, followsMe: true, refresh: false),
+      (
+        actorId: 'actor',
+        following: false,
+        followsMe: true,
+        refresh: false,
+        dmEvent: null,
+      ),
     );
     expect(
       inboxSignalFor(const ServerEvent('relationship', '{', null)),

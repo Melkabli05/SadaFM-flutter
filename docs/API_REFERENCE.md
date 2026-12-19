@@ -147,4 +147,4 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 ## Forbidden client routes
 - POST /api/v1/notifications/internal/presence-visibility and /dispatch: service secret only.
 - POST /webhooks/livekit: signed server webhook, not a mobile operation.
-- No private chat endpoints supplied. Do not substitute room comments.
+- Private chat uses the authenticated user-service /api/v1/dm controller at e9823bcc; see the living API_COVERAGE inventory for all routes. Native room invitations use POST /api/v1/voice-rooms/{roomId}/chat-invites on the live service (a74d539), NOT room comments. Voice-note grants and message-context remain unintegrated.

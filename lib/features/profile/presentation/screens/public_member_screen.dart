@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_open_button.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
@@ -129,6 +130,7 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                                 value.following ? c.l.unfollow : c.l.follow,
                               ),
                             ),
+                            DmOpenButton(peerId: m.id),
                             TextButton(
                               onPressed: busy
                                   ? null

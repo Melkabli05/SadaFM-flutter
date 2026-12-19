@@ -59,7 +59,8 @@
     "method": "POST",
     "path": "/api/v1/users/batch",
     "requirement": "Up to 500 IDs",
-    "status": "not integrated"
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; test/live_dm_test.dart"
   },
   {
     "service": "user",
@@ -910,5 +911,221 @@
     "requirement": "Caller aggregate progress and badges",
     "status": "client wired; staging unverified",
     "evidence": "lib/features/achievements/presentation/screens/earned_badges_screen.dart; harness/build-log.md"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "GET",
+    "path": "/api/v1/dm/unread-count",
+    "requirement": "Authoritative unread conversation count",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "GET",
+    "path": "/api/v1/dm/conversations",
+    "requirement": "PRIMARY, REQUESTS, ARCHIVED cursor paging",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "GET",
+    "path": "/api/v1/dm/conversations/{conversationId}",
+    "requirement": "Authorized conversation summary",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "POST",
+    "path": "/api/v1/dm/conversations/{peerUserId}",
+    "requirement": "Open canonical conversation",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "POST",
+    "path": "/api/v1/dm/conversations/{conversationId}/accept",
+    "requirement": "Accept incoming request",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "POST",
+    "path": "/api/v1/dm/conversations/{conversationId}/decline",
+    "requirement": "Decline incoming request",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "GET",
+    "path": "/api/v1/dm/conversations/{conversationId}/changes",
+    "requirement": "Sequence watermark, changes and reset",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "GET",
+    "path": "/api/v1/dm/conversations/{conversationId}/messages/{messageId}/context",
+    "requirement": "Deep-link context; not integrated",
+    "status": "not integrated",
+    "evidence": ""
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "PUT",
+    "path": "/api/v1/dm/conversations/{conversationId}/messages/{messageId}/reaction",
+    "requirement": "Set reaction",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "DELETE",
+    "path": "/api/v1/dm/conversations/{conversationId}/messages/{messageId}/reaction",
+    "requirement": "Remove reaction",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "PUT",
+    "path": "/api/v1/dm/messages/{messageId}/reaction",
+    "requirement": "Legacy toggle; intentionally not called",
+    "status": "not integrated",
+    "evidence": ""
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "GET",
+    "path": "/api/v1/dm/conversations/{conversationId}/messages",
+    "requirement": "Cursor history",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "POST",
+    "path": "/api/v1/dm/conversations/{conversationId}/voice-notes/upload-url",
+    "requirement": "Voice upload grant; native recording not integrated",
+    "status": "not integrated",
+    "evidence": ""
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "GET",
+    "path": "/api/v1/dm/messages/{messageId}/media-url",
+    "requirement": "Voice playback grant; native playback not integrated",
+    "status": "not integrated",
+    "evidence": ""
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "POST",
+    "path": "/api/v1/dm/conversations/{conversationId}/messages",
+    "requirement": "Idempotent TEXT, GIF, CORRECTION, reply",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "PATCH",
+    "path": "/api/v1/dm/messages/{messageId}",
+    "requirement": "Edit owned text message",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "DELETE",
+    "path": "/api/v1/dm/messages/{messageId}",
+    "requirement": "SELF or EVERYONE scope",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "POST",
+    "path": "/api/v1/dm/messages/{messageId}/report",
+    "requirement": "Report message",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "POST",
+    "path": "/api/v1/dm/conversations/{conversationId}/read",
+    "requirement": "Read cursor; receipt disabled by default",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "PATCH",
+    "path": "/api/v1/dm/conversations/{conversationId}/mute",
+    "requirement": "Mute or unmute",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "POST",
+    "path": "/api/v1/dm/conversations/{conversationId}/archive",
+    "requirement": "Archive",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "DELETE",
+    "path": "/api/v1/dm/conversations/{conversationId}/archive",
+    "requirement": "Unarchive",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "user",
+    "feature": "private_messaging",
+    "method": "POST",
+    "path": "/api/v1/dm/conversations/{conversationId}/typing",
+    "requirement": "Transient typing signal",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_providers.dart"
+  },
+  {
+    "service": "live",
+    "feature": "private_messaging",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/chat-invites",
+    "requirement": "Authorized room invitation into conversation; clientMessageId",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/rooms/data/room_api.dart; test/live_dm_test.dart"
   }
 ]

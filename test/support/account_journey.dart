@@ -267,6 +267,9 @@ Future<void> accountJourney(WidgetTester tester) async {
       }
       return http.Response(jsonEncode(preferences), 200);
     }
+    if (path == '/api/v1/dm/unread-count') {
+      return http.Response(jsonEncode({'unreadConversations': 0}), 200);
+    }
     if (path.endsWith('/unread-count')) {
       return http.Response(
         jsonEncode({'count': notices.where((n) => n['read'] == false).length}),
@@ -386,7 +389,7 @@ Future<void> accountJourney(WidgetTester tester) async {
         .first,
   );
   expect(find.text('A real conversation'), findsOneWidget);
-  await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
+  await tester.tap(find.byKey(const ValueKey('sada-nav-destination-3')));
   await tester.pumpAndSettle();
   Future<void> selectAlertFilter(String label) async {
     final target = find.widgetWithText(ChoiceChip, label);
@@ -471,7 +474,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   await waitFor(find.text('No alerts yet'));
   expect(deleted, ['invite', 'all']);
   expect(find.text('No alerts yet'), findsOneWidget);
-  await tester.tap(find.byKey(const ValueKey('sada-nav-destination-3')));
+  await tester.tap(find.byKey(const ValueKey('sada-nav-destination-4')));
   await tester.pumpAndSettle();
   expect(find.text('Salma'), findsOneWidget);
   expect(

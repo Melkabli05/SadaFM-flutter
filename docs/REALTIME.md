@@ -28,6 +28,9 @@ Authenticated /voice-rooms/feed; selected targetLanguage belongs to subscription
 ## Notification SSE
 Authenticated /notifications/stream, optional Last-Event-ID. Persist cursor only with account-scoped successfully applied state; replay up to 100 missed inbox rows, not unlimited. Fetch inbox and authoritative unread count on reconnect/resume or possible gap. Deduplicate rows by ID; never increment blindly after replay. Native FCM is delivery, not source of truth. Register and remove token per verified contract, refresh tokens and revoke on logout, respect privacy/quiet hours. Avoid duplicate alerts for foreground visible events.
 
+## Private messaging
+Authenticated DM HTTP routes remain authoritative. The same notification SSE stream delivers transient DM_* events with no notification replay ID. A thread keeps a server-provided sequence watermark and fetches changes, reloading latest history when resetRequired is true. Reconnect refreshes inbox/unread and reconciles history. On access denial remove cached private history. Retry the exact frozen clientMsgId and payload; never invent a delivery receipt. Room invite cards subscribe to the shared discovery feed and never enable Join for unknown/closed rooms.
+
 ## Engagements
 Use revision and IDs for ordering and serverNow for countdown display. Local clock is presentation only; never advance rounds, reveal quiz answers, assign scores or infer winners locally. Snapshot includes personal vote/guess and gamification. Public payloads intentionally omit hidden answers, oddIndex/explanation and source metadata until reveal; do not fetch or reconstruct them. Quiz reveal is system timer only. Poll state is distinct from activity state; verify coexistence and replacement behavior. Resync on foreground resume and after ambiguous mutation result.
 

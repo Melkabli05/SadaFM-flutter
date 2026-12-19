@@ -126,7 +126,7 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 | Engagements | Semantic activity tones with clear server-owned prompt/result state, positive/incorrect revealed answer cues and a compact native launcher |
 | People and profiles | Tonal server-backed match cards, calm Explore and connection rows, an account profile overview backed by profile and social data, and no local match score |
 | Achievements | Distinctive server-backed progress summary, practice metrics, category filters and badge progress; render server-owned totals without local scoring |
-| Private messages | Calm preview treatment; remain out of production navigation until a private-message contract exists |
+| Private messages | Native Chats tab; tonal incoming/outgoing messages, native request actions, composer and retry, compact and readable at enlarged text |
 | Notifications | Quiet server-backed inbox with All, Unread, Rooms and Social filters, cursor paging and empty-state actions |
 | Settings | Restrained forms and native switches; theme/language selections reflect saved preferences |
 
@@ -216,7 +216,7 @@ Keep native widget semantics and Flutter's reading-order focus traversal. Give i
 
 Keep the feature-first layout, Riverpod state and `go_router`. Screens watch providers and coordinate navigation; reusable feature widgets receive typed data and callbacks. `MemberIdentityHeader` is shared by the owner and public profile. Cross-feature primitives stay in `lib/design_system`; domain views stay in their feature. Do not add a generic widget framework or another state layer.
 
-The server remains authoritative for authorization, matching, room membership, activity state, scores, achievements, notification state and persistent preferences. Keep demo fixtures and private-chat previews separate from the native production routes. UI changes must not change service contracts or promote a demo state to production.
+The server remains authoritative for authorization, matching, room membership, activity state, scores, achievements, notification state and persistent preferences. Keep demo fixtures and private-chat previews separate from the native production routes; native Chats uses the verified authenticated DM contract. UI changes must not change service contracts or promote a demo state to production.
 
 ## Acceptance and evidence
 

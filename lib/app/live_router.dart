@@ -5,6 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
+import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
+import 'package:sadafm_mobile/features/chats/presentation/screens/live_dm_inbox_screen.dart';
+import 'package:sadafm_mobile/features/chats/presentation/screens/live_dm_thread_screen.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
@@ -28,7 +31,7 @@ import 'package:sadafm_mobile/features/connections/presentation/screens/blocked_
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/public_member_screen.dart';
 
-const _mainTabPaths = {'/rooms', '/people', '/alerts', '/profile'};
+const _mainTabPaths = {'/rooms', '/people', '/chats', '/alerts', '/profile'};
 
 final liveRouterProvider = Provider((ref) {
   final router = GoRouter(
@@ -57,6 +60,7 @@ final liveRouterProvider = Provider((ref) {
                   in <(String, Widget, String)>[
                     ('/rooms', const LiveDiscoveryScreen(), 'rooms_tab'),
                     ('/people', const MemberDirectoryScreen(), 'people_tab'),
+                    ('/chats', const LiveDmInboxScreen(), 'chats_tab'),
                     ('/alerts', const LiveAlertsScreen(), 'alerts_tab'),
                     ('/profile', const AccountProfileScreen(), 'profile_tab'),
                   ])
@@ -65,6 +69,10 @@ final liveRouterProvider = Provider((ref) {
                   routes: [GoRoute(path: path, builder: (c, s) => screen)],
                 ),
             ],
+          ),
+          GoRoute(
+            path: '/chat/:id',
+            builder: (c, s) => LiveDmThreadScreen(s.pathParameters['id']!),
           ),
           GoRoute(
             path: '/room/:id',
@@ -120,6 +128,8 @@ class _FrameState extends ConsumerState<_LiveFrame> {
         ref.invalidate(memberRelationshipProvider);
         ref.invalidate(inboxPageProvider);
         ref.invalidate(unreadCountProvider);
+        ref.invalidate(dmUnreadProvider);
+        ref.invalidate(dmInboxProvider);
         ref.invalidate(memberPageProvider);
         ref.invalidate(accountPreferencesProvider);
         final voice = ref.read(liveVoiceProvider);
@@ -140,6 +150,17 @@ class _FrameState extends ConsumerState<_LiveFrame> {
     ref.listen(inboxEventsProvider, (_, event) {
       final signal = event.asData?.value;
       if (signal == null) return;
+      if (signal.dmEvent case final dm?) {
+        if (![
+          'DM_TYPING',
+          'DM_READ',
+          'DM_REACTION_UPDATED',
+        ].contains(dm.name)) {
+          ref.invalidate(dmUnreadProvider);
+          ref.invalidate(dmInboxProvider);
+        }
+        return;
+      }
       final id = signal.actorId;
       if (id != null) {
         ref.read(memberRelationshipChangesProvider.notifier).confirm(id, (
@@ -152,6 +173,8 @@ class _FrameState extends ConsumerState<_LiveFrame> {
         if (signal.refresh) {
           ref.read(memberRelationshipChangesProvider.notifier).clear();
           ref.invalidate(memberRelationshipProvider);
+          ref.invalidate(dmUnreadProvider);
+          ref.invalidate(dmInboxProvider);
         }
         ref.invalidate(inboxPageProvider);
         ref.invalidate(unreadCountProvider);
@@ -337,6 +360,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
   @override
   Widget build(BuildContext c) {
     final unread = ref.watch(unreadCountProvider).asData?.value ?? 0;
+    final unreadChats = ref.watch(dmUnreadProvider).asData?.value ?? 0;
     final voice = ref.watch(liveVoiceProvider);
     final profile = ref.watch(memberProfileProvider).asData?.value;
     final imageOrigin = Uri.tryParse(
@@ -370,6 +394,22 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
             hint: null,
             icon: const Icon(Icons.people_outline),
             selectedIcon: const Icon(Icons.people),
+          ),
+          (
+            label: c.l.chats,
+            hint: unreadChats > 0 ? '${c.l.unread}: $unreadChats' : null,
+            icon: Badge.count(
+              count: unreadChats,
+              maxCount: 99,
+              isLabelVisible: unreadChats > 0,
+              child: const Icon(Icons.chat_bubble_outline),
+            ),
+            selectedIcon: Badge.count(
+              count: unreadChats,
+              maxCount: 99,
+              isLabelVisible: unreadChats > 0,
+              child: const Icon(Icons.chat_bubble),
+            ),
           ),
           (
             label: c.l.alerts,
