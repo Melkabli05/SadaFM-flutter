@@ -10,13 +10,20 @@ class ChatBubbleFrame extends StatelessWidget {
     required this.own,
     required this.child,
     this.highlighted = false,
+    this.connectedBefore = false,
+    this.connectedAfter = false,
+    this.transparentMedia = false,
     this.action,
     this.footer,
     this.onLongPress,
     super.key,
   });
 
-  final bool own, highlighted;
+  final bool own,
+      highlighted,
+      connectedBefore,
+      connectedAfter,
+      transparentMedia;
   final Widget child;
   final Widget? action, footer;
   final VoidCallback? onLongPress;
@@ -25,32 +32,36 @@ class ChatBubbleFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = highlighted
         ? context.colors.tertiaryContainer
+        : transparentMedia
+        ? Colors.transparent
         : own
-        ? context.colors.primaryContainer
-        : context.colors.surfaceContainerHigh;
+        ? context.colors.surfaceContainerHigh
+        : context.colors.surfaceContainer;
     final ink = highlighted
         ? context.colors.onTertiaryContainer
-        : own
-        ? context.colors.onPrimaryContainer
         : context.colors.onSurface;
+    const corner = Radius.circular(20);
+    const joined = Radius.circular(6);
+    final shape = BorderRadiusDirectional.only(
+      topStart: !own && connectedBefore ? joined : corner,
+      topEnd: own && connectedBefore ? joined : corner,
+      bottomStart: !own && connectedAfter ? joined : corner,
+      bottomEnd: own && connectedAfter ? joined : corner,
+    ).resolve(Directionality.of(context));
     final bubble = Material(
       color: color,
-      borderRadius: BorderRadiusDirectional.only(
-        topStart: const Radius.circular(20),
-        topEnd: const Radius.circular(20),
-        bottomStart: Radius.circular(own ? 20 : 6),
-        bottomEnd: Radius.circular(own ? 6 : 20),
-      ).resolve(Directionality.of(context)),
+      borderRadius: shape,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onLongPress: onLongPress,
-        borderRadius: const BorderRadius.all(Radius.circular(16)),
+        borderRadius: shape,
         child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            Space.md,
-            Space.sm,
-            Space.md,
-            Space.sm,
-          ),
+          padding: transparentMedia
+              ? EdgeInsets.zero
+              : const EdgeInsets.symmetric(
+                  horizontal: Space.md,
+                  vertical: Space.sm,
+                ),
           child: DefaultTextStyle.merge(
             style: TextStyle(color: ink),
             child: child,
@@ -72,7 +83,10 @@ class ChatBubbleFrame extends StatelessWidget {
             ),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.xs / 2),
+            padding: EdgeInsets.only(
+              top: connectedBefore ? Space.xs / 2 : Space.sm,
+              bottom: Space.xs / 2,
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: own

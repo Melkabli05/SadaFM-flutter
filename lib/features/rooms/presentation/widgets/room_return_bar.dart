@@ -49,6 +49,17 @@ class RoomReturnBar extends StatelessWidget {
                     SadaLayout.stacksForLargeText(context, at: 14);
                 return Row(
                   children: [
+                    if (!dense)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: Space.sm,
+                          end: Space.xs,
+                        ),
+                        child: SadaAccentIcon(
+                          icon: icon,
+                          accent: SadaAccent.ocean,
+                        ),
+                      ),
                     if (!dense && hostAction != null)
                       SizedBox.square(
                         dimension: Space.xxxxl,
@@ -72,31 +83,17 @@ class RoomReturnBar extends StatelessWidget {
                                 Space.xs,
                                 Space.xs,
                               ),
-                              child: Row(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (!dense) ...[
-                                    SadaAccentIcon(
-                                      icon: icon,
-                                      accent: SadaAccent.ocean,
-                                    ),
-                                    const SizedBox(width: Space.sm),
-                                  ],
-                                  Expanded(
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          title,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: context.text.titleMedium,
-                                        ),
-                                        status,
-                                      ],
-                                    ),
+                                  Text(
+                                    title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.text.titleMedium,
                                   ),
+                                  status,
                                 ],
                               ),
                             ),

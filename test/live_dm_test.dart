@@ -445,7 +445,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.edit_square));
+      await tester.tap(find.byKey(const ValueKey('chat-compose-action')));
       await tester.pumpAndSettle();
       tester.view.viewInsets = const FakeViewPadding(bottom: 185);
       await tester.pumpAndSettle();

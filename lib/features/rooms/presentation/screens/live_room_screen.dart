@@ -190,13 +190,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               ? null
               : () => _toggleAudioOutput(context, voice),
         ),
-      (
-        label: context.l.inviteSomeone,
-        icon: Icons.person_add_alt_1_outlined,
-        onPressed: voice.fresh && !voice.busy
-            ? () => _inviteSomeone(context, voice, myId)
-            : null,
-      ),
+      if (keyboardOpen)
+        (
+          label: context.l.inviteSomeone,
+          icon: Icons.person_add_alt_1_outlined,
+          onPressed: voice.fresh && !voice.busy
+              ? () => _inviteSomeone(context, voice, myId)
+              : null,
+        ),
       if (joined.role == 'HOST')
         (
           label: context.l.roomSettings,
@@ -438,46 +439,45 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           },
           child: Scaffold(
             appBar: AppBar(
-              toolbarHeight: connectionLabel != null
-                  ? (MediaQuery.textScalerOf(context).scale(24) * 1.25 +
-                            MediaQuery.textScalerOf(context).scale(12) * 1.4 +
-                            Space.md)
-                        .clamp(64.0, double.infinity)
-                        .toDouble()
-                  : null,
+              toolbarHeight: RoomHeaderTitle.toolbarHeight(context),
+              titleSpacing: Space.xs,
               leading: IconButton(
                 tooltip: context.l.minimize,
-                icon: const Icon(Icons.keyboard_arrow_down),
+                icon: const Icon(Icons.chevron_left),
                 onPressed: () =>
                     context.canPop() ? context.pop() : context.go('/rooms'),
               ),
-              title: Semantics(
-                liveRegion: connectionStatus != null,
-                label: connectionStatus ?? room.title,
-                child: ExcludeSemantics(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        room.title,
+              title: RoomHeaderTitle(
+                title: room.title,
+                language: room.language,
+                count: joined != null && isHere
+                    ? joined.speakers.length + joined.audienceCount
+                    : room.count,
+                connectionAnnouncement: connectionStatus,
+                status: connectionLabel != null && !voice.connected
+                    ? SadaStatusCue(
+                        icon: Icons.sync,
+                        label: connectionLabel,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (connectionLabel != null)
-                        SadaStatusCue(
-                          icon: voice.connected ? Icons.sensors : Icons.sync,
-                          label: connectionLabel,
-                          maxLines: 1,
-                          color: voice.connected
-                              ? context.colors.primary
-                              : context.colors.onSurfaceVariant,
-                        ),
-                    ],
-                  ),
-                ),
+                        color: context.colors.onSurfaceVariant,
+                      )
+                    : null,
               ),
               actions: [
+                if (isHere && voice.connected && !keyboardOpen)
+                  IconButton.filledTonal(
+                    key: const ValueKey('room-header-invite'),
+                    tooltip: context.l.inviteSomeone,
+                    style: IconButton.styleFrom(
+                      backgroundColor: context.colors.secondaryContainer,
+                      foregroundColor: context.colors.onSecondaryContainer,
+                      minimumSize: const Size.square(Space.xxxxl),
+                    ),
+                    icon: const Icon(Icons.person_add_alt_1_outlined),
+                    onPressed: voice.fresh && !voice.busy
+                        ? () => _inviteSomeone(context, voice, myId)
+                        : null,
+                  ),
                 if (isHere && joined != null && !joined.standings.isEmpty)
                   IconButton(
                     tooltip: context.l.roomStandings,
@@ -516,8 +516,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     )
                   : PageBody(
                       children: [
-                        RoomContextHeader(room: room),
-                        const SizedBox(height: Space.lg),
+                        if (room.topic.isNotEmpty) ...[
+                          Text(room.topic, style: context.text.bodyMedium),
+                          const SizedBox(height: Space.lg),
+                        ],
                         if (_hasBluetoothPermissionNotice(voice)) ...[
                           RoomBluetoothPermissionNotice(
                             state: voice.bluetoothPermissionState,
@@ -606,7 +608,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     child: SafeArea(
                       top: false,
                       child: Material(
-                        color: context.colors.surface,
+                        color: context.colors.surfaceContainerLow,
                         child: Center(
                           heightFactor: 1,
                           child: ConstrainedBox(
@@ -700,10 +702,15 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!keyboardOpen)
+              if (!keyboardOpen && room.room.topic.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: Space.sm),
-                  child: RoomContextHeader(room: room.room),
+                  child: Text(
+                    room.room.topic,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodyMedium,
+                  ),
                 ),
               if (_hasBluetoothPermissionNotice(voice)) ...[
                 RoomBluetoothPermissionNotice(

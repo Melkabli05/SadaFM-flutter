@@ -183,6 +183,26 @@ void main() {
         of: find.byType(RoomCommentComposer),
         matching: find.byType(TextField),
       );
+      final header = find.byType(AppBar);
+      final invite = find.byKey(const ValueKey('room-header-invite'));
+      expect(find.descendant(of: header, matching: invite), findsOneWidget);
+      expect(
+        find.descendant(
+          of: header,
+          matching: find.text('French · 1 participant', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getRect(invite).size.shortestSide,
+        greaterThanOrEqualTo(48),
+      );
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const ValueKey('room-send-comment')))
+            .onPressed,
+        isNull,
+      );
       await tester.enterText(composer, 'Keep this draft');
       expect(voice.draft, 'Keep this draft');
       expect(
@@ -250,6 +270,7 @@ void main() {
       );
       expect(find.text('Comment 5'), findsOneWidget);
       expect(find.byKey(const ValueKey('room-show-full-stage')), findsNothing);
+      expect(invite, findsNothing);
       expect(find.byKey(const ValueKey('room-play')), findsNothing);
       expect(find.byKey(const ValueKey('room-participation')), findsOneWidget);
       expect(find.byKey(const ValueKey('room-toolbar-leave')), findsOneWidget);

@@ -21,6 +21,17 @@ import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_message_bub
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
+bool _connectMessages(DmMessage first, DmMessage other) =>
+    first.kind == 'TEXT' &&
+    other.kind == 'TEXT' &&
+    first.senderId == other.senderId &&
+    !first.deleted &&
+    !other.deleted &&
+    !first.edited &&
+    !other.edited &&
+    first.createdAt.millisecondsSinceEpoch ~/ 60000 ==
+        other.createdAt.millisecondsSinceEpoch ~/ 60000;
+
 class LiveDmThreadScreen extends ConsumerStatefulWidget {
   const LiveDmThreadScreen(this.id, {super.key});
   final String id;
@@ -112,7 +123,6 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
     DmThread thread,
     DmMessage message,
     DmMessageAction action,
-    String me,
   ) async {
     if (thread.busy) return;
     switch (action) {
@@ -151,43 +161,6 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
           max: 1000,
         );
         if (edited != null && mounted) await thread.edit(message, edited);
-      case DmMessageAction.react:
-        final current = message.reactions
-            .where((entry) => entry.userId == me)
-            .firstOrNull
-            ?.emoji;
-        final emoji = await showModalBottomSheet<String>(
-          context: context,
-          useSafeArea: true,
-          showDragHandle: true,
-          builder: (context) => Padding(
-            padding: const EdgeInsets.all(Space.lg),
-            child: Wrap(
-              spacing: Space.sm,
-              children: [
-                for (final value in const [
-                  '❤️',
-                  '👍',
-                  '😂',
-                  '👏',
-                  '😊',
-                  '🔥',
-                  '😮',
-                  '😢',
-                  '🙏',
-                ])
-                  ChoiceChip(
-                    selected: current == value,
-                    label: Text(value, style: context.text.headlineSmall),
-                    onSelected: (_) => Navigator.pop(context, value),
-                  ),
-              ],
-            ),
-          ),
-        );
-        if (emoji != null && mounted) {
-          await thread.reaction(message, emoji == current ? null : emoji);
-        }
       case DmMessageAction.removeSelf:
       case DmMessageAction.removeEveryone:
         final everyone = action == DmMessageAction.removeEveryone;
@@ -253,7 +226,9 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
     final draft = ref.watch(dmDraftsProvider)[widget.id] ?? const DmDraft();
     final me = ref.watch(memberProfileProvider).asData?.value?.id ?? '';
     final voice = ref.watch(liveVoiceProvider);
-    final gifKey = ref.watch(configurationProvider).klipyApiKey;
+    final configuration = ref.watch(configurationProvider);
+    final gifKey = configuration.klipyApiKey;
+    final imageOrigin = Uri.tryParse(configuration.userOrigin);
     final language =
         ref.watch(memberProfileProvider).asData?.value?.nativeLanguage ?? 'en';
     return ListenableBuilder(
@@ -275,21 +250,37 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
         });
         return Scaffold(
           appBar: AppBar(
-            title: Text(thread.peer?.name ?? context.l.chats),
-            actions: [
-              if (chat != null) ...[
-                IconButton(
-                  tooltip: context.l.profile,
-                  onPressed: () => context.push(
-                    '/people/${Uri.encodeComponent(chat.peerId)}',
+            titleSpacing: 0,
+            title: Row(
+              spacing: Space.sm,
+              children: [
+                if (thread.peer case final peer?)
+                  PersonAvatar(
+                    peer.name,
+                    radius: 19,
+                    imageUrl: peer.avatar,
+                    imageOrigin: imageOrigin,
                   ),
-                  icon: const Icon(Icons.person_outline),
+                Expanded(
+                  child: Text(
+                    thread.peer?.name ?? context.l.chats,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
+              ],
+            ),
+            actions: [
+              if (chat != null)
                 PopupMenuButton<String>(
                   tooltip: context.l.moreActions,
                   enabled: !thread.busy,
                   onSelected: (action) async {
                     switch (action) {
+                      case 'profile':
+                        context.push(
+                          '/people/${Uri.encodeComponent(chat.peerId)}',
+                        );
                       case 'mute':
                         await thread.mute(
                           chat.muted
@@ -301,6 +292,10 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                     }
                   },
                   itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'profile',
+                      child: Text(context.l.profile),
+                    ),
                     PopupMenuItem(
                       value: 'mute',
                       child: Text(
@@ -317,7 +312,6 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                     ),
                   ],
                 ),
-              ],
             ],
           ),
           body: SafeArea(
@@ -374,22 +368,54 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                     );
                                   }
                                   final message = thread.messages[index];
+                                  final ownReaction = me.isEmpty
+                                      ? null
+                                      : message.reactions
+                                            .where(
+                                              (entry) => entry.userId == me,
+                                            )
+                                            .firstOrNull
+                                            ?.emoji;
                                   return DmMessageBubble(
                                     key: ValueKey(message.id),
                                     message: message,
                                     own: message.senderId == me,
+                                    connectedBefore:
+                                        index + 1 < thread.messages.length &&
+                                        _connectMessages(
+                                          message,
+                                          thread.messages[index + 1],
+                                        ),
+                                    connectedAfter:
+                                        index > 0 &&
+                                        _connectMessages(
+                                          message,
+                                          thread.messages[index - 1],
+                                        ),
                                     active: chat?.active == true,
                                     onReplyTap: message.reply == null
                                         ? null
                                         : () => context.push(
                                             '/chat/${Uri.encodeComponent(widget.id)}/message/${Uri.encodeComponent(message.reply!.messageId)}',
                                           ),
-                                    onAction: (action) => _messageAction(
-                                      thread,
-                                      message,
-                                      action,
-                                      me,
-                                    ),
+                                    selectedReaction: ownReaction,
+                                    onReaction:
+                                        chat?.active == true && me.isNotEmpty
+                                        ? (emoji) {
+                                            if (!thread.busy) {
+                                              unawaited(
+                                                thread.reaction(
+                                                  message,
+                                                  emoji == ownReaction
+                                                      ? null
+                                                      : emoji,
+                                                ),
+                                              );
+                                            }
+                                          }
+                                        : null,
+                                    onAction: (action) =>
+                                        _messageAction(thread, message, action),
                                   );
                                 },
                               ),
@@ -515,104 +541,109 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                   ],
                                 ),
                               ChatComposerInput(
-                                leading: [
-                                  if (chat?.active == true &&
-                                      draft.kind == 'TEXT' &&
-                                      !draft.hasContent &&
-                                      !draft.needsRetry &&
-                                      gifKey.trim().isNotEmpty &&
-                                      me.isNotEmpty)
-                                    IconButton(
-                                      tooltip: context.l.gif,
-                                      icon: const Icon(Icons.gif_box_outlined),
-                                      onPressed:
-                                          thread.busy ||
-                                              draft.hasContent ||
-                                              draft.needsRetry
-                                          ? null
-                                          : () async {
-                                              final gif =
-                                                  await showModalBottomSheet<
-                                                    RoomGif
-                                                  >(
-                                                    context: context,
-                                                    useSafeArea: true,
-                                                    isScrollControlled: true,
-                                                    showDragHandle: true,
-                                                    builder: (_) =>
-                                                        RoomGifPicker(
-                                                          apiKey: gifKey,
-                                                          customerId: me,
-                                                          language: language,
-                                                        ),
-                                                  );
-                                              if (gif != null &&
-                                                  mounted &&
-                                                  !_draft.hasContent) {
-                                                _store(
-                                                  DmDraft(
-                                                    text: gif.url,
-                                                    kind: 'GIF',
-                                                    replyTo: _draft.replyTo,
-                                                  ),
-                                                );
-                                                await _send(thread);
-                                              }
-                                            },
-                                    ),
-                                  if (chat?.active == true &&
-                                      draft.kind == 'TEXT' &&
-                                      !draft.hasContent &&
-                                      !draft.needsRetry &&
-                                      ref.watch(dmAudioSupportedProvider))
-                                    ListenableBuilder(
-                                      listenable: voice,
-                                      builder: (context, _) => IconButton(
-                                        tooltip:
-                                            voice.roomId != null || voice.busy
-                                            ? context.l.dmVoiceRoomActive
-                                            : context.l.dmVoiceNote,
-                                        icon: const Icon(Icons.mic_none),
+                                attachment:
+                                    chat?.active == true &&
+                                        draft.kind == 'TEXT' &&
+                                        !draft.hasContent &&
+                                        !draft.needsRetry &&
+                                        gifKey.trim().isNotEmpty &&
+                                        me.isNotEmpty
+                                    ? IconButton(
+                                        tooltip: context.l.gif,
+                                        icon: const Icon(
+                                          Icons.gif_box_outlined,
+                                        ),
                                         onPressed:
                                             thread.busy ||
                                                 draft.hasContent ||
-                                                draft.needsRetry ||
-                                                voice.roomId != null ||
-                                                voice.busy
+                                                draft.needsRetry
                                             ? null
                                             : () async {
-                                                final note =
+                                                final gif =
                                                     await showModalBottomSheet<
-                                                      DmVoiceNote
+                                                      RoomGif
                                                     >(
                                                       context: context,
                                                       useSafeArea: true,
                                                       isScrollControlled: true,
                                                       showDragHandle: true,
                                                       builder: (_) =>
-                                                          const DmVoiceCaptureSheet(),
+                                                          RoomGifPicker(
+                                                            apiKey: gifKey,
+                                                            customerId: me,
+                                                            language: language,
+                                                          ),
                                                     );
-                                                if (note == null ||
-                                                    !mounted ||
-                                                    _draft.hasContent ||
-                                                    voice.roomId != null ||
-                                                    voice.busy) {
-                                                  return;
+                                                if (gif != null &&
+                                                    mounted &&
+                                                    !_draft.hasContent) {
+                                                  _store(
+                                                    DmDraft(
+                                                      text: gif.url,
+                                                      kind: 'GIF',
+                                                      replyTo: _draft.replyTo,
+                                                    ),
+                                                  );
+                                                  await _send(thread);
                                                 }
-                                                _store(
-                                                  DmDraft(
-                                                    kind: 'VOICE_NOTE',
-                                                    voiceNote: note,
-                                                    replyTo: _draft.replyTo,
-                                                    replyPreview:
-                                                        _draft.replyPreview,
-                                                  ),
-                                                );
-                                                await _send(thread);
                                               },
-                                      ),
-                                    ),
-                                ],
+                                      )
+                                    : null,
+                                idleAction:
+                                    chat?.active == true &&
+                                        draft.kind == 'TEXT' &&
+                                        !draft.hasContent &&
+                                        !draft.needsRetry &&
+                                        ref.watch(dmAudioSupportedProvider)
+                                    ? ListenableBuilder(
+                                        listenable: voice,
+                                        builder: (context, _) => IconButton.filled(
+                                          tooltip:
+                                              voice.roomId != null || voice.busy
+                                              ? context.l.dmVoiceRoomActive
+                                              : context.l.dmVoiceNote,
+                                          icon: const Icon(Icons.mic_none),
+                                          onPressed:
+                                              thread.busy ||
+                                                  draft.hasContent ||
+                                                  draft.needsRetry ||
+                                                  voice.roomId != null ||
+                                                  voice.busy
+                                              ? null
+                                              : () async {
+                                                  final note =
+                                                      await showModalBottomSheet<
+                                                        DmVoiceNote
+                                                      >(
+                                                        context: context,
+                                                        useSafeArea: true,
+                                                        isScrollControlled:
+                                                            true,
+                                                        showDragHandle: true,
+                                                        builder: (_) =>
+                                                            const DmVoiceCaptureSheet(),
+                                                      );
+                                                  if (note == null ||
+                                                      !mounted ||
+                                                      _draft.hasContent ||
+                                                      voice.roomId != null ||
+                                                      voice.busy) {
+                                                    return;
+                                                  }
+                                                  _store(
+                                                    DmDraft(
+                                                      kind: 'VOICE_NOTE',
+                                                      voiceNote: note,
+                                                      replyTo: _draft.replyTo,
+                                                      replyPreview:
+                                                          _draft.replyPreview,
+                                                    ),
+                                                  );
+                                                  await _send(thread);
+                                                },
+                                        ),
+                                      )
+                                    : null,
                                 controller: _text,
                                 enabled: !thread.busy && !draft.needsRetry,
                                 maxLength: draft.kind == 'CORRECTION'

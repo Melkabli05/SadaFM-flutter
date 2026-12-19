@@ -256,7 +256,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
           (
             label: c.l.rooms,
             hint: null,
-            icon: const Icon(Icons.spatial_audio_off_outlined),
+            icon: const Icon(Icons.graphic_eq),
             selectedIcon: const Icon(Icons.graphic_eq),
           ),
           (
@@ -272,11 +272,13 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
               c,
               Icons.chat_bubble_outline,
               unreadChats,
+              communication: true,
             ),
             selectedIcon: sadaNavigationBadge(
               c,
               Icons.chat_bubble,
               unreadChats,
+              communication: true,
             ),
           ),
           (

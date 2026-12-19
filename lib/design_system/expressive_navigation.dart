@@ -8,13 +8,26 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 
 /// The tab's semantic hint retains the count even when a numeric badge
 /// would obscure its icon with enlarged system text.
-Widget sadaNavigationBadge(BuildContext context, IconData icon, int count) {
+Widget sadaNavigationBadge(
+  BuildContext context,
+  IconData icon,
+  int count, {
+  bool communication = false,
+}) {
   final child = Icon(icon);
   if (count <= 0) return child;
+  final backgroundColor = communication ? context.colors.primary : null;
+  final textColor = communication ? context.colors.onPrimary : null;
   if (MediaQuery.textScalerOf(context).scale(12) >= 21) {
-    return Badge(child: child);
+    return Badge(backgroundColor: backgroundColor, child: child);
   }
-  return Badge.count(count: count, maxCount: 99, child: child);
+  return Badge.count(
+    count: count,
+    maxCount: 99,
+    backgroundColor: backgroundColor,
+    textColor: textColor,
+    child: child,
+  );
 }
 
 /// Presentation only. Branch selection and Create are owned by the app shell.

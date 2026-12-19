@@ -754,12 +754,9 @@ void main() {
     await tester.tap(find.byTooltip('Clear reply'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(composer).controller!.text, draft);
-    final sendButton = find.ancestor(
-      of: find.byIcon(Icons.send),
-      matching: find.byType(IconButton),
-    );
+    final sendButton = find.byKey(const ValueKey('room-send-comment'));
     expect(tester.widget<IconButton>(sendButton).onPressed, isNotNull);
-    await tester.tap(find.byIcon(Icons.send));
+    await tester.tap(sendButton);
     await tester.pumpAndSettle();
     expect(attempts, 1);
     expect(voice.draft, draft);
@@ -790,7 +787,7 @@ void main() {
     expect(voice.connected, isTrue);
     expect(tester.widget<TextField>(composer).controller!.text, draft);
 
-    await tester.tap(find.byIcon(Icons.send));
+    await tester.tap(sendButton);
     await tester.pumpAndSettle();
     expect(attempts, 2);
     expect(voice.draft, isEmpty);

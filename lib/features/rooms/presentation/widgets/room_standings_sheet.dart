@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
@@ -49,6 +50,14 @@ String _modeLabel(BuildContext context, RoomStandingMode mode) =>
       RoomStandingMode.story => context.l.storyChain,
     };
 
+IconData _modeIcon(RoomStandingMode mode) => switch (mode) {
+  RoomStandingMode.overall => Icons.emoji_events_outlined,
+  RoomStandingMode.quiz => activityIcon('QUIZ_ROUND'),
+  RoomStandingMode.word => activityIcon('WORD_CHALLENGE'),
+  RoomStandingMode.truths => activityIcon('TWO_TRUTHS'),
+  RoomStandingMode.story => activityIcon('FINISH_SENTENCE'),
+};
+
 class _RoomStandings extends StatelessWidget {
   const _RoomStandings({
     required this.voice,
@@ -89,6 +98,13 @@ class _RoomStandings extends StatelessWidget {
               ),
               child: Row(
                 children: [
+                  SadaAccentIcon(
+                    icon: _modeIcon(initialMode),
+                    accent: initialMode == RoomStandingMode.overall
+                        ? SadaAccent.ocean
+                        : SadaAccent.lavender,
+                  ),
+                  const SizedBox(width: Space.sm),
                   Expanded(
                     child: Text(
                       context.l.roomStandings,
@@ -108,7 +124,11 @@ class _RoomStandings extends StatelessWidget {
               tabAlignment: TabAlignment.start,
               tabs: [
                 for (final mode in RoomStandingMode.values)
-                  Tab(text: _modeLabel(context, mode)),
+                  Tab(
+                    icon: Icon(_modeIcon(mode), size: 18),
+                    text: _modeLabel(context, mode),
+                    iconMargin: const EdgeInsets.only(bottom: Space.xs),
+                  ),
               ],
             ),
             Expanded(
@@ -166,14 +186,14 @@ class _StandingRows extends StatelessWidget {
       final entry = standings[index - (stale ? 1 : 0)];
       final isMe = entry.userId == currentUserId;
       final ink = isMe
-          ? context.colors.onSecondaryContainer
+          ? context.colors.onPrimaryContainer
           : context.colors.onSurface;
       return Padding(
         key: ValueKey(entry.userId),
         padding: const EdgeInsets.only(bottom: Space.xs),
         child: Material(
           color: isMe
-              ? context.colors.secondaryContainer
+              ? context.colors.primaryContainer
               : context.colors.surfaceContainer,
           shape: SadaShapes.large,
           child: ListTile(

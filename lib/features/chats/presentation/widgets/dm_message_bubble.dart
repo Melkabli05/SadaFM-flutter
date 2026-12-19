@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show Bidi, DateFormat;
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_bubble_frame.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_message_actions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -14,7 +15,6 @@ enum DmMessageAction {
   copy,
   correct,
   edit,
-  react,
   removeSelf,
   removeEveryone,
   report,
@@ -27,21 +27,27 @@ class DmMessageBubble extends StatefulWidget {
     required this.active,
     this.onAction,
     this.onReplyTap,
+    this.onReaction,
+    this.selectedReaction,
     this.highlighted = false,
+    this.connectedBefore = false,
+    this.connectedAfter = false,
     super.key,
   });
   final DmMessage message;
   final bool own, active;
   final ValueChanged<DmMessageAction>? onAction;
   final VoidCallback? onReplyTap;
-  final bool highlighted;
+  final ValueChanged<String>? onReaction;
+  final String? selectedReaction;
+  final bool highlighted, connectedBefore, connectedAfter;
 
   @override
   State<DmMessageBubble> createState() => _DmMessageBubbleState();
 }
 
 class _DmMessageBubbleState extends State<DmMessageBubble> {
-  final menu = GlobalKey<PopupMenuButtonState<DmMessageAction>>();
+  final menu = MenuController();
 
   @override
   Widget build(BuildContext context) {
@@ -62,62 +68,68 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
           'static.klipy.com',
         ].contains(gif.host);
     final hasActions = !message.deleted && onAction != null;
+    final hasGif = !message.deleted && message.kind == 'GIF' && allowedGif;
+    final time = message.edited
+        ? '${context.l.dmEdited} · $timestamp'
+        : timestamp;
+    final body = message.body ?? context.l.message;
     return ChatBubbleFrame(
       own: own,
       highlighted: widget.highlighted,
-      onLongPress: hasActions
-          ? () => menu.currentState?.showButtonMenu()
-          : null,
+      connectedBefore: widget.connectedBefore,
+      connectedAfter: widget.connectedAfter,
+      transparentMedia: hasGif,
+      onLongPress: hasActions ? menu.open : null,
       action: hasActions
-          ? KeyedSubtree(
+          ? ChatMessageActions<DmMessageAction>(
               key: ValueKey('dm-actions-${message.id}'),
-              child: PopupMenuButton<DmMessageAction>(
-                key: menu,
-                tooltip: context.l.moreActions,
-                icon: const Icon(Icons.more_horiz),
-                onSelected: onAction,
-                itemBuilder: (context) => [
-                  if (active)
-                    PopupMenuItem(
-                      value: DmMessageAction.reply,
-                      child: Text(context.l.reply),
-                    ),
-                  if (message.body != null)
-                    PopupMenuItem(
-                      value: DmMessageAction.copy,
-                      child: Text(context.l.dmCopy),
-                    ),
-                  if (active)
-                    PopupMenuItem(
-                      value: DmMessageAction.react,
-                      child: Text(context.l.dmReact),
-                    ),
-                  if (active && !own && message.kind == 'TEXT')
-                    PopupMenuItem(
-                      value: DmMessageAction.correct,
-                      child: Text(context.l.dmCorrection),
-                    ),
-                  if (active && own && message.kind == 'TEXT')
-                    PopupMenuItem(
-                      value: DmMessageAction.edit,
-                      child: Text(context.l.dmEdit),
-                    ),
-                  PopupMenuItem(
-                    value: DmMessageAction.removeSelf,
-                    child: Text(context.l.dmDeleteForMe),
+              controller: menu,
+              onReaction: active ? widget.onReaction : null,
+              selectedReaction: widget.selectedReaction,
+              onAction: onAction,
+              items: [
+                if (active)
+                  (
+                    value: DmMessageAction.reply,
+                    label: context.l.reply,
+                    icon: Icons.reply,
                   ),
-                  if (own && active)
-                    PopupMenuItem(
-                      value: DmMessageAction.removeEveryone,
-                      child: Text(context.l.dmDeleteEveryone),
-                    ),
-                  if (!own)
-                    PopupMenuItem(
-                      value: DmMessageAction.report,
-                      child: Text(context.l.dmReport),
-                    ),
-                ],
-              ),
+                if (message.body != null)
+                  (
+                    value: DmMessageAction.copy,
+                    label: context.l.dmCopy,
+                    icon: Icons.copy,
+                  ),
+                if (active && !own && message.kind == 'TEXT')
+                  (
+                    value: DmMessageAction.correct,
+                    label: context.l.dmCorrection,
+                    icon: Icons.spellcheck,
+                  ),
+                if (active && own && message.kind == 'TEXT')
+                  (
+                    value: DmMessageAction.edit,
+                    label: context.l.dmEdit,
+                    icon: Icons.edit_outlined,
+                  ),
+                if (!own)
+                  (
+                    value: DmMessageAction.report,
+                    label: context.l.dmReport,
+                    icon: Icons.flag_outlined,
+                  ),
+                (
+                  value: DmMessageAction.removeSelf,
+                  label: context.l.dmDeleteForMe,
+                  icon: Icons.delete_outline,
+                ),
+                if (own && active)
+                  (
+                    value: DmMessageAction.removeEveryone,
+                    label: context.l.dmDeleteEveryone,
+                    icon: Icons.delete_forever_outlined,
+                  ),
+              ],
             )
           : null,
       footer: !message.deleted && message.reactions.isNotEmpty
@@ -154,7 +166,7 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
             )
           else if (message.invitation case final invite?)
             _InvitationCard(invitation: invite)
-          else if (message.kind == 'GIF' && allowedGif)
+          else if (hasGif)
             ClipRRect(
               borderRadius: BorderRadius.circular(Space.sm),
               child: Image.network(
@@ -177,19 +189,16 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
             if (message.correctedBody case final corrected?) Text(corrected),
           ] else
             Text(
-              message.body ?? context.l.message,
-              textDirection:
-                  Bidi.detectRtlDirectionality(
-                    message.body ?? context.l.message,
-                  )
+              body,
+              semanticsLabel: widget.connectedAfter ? '$body, $time' : null,
+              textDirection: Bidi.detectRtlDirectionality(body)
                   ? TextDirection.rtl
                   : TextDirection.ltr,
             ),
-          const SizedBox(height: Space.xs),
-          Text(
-            message.edited ? '${context.l.dmEdited} · $timestamp' : timestamp,
-            style: context.text.labelSmall,
-          ),
+          if (!widget.connectedAfter) ...[
+            const SizedBox(height: Space.xs),
+            Text(time, style: context.text.labelSmall),
+          ],
         ],
       ),
     );

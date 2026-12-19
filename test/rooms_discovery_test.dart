@@ -10,7 +10,6 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
@@ -520,6 +519,12 @@ void main() {
     await tester.pumpAndSettle();
 
     final banner = find.byType(DailyConversationCard);
+    final directory = find.text('Happening now');
+    expect(directory, findsOneWidget);
+    expect(
+      tester.getBottomLeft(banner).dy,
+      lessThan(tester.getTopLeft(directory).dy),
+    );
     final before = tester
         .widgetList<Text>(
           find.descendant(of: banner, matching: find.byType(Text)),
@@ -577,7 +582,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('More languages'));
     await tester.pumpAndSettle();
-    expect(find.byType(LanguagePickerScreen), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('language-picker-bottom-sheet')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey('language-picker-search')),
       findsOneWidget,
@@ -906,10 +914,21 @@ void main() {
     semantics.dispose();
     expect(find.text('Nora'), findsNothing);
     final action = find.widgetWithText(FilledButton, 'Join room');
+    final host = find.text('Camille');
+    final hostDetails = find.text('Host · 3 participants');
+    expect(hostDetails, findsOneWidget);
     expect(
-      tester.getCenter(find.text('Hosted by Camille')).dy,
-      closeTo(tester.getCenter(action).dy, 1),
+      tester.getCenter(action).dy,
+      inInclusiveRange(
+        tester.getTopLeft(host).dy,
+        tester.getBottomLeft(hostDetails).dy,
+      ),
     );
+    await tester.tap(find.byTooltip('Hosted by Camille'));
+    expect(openedProfile, 'host');
+    await tester.tap(find.byTooltip('Nora'));
+    expect(openedProfile, 'speaker');
+    openedProfile = null;
     await tester.tap(find.text('A room to join'));
     await tester.pumpAndSettle();
     expect(actions, 0);

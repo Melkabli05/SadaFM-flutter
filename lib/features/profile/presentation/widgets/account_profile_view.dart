@@ -48,6 +48,36 @@ class AccountProfileView extends StatelessWidget {
         username: member.username,
         avatarUrl: member.avatarUrl,
         imageOrigin: imageOrigin,
+        summary: switch (member.socialStats) {
+          final stats? => LayoutBuilder(
+            builder: (context, bounds) {
+              final links = [
+                _ProfileConnectionLink(
+                  key: const ValueKey('profile-followers'),
+                  title: context.l.followers,
+                  count: stats.followerCount,
+                  onTap: onOpenFollowers,
+                ),
+                _ProfileConnectionLink(
+                  key: const ValueKey('profile-following'),
+                  title: context.l.following,
+                  count: stats.followingCount,
+                  onTap: onOpenFollowing,
+                ),
+              ];
+              return bounds.maxWidth >= 288 &&
+                      !SadaLayout.stacksForLargeText(context, at: 14)
+                  ? Row(
+                      spacing: Space.sm,
+                      children: [
+                        for (final link in links) Expanded(child: link),
+                      ],
+                    )
+                  : Column(spacing: Space.xs, children: links);
+            },
+          ),
+          null => null,
+        },
         actions: Wrap(
           spacing: Space.sm,
           runSpacing: Space.sm,
@@ -62,34 +92,6 @@ class AccountProfileView extends StatelessWidget {
           ],
         ),
       ),
-      if (member.socialStats case final stats?) ...[
-        const SizedBox(height: Space.sm),
-        LayoutBuilder(
-          builder: (context, bounds) {
-            final links = [
-              _ProfileConnectionLink(
-                key: const ValueKey('profile-followers'),
-                title: context.l.followers,
-                count: stats.followerCount,
-                onTap: onOpenFollowers,
-              ),
-              _ProfileConnectionLink(
-                key: const ValueKey('profile-following'),
-                title: context.l.following,
-                count: stats.followingCount,
-                onTap: onOpenFollowing,
-              ),
-            ];
-            return bounds.maxWidth >= 288 &&
-                    !SadaLayout.stacksForLargeText(context, at: 14)
-                ? Row(
-                    spacing: Space.sm,
-                    children: [for (final link in links) Expanded(child: link)],
-                  )
-                : Column(spacing: Space.xs, children: links);
-          },
-        ),
-      ],
       const SizedBox(height: Space.lg),
       const LanguageMatrixSection(userId: 'me', editable: true),
       const SizedBox(height: Space.lg),
@@ -147,16 +149,18 @@ class _ProfileConnectionLink extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.surfaceContainerLow,
-    shape: SadaShapes.large,
-    clipBehavior: Clip.antiAlias,
-    child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
-      title: Text('$count', style: context.text.titleLarge),
-      subtitle: Text(title),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onTap,
+    style: TextButton.styleFrom(
+      alignment: AlignmentDirectional.centerStart,
+      minimumSize: const Size(0, Space.xxxxl),
+    ),
+    child: Wrap(
+      spacing: Space.xs,
+      children: [
+        Text('$count', style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(title),
+      ],
     ),
   );
 }

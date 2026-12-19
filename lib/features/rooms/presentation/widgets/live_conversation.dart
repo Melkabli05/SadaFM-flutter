@@ -74,8 +74,7 @@ class LiveConversation extends StatelessWidget {
     final contextControls = [
       if (showPoll && poll != null)
         _buildPoll(context, poll, canSendRoomActions),
-      if (showContext && (room.chatTopic != null || isHost))
-        _buildTopic(context, canSendRoomActions, isHost),
+      if (showContext && room.chatTopic != null) _buildTopic(context),
       if (showContext && isHost && room.mutedCommenters.isNotEmpty)
         _buildMutedCommenters(context, {
           for (final entry in participants.entries) entry.key: entry.value.name,
@@ -111,9 +110,17 @@ class LiveConversation extends StatelessWidget {
               height: Space.xxxxl,
             ),
             onPressed: onToggleCommentsFocus,
-            icon: Icon(
-              commentsFocused ? Icons.close_fullscreen : Icons.open_in_full,
-            ),
+            icon: Icon(commentsFocused ? Icons.expand_less : Icons.expand_more),
+          ),
+        if (showContext && isHost)
+          IconButton(
+            tooltip: room.chatTopic == null
+                ? context.l.setChatTopic
+                : context.l.editChatTopic,
+            onPressed: canSendRoomActions
+                ? () => _editTopic(context, room.chatTopic)
+                : null,
+            icon: const Icon(Icons.edit_note),
           ),
       ],
     );
@@ -123,7 +130,7 @@ class LiveConversation extends StatelessWidget {
           final commentsFloor =
               MediaQuery.textScalerOf(context).scale(16) * 2 + Space.md;
           final showHeader =
-              onToggleCommentsFocus != null &&
+              (onToggleCommentsFocus != null || (showContext && isHost)) &&
               constraints.maxHeight >= commentsFloor + Space.xxxxl;
           final contextLimit =
               (constraints.maxHeight -
@@ -218,7 +225,7 @@ class LiveConversation extends StatelessWidget {
     ),
   );
 
-  Widget _buildTopic(BuildContext context, bool canAct, bool isHost) => Padding(
+  Widget _buildTopic(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Space.sm),
     child: Row(
       children: [
@@ -230,22 +237,12 @@ class LiveConversation extends StatelessWidget {
         const SizedBox(width: Space.sm),
         Expanded(
           child: Text(
-            room.chatTopic ?? context.l.setChatTopic,
+            room.chatTopic!,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: context.text.bodyMedium,
           ),
         ),
-        if (isHost)
-          IconButton(
-            tooltip: room.chatTopic == null
-                ? context.l.setChatTopic
-                : context.l.editChatTopic,
-            onPressed: canAct
-                ? () => _editTopic(context, room.chatTopic)
-                : null,
-            icon: const Icon(Icons.edit_outlined),
-          ),
       ],
     ),
   );
@@ -670,11 +667,13 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
           focusNode: widget.focusNode,
           onChanged: _onDraftChanged,
           onSend: canSend ? _sendText : null,
-          leading: gifEnabled
-              ? IconButton(
-                  tooltip: context.l.openGifs,
-                  onPressed: canSend ? _openGifPicker : null,
-                  icon: const Icon(Icons.gif_box_outlined),
+          attachmentAction: gifEnabled
+              ? Tooltip(
+                  message: context.l.openGifs,
+                  child: TextButton(
+                    onPressed: canSend ? _openGifPicker : null,
+                    child: Text(context.l.gif),
+                  ),
                 )
               : null,
         ),

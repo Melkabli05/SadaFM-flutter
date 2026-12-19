@@ -95,6 +95,13 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                         username: m.username,
                         avatarUrl: m.avatarUrl,
                         imageOrigin: imageOrigin,
+                        compactPublic: true,
+                        summary: Text(
+                          '${value.followers} ${c.l.followers}',
+                          style: c.text.bodyMedium?.copyWith(
+                            color: c.colors.onSurfaceVariant,
+                          ),
+                        ),
                         actions: own
                             ? null
                             : Wrap(
@@ -129,20 +136,6 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                             label: Text(c.l.joinLiveRoom),
                           ),
                         ),
-                      const SizedBox(height: Space.sm),
-                      Text(
-                        '${c.l.followers} · ${value.followers}',
-                        style: c.text.bodyMedium?.copyWith(
-                          color: c.colors.onSurfaceVariant,
-                        ),
-                      ),
-                      if (!own && m.matchExplanation != null)
-                        for (final reason in m.matchExplanation!.reasons.take(
-                          3,
-                        ))
-                          MatchReasonLabel(reason),
-                      const SizedBox(height: Space.lg),
-                      LanguageMatrixSection(userId: m.id, editable: own),
                       const SizedBox(height: Space.lg),
                       if (m.bio.trim().isNotEmpty) ...[
                         Text(c.l.aboutMe, style: c.text.titleLarge),
@@ -150,6 +143,13 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                         Text(m.bio),
                         const SizedBox(height: Space.lg),
                       ],
+                      LanguageMatrixSection(userId: m.id, editable: own),
+                      if (!own && m.matchExplanation != null)
+                        for (final reason in m.matchExplanation!.reasons.take(
+                          3,
+                        ))
+                          MatchReasonLabel(reason),
+                      const SizedBox(height: Space.lg),
                       ProfileDetailsSummary(m.details),
                       if (!own)
                         TextButton.icon(

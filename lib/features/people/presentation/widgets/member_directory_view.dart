@@ -95,15 +95,27 @@ class MemberDirectoryView extends StatelessWidget {
         title: Text(title),
         actions: [
           if (_isDirectory) ...[
-            IconButton(
-              tooltip: context.l.partnerMatchInfoTitle,
-              onPressed: onOpenMatchInfo,
-              icon: const Icon(Icons.info_outline),
+            ListenableBuilder(
+              listenable: searchController,
+              builder: (context, _) =>
+                  _isForYou && searchController.text.trim().isEmpty
+                  ? IconButton(
+                      tooltip: context.l.partnerMatchInfoTitle,
+                      onPressed: onOpenMatchInfo,
+                      icon: const Icon(Icons.info_outline),
+                    )
+                  : const SizedBox.shrink(),
             ),
-            IconButton(
-              tooltip: context.l.refresh,
-              onPressed: isLoading ? null : onRefresh,
-              icon: const Icon(Icons.refresh),
+            PopupMenuButton<VoidCallback>(
+              tooltip: context.l.moreActions,
+              onSelected: (action) => action(),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  enabled: !isLoading,
+                  value: onRefresh,
+                  child: Text(context.l.refresh),
+                ),
+              ],
             ),
           ],
         ],

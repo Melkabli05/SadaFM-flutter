@@ -1,6 +1,7 @@
 import 'package:sadafm_mobile/design_system/expressive_toolbar.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
@@ -118,13 +119,19 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final canHost = room.owned || room.host == 'Jilali';
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: RoomHeaderTitle.toolbarHeight(context),
+        titleSpacing: Space.xs,
         leading: IconButton(
           tooltip: context.l.minimize,
-          icon: const Icon(Icons.keyboard_arrow_down),
+          icon: const Icon(Icons.chevron_left),
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/rooms'),
         ),
-        title: Text(room.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: RoomHeaderTitle(
+          title: room.title,
+          language: room.language,
+          count: room.count,
+        ),
       ),
       body: SafeArea(
         child: Column(
@@ -140,10 +147,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       spacing: Space.sm,
                       runSpacing: Space.xs,
                       children: [
-                        Text(
-                          languageLabel(context, room.language),
-                          style: context.text.labelMedium,
-                        ),
                         if (room.nativeLanguage case final spoken?)
                           Text(
                             languageLabel(context, spoken),
@@ -207,7 +210,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               ),
             ),
             Material(
-              color: context.colors.surface,
+              color: context.colors.surfaceContainerLow,
               child: Center(
                 heightFactor: 1,
                 child: ConstrainedBox(

@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/live_alert_row.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/widgets/alerts_filter_bar.dart';
 
 class LiveAlertsView extends StatelessWidget {
   const LiveAlertsView({
@@ -168,16 +169,10 @@ class LiveAlertsView extends StatelessWidget {
       NotificationFilter.live: context.l.rooms,
       NotificationFilter.social: context.l.social,
     };
-    return SadaFilterRow(
-      children: [
-        for (final entry in labels.entries)
-          ChoiceChip(
-            key: ValueKey(entry.key),
-            label: Text(entry.value),
-            selected: filter == entry.key,
-            onSelected: busy ? null : (_) => onSetFilter(entry.key),
-          ),
-      ],
+    return AlertsFilterBar(
+      options: labels,
+      value: filter,
+      onChanged: busy ? null : onSetFilter,
     );
   }
 
@@ -190,17 +185,19 @@ class LiveAlertsView extends StatelessWidget {
       final entries = items.where((item) => alertDay(item, now) == day);
       final groups = groupAlerts(entries);
       if (groups.isEmpty) continue;
-      yield Padding(
-        padding: const EdgeInsets.only(top: Space.md, bottom: Space.sm),
-        child: Semantics(
-          header: true,
-          child: Text(switch (day) {
-            AlertDay.today => context.l.today,
-            AlertDay.yesterday => context.l.alertYesterday,
-            AlertDay.earlier => context.l.earlier,
-          }, style: context.text.labelLarge),
-        ),
-      );
+      if (filter != NotificationFilter.unread) {
+        yield Padding(
+          padding: const EdgeInsets.only(top: Space.md, bottom: Space.sm),
+          child: Semantics(
+            header: true,
+            child: Text(switch (day) {
+              AlertDay.today => context.l.today,
+              AlertDay.yesterday => context.l.alertYesterday,
+              AlertDay.earlier => context.l.earlier,
+            }, style: context.text.labelLarge),
+          ),
+        );
+      }
       for (final (index, group) in groups.indexed) {
         if (index != 0) yield const SizedBox(height: Space.xs);
         if (group.length == 1) {
@@ -272,7 +269,7 @@ class LiveAlertsView extends StatelessWidget {
     return Material(
       color: unread == 0
           ? context.colors.surfaceContainerLow
-          : context.colors.primaryContainer,
+          : context.colors.surfaceContainer,
       shape: SadaShapes.surface,
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -291,7 +288,7 @@ class LiveAlertsView extends StatelessWidget {
                   ),
             shape: const Border(),
             collapsedShape: const Border(),
-            leading: const Icon(Icons.dynamic_feed_outlined),
+            leading: _DigestAvatar(items: items, imageOrigin: imageOrigin),
             childrenPadding: const EdgeInsets.symmetric(
               horizontal: Space.sm,
               vertical: Space.xs,
@@ -410,3 +407,59 @@ bool _matchesFilter(InboxItem item, NotificationFilter filter) =>
             item.type == 'COMMENT_MENTION' ||
             item.type == 'COMMENT_REPLY',
     };
+
+class _DigestAvatar extends StatelessWidget {
+  const _DigestAvatar({required this.items, required this.imageOrigin});
+
+  final List<InboxItem> items;
+  final Uri imageOrigin;
+
+  @override
+  Widget build(BuildContext context) {
+    final first = items.first;
+    final accent = switch (first.type) {
+      'NEW_FOLLOWER' => SadaAccent.coral,
+      'HOST_WENT_LIVE' => SadaAccent.ocean,
+      _ => SadaAccent.lavender,
+    };
+    final isFollowerDigest = first.type == 'NEW_FOLLOWER';
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: isFollowerDigest ? 48 : 40,
+        height: 40,
+        child: Stack(
+          alignment: AlignmentDirectional.centerStart,
+          children: [
+            PersonAvatar(
+              first.actor ?? '',
+              radius: isFollowerDigest ? 15 : 19,
+              imageUrl: first.actorAvatarUrl,
+              imageOrigin: imageOrigin,
+            ),
+            if (isFollowerDigest)
+              PositionedDirectional(
+                end: 0,
+                child: PersonAvatar(
+                  items[1].actor ?? '',
+                  radius: 15,
+                  imageUrl: items[1].actorAvatarUrl,
+                  imageOrigin: imageOrigin,
+                ),
+              )
+            else
+              Align(
+                alignment: AlignmentDirectional.bottomEnd,
+                child: SadaAccentIcon(
+                  icon: first.type == 'HOST_WENT_LIVE'
+                      ? Icons.graphic_eq
+                      : Icons.forum_outlined,
+                  accent: accent,
+                  extent: 20,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

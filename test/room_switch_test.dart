@@ -195,8 +195,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('French practice'), findsOneWidget);
-    expect(find.text('French'), findsOneWidget);
-    expect(find.text('2 participants'), findsOneWidget);
+    expect(
+      find.text('French · 2 participants', findRichText: true),
+      findsOneWidget,
+    );
     expect(find.text('Travel stories'), findsOneWidget);
     await tester.tap(find.text('Leave and join'));
     await tester.pumpAndSettle();

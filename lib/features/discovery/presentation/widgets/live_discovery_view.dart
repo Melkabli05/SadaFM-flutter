@@ -181,15 +181,7 @@ class LiveDiscoveryView extends StatelessWidget {
                     ),
                     sliver: SliverList.list(
                       children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            context.l.liveConversations,
-                            style: context.text.titleLarge,
-                          ),
-                        ),
                         if (featuredRoom case final room?) ...[
-                          const SizedBox(height: Space.sm),
                           _FeaturedRoomBanner(
                             room: room,
                             followedHost: followedHosts.contains(room.hostId),
@@ -198,8 +190,22 @@ class LiveDiscoveryView extends StatelessWidget {
                                 ? () => onOpenRoom(room)
                                 : null,
                           ),
+                          const SizedBox(height: Space.md),
+                        ] else if (showPrompt) ...[
+                          DailyConversationCard(
+                            prompt: prompt,
+                            onStartRoom: onStartPrompt,
+                            onRotatePrompt: onRotatePrompt,
+                            onDismiss: onDismissPrompt,
+                          ),
+                          const SizedBox(height: Space.md),
                         ],
                         if (!hasQuery) const LastRoomSummaryCard(),
+                        DiscoveryDirectoryHeading(
+                          liveCount: availabilityUnknown || isLoading
+                              ? 0
+                              : recommendedRooms.length + otherRooms.length,
+                        ),
                         if (searchOpen) ...[
                           const SizedBox(height: Space.sm),
                           TextField(
@@ -298,37 +304,7 @@ class LiveDiscoveryView extends StatelessWidget {
                         ],
                       ),
                     ),
-                  if (showPrompt)
-                    SliverPadding(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        horizontalPadding,
-                        0,
-                        horizontalPadding,
-                        Space.sm,
-                      ),
-                      sliver: SliverToBoxAdapter(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (selectedLanguage == null) ...[
-                              Text(
-                                context.l.quietRoomsTitle,
-                                style: context.text.titleMedium,
-                              ),
-                              const SizedBox(height: Space.sm),
-                            ],
-                            DailyConversationCard(
-                              prompt: prompt,
-                              onStartRoom: onStartPrompt,
-                              onRotatePrompt: onRotatePrompt,
-                              onDismiss: onDismissPrompt,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                   if (!hasRooms &&
-                      !(showPrompt && selectedLanguage == null) &&
                       !isLoading &&
                       liveDirectoryError == null &&
                       loadError == null)
@@ -555,6 +531,36 @@ class LiveDiscoveryView extends StatelessWidget {
   );
 }
 
+/// Shared directory heading for the signed-in app and its offline preview.
+class DiscoveryDirectoryHeading extends StatelessWidget {
+  const DiscoveryDirectoryHeading({required this.liveCount, super.key});
+
+  final int liveCount;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: Space.sm,
+    runSpacing: Space.xs,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          context.l.discoveryHappeningNow,
+          style: context.text.titleLarge,
+        ),
+      ),
+      if (liveCount > 0)
+        Text(
+          context.l.discoveryLiveCount(liveCount),
+          style: context.text.labelLarge?.copyWith(
+            color: context.colors.onSurfaceVariant,
+          ),
+        ),
+    ],
+  );
+}
+
 class _FeaturedRoomBanner extends StatelessWidget {
   const _FeaturedRoomBanner({
     required this.room,
@@ -618,8 +624,9 @@ class _FeaturedRoomBanner extends StatelessWidget {
               room.title,
               style: context.text.titleLarge?.copyWith(color: foreground),
             ),
+            const SizedBox(height: Space.sm),
             Align(
-              alignment: AlignmentDirectional.centerEnd,
+              alignment: AlignmentDirectional.centerStart,
               child: FilledButton(
                 onPressed: onJoin,
                 child: Text(

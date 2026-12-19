@@ -9,6 +9,8 @@ class MemberIdentityHeader extends StatelessWidget {
     required this.avatarUrl,
     required this.imageOrigin,
     this.actions,
+    this.summary,
+    this.compactPublic = false,
     super.key,
   });
 
@@ -17,22 +19,26 @@ class MemberIdentityHeader extends StatelessWidget {
   final String? avatarUrl;
   final Uri? imageOrigin;
   final Widget? actions;
+  final Widget? summary;
+  final bool compactPublic;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: context.colors.surfaceContainerLow,
+    color: compactPublic
+        ? Colors.transparent
+        : context.colors.surfaceContainerLow,
     shape: SadaShapes.expressiveSurface,
     child: Padding(
-      padding: const EdgeInsets.all(Space.lg),
+      padding: compactPublic ? EdgeInsets.zero : const EdgeInsets.all(Space.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               PersonAvatar(
                 name,
-                radius: SadaLayout.stacksForLargeText(context) ? 24 : 30,
+                radius: SadaLayout.stacksForLargeText(context) ? 26 : 36,
                 imageUrl: avatarUrl,
                 imageOrigin: imageOrigin,
               ),
@@ -59,6 +65,7 @@ class MemberIdentityHeader extends StatelessWidget {
               ),
             ],
           ),
+          if (summary != null) ...[const SizedBox(height: Space.sm), summary!],
           if (actions != null) ...[const SizedBox(height: Space.md), actions!],
         ],
       ),

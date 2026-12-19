@@ -73,11 +73,12 @@ class AccountPreferencesForm extends StatelessWidget {
 
   Widget _buildAppearanceSection(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final preferredWidth = (constraints.maxWidth - 2 * Space.xs) / 3;
-      final minimumWidth = MediaQuery.textScalerOf(context).scale(96);
+      const gap = Space.xs;
+      final preferredWidth = (constraints.maxWidth - 2 * gap) / 3;
+      final minimumWidth = MediaQuery.textScalerOf(context).scale(80);
       return Wrap(
-        spacing: Space.xs,
-        runSpacing: Space.xs,
+        spacing: gap,
+        runSpacing: gap,
         children: [
           for (final (mode, label, icon) in [
             (ThemeMode.system, context.l.system, Icons.settings_brightness),
@@ -92,12 +93,14 @@ class AccountPreferencesForm extends StatelessWidget {
                 selected: preferences.theme == mode,
                 child: FilledButton.tonal(
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 72),
+                    minimumSize: const Size(0, 100),
                     padding: const EdgeInsets.all(Space.sm),
-                    shape: SadaShapes.large,
+                    shape: preferences.theme == mode
+                        ? SadaShapes.expressiveSurface
+                        : SadaShapes.large,
                     backgroundColor: preferences.theme == mode
                         ? context.colors.primaryContainer
-                        : context.colors.surfaceContainerHighest,
+                        : context.colors.surfaceContainerLow,
                     foregroundColor: preferences.theme == mode
                         ? context.colors.onPrimaryContainer
                         : context.colors.onSurface,
@@ -110,16 +113,17 @@ class AccountPreferencesForm extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(icon),
-                      const SizedBox(height: Space.xs),
-                      Text(label, textAlign: TextAlign.center),
-                      const SizedBox(height: Space.xs),
-                      SizedBox(
-                        height: 16,
-                        child: preferences.theme == mode
-                            ? const Icon(Icons.check_circle_outline, size: 16)
-                            : null,
+                      Stack(
+                        alignment: AlignmentDirectional.topEnd,
+                        children: [
+                          _ThemeSample(mode),
+                          if (preferences.theme == mode)
+                            const Icon(Icons.check_circle_outline, size: 16),
+                        ],
                       ),
+                      const SizedBox(height: Space.xs),
+                      Icon(icon, size: 18),
+                      Text(label, textAlign: TextAlign.center),
                     ],
                   ),
                 ),
@@ -319,5 +323,68 @@ class SettingsSection extends StatelessWidget {
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,
     ),
+  );
+}
+
+class _ThemeSample extends StatelessWidget {
+  const _ThemeSample(this.mode);
+
+  final ThemeMode mode;
+
+  @override
+  Widget build(BuildContext context) {
+    final light = SadaTheme.light.colorScheme;
+    final dark = SadaTheme.dark.colorScheme;
+    final colors = mode == ThemeMode.dark ? dark : light;
+    return ExcludeSemantics(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 96),
+        child: AspectRatio(
+          aspectRatio: 2,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(Space.xs),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.surface,
+                gradient: mode == ThemeMode.system
+                    ? LinearGradient(
+                        colors: [light.surface, dark.surface],
+                        stops: const [0.5, 0.5],
+                      )
+                    : null,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(Space.xs),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _bar(colors.primary.withValues(alpha: 0.56)),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Expanded(flex: 2, child: _bar(colors.primary)),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: _bar(colors.primary.withValues(alpha: 0.30)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _bar(Color color) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(2),
+    ),
+    child: const SizedBox(height: 3),
   );
 }

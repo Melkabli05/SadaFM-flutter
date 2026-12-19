@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_row.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_controls.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,15 +25,56 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
   DmInboxTab _tab = DmInboxTab.primary;
   final _cursors = <String?>[null];
   String _query = '';
+  bool _unreadOnly = false;
   bool _opening = false;
+  final _updating = <String>{};
 
-  void _select(DmInboxTab tab) => setState(() {
+  void _select(int index) => setState(() {
+    final tab = switch (index) {
+      2 => DmInboxTab.requests,
+      3 => DmInboxTab.archived,
+      _ => DmInboxTab.primary,
+    };
+    _unreadOnly = index == 1;
+    if (_tab == tab) return;
     _tab = tab;
     _cursors
       ..clear()
       ..add(null);
-    _query = '';
   });
+
+  Future<void> _updateConversation(DmConversation chat, String action) async {
+    if (_updating.contains(chat.id)) return;
+    setState(() => _updating.add(chat.id));
+    try {
+      final api = ref.read(dmApiProvider);
+      if (action == 'mute') {
+        await api.mute(
+          chat.id,
+          chat.muted ? null : DateTime.now().add(const Duration(days: 1)),
+        );
+      } else {
+        await api.archive(chat.id, !chat.archived);
+      }
+      if (!mounted) return;
+      if (action == 'archive') {
+        setState(() {
+          _cursors
+            ..clear()
+            ..add(null);
+        });
+      }
+      ref.invalidate(dmInboxProvider);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(requestMessage(context, error))));
+      }
+    } finally {
+      if (mounted) setState(() => _updating.remove(chat.id));
+    }
+  }
 
   Future<void> _newChat() async {
     if (_opening) return;
@@ -79,24 +121,21 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
     final query = _query.trim().toLowerCase();
     final filtered = rows.where(
       (row) =>
-          query.isEmpty ||
-          (row.peer?.name.toLowerCase().contains(query) ?? false) ||
-          (row.peer?.username?.toLowerCase().contains(query) ?? false) ||
-          (row.chat.preview?.toLowerCase().contains(query) ?? false),
+          (!_unreadOnly || row.chat.unreadCount > 0) &&
+          (query.isEmpty ||
+              (row.peer?.name.toLowerCase().contains(query) ?? false) ||
+              (row.peer?.username?.toLowerCase().contains(query) ?? false) ||
+              (row.chat.preview?.toLowerCase().contains(query) ?? false)),
     );
     final imageOrigin = Uri.tryParse(
       ref.watch(configurationProvider).userOrigin,
     );
     return Scaffold(
       appBar: AppBar(
-        title: Text(context.l.chats),
-        actions: [
-          IconButton(
-            tooltip: context.l.newChat,
-            onPressed: _opening ? null : _newChat,
-            icon: const Icon(Icons.edit_square),
-          ),
-        ],
+        title: Text(
+          _tab == DmInboxTab.requests ? context.l.requests : context.l.chats,
+        ),
+        actions: [ChatComposeAction(onPressed: _opening ? null : _newChat)],
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -117,32 +156,23 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
           child: PageBody(
             topPadding: Space.sm,
             children: [
-              SadaFilterRow(
-                children: [
-                  for (final (tab, label) in [
-                    (DmInboxTab.primary, context.l.all),
-                    (DmInboxTab.requests, context.l.requests),
-                    (DmInboxTab.archived, context.l.dmArchived),
-                  ])
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: _tab == tab,
-                      onSelected: (_) => _select(tab),
-                    ),
+              ChatInboxControls(
+                hint: context.l.searchChats,
+                onSearch: (value) => setState(() => _query = value),
+                filters: [
+                  context.l.all,
+                  context.l.unread,
+                  context.l.requests,
+                  context.l.dmArchived,
                 ],
+                selected: switch (_tab) {
+                  DmInboxTab.primary => _unreadOnly ? 1 : 0,
+                  DmInboxTab.requests => 2,
+                  DmInboxTab.archived => 3,
+                },
+                onSelect: _select,
               ),
-              if (rows.isNotEmpty) const SizedBox(height: Space.sm),
-              if (rows.isNotEmpty)
-                TextField(
-                  key: ValueKey(_tab),
-                  onChanged: (value) => setState(() => _query = value),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: context.l.dmSearchLoaded,
-                    isDense: true,
-                  ),
-                ),
-              const SizedBox(height: Space.md),
+              const SizedBox(height: Space.xs),
               for (final row in filtered)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Space.xs),
@@ -157,23 +187,54 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
                             ? context.l.messageRequests
                             : context.l.startChat),
                     unread: row.chat.unreadCount > 0,
+                    request: row.chat.incomingRequest,
                     unreadCount: row.chat.unreadCount,
                     muted: row.chat.muted,
                     time: row.chat.lastMessageAt,
+                    actions: PopupMenuButton<String>(
+                      tooltip: context.l.moreActions,
+                      icon: const Icon(Icons.more_horiz),
+                      enabled: !_updating.contains(row.chat.id),
+                      onSelected: (action) =>
+                          _updateConversation(row.chat, action),
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          value: 'mute',
+                          child: Text(
+                            row.chat.muted
+                                ? context.l.unmute
+                                : context.l.dmMuteDay,
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'archive',
+                          child: Text(
+                            row.chat.archived
+                                ? context.l.dmUnarchive
+                                : context.l.dmArchived,
+                          ),
+                        ),
+                      ],
+                    ),
                     onTap: () => context.push(
                       '/chat/${Uri.encodeComponent(row.chat.id)}',
                     ),
                   ),
                 ),
-              if (rows.isEmpty && pages.every((page) => page.hasValue))
+              if (filtered.isEmpty &&
+                  pages.every((page) => page.hasValue) &&
+                  (!_unreadOnly ||
+                      pages.last.asData?.value.page.nextCursor == null))
                 EmptyContent(
-                  icon: Icons.chat_bubble_outline,
+                  icon: query.isEmpty
+                      ? Icons.chat_bubble_outline
+                      : Icons.search_off,
                   text: _tab == DmInboxTab.requests
                       ? context.l.noRequests
+                      : _unreadOnly
+                      ? context.l.noUnreadChats
                       : context.l.noChats,
                 ),
-              if (rows.isNotEmpty && filtered.isEmpty)
-                EmptyContent(icon: Icons.search_off, text: context.l.noChats),
               for (final (index, page) in pages.indexed)
                 if (page.hasError)
                   RequestFeedback(

@@ -45,6 +45,17 @@ class DailyConversationCard extends StatelessWidget {
             children: [
               Row(
                 children: [
+                  SadaAccentIcon(
+                    accent: SadaAccent.ocean,
+                    extent: Space.xxl,
+                    icon: switch (kind) {
+                      DailyDiscoveryCardKind.activity =>
+                        Icons.extension_outlined,
+                      DailyDiscoveryCardKind.expression => Icons.translate,
+                      _ => _iconFor(prompt.category),
+                    },
+                  ),
+                  const SizedBox(width: Space.xs),
                   Expanded(
                     child: Text(
                       title,
@@ -74,32 +85,17 @@ class DailyConversationCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: Space.xs),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Text(
-                      prompt.topic,
-                      textDirection: prompt.topicLanguage == 'ar'
-                          ? TextDirection.rtl
-                          : null,
-                      style: context.text.titleLarge?.copyWith(
-                        color: tone.onContainer,
-                      ),
-                    ),
+              Semantics(
+                header: true,
+                child: Text(
+                  prompt.topic,
+                  textDirection: prompt.topicLanguage == 'ar'
+                      ? TextDirection.rtl
+                      : null,
+                  style: context.text.titleLarge?.copyWith(
+                    color: tone.onContainer,
                   ),
-                  const SizedBox(width: Space.sm),
-                  SadaAccentIcon(
-                    accent: SadaAccent.ocean,
-                    extent: Space.xxxxl,
-                    icon: switch (kind) {
-                      DailyDiscoveryCardKind.activity =>
-                        Icons.extension_outlined,
-                      DailyDiscoveryCardKind.expression => Icons.translate,
-                      _ => _iconFor(prompt.category),
-                    },
-                  ),
-                ],
+                ),
               ),
               if (prompt.discoveryCard?.description
                   case final description?) ...[

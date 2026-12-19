@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/people/data/demo_people.dart';
+import 'package:sadafm_mobile/features/people/presentation/widgets/people_identity_row.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 
 class PeopleScreen extends ConsumerStatefulWidget {
@@ -47,13 +48,10 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   .toLowerCase()
                   .contains(query.trim().toLowerCase()),
         ))
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: PersonAvatar(p.name),
-            title: Text(p.name),
-            subtitle: Text(languageLabel(context, p.language)),
-            minVerticalPadding: 12,
-            onTap: () => showModalBottomSheet<void>(
+          PeopleIdentityRow(
+            name: p.name,
+            subtitle: languageLabel(context, p.language),
+            onOpenProfile: () => showModalBottomSheet<void>(
               context: context,
               isScrollControlled: true,
               builder: (c) => SafeArea(
@@ -96,7 +94,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                 ),
               ),
             ),
-            trailing: FollowButton(userId: p.id),
+            actions: FollowButton(userId: p.id),
           ),
       ],
     ),

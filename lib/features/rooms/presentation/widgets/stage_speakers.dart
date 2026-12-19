@@ -74,7 +74,9 @@ class _StageSpeakersState extends State<StageSpeakers> {
       );
       const spacing = Space.xs;
       final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
-      final avatarRadius = (width * .36).clamp(24.0, 32.0).toDouble();
+      final avatarRadius = speakers.length == 1
+          ? 38.0
+          : (width * .32).clamp(24.0, 30.0).toDouble();
       final previewLimit = columns * 2;
 
       Widget tiles(Iterable<RoomSpeaker> visible) => Wrap(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/notifications_provider.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/widgets/alerts_filter_bar.dart';
 
 class AlertsScreen extends ConsumerStatefulWidget {
   const AlertsScreen({super.key});
@@ -27,19 +28,12 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
             )
             .toList()
           ..sort();
-    final filters = [
-      for (final (i, label) in [
-        context.l.all,
-        context.l.unread,
-        context.l.rooms,
-        context.l.social,
-      ].indexed)
-        ChoiceChip(
-          label: Text(label),
-          selected: filter == i,
-          onSelected: (_) => setState(() => filter = i),
-        ),
-    ];
+    final filters = {
+      0: context.l.all,
+      1: context.l.unread,
+      2: context.l.rooms,
+      3: context.l.social,
+    };
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l.alerts),
@@ -78,7 +72,11 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
         topPadding: Space.sm,
         children: [
           const DemoNote(),
-          SadaFilterRow(children: filters),
+          AlertsFilterBar(
+            options: filters,
+            value: filter,
+            onChanged: (value) => setState(() => filter = value),
+          ),
           const SizedBox(height: 12),
           if (items.isEmpty)
             EmptyContent(

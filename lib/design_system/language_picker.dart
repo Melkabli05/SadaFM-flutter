@@ -21,9 +21,13 @@ Future<void> showLanguagePicker(
   final allowed = allowedLanguages
       ?.map(baseLanguageCode)
       .toList(growable: false);
-  final width = MediaQuery.sizeOf(context).width;
+  final size = MediaQuery.sizeOf(context);
+  final compact = size.width < SadaBreakpoints.medium;
+  final fullScreen =
+      compact &&
+      (size.height < 500 || SadaLayout.stacksForLargeText(context, at: 22));
   final String? result;
-  if (width < SadaBreakpoints.medium) {
+  if (fullScreen) {
     result = await Navigator.of(context).push<String>(
       MaterialPageRoute(
         builder: (_) => LanguagePickerScreen(
@@ -32,6 +36,36 @@ Future<void> showLanguagePicker(
           preferredLanguages: preferences,
           allowedLanguages: allowed,
           allowAll: allowAll,
+        ),
+      ),
+    );
+  } else if (compact) {
+    result = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: SadaShapes.sheet,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            key: const ValueKey('language-picker-bottom-sheet'),
+            width: double.infinity,
+            height: math.min(680, size.height * .84),
+            child: LanguagePickerContent(
+              title: title,
+              selectedLanguage: selectedLanguage,
+              preferredLanguages: preferences,
+              allowedLanguages: allowed,
+              allowAll: allowAll,
+              onSelected: (value) => Navigator.pop(sheetContext, value),
+              onClose: () => Navigator.pop(sheetContext),
+            ),
+          ),
         ),
       ),
     );
