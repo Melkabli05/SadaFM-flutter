@@ -294,22 +294,33 @@ class DmThread extends ChangeNotifier {
     }
   }
 
-  Future<bool> send(DmDraft draft) => mutate(() async {
-    if (draft.inviteRoomId case final roomId?) {
-      if (conversation?.active != true || roomApi == null) {
-        throw const ApiFailure(403);
-      }
-      await roomApi!.inviteToChat(
-        roomId,
-        targetUserId: conversation!.peerId,
-        conversationId: id,
-        clientMessageId: draft.clientMsgId!,
-      );
-    } else {
-      final message = await api.send(id, draft);
-      if (!_invalid) _merge([message]);
-    }
-  });
+  Future<bool> send(DmDraft draft, {void Function(DmDraft)? onUploaded}) =>
+      mutate(() async {
+        if (draft.inviteRoomId case final roomId?) {
+          if (conversation?.active != true || roomApi == null) {
+            throw const ApiFailure(403);
+          }
+          await roomApi!.inviteToChat(
+            roomId,
+            targetUserId: conversation!.peerId,
+            conversationId: id,
+            clientMessageId: draft.clientMsgId!,
+          );
+        } else {
+          var prepared = draft;
+          if (draft.kind == 'VOICE_NOTE' && draft.mediaObjectKey == null) {
+            if (conversation?.active != true) throw const ApiFailure(403);
+            prepared = await api.uploadVoice(id, draft);
+            if (_invalid) return;
+            // Persist the exact successful upload key before attempting POST. A
+            // lost send response must never upload a different object on retry.
+            onUploaded?.call(prepared);
+          }
+          if (_invalid) return;
+          final message = await api.send(id, prepared);
+          if (!_invalid) _merge([message]);
+        }
+      });
 
   Future<bool> decision(bool accept) =>
       mutate(() => api.requestDecision(id, accept: accept));

@@ -1,10 +1,15 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:http/http.dart' as transport;
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 
 /// Authenticated user-service DM contract; notifications remain separate.
 class DmApi {
-  const DmApi(this.http);
+  const DmApi(this.http, {this.mediaClient = transport.Client.new});
   final ApiClient http;
+  final transport.Client Function() mediaClient;
 
   Future<int> unread() async =>
       ((await http.request('GET', ['dm', 'unread-count'])).data
@@ -60,6 +65,23 @@ class DmApi {
         DmMessage.fromJson,
       );
 
+  Future<DmMessageContext> messageContext(String id, String messageId) async {
+    final window = DmMessageContext.fromJson(
+      (await http.request(
+            'GET',
+            ['dm', 'conversations', id, 'messages', messageId, 'context'],
+            query: {'limitPerSide': '15'},
+          )).data
+          as Map<String, dynamic>,
+    );
+    if (window.anchorId != messageId ||
+        !window.items.any((message) => message.id == messageId) ||
+        window.items.any((message) => message.conversationId != id)) {
+      throw const FormatException('Invalid message context');
+    }
+    return window;
+  }
+
   Future<DmChanges> changes(String id, int after) async => DmChanges.fromJson(
     (await http.request(
           'GET',
@@ -68,6 +90,101 @@ class DmApi {
         )).data
         as Map<String, dynamic>,
   );
+
+  /// Storage grants are server-authorized and short-lived. Signed URLs are
+  /// never passed through the authenticated service client or persisted.
+  Uri _grantUrl(Object? url, Object? expiry) {
+    final uri = Uri.tryParse(url is String ? url : '');
+    final expires = DateTime.tryParse(expiry is String ? expiry : '');
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasFragment ||
+        expires == null ||
+        !expires.isAfter(DateTime.now())) {
+      throw const FormatException('Invalid or expired media grant');
+    }
+    return uri;
+  }
+
+  Future<DmDraft> uploadVoice(String id, DmDraft draft) async {
+    if (draft.mediaObjectKey != null) return draft;
+    final note = draft.voiceNote!;
+    final grant =
+        (await http.request(
+              'POST',
+              ['dm', 'conversations', id, 'voice-notes', 'upload-url'],
+              body: {
+                'contentType': DmVoiceNote.contentType,
+                'sizeBytes': note.bytes.length,
+                'durationMs': note.durationMs,
+              },
+            )).data
+            as Map<String, dynamic>;
+    final key = grant['mediaObjectKey'];
+    if (grant['conversationId'] != id ||
+        key is! String ||
+        !key.startsWith('dm-voice/$id/')) {
+      throw const FormatException('Invalid voice note grant');
+    }
+    final uri = _grantUrl(grant['uploadUrl'], grant['expiresAt']);
+    final client = mediaClient();
+    try {
+      final request = transport.Request('PUT', uri)
+        ..followRedirects = false
+        ..headers['Content-Type'] = DmVoiceNote.contentType
+        ..bodyBytes = note.bytes;
+      await (() async {
+        final response = await client.send(request);
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          throw ApiFailure(response.statusCode);
+        }
+        await response.stream.drain<void>();
+      })().timeout(const Duration(seconds: 30));
+    } finally {
+      client.close();
+    }
+    return draft.withUploadedVoice(key);
+  }
+
+  Future<Uint8List> voicePlayback(String messageId) async {
+    final grant =
+        (await http.request('GET', [
+              'dm',
+              'messages',
+              messageId,
+              'media-url',
+            ])).data
+            as Map<String, dynamic>;
+    if (grant['messageId'] != messageId) {
+      throw const FormatException('Invalid voice playback grant');
+    }
+    final uri = _grantUrl(grant['playbackUrl'], grant['expiresAt']);
+    final client = mediaClient();
+    try {
+      return await (() async {
+        final response = await client.send(
+          transport.Request('GET', uri)..followRedirects = false,
+        );
+        if (response.statusCode != 200) throw ApiFailure(response.statusCode);
+        if ((response.contentLength ?? 0) > DmVoiceNote.maxBytes) {
+          throw const FormatException('Invalid voice note size');
+        }
+        final bytes = BytesBuilder(copy: false);
+        await for (final chunk in response.stream) {
+          if (bytes.length + chunk.length > DmVoiceNote.maxBytes) {
+            throw const FormatException('Invalid voice note size');
+          }
+          bytes.add(chunk);
+        }
+        if (bytes.isEmpty) throw const FormatException('Empty voice note');
+        return bytes.takeBytes();
+      })().timeout(const Duration(seconds: 30));
+    } finally {
+      client.close();
+    }
+  }
 
   Future<DmMessage> send(String id, DmDraft draft) async => DmMessage.fromJson(
     (await http.request(
@@ -79,6 +196,11 @@ class DmApi {
             if (draft.kind == 'TEXT') 'body': draft.text,
             if (draft.kind == 'CORRECTION') 'correctedBody': draft.text,
             if (draft.kind == 'GIF') 'mediaUrl': draft.text,
+            if (draft.kind == 'VOICE_NOTE') ...{
+              'mediaObjectKey': draft.mediaObjectKey!,
+              'voiceDurationMs': draft.voiceDurationMs!,
+              'voiceCodec': DmVoiceNote.codec,
+            },
             'replyToMessageId': ?draft.replyTo,
           },
         )).data

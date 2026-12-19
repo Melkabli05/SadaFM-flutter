@@ -22,17 +22,25 @@ Audit date: 2026-12-14; navigation description reconciled with the production ro
 ## iOS project state
 
 - The Xcode project sets an iOS 15.0 deployment target and allows portrait and landscape orientations. `Info.plist` declares microphone and photo-library usage descriptions and the `audio` background mode.
-- The iOS `AppDelegate` currently installs only the timezone method channel. No app-specific AVAudioSession interruption or route-change observer was found. LiveKit Flutter 2.15.0 is the existing audio engine; its official platform audio management should be preferred before adding another audio package.
+- The iOS `AppDelegate` installs the timezone and foreground DM voice-note method channels. DM audio uses native AVAudioRecorder/AVAudioPlayer and observes application inactivity and AVAudioSession interruptions; room audio remains owned by LiveKit Flutter 2.15.0. The iOS microphone purpose string includes recording a voice note. No new audio dependency or background capture mode has been introduced. iOS compilation and native audio behavior remain unverified.
 - The current Mac has only Command Line Tools selected (`xcode-select -p` returned `/Library/Developer/CommandLineTools`). `xcodebuild` and `simctl` are unavailable, and Flutter does not see an iPhone. iOS build, simulator, VoiceOver, audio-interruption and physical-device behavior are therefore unverified.
 
 ## Audio and permission boundaries
 
 - The room session survives navigation; joining is muted and microphone activation remains explicit and permission-aware. Do not auto-unmute after resume, reconnect or route changes.
 - iOS declares background audio, but background listening, background microphone capture, audio focus/interruption behavior, lock-screen behavior and Bluetooth/wired route changes have not been verified on an iPhone.
-- Android requests the microphone only for speaking. The app does not currently have an Android foreground service, so continuous background microphone behavior must not be claimed. Android foreground-service permissions and notifications should be introduced only with an implemented service that meets current while-in-use microphone restrictions and has a clear user-visible purpose.
+- Android requests the microphone only for speaking or explicitly recording a DM voice note. The app does not currently have an Android foreground service, so continuous background microphone behavior must not be claimed. Android foreground-service permissions and notifications should be introduced only with an implemented service that meets current while-in-use microphone restrictions and has a clear user-visible purpose.
 - Both app entrypoints call `LiveKitClient.initialize()` before rendering, as required by the SDK setup guide.
 - The active room exposes an explicit speaker/phone-earpiece preference through LiveKit's `AudioManager` and never forces speaker mode. If Android Bluetooth permission is denied, the room still connects muted and uses phone audio; a retry action and app-settings recovery are shown. Physical wired/Bluetooth routing, interruption recovery and headset connect/disconnect remain unverified on devices.
 - Restoring a room route does not restore the app-scoped LiveKit connection or microphone state. The room still requires its Join action; the server issues and validates any new membership and media token.
+
+- Native DM capture/playback uses the built-in Android MediaRecorder/MediaPlayer and iOS AVAudioRecorder/AVAudioPlayer. The user explicitly requests microphone access in the recording sheet; iOS uses its native permission request. Only one foreground recording/playback is allowed and it stops on background, sign-out or active room entry. Temporary capture files are removed; signed storage traffic uses a separate unauthenticated HTTPS client. Cross-client Ogg/Opus playback on older iOS, physical microphone permission, focus, interruptions, and audio quality have not been verified. The standalone Android bridge compilation is not a complete APK build.
+
+## Native push prerequisites (outstanding)
+
+- Obtain the actual Firebase Android and iOS app registrations for `com.sadafm.mobile` and configure APNs in the Firebase project using secure owner-controlled configuration. Obtain approval for maintained Firebase client dependencies; do not commit credentials or manufacture app configuration.
+- The audited user-service registration contract is `POST /api/v1/notifications/push-subscriptions` with `token` and `platform`, and `DELETE` with the token. Register only with user consent and an authenticated account; handle rotation and revoke before logout. Foreground SSE remains authoritative; deduplicate notifications and validate every deep link against the signed-in account and authenticated service.
+- At user-service revision `e9823bcc`, `FcmPushServiceImpl` builds ordinary notification payloads, but messaging notices are data-only and configure Webpush headers only. Native Android background delivery/presentation and iOS APNs alert/content-available behavior need a verified backend delivery contract and actual foreground, background, terminated and account-switch device tests. No native delivery claim is made.
 
 ## Store and backend gates
 

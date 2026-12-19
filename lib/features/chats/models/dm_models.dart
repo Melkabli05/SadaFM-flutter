@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:typed_data';
 
 enum DmInboxTab { primary, requests, archived }
 
@@ -65,6 +66,8 @@ class DmMessage {
       body = json['body'] as String?,
       correctedBody = json['correctedBody'] as String?,
       mediaUrl = json['mediaUrl'] as String?,
+      hasVoiceNote = json['hasVoiceNote'] == true,
+      voiceDurationMs = json['voiceDurationMs'] as int?,
       createdAt = DateTime.parse(json['createdAt'] as String),
       edited = json['editedAt'] != null,
       deleted = json['deleted'] as bool,
@@ -81,10 +84,26 @@ class DmMessage {
   final String id, conversationId, senderId, clientMsgId, kind;
   final String? body, correctedBody, mediaUrl;
   final DateTime createdAt;
-  final bool edited, deleted;
+  final bool edited, deleted, hasVoiceNote;
+  final int? voiceDurationMs;
   final DmReply? reply;
   final DmInvitation? invitation;
   final List<({String userId, String emoji})> reactions;
+}
+
+/// A bounded history window around an authorized message, oldest first.
+class DmMessageContext {
+  DmMessageContext.fromJson(Map<String, dynamic> json)
+    : anchorId = json['anchorMessageId'] as String,
+      items = (json['items'] as List)
+          .cast<Map<String, dynamic>>()
+          .map(DmMessage.fromJson)
+          .toList(growable: false),
+      hasOlder = json['hasOlder'] as bool,
+      hasNewer = json['hasNewer'] as bool;
+  final String anchorId;
+  final List<DmMessage> items;
+  final bool hasOlder, hasNewer;
 }
 
 class DmReply {
@@ -125,6 +144,26 @@ class DmChanges {
   final List<DmMessage> updates;
 }
 
+/// Recorded locally as AAC-LC in an MPEG-4 container. Bytes remain account-scoped
+/// in memory only until upload succeeds, then the immutable media key is retried.
+class DmVoiceNote {
+  DmVoiceNote(Uint8List bytes, this.durationMs)
+    : bytes = Uint8List.fromList(bytes) {
+    if (bytes.isEmpty ||
+        bytes.length > maxBytes ||
+        durationMs <= 0 ||
+        durationMs > maxDurationMs) {
+      throw const FormatException('Invalid voice note');
+    }
+  }
+  static const maxBytes = 5 * 1024 * 1024;
+  static const maxDurationMs = 120000;
+  static const contentType = 'audio/mp4';
+  static const codec = 'aac';
+  final Uint8List bytes;
+  final int durationMs;
+}
+
 /// A retry must retain both the generated ID and exactly the same payload.
 class DmDraft {
   const DmDraft({
@@ -134,12 +173,31 @@ class DmDraft {
     this.clientMsgId,
     this.inviteRoomId,
     this.kind = 'TEXT',
+    this.voiceNote,
+    this.mediaObjectKey,
+    this.voiceDurationMs,
   });
   final String text;
   final String? replyTo, replyPreview, clientMsgId, inviteRoomId;
   final String kind;
+  final DmVoiceNote? voiceNote;
+  final String? mediaObjectKey;
+  final int? voiceDurationMs;
   bool get needsRetry => clientMsgId != null;
-  bool get hasContent => text.trim().isNotEmpty || inviteRoomId != null;
+  bool get hasContent =>
+      text.trim().isNotEmpty ||
+      inviteRoomId != null ||
+      voiceNote != null ||
+      mediaObjectKey != null;
+
+  DmDraft withUploadedVoice(String key) => DmDraft(
+    kind: 'VOICE_NOTE',
+    clientMsgId: clientMsgId,
+    replyTo: replyTo,
+    replyPreview: replyPreview,
+    mediaObjectKey: key,
+    voiceDurationMs: voiceNote?.durationMs ?? voiceDurationMs,
+  );
 
   DmDraft freeze() => DmDraft(
     text: text.trim(),
@@ -148,6 +206,9 @@ class DmDraft {
     clientMsgId: clientMsgId ?? newDmClientId(),
     inviteRoomId: inviteRoomId,
     kind: kind,
+    voiceNote: voiceNote,
+    mediaObjectKey: mediaObjectKey,
+    voiceDurationMs: voiceDurationMs,
   );
 }
 

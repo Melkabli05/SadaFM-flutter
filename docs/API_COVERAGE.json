@@ -980,9 +980,9 @@
     "feature": "private_messaging",
     "method": "GET",
     "path": "/api/v1/dm/conversations/{conversationId}/messages/{messageId}/context",
-    "requirement": "Deep-link context; not integrated",
-    "status": "not integrated",
-    "evidence": ""
+    "requirement": "Authorized deep-link window; limitPerSide 15; anchor validated; no read mutation",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/screens/dm_message_context_screen.dart; test/live_dm_test.dart; harness/build-log.md"
   },
   {
     "service": "user",
@@ -1025,18 +1025,18 @@
     "feature": "private_messaging",
     "method": "POST",
     "path": "/api/v1/dm/conversations/{conversationId}/voice-notes/upload-url",
-    "requirement": "Voice upload grant; native recording not integrated",
-    "status": "not integrated",
-    "evidence": ""
+    "requirement": "Authorize AAC/M4A voice note upload; maximum 5 MiB and 120 seconds; signed HTTPS PUT; frozen retry",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/providers/dm_audio_provider.dart; lib/features/chats/presentation/providers/dm_providers.dart; android/app/src/main/kotlin/com/sadafm/mobile/VoiceNoteAudio.kt; ios/Runner/AppDelegate.swift; test/live_dm_test.dart; harness/build-log.md"
   },
   {
     "service": "user",
     "feature": "private_messaging",
     "method": "GET",
     "path": "/api/v1/dm/messages/{messageId}/media-url",
-    "requirement": "Voice playback grant; native playback not integrated",
-    "status": "not integrated",
-    "evidence": ""
+    "requirement": "Authorize signed voice playback URL; isolated HTTPS download; bounded bytes; foreground native playback",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/chats/data/dm_api.dart; lib/features/chats/presentation/widgets/dm_voice_note.dart; lib/features/chats/presentation/providers/dm_audio_provider.dart; android/app/src/main/kotlin/com/sadafm/mobile/VoiceNoteAudio.kt; ios/Runner/AppDelegate.swift; test/live_dm_test.dart; harness/build-log.md"
   },
   {
     "service": "user",

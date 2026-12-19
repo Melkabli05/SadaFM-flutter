@@ -5,7 +5,7 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Use the microphone when you choose to speak in a room.</string>
+	<string>Use the microphone when you choose to speak in a room or record a voice note.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Select a picture to use as your SadaFM profile photo.</string>
 	<key>UIBackgroundModes</key>

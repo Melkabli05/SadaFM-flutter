@@ -902,5 +902,20 @@
   "dmMuteDay": "Mute for 24 hours",
   "dmUnavailable": "Messaging is not available in this conversation.",
   "dmTyping": "Typing…",
-  "dmPendingRequest": "Request pending. The recipient must accept to continue."
+  "dmPendingRequest": "Request pending. The recipient must accept to continue.",
+  "dmMessageContext": "Message in context",
+  "dmSelectedMessage": "Selected message",
+  "dmEarlierMessages": "Earlier messages in conversation",
+  "dmLaterMessages": "Later messages in conversation",
+  "dmOpenConversation": "Open conversation",
+  "dmVoiceNote": "Voice note",
+  "dmPlayVoice": "Play voice note",
+  "dmStopPlayback": "Stop playback",
+  "dmVoiceRoomActive": "Voice notes are unavailable during a live room",
+  "dmVoicePlaybackFailed": "Voice note audio unavailable. Try again.",
+  "dmVoiceRecordHint": "Record up to 2 minutes. Preview before sending.",
+  "dmStartRecording": "Record",
+  "dmStopRecording": "Stop recording",
+  "dmRecordAgain": "Record again",
+  "dmMicrophoneDenied": "Microphone permission is required to record."
 }

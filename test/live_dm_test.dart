@@ -1,10 +1,15 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:sadafm_mobile/features/chats/presentation/providers/dm_audio_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/chats/presentation/screens/live_dm_thread_screen.dart';
+import 'package:sadafm_mobile/features/chats/presentation/screens/dm_message_context_screen.dart';
 import 'package:sadafm_mobile/features/chats/presentation/screens/live_dm_inbox_screen.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
@@ -92,6 +97,261 @@ Widget _app(
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('voice grants authenticate to the service but not the signed storage URL; retry retains the media key', () async {
+    final bytes = Uint8List.fromList([1, 2, 3, 4]);
+    final key = 'dm-voice/chat/me/voice.m4a';
+    final expiry = DateTime.now()
+        .add(const Duration(minutes: 5))
+        .toUtc()
+        .toIso8601String();
+    var grants = 0, uploads = 0, sends = 0, plays = 0;
+    final service = MockClient((req) async {
+      expect(req.headers['authorization'], 'Bearer token');
+      switch (req.url.path) {
+        case '/api/v1/dm/conversations/chat/voice-notes/upload-url':
+          grants++;
+          expect(req.method, 'POST');
+          expect(jsonDecode(req.body), {
+            'contentType': 'audio/mp4',
+            'sizeBytes': 4,
+            'durationMs': 2000,
+          });
+          return _json({
+            'conversationId': 'chat',
+            'mediaObjectKey': key,
+            'uploadUrl': 'https://storage.test/upload?signature=test',
+            'expiresAt': expiry,
+          });
+        case '/api/v1/dm/conversations/chat/messages':
+          sends++;
+          final body = jsonDecode(req.body);
+          expect(body, {
+            'clientMsgId': 'retry-id',
+            'kind': 'VOICE_NOTE',
+            'mediaObjectKey': key,
+            'voiceDurationMs': 2000,
+            'voiceCodec': 'aac',
+            'replyToMessageId': 'older',
+          });
+          if (sends == 1) return http.Response('', 503);
+          return _json({
+            ..._message('voice', client: 'retry-id'),
+            'kind': 'VOICE_NOTE',
+            'hasVoiceNote': true,
+            'voiceDurationMs': 2000,
+          }, 201);
+        case '/api/v1/dm/messages/voice/media-url':
+          expect(req.method, 'GET');
+          return _json({
+            'messageId': 'voice',
+            'playbackUrl': 'https://storage.test/play?signature=test',
+            'expiresAt': expiry,
+          });
+        default:
+          fail('Unexpected service call: ${req.url.path}');
+      }
+    });
+    addTearDown(service.close);
+    final api = DmApi(
+      _api(service),
+      mediaClient: () => MockClient((req) async {
+        expect(req.headers['authorization'], isNull);
+        expect(req.headers['dpop'], isNull);
+        expect(req.followRedirects, isFalse);
+        if (req.method == 'PUT') {
+          uploads++;
+          expect(req.headers['content-type'], 'audio/mp4');
+          expect(req.bodyBytes, bytes);
+          return http.Response('', 200);
+        }
+        plays++;
+        return http.Response.bytes(bytes, 200);
+      }),
+    );
+    final draft = DmDraft(
+      clientMsgId: 'retry-id',
+      kind: 'VOICE_NOTE',
+      replyTo: 'older',
+      voiceNote: DmVoiceNote(bytes, 2000),
+    );
+    final prepared = await api.uploadVoice('chat', draft);
+    expect(prepared.voiceNote, isNull);
+    expect(prepared.mediaObjectKey, key);
+    expect(prepared.clientMsgId, 'retry-id');
+    await expectLater(api.send('chat', prepared), throwsA(isA<ApiFailure>()));
+    final retried = await api.uploadVoice('chat', prepared.freeze());
+    final message = await api.send('chat', retried);
+    expect(message.hasVoiceNote, isTrue);
+    expect(message.voiceDurationMs, 2000);
+    expect(await api.voicePlayback('voice'), bytes);
+    expect([grants, uploads, sends, plays], [1, 1, 2, 1]);
+  });
+
+  test(
+    'voice input bounds and wrong/expired grants fail before media transport',
+    () async {
+      expect(() => DmVoiceNote(Uint8List(0), 100), throwsFormatException);
+      expect(
+        () => DmVoiceNote(Uint8List(1), DmVoiceNote.maxDurationMs + 1),
+        throwsFormatException,
+      );
+      final service = MockClient(
+        (req) async => _json({
+          'messageId': 'different',
+          'playbackUrl': 'https://storage.test/audio',
+          'expiresAt': DateTime.now()
+              .add(const Duration(minutes: 1))
+              .toIso8601String(),
+        }),
+      );
+      addTearDown(service.close);
+      final api = DmApi(
+        _api(service),
+        mediaClient: () => throw StateError('Unexpected storage request'),
+      );
+      await expectLater(api.voicePlayback('voice'), throwsFormatException);
+    },
+  );
+
+  test('native voice controller discards interrupted capture and never starts a cancelled download', () async {
+    TestWidgetsFlutterBinding.instance.handleAppLifecycleStateChanged(
+      AppLifecycleState.resumed,
+    );
+    const channel = MethodChannel('sadafm/voice_notes');
+    const permissions = MethodChannel(
+      'flutter.baseflow.com/permissions/methods',
+    );
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(permissions, (call) async {
+      expect(call.method, 'requestPermissions');
+      return {Permission.microphone.value: 1};
+    });
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      if (call.method == 'stopRecording') {
+        return {
+          'bytes': Uint8List.fromList([1, 2, 3]),
+          'durationMs': 1000,
+        };
+      }
+      return null;
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(channel, null);
+      messenger.setMockMethodCallHandler(permissions, null);
+    });
+    var permitted = true;
+    final audio = DmAudioController(permitted: () => permitted);
+    addTearDown(audio.dispose);
+    expect(await audio.startRecording(), isTrue);
+    final note = await audio.stopRecording();
+    expect(note?.durationMs, 1000);
+    final download = Completer<Uint8List>();
+    final playing = audio.play('voice', () => download.future);
+    expect(audio.loadingPlayback, isTrue);
+    audio.cancel();
+    download.complete(Uint8List.fromList([1, 2, 3]));
+    await playing;
+    expect(calls, ['startRecording', 'stopRecording', 'stopPlayback']);
+    expect(audio.playingId, isNull);
+    expect(await audio.startRecording(), isTrue);
+    audio.cancel();
+    expect(audio.recording, isFalse);
+    permitted = false;
+    expect(await audio.startRecording(), isFalse);
+    expect(calls.last, 'cancelRecording');
+  });
+
+  test('message context uses its authenticated route and rejects an unrelated conversation', () async {
+    var wrongConversation = false;
+    final client = MockClient((req) async {
+      expect(req.method, 'GET');
+      expect(
+        req.url.path,
+        '/api/v1/dm/conversations/chat/messages/anchor/context',
+      );
+      expect(req.url.queryParameters, {'limitPerSide': '15'});
+      expect(req.headers['authorization'], 'Bearer token');
+      return _json({
+        'anchorMessageId': 'anchor',
+        'items': [
+          _message('older'),
+          {
+            ..._message('anchor'),
+            if (wrongConversation) 'conversationId': 'different',
+          },
+          _message('newer'),
+        ],
+        'hasOlder': true,
+        'hasNewer': true,
+      });
+    });
+    addTearDown(client.close);
+    final api = DmApi(_api(client));
+    final window = await api.messageContext('chat', 'anchor');
+    expect(window.items.map((message) => message.id), [
+      'older',
+      'anchor',
+      'newer',
+    ]);
+    expect(window.anchorId, 'anchor');
+    expect(window.hasOlder && window.hasNewer, isTrue);
+    wrongConversation = true;
+    await expectLater(
+      api.messageContext('chat', 'anchor'),
+      throwsFormatException,
+    );
+  });
+
+  testWidgets(
+    'historical context renders selected message without issuing read or mutation requests',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 720));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      var calls = 0;
+      final client = MockClient((req) async {
+        calls++;
+        expect(req.method, 'GET');
+        expect(
+          req.url.path,
+          '/api/v1/dm/conversations/chat/messages/anchor/context',
+        );
+        return _json({
+          'anchorMessageId': 'anchor',
+          'items': [
+            _message('older'),
+            _message('anchor', body: 'مرحبا'),
+            _message('newer'),
+          ],
+          'hasOlder': true,
+          'hasNewer': true,
+        });
+      });
+      addTearDown(client.close);
+      await tester.pumpWidget(
+        _app(
+          _api(client),
+          const DmMessageContextScreen(
+            conversationId: 'chat',
+            messageId: 'anchor',
+          ),
+          locale: const Locale('ar'),
+          scale: 1.8,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('مرحبا'), findsOneWidget);
+      expect(find.text('الرسالة المحددة'), findsOneWidget);
+      expect(find.byKey(const ValueKey('dm-actions-anchor')), findsNothing);
+      expect(calls, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'native DM inbox and request thread render at 320 dp Arabic RTL with enlarged text',
     (tester) async {

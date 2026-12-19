@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_voice_note.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 
 enum DmMessageAction {
@@ -23,19 +24,27 @@ class DmMessageBubble extends StatelessWidget {
     required this.message,
     required this.own,
     required this.active,
-    required this.onAction,
+    this.onAction,
+    this.onReplyTap,
+    this.highlighted = false,
     super.key,
   });
   final DmMessage message;
   final bool own, active;
-  final ValueChanged<DmMessageAction> onAction;
+  final ValueChanged<DmMessageAction>? onAction;
+  final VoidCallback? onReplyTap;
+  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
-    final color = own
+    final color = highlighted
+        ? context.colors.tertiaryContainer
+        : own
         ? context.colors.primaryContainer
         : context.colors.surfaceContainerHigh;
-    final ink = own
+    final ink = highlighted
+        ? context.colors.onTertiaryContainer
+        : own
         ? context.colors.onPrimaryContainer
         : context.colors.onSurface;
     final timestamp = DateFormat.Hm().format(message.createdAt.toLocal());
@@ -83,21 +92,32 @@ class DmMessageBubble extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (!message.deleted && reply != null)
-                        Container(
-                          padding: const EdgeInsets.all(Space.sm),
-                          margin: const EdgeInsets.only(bottom: Space.xs),
-                          decoration: ShapeDecoration(
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: Space.xs),
+                          child: Material(
                             color: context.colors.surfaceContainerLow,
                             shape: SadaShapes.medium,
-                          ),
-                          child: Text(
-                            reply.deleted
-                                ? context.l.dmDeleted
-                                : reply.snippet ?? context.l.message,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.bodySmall?.copyWith(
-                              color: context.colors.onSurface,
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: reply.deleted ? null : onReplyTap,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minHeight: 48,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(Space.sm),
+                                  child: Text(
+                                    reply.deleted
+                                        ? context.l.dmDeleted
+                                        : reply.snippet ?? context.l.message,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: context.text.bodySmall?.copyWith(
+                                      color: context.colors.onSurface,
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -120,7 +140,7 @@ class DmMessageBubble extends StatelessWidget {
                           ),
                         )
                       else if (message.kind == 'VOICE_NOTE')
-                        Text(context.l.dmVoiceUnavailable)
+                        DmVoiceMessage(message)
                       else if (message.kind == 'CORRECTION') ...[
                         Text(
                           context.l.dmCorrection,
@@ -165,7 +185,7 @@ class DmMessageBubble extends StatelessWidget {
                   ],
                 ),
               ),
-            if (!message.deleted)
+            if (!message.deleted && onAction != null)
               PopupMenuButton<DmMessageAction>(
                 key: ValueKey('dm-actions-${message.id}'),
                 tooltip: context.l.moreActions,

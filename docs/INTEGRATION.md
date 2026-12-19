@@ -1,7 +1,7 @@
 # Integration plan
 
 ## Verify the existing platform first
-Inspect the Angular client and backend OpenAPI definitions; record endpoint, auth method, DTOs, error shape, pagination and event contracts. Do not invent endpoints. Reuse user-service relationships, room permissions, achievements and notifications. The private chat specification is a proposal, not proof that those APIs exist.
+Inspect the Angular client and backend OpenAPI definitions; record endpoint, auth method, DTOs, error shape, pagination and event contracts. Do not invent endpoints. Reuse user-service relationships, room permissions, achievements and notifications. The original private chat specification was a proposal; the native implementation now uses the audited authenticated `/api/v1/dm` controller at user-service revision `e9823bcc`.
 
 ## Incremental delivery
 1. Auth0 native PKCE login, credential storage/refresh and DPoP proofs for authenticated HTTP and SSE are implemented. Keep environment configuration out of source and verify the native client's API grant and session lifecycle against staging.
@@ -23,4 +23,4 @@ Authentication and per-resource authorization must be server-side. Never store s
 - https://docs.livekit.io/client-sdk-flutter/
 
 ## Contract update
-The user-provided route map is now recorded in API_REFERENCE.md. REALTIME.md supersedes any generic WebSocket plan for voice rooms and notifications. Private chat remains a separate proposed contract. See CONTRACT_GAPS.md before implementing.
+The user-provided route map is now recorded in API_REFERENCE.md. REALTIME.md supersedes any generic WebSocket plan for voice rooms and notifications. Private chat uses the audited authenticated DM REST contract and shared notification SSE reconciliation; see API_COVERAGE for per-operation evidence. See CONTRACT_GAPS.md before implementing.

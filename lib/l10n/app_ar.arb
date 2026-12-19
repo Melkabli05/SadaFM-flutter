@@ -706,5 +706,20 @@
   "dmMuteDay": "كتم لمدة 24 ساعة",
   "dmUnavailable": "المراسلة غير متاحة في هذه المحادثة.",
   "dmTyping": "يكتب…",
-  "dmPendingRequest": "الطلب قيد الانتظار. يجب أن يقبل المستلم للمتابعة."
+  "dmPendingRequest": "الطلب قيد الانتظار. يجب أن يقبل المستلم للمتابعة.",
+  "dmMessageContext": "الرسالة في سياقها",
+  "dmSelectedMessage": "الرسالة المحددة",
+  "dmEarlierMessages": "رسائل سابقة في المحادثة",
+  "dmLaterMessages": "رسائل لاحقة في المحادثة",
+  "dmOpenConversation": "افتح المحادثة",
+  "dmVoiceNote": "رسالة صوتية",
+  "dmPlayVoice": "تشغيل الرسالة الصوتية",
+  "dmStopPlayback": "إيقاف التشغيل",
+  "dmVoiceRoomActive": "الرسائل الصوتية غير متاحة أثناء الغرفة المباشرة",
+  "dmVoicePlaybackFailed": "الصوت غير متاح. حاول مرة أخرى.",
+  "dmVoiceRecordHint": "سجّل حتى دقيقتين. استمع قبل الإرسال.",
+  "dmStartRecording": "تسجيل",
+  "dmStopRecording": "إيقاف التسجيل",
+  "dmRecordAgain": "إعادة التسجيل",
+  "dmMicrophoneDenied": "يلزم إذن الميكروفون للتسجيل."
 }

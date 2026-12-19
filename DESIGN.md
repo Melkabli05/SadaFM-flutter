@@ -126,7 +126,7 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 | Engagements | Semantic activity tones with clear server-owned prompt/result state, positive/incorrect revealed answer cues and a compact native launcher |
 | People and profiles | Tonal server-backed match cards, calm Explore and connection rows, an account profile overview backed by profile and social data, and no local match score |
 | Achievements | Distinctive server-backed progress summary, practice metrics, category filters and badge progress; render server-owned totals without local scoring |
-| Private messages | Native Chats tab; tonal incoming/outgoing messages, native request actions, composer and retry, compact and readable at enlarged text |
+| Private messages | Native Chats tab; tonal incoming/outgoing messages, native request actions, composer and retry, compact voice-note playback and a contextual native recording sheet, read-only highlighted reply context, compact and readable at enlarged text |
 | Notifications | Quiet server-backed inbox with All, Unread, Rooms and Social filters, cursor paging and empty-state actions |
 | Settings | Restrained forms and native switches; theme/language selections reflect saved preferences |
 

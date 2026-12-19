@@ -8,6 +8,8 @@ import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
+import 'package:sadafm_mobile/features/chats/presentation/providers/dm_audio_provider.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_voice_note.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
@@ -63,6 +65,7 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
     }
     final thread = ref.read(dmThreadProvider(widget.id));
     final me = ref.read(memberProfileProvider).asData?.value?.id;
+    if (me == null) return;
     final latest = thread.messages.where((m) => m.senderId != me).firstOrNull;
     if (latest != null && thread.conversation != null) {
       unawaited(thread.markRead(latest.id));
@@ -77,7 +80,14 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
     }
     final draft = _draft.freeze();
     _store(draft);
-    final sent = await thread.send(draft);
+    final sent = await thread.send(
+      draft,
+      onUploaded: (prepared) {
+        if (mounted && _draft.clientMsgId == prepared.clientMsgId) {
+          _store(prepared);
+        }
+      },
+    );
     if (!mounted) return;
     if (sent) {
       _clear();
@@ -366,6 +376,11 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                     message: message,
                                     own: message.senderId == me,
                                     active: chat?.active == true,
+                                    onReplyTap: message.reply == null
+                                        ? null
+                                        : () => context.push(
+                                            '/chat/${Uri.encodeComponent(widget.id)}/message/${Uri.encodeComponent(message.reply!.messageId)}',
+                                          ),
                                     onAction: (action) => _messageAction(
                                       thread,
                                       message,
@@ -548,6 +563,55 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                               }
                                             },
                                     ),
+                                  if (chat?.active == true &&
+                                      ref.watch(dmAudioSupportedProvider))
+                                    ListenableBuilder(
+                                      listenable: voice,
+                                      builder: (context, _) => IconButton(
+                                        tooltip:
+                                            voice.roomId != null || voice.busy
+                                            ? context.l.dmVoiceRoomActive
+                                            : context.l.dmVoiceNote,
+                                        icon: const Icon(Icons.mic_none),
+                                        onPressed:
+                                            thread.busy ||
+                                                draft.hasContent ||
+                                                draft.needsRetry ||
+                                                voice.roomId != null ||
+                                                voice.busy
+                                            ? null
+                                            : () async {
+                                                final note =
+                                                    await showModalBottomSheet<
+                                                      DmVoiceNote
+                                                    >(
+                                                      context: context,
+                                                      useSafeArea: true,
+                                                      isScrollControlled: true,
+                                                      showDragHandle: true,
+                                                      builder: (_) =>
+                                                          const DmVoiceCaptureSheet(),
+                                                    );
+                                                if (note == null ||
+                                                    !mounted ||
+                                                    _draft.hasContent ||
+                                                    voice.roomId != null ||
+                                                    voice.busy) {
+                                                  return;
+                                                }
+                                                _store(
+                                                  DmDraft(
+                                                    kind: 'VOICE_NOTE',
+                                                    voiceNote: note,
+                                                    replyTo: _draft.replyTo,
+                                                    replyPreview:
+                                                        _draft.replyPreview,
+                                                  ),
+                                                );
+                                                await _send(thread);
+                                              },
+                                      ),
+                                    ),
                                   Expanded(
                                     child: TextField(
                                       key: const ValueKey('dm-composer'),
@@ -560,7 +624,9 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                           ? 300
                                           : 1000,
                                       decoration: InputDecoration(
-                                        hintText: draft.kind == 'GIF'
+                                        hintText: draft.kind == 'VOICE_NOTE'
+                                            ? context.l.dmVoiceNote
+                                            : draft.kind == 'GIF'
                                             ? context.l.gif
                                             : draft.inviteRoomId != null
                                             ? context.l.dmRoomInvite

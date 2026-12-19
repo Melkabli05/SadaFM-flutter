@@ -706,5 +706,20 @@
   "dmMuteDay": "Mettre en sourdine 24 h",
   "dmUnavailable": "La messagerie est indisponible dans cette conversation.",
   "dmTyping": "Écrit…",
-  "dmPendingRequest": "Demande en attente. Le destinataire doit accepter pour continuer."
+  "dmPendingRequest": "Demande en attente. Le destinataire doit accepter pour continuer.",
+  "dmMessageContext": "Message dans son contexte",
+  "dmSelectedMessage": "Message sélectionné",
+  "dmEarlierMessages": "Messages précédents dans la conversation",
+  "dmLaterMessages": "Messages suivants dans la conversation",
+  "dmOpenConversation": "Ouvrir la conversation",
+  "dmVoiceNote": "Message vocal",
+  "dmPlayVoice": "Écouter le message vocal",
+  "dmStopPlayback": "Arrêter la lecture",
+  "dmVoiceRoomActive": "Les messages vocaux sont indisponibles pendant un salon en direct",
+  "dmVoicePlaybackFailed": "Audio du message vocal indisponible. Réessayez.",
+  "dmVoiceRecordHint": "Enregistrez jusqu’à 2 minutes. Écoutez avant d’envoyer.",
+  "dmStartRecording": "Enregistrer",
+  "dmStopRecording": "Arrêter l’enregistrement",
+  "dmRecordAgain": "Réenregistrer",
+  "dmMicrophoneDenied": "L’autorisation du microphone est nécessaire pour enregistrer."
 }

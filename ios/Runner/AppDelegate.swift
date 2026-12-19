@@ -1,8 +1,11 @@
+import AVFAudio
 import Flutter
 import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private var voiceNoteAudio: VoiceNoteAudio?
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
@@ -12,6 +15,7 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    voiceNoteAudio = VoiceNoteAudio(messenger: engineBridge.applicationRegistrar.messenger())
     let channel = FlutterMethodChannel(
       name: "sadafm/device_timezone",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()
@@ -22,6 +26,188 @@ import UIKit
       } else {
         result(FlutterMethodNotImplemented)
       }
+    }
+  }
+}
+
+/// Foreground-only DM audio. Capture and playback never use the room session.
+private final class VoiceNoteAudio: NSObject, AVAudioPlayerDelegate {
+  private let channel: FlutterMethodChannel
+  private let maxBytes = 5 * 1024 * 1024
+  private var recorder: AVAudioRecorder?
+  private var recordingURL: URL?
+  private var player: AVAudioPlayer?
+  private var playbackResult: FlutterResult?
+  private var previousSession: (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions)?
+
+  init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "sadafm/voice_notes", binaryMessenger: messenger)
+    super.init()
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { result(FlutterMethodNotImplemented); return }
+      do {
+        switch call.method {
+        case "requestMicrophonePermission":
+          AVAudioSession.sharedInstance().requestRecordPermission { granted in
+            DispatchQueue.main.async { result(granted) }
+          }
+        case "startRecording":
+          try self.startRecording()
+          result(nil)
+        case "stopRecording":
+          result(try self.stopRecording())
+        case "cancelRecording":
+          self.cancelRecording()
+          result(nil)
+        case "play":
+          guard let data = call.arguments as? FlutterStandardTypedData else {
+            throw AudioError.unavailable
+          }
+          try self.play(data.data, result: result)
+        case "stopPlayback":
+          self.finishPlayback()
+          result(nil)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      } catch {
+        self.cancelRecording()
+        result(FlutterError(code: "audio_unavailable", message: nil, details: nil))
+      }
+    }
+    if let files = try? FileManager.default.contentsOfDirectory(at: FileManager.default.temporaryDirectory,
+        includingPropertiesForKeys: nil) {
+      for file in files where file.lastPathComponent.hasPrefix("dm-recording-") {
+        try? FileManager.default.removeItem(at: file)
+      }
+    }
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(applicationInactive),
+      name: UIApplication.willResignActiveNotification, object: nil)
+    NotificationCenter.default.addObserver(
+      self, selector: #selector(interruption),
+      name: AVAudioSession.interruptionNotification, object: nil)
+  }
+
+  deinit {
+    NotificationCenter.default.removeObserver(self)
+    channel.setMethodCallHandler(nil)
+    cancelAll()
+  }
+
+  private enum AudioError: Error { case unavailable }
+
+  private func activate(_ category: AVAudioSession.Category) throws {
+    let session = AVAudioSession.sharedInstance()
+    previousSession = (session.category, session.mode, session.categoryOptions)
+    do {
+      try session.setCategory(category, mode: .default)
+      try session.setActive(true)
+    } catch {
+      restoreSession()
+      throw error
+    }
+  }
+
+  private func restoreSession() {
+    guard let previous = previousSession else { return }
+    previousSession = nil
+    let session = AVAudioSession.sharedInstance()
+    try? session.setActive(false, options: .notifyOthersOnDeactivation)
+    try? session.setCategory(previous.0, mode: previous.1, options: previous.2)
+  }
+
+  private func startRecording() throws {
+    guard recorder == nil, player == nil,
+          AVAudioSession.sharedInstance().recordPermission == .granted else {
+      throw AudioError.unavailable
+    }
+    try activate(.record)
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("dm-recording-\(UUID().uuidString).m4a")
+    recordingURL = url
+    let settings: [String: Any] = [
+      AVFormatIDKey: kAudioFormatMPEG4AAC,
+      AVSampleRateKey: 44100,
+      AVNumberOfChannelsKey: 1,
+      AVEncoderBitRateKey: 64000
+    ]
+    let next = try AVAudioRecorder(url: url, settings: settings)
+    recorder = next
+    guard next.record(forDuration: 120) else { throw AudioError.unavailable }
+  }
+
+  private func stopRecording() throws -> [String: Any] {
+    guard let current = recorder, let url = recordingURL else { throw AudioError.unavailable }
+    recorder = nil
+    recordingURL = nil
+    defer {
+      try? FileManager.default.removeItem(at: url)
+      restoreSession()
+    }
+    current.stop()
+    let size = try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber
+    guard let size, size.intValue > 0, size.intValue <= maxBytes else { throw AudioError.unavailable }
+    let duration = Int((try AVAudioPlayer(contentsOf: url).duration * 1000).rounded())
+    guard duration > 0, duration <= 120000 else { throw AudioError.unavailable }
+    return ["bytes": FlutterStandardTypedData(bytes: try Data(contentsOf: url)), "durationMs": duration]
+  }
+
+  private func cancelRecording() {
+    recorder?.stop()
+    recorder = nil
+    if let url = recordingURL {
+      try? FileManager.default.removeItem(at: url)
+      recordingURL = nil
+      restoreSession()
+    }
+  }
+
+  private func play(_ data: Data, result: @escaping FlutterResult) throws {
+    guard recorder == nil, !data.isEmpty, data.count <= maxBytes else {
+      throw AudioError.unavailable
+    }
+    finishPlayback()
+    playbackResult = result
+    do {
+      try activate(.playback)
+      let next = try AVAudioPlayer(data: data)
+      player = next
+      next.delegate = self
+      guard next.play() else { throw AudioError.unavailable }
+    } catch {
+      finishPlayback(error: true)
+    }
+  }
+
+  private func finishPlayback(error: Bool = false) {
+    player?.stop()
+    player = nil
+    if let result = playbackResult {
+      playbackResult = nil
+      restoreSession()
+      result(error ? FlutterError(code: "playback_unavailable", message: nil, details: nil) : nil)
+    }
+  }
+
+  func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+    if self.player === player { finishPlayback(error: !flag) }
+  }
+
+  func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+    if self.player === player { finishPlayback(error: true) }
+  }
+
+  @objc private func applicationInactive(_ note: Notification) { cancelAll() }
+
+  private func cancelAll() {
+    cancelRecording()
+    finishPlayback()
+  }
+
+  @objc private func interruption(_ note: Notification) {
+    if note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
+      cancelAll()
     }
   }
 }
