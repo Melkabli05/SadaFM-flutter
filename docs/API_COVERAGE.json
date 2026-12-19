@@ -1129,5 +1129,41 @@
     "requirement": "Authorized room invitation into conversation; clientMessageId",
     "status": "client wired; staging unverified",
     "evidence": "lib/features/rooms/data/room_api.dart; test/live_dm_test.dart"
+  },
+  {
+    "service": "user",
+    "feature": "notebook",
+    "method": "GET",
+    "path": "/api/v1/users/me/notebook",
+    "requirement": "List the authenticated member’s saved vocabulary; private, no-store",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/data/notebook_api.dart; lib/features/profile/presentation/screens/notebook_screen.dart; test/notebook_test.dart"
+  },
+  {
+    "service": "user",
+    "feature": "notebook",
+    "method": "PUT",
+    "path": "/api/v1/users/me/notebook/{entryId}",
+    "requirement": "Save a revealed Word Clue or edit an existing entry; preserve its metadata",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/data/notebook_api.dart; lib/features/profile/presentation/screens/notebook_screen.dart; test/notebook_test.dart"
+  },
+  {
+    "service": "user",
+    "feature": "notebook",
+    "method": "POST",
+    "path": "/api/v1/users/me/notebook/{entryId}/review",
+    "requirement": "Mark an owned item reviewed using the server timestamp",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/data/notebook_api.dart; lib/features/profile/presentation/screens/notebook_screen.dart; test/notebook_test.dart"
+  },
+  {
+    "service": "user",
+    "feature": "notebook",
+    "method": "DELETE",
+    "path": "/api/v1/users/me/notebook/{entryId}",
+    "requirement": "Remove an owned item after explicit confirmation; 204",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/profile/data/notebook_api.dart; lib/features/profile/presentation/screens/notebook_screen.dart; test/notebook_test.dart"
   }
 ]

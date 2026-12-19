@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/notebook_save_word_button.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_standings_sheet.dart';
@@ -304,6 +305,18 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                           ),
                         if (a['answerText'] is String)
                           Text(a['answerText'] as String),
+                        if (a['answerText'] case final String word
+                            when type == 'WORD_CHALLENGE' &&
+                                word.trim().isNotEmpty)
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: NotebookSaveWordButton(
+                              key: ValueKey((me, room.room.id, a['id'], word)),
+                              word: word,
+                              clue: a['prompt'] as String? ?? '',
+                              languageCode: room.room.language,
+                            ),
+                          ),
                         if ((type == 'QUIZ_ROUND' && hasAnswer
                                 ? a['explanation']
                                 : null)

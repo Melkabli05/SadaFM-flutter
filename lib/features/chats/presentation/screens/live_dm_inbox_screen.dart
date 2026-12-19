@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_row.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_controls.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_swipe.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,6 +28,7 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
   String _query = '';
   bool _unreadOnly = false;
   bool _opening = false;
+  String? _revealedId;
   final _updating = <String>{};
 
   void _select(int index) => setState(() {
@@ -36,6 +38,7 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
       _ => DmInboxTab.primary,
     };
     _unreadOnly = index == 1;
+    _revealedId = null;
     if (_tab == tab) return;
     _tab = tab;
     _cursors
@@ -74,6 +77,83 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
     } finally {
       if (mounted) setState(() => _updating.remove(chat.id));
     }
+  }
+
+  Widget _conversationRow(DmConversation chat, DmPeer? peer, Uri? imageOrigin) {
+    final busy = _updating.contains(chat.id);
+    final supportsSwipe =
+        chat.active && SadaLayout.windowMode(context) == SadaWindowMode.compact;
+    final revealed = supportsSwipe && !busy && _revealedId == chat.id;
+    final archiveLabel = chat.archived
+        ? context.l.dmUnarchive
+        : context.l.dmArchive;
+    final muteLabel = chat.muted ? context.l.unmute : context.l.dmMuteDay;
+    void reveal(bool open) {
+      if (!open && _revealedId != chat.id) return;
+      setState(() => _revealedId = open ? chat.id : null);
+    }
+
+    final row = ChatInboxRow(
+      name: peer?.name ?? context.l.dmUnknownPeer,
+      avatarUrl: peer?.avatar,
+      imageOrigin: imageOrigin,
+      preview:
+          chat.preview ??
+          (chat.incomingRequest
+              ? context.l.messageRequests
+              : context.l.startChat),
+      unread: chat.unreadCount > 0,
+      request: chat.incomingRequest,
+      unreadCount: chat.unreadCount,
+      muted: chat.muted,
+      time: chat.lastMessageAt,
+      actions: PopupMenuButton<String>(
+        tooltip: context.l.moreActions,
+        icon: const Icon(Icons.more_horiz),
+        enabled: !busy,
+        onOpened: () => reveal(false),
+        onSelected: (action) => _updateConversation(chat, action),
+        itemBuilder: (_) => [
+          PopupMenuItem(value: 'mute', child: Text(muteLabel)),
+          PopupMenuItem(value: 'archive', child: Text(archiveLabel)),
+        ],
+      ),
+      onTap: () {
+        if (revealed) {
+          reveal(false);
+        } else {
+          context.push('/chat/${Uri.encodeComponent(chat.id)}');
+        }
+      },
+    );
+    return Padding(
+      key: ValueKey('dm-inbox-${chat.id}'),
+      padding: const EdgeInsets.only(bottom: Space.xs),
+      child: supportsSwipe
+          ? ChatInboxSwipe(
+              open: revealed,
+              onOpenChanged: reveal,
+              enabled: !busy,
+              actions: [
+                (
+                  label: muteLabel,
+                  icon: chat.muted
+                      ? Icons.notifications_active_outlined
+                      : Icons.notifications_off_outlined,
+                  onPressed: () => _updateConversation(chat, 'mute'),
+                ),
+                (
+                  label: archiveLabel,
+                  icon: chat.archived
+                      ? Icons.unarchive_outlined
+                      : Icons.archive_outlined,
+                  onPressed: () => _updateConversation(chat, 'archive'),
+                ),
+              ],
+              child: row,
+            )
+          : row,
+    );
   }
 
   Future<void> _newChat() async {
@@ -141,6 +221,7 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
         child: RefreshIndicator(
           onRefresh: () async {
             setState(() {
+              _revealedId = null;
               _cursors
                 ..clear()
                 ..add(null);
@@ -158,7 +239,10 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
             children: [
               ChatInboxControls(
                 hint: context.l.searchChats,
-                onSearch: (value) => setState(() => _query = value),
+                onSearch: (value) => setState(() {
+                  _query = value;
+                  _revealedId = null;
+                }),
                 filters: [
                   context.l.all,
                   context.l.unread,
@@ -174,53 +258,7 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
               ),
               const SizedBox(height: Space.xs),
               for (final row in filtered)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.xs),
-                  child: ChatInboxRow(
-                    key: ValueKey('dm-inbox-${row.chat.id}'),
-                    name: row.peer?.name ?? context.l.dmUnknownPeer,
-                    avatarUrl: row.peer?.avatar,
-                    imageOrigin: imageOrigin,
-                    preview:
-                        row.chat.preview ??
-                        (row.chat.incomingRequest
-                            ? context.l.messageRequests
-                            : context.l.startChat),
-                    unread: row.chat.unreadCount > 0,
-                    request: row.chat.incomingRequest,
-                    unreadCount: row.chat.unreadCount,
-                    muted: row.chat.muted,
-                    time: row.chat.lastMessageAt,
-                    actions: PopupMenuButton<String>(
-                      tooltip: context.l.moreActions,
-                      icon: const Icon(Icons.more_horiz),
-                      enabled: !_updating.contains(row.chat.id),
-                      onSelected: (action) =>
-                          _updateConversation(row.chat, action),
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          value: 'mute',
-                          child: Text(
-                            row.chat.muted
-                                ? context.l.unmute
-                                : context.l.dmMuteDay,
-                          ),
-                        ),
-                        PopupMenuItem(
-                          value: 'archive',
-                          child: Text(
-                            row.chat.archived
-                                ? context.l.dmUnarchive
-                                : context.l.dmArchived,
-                          ),
-                        ),
-                      ],
-                    ),
-                    onTap: () => context.push(
-                      '/chat/${Uri.encodeComponent(row.chat.id)}',
-                    ),
-                  ),
-                ),
+                _conversationRow(row.chat, row.peer, imageOrigin),
               if (filtered.isEmpty &&
                   pages.every((page) => page.hasValue) &&
                   (!_unreadOnly ||

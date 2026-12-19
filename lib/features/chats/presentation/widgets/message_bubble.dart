@@ -40,6 +40,7 @@ class _MessageBubbleState extends State<MessageBubble> {
       connectedBefore: widget.connectedBefore,
       connectedAfter: widget.connectedAfter,
       onLongPress: menu.open,
+      onSwipeReply: widget.onReply,
       action: ChatMessageActions<_MessageAction>(
         controller: menu,
         onAction: (action) {

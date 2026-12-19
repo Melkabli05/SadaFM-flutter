@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_reply_gesture.dart';
 
 /// Data-free bubble used by both fixture and signed-in conversations.
 class ChatBubbleFrame extends StatelessWidget {
@@ -16,6 +17,7 @@ class ChatBubbleFrame extends StatelessWidget {
     this.action,
     this.footer,
     this.onLongPress,
+    this.onSwipeReply,
     super.key,
   });
 
@@ -26,7 +28,7 @@ class ChatBubbleFrame extends StatelessWidget {
       transparentMedia;
   final Widget child;
   final Widget? action, footer;
-  final VoidCallback? onLongPress;
+  final VoidCallback? onLongPress, onSwipeReply;
 
   @override
   Widget build(BuildContext context) {
@@ -93,13 +95,16 @@ class ChatBubbleFrame extends StatelessWidget {
                   ? CrossAxisAlignment.end
                   : CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (own && action != null) action!,
-                    Flexible(child: bubble),
-                    if (!own && action != null) action!,
-                  ],
+                ChatReplyGesture(
+                  onReply: onSwipeReply,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (own && action != null) action!,
+                      Flexible(child: bubble),
+                      if (!own && action != null) action!,
+                    ],
+                  ),
                 ),
                 if (footer case final content?)
                   Padding(

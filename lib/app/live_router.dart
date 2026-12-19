@@ -22,6 +22,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/people/presentation/screens/member_directory_screen.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/account_profile_screen.dart';
+import 'package:sadafm_mobile/features/profile/presentation/screens/notebook_screen.dart';
 import 'package:sadafm_mobile/features/achievements/presentation/screens/earned_badges_screen.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/screens/live_alerts_screen.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
@@ -85,6 +86,10 @@ final liveRouterProvider = Provider((ref) {
           GoRoute(
             path: '/room/:id',
             builder: (c, s) => LiveRoomScreen(s.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/profile/notebook',
+            builder: (c, s) => const NotebookScreen(),
           ),
           GoRoute(
             path: '/settings',

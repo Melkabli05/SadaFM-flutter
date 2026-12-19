@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
@@ -67,6 +68,18 @@ class AccountProfileScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(context.l.myProfile),
         actions: [
+          if (SadaLayout.stacksForLargeText(context))
+            IconButton(
+              tooltip: context.l.notebook,
+              icon: const Icon(Icons.bookmark_outline),
+              onPressed: () => context.push('/profile/notebook'),
+            )
+          else
+            FilledButton.tonal(
+              style: context.tonalActionStyle,
+              onPressed: () => context.push('/profile/notebook'),
+              child: Text(context.l.notebook),
+            ),
           IconButton(
             tooltip: context.l.settings,
             icon: const Icon(Icons.settings_outlined),

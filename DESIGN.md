@@ -71,7 +71,7 @@ Use Angular mobile as the reference for page structure, component hierarchy and 
 | Rooms | Discovery banner first, then Happening now, language filters and title-first room cards. Keep host and participant controls close to Join or Return. The daily card uses its own soft blue wash, a short Today eyebrow and adjacent Start a room / Another idea actions. Another idea changes the topic without opening setup; Start prefills the editable room form. Fade only the changing headline, never the controls, and disable the transition for reduced motion. |
 | Room setup and pickers | Room title, paired language choices and expandable room settings above Open room. Search stays above scrolling results. Use a phone bottom sheet, a full-screen language route only when space is too tight, and a wide dialog. |
 | Voice room | Title and room metadata together, invitation action in the header, stage above conversation, and docked composer and participation controls. Keep the independent mini-player and native audio controls. |
-| Chats | One New chat action, search above the inbox filters, and time/unread cues aligned beside identity. Use neutral grouped bubbles, a compact thread header, and the same slot for idle mic and Send. |
+| Chats | One New chat action, search above the inbox filters, and time/unread cues aligned beside identity. Use neutral grouped bubbles, a compact room-invite shortcut in the header, and the same slot for idle mic and Send. Inbox swipes reveal Mute and Archive without applying them; a message swipe adds a reply quote without sending or taking keyboard focus. Keep menu alternatives for both. |
 | People, Profile, Alerts and Settings | Show people and languages before secondary actions, keep state controls quiet, group alerts by their type, and make appearance choices preview their respective themes. |
 | Entry and onboarding | Keep a single Sign in action, step progress and one primary continuation action. Use searchable sheet pickers for mobile and do not simulate public-room or login state. |
 
@@ -79,7 +79,7 @@ Verify each screen and its component interactions separately. Similarity of a la
 
 ### My profile
 
-- Put the avatar beside the name, handle and saved country. Use compact Ocean and Lavender language labels, then connection counts, Edit profile, and the read-only public preview. Change the photo from the avatar control; don't invent a Notebook action in Flutter.
+- Put the avatar beside the name, handle and saved country. Use compact Ocean and Lavender language labels, then connection counts, Edit profile, and the read-only public preview. Change the photo from the avatar control. The private Notebook opens the same saved words as web; add vocabulary only from a revealed Word Clue answer.
 - Show a green room summary only for the confirmed owner of a connected, fresh room; the CTA returns to that session without reconnecting. The mini-player remains available separately.
 - Put full-width spoken-language tiles above paired learning tiles and their accessible proficiency labels. Stack the pair on tight screens or at large text. Keep language edits on the existing picker and proficiency actions.
 - Use quiet interests and learning goals. The availability summary describes the saved weekly schedule, not online presence; the weekly sheet preserves the recorded timezone. Earned badges come from the server, with at most three in the profile and a link to the gallery. Never fill empty sections with invented data.

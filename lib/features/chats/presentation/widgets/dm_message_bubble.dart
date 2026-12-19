@@ -26,6 +26,7 @@ class DmMessageBubble extends StatefulWidget {
     required this.own,
     required this.active,
     this.onAction,
+    this.allowSwipeReply = true,
     this.onReplyTap,
     this.onReaction,
     this.selectedReaction,
@@ -35,7 +36,7 @@ class DmMessageBubble extends StatefulWidget {
     super.key,
   });
   final DmMessage message;
-  final bool own, active;
+  final bool own, active, allowSwipeReply;
   final ValueChanged<DmMessageAction>? onAction;
   final VoidCallback? onReplyTap;
   final ValueChanged<String>? onReaction;
@@ -80,6 +81,13 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
       connectedAfter: widget.connectedAfter,
       transparentMedia: hasGif,
       onLongPress: hasActions ? menu.open : null,
+      onSwipeReply:
+          hasActions &&
+              active &&
+              widget.allowSwipeReply &&
+              message.kind != 'VOICE_NOTE'
+          ? () => onAction(DmMessageAction.reply)
+          : null,
       action: hasActions
           ? ChatMessageActions<DmMessageAction>(
               key: ValueKey('dm-actions-${message.id}'),

@@ -271,6 +271,54 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
               ],
             ),
             actions: [
+              if (chat?.active == true &&
+                  !draft.hasContent &&
+                  !draft.needsRetry)
+                ListenableBuilder(
+                  listenable: voice,
+                  builder: (context, _) {
+                    final roomId = voice.roomId;
+                    if (roomId == null || !voice.connected || !voice.fresh) {
+                      return const SizedBox.shrink();
+                    }
+                    return IconButton.filledTonal(
+                      key: const ValueKey('dm-invite-room'),
+                      tooltip: context.l.dmRoomInvite,
+                      icon: const Icon(Icons.person_add_alt_1_outlined),
+                      style: IconButton.styleFrom(
+                        backgroundColor: context.colors.secondaryContainer,
+                        foregroundColor: context.colors.onSecondaryContainer,
+                      ),
+                      onPressed: thread.busy
+                          ? null
+                          : () async {
+                              final confirmed = await confirmAction(
+                                context,
+                                context.l.dmRoomInvite,
+                                description: voice.joined?.room.title,
+                                action: context.l.send,
+                              );
+                              if (confirmed &&
+                                  mounted &&
+                                  !_draft.hasContent &&
+                                  !_draft.needsRetry &&
+                                  !thread.busy &&
+                                  thread.conversation?.active == true &&
+                                  voice.roomId == roomId &&
+                                  voice.connected &&
+                                  voice.fresh) {
+                                _store(
+                                  DmDraft(
+                                    inviteRoomId: roomId,
+                                    kind: 'ROOM_INVITE',
+                                  ),
+                                );
+                                await _send(thread);
+                              }
+                            },
+                    );
+                  },
+                ),
               if (chat != null)
                 PopupMenuButton<String>(
                   tooltip: context.l.moreActions,
@@ -393,6 +441,10 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                           thread.messages[index - 1],
                                         ),
                                     active: chat?.active == true,
+                                    allowSwipeReply:
+                                        !thread.busy &&
+                                        !draft.needsRetry &&
+                                        draft.kind == 'TEXT',
                                     onReplyTap: message.reply == null
                                         ? null
                                         : () => context.push(
@@ -475,58 +527,6 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                   onCancel: draft.needsRetry
                                       ? null
                                       : () => _store(DmDraft(text: draft.text)),
-                                ),
-                              if (chat?.active == true &&
-                                  !draft.hasContent &&
-                                  !draft.needsRetry)
-                                ListenableBuilder(
-                                  listenable: voice,
-                                  builder: (context, _) {
-                                    final roomId = voice.roomId;
-                                    if (roomId == null ||
-                                        !voice.connected ||
-                                        !voice.fresh) {
-                                      return const SizedBox.shrink();
-                                    }
-                                    return Align(
-                                      alignment:
-                                          AlignmentDirectional.centerStart,
-                                      child: TextButton.icon(
-                                        icon: const Icon(
-                                          Icons.headset_mic_outlined,
-                                        ),
-                                        label: Text(context.l.dmRoomInvite),
-                                        onPressed: thread.busy
-                                            ? null
-                                            : () async {
-                                                final confirmed =
-                                                    await confirmAction(
-                                                      context,
-                                                      context.l.dmRoomInvite,
-                                                      description: voice
-                                                          .joined
-                                                          ?.room
-                                                          .title,
-                                                      action: context.l.send,
-                                                    );
-                                                if (confirmed &&
-                                                    mounted &&
-                                                    !_draft.hasContent &&
-                                                    voice.roomId == roomId &&
-                                                    voice.connected &&
-                                                    voice.fresh) {
-                                                  _store(
-                                                    DmDraft(
-                                                      inviteRoomId: roomId,
-                                                      kind: 'ROOM_INVITE',
-                                                    ),
-                                                  );
-                                                  await _send(thread);
-                                                }
-                                              },
-                                      ),
-                                    );
-                                  },
                                 ),
                               if (draft.needsRetry && !thread.busy)
                                 Row(

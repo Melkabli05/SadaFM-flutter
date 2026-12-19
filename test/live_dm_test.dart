@@ -23,6 +23,7 @@ import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 const _conversation = {
   'id': 'chat',
@@ -70,15 +71,32 @@ class _Member extends MemberProfileController {
       const MemberProfile('me', 'Me', 'me', 'en', ['fr'], '', null);
 }
 
+class _JoinedVoice extends LiveVoice {
+  _JoinedVoice(super.api) {
+    roomId = 'room-one';
+    fresh = true;
+  }
+
+  @override
+  bool get connected => roomId != null;
+
+  void switchTo(String room) {
+    roomId = room;
+    notifyListeners();
+  }
+}
+
 Widget _app(
   ApiClient api,
   Widget screen, {
   Locale locale = const Locale('en'),
   double scale = 1,
+  LiveVoice? voice,
 }) => ProviderScope(
   overrides: [
     userClientProvider.overrideWithValue(api),
     roomClientProvider.overrideWithValue(api),
+    if (voice != null) liveVoiceProvider.overrideWithValue(voice),
     memberProfileProvider.overrideWith(_Member.new),
     inboxEventsProvider.overrideWith((_) => const Stream.empty()),
   ],
@@ -407,6 +425,156 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('هند'), findsOneWidget);
       expect(find.byKey(const ValueKey('dm-composer')), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('swipe quotes a message without sending or clearing the draft', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(390, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    var sends = 0;
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (path.endsWith('/users/batch')) {
+        return _json([
+          {'id': 'peer', 'displayName': 'Camille'},
+        ]);
+      }
+      if (path.endsWith('/conversations/chat')) {
+        return _json({..._conversation, 'unreadCount': 0});
+      }
+      if (request.method == 'GET' && path.endsWith('/messages')) {
+        return _json({
+          'items': [_message('original', body: 'Original message')],
+          'hasMore': false,
+          'sequence': 1,
+        });
+      }
+      if (path.endsWith('/typing')) return http.Response('', 204);
+      if (request.method == 'POST' && path.endsWith('/messages')) {
+        sends++;
+        final body = jsonDecode(request.body) as Map<String, Object?>;
+        expect(body['body'], 'Keep these words');
+        expect(body['replyToMessageId'], 'original');
+        return _json(
+          _message(
+            'reply',
+            body: 'Keep these words',
+            sender: 'me',
+            client: body['clientMsgId'] as String,
+          ),
+          201,
+        );
+      }
+      if (path.endsWith('/changes')) {
+        return _json({
+          'items': [],
+          'updates': [],
+          'hasMore': false,
+          'resetRequired': false,
+          'nextSequence': 1,
+        });
+      }
+      fail('Unexpected route ${request.url}');
+    });
+    addTearDown(client.close);
+    await tester.pumpWidget(
+      _app(_api(client), const LiveDmThreadScreen('chat')),
+    );
+    await tester.pumpAndSettle();
+    final composer = find.byKey(const ValueKey('dm-composer'));
+    await tester.enterText(composer, 'Keep these words');
+    await tester.pumpAndSettle();
+    await tester.drag(find.text('Original message'), const Offset(108, 0));
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(composer),
+      listen: false,
+    );
+    final draft = container.read(dmDraftsProvider)['chat']!;
+    expect(draft.replyTo, 'original');
+    expect(draft.text, 'Keep these words');
+    expect(sends, 0);
+    await tester.tap(find.byKey(const ValueKey('dm-send')));
+    await tester.pumpAndSettle();
+    expect(sends, 1);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets(
+    'thread header asks before inviting and verifies the active room',
+    (tester) async {
+      var invites = 0;
+      final requests = <String>[];
+      final client = MockClient((request) async {
+        final endpoint = request.url.path;
+        requests.add("${request.method} $endpoint");
+        if (endpoint.endsWith('/users/batch')) {
+          return _json([
+            {'id': 'peer', 'displayName': 'Camille'},
+          ]);
+        }
+        if (endpoint.endsWith('/conversations/chat')) {
+          return _json({..._conversation, 'unreadCount': 0});
+        }
+        if (endpoint.endsWith('/messages')) {
+          return _json({'items': [], 'hasMore': false, 'sequence': 1});
+        }
+        if (endpoint.endsWith('/room-one/chat-invites')) {
+          invites++;
+          final data = jsonDecode(request.body) as Map<String, Object?>;
+          expect(data['conversationId'], 'chat');
+          expect(data['targetUserId'], 'peer');
+          expect(data['clientMessageId'], isNotEmpty);
+          return http.Response('', 202);
+        }
+        if (endpoint.endsWith('/changes')) {
+          return _json({
+            'items': [],
+            'updates': [],
+            'hasMore': false,
+            'resetRequired': false,
+            'nextSequence': 1,
+          });
+        }
+        fail('Unexpected route ${request.url}');
+      });
+      addTearDown(client.close);
+      final api = _api(client);
+      final voice = _JoinedVoice(RoomApi(api));
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(
+        _app(api, const LiveDmThreadScreen('chat'), voice: voice),
+      );
+      await tester.pumpAndSettle();
+      final invite = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byKey(const ValueKey('dm-invite-room')),
+      );
+      expect(invite, findsOneWidget);
+      await tester.tap(invite);
+      await tester.pumpAndSettle();
+      expect(invites, 0);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await tester.tap(invite);
+      await tester.pumpAndSettle();
+      voice.switchTo('changed-room');
+      await tester.tap(find.text('Send'));
+      await tester.pumpAndSettle();
+      expect(invites, 0);
+      voice.switchTo('room-one');
+      await tester.pumpAndSettle();
+      await tester.tap(invite);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Send'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(invites, 1, reason: requests.join("; "));
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     },
