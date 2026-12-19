@@ -959,5 +959,12 @@
         "type": "int"
       }
     }
-  }
+  },
+  "quizFlagClue": "Flag to identify",
+  "quizFlagUnavailable": "Flag unavailable for this question.",
+  "quizFlagClueUs": "Red and white stripes with a blue rectangle full of white stars in the top left.",
+  "quizFlagClueCa": "Two red sides and a white centre with a red maple leaf.",
+  "quizFlagClueMx": "Green, white and red vertical bands with an eagle in the centre.",
+  "quizFlagClueGt": "Light blue, white and light blue vertical bands with a coat of arms in the centre.",
+  "quizFlagClueCu": "Blue and white stripes with a red triangle and a white star on the left."
 }

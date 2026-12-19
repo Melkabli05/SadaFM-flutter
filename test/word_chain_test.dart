@@ -1,3 +1,5 @@
+import 'package:flag/flag.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
 import 'package:sadafm_mobile/features/engagements/models/ready_quiz_pack.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
@@ -113,7 +116,11 @@ void main() {
       expect(ReadyQuizPack.forLanguage('es'), isEmpty);
       for (final tag in ['en', 'fr-CA', 'ar_MA']) {
         final packs = ReadyQuizPack.forLanguage(tag);
-        expect(packs, hasLength(5));
+        expect(packs, hasLength(6));
+        expect(
+          packs.where((pack) => pack.id.startsWith('flag-clues')),
+          hasLength(1),
+        );
         for (final pack in packs) {
           expect(pack.questionIds.toSet(), hasLength(5));
           expect(pack.startFields.keys, ['type', 'quizPackSelection']);
@@ -121,6 +128,98 @@ void main() {
       }
     },
   );
+
+  test('flag quiz IDs follow the same fixed catalog as web', () {
+    final countries = {
+      for (var n = 1; n <= 100; n++)
+        quizFlagCountry('flag-${n.toString().padLeft(3, '0')}'),
+    };
+    expect(countries, hasLength(100));
+    expect(countries, isNot(contains(null)));
+    expect(Flag.flagsCode, containsAll(countries));
+    expect(quizFlagCountry('flag-001'), 'us');
+    expect(quizFlagCountry('flag-003'), 'mx');
+    expect(quizFlagCountry('flag-060'), 'ma');
+    expect(quizFlagCountry('flag-100'), 'nz');
+    for (final invalid in [
+      null,
+      1,
+      'flag-000',
+      'flag-101',
+      'flag-1',
+      'flag-001\n',
+    ]) {
+      expect(quizFlagCountry(invalid), isNull);
+    }
+  });
+
+  testWidgets('flag quiz shows a clue without naming the answer', (
+    tester,
+  ) async {
+    final transport = MockClient((_) async => http.Response('', 404));
+    addTearDown(transport.close);
+    final quiz = {
+      'id': 'flag-quiz',
+      'type': 'QUIZ_ROUND',
+      'authorId': 'host',
+      'prompt': 'Which country’s flag is this?',
+      'options': ['United States', 'Canada'],
+      'flagAssetId': 'flag-001',
+    };
+    final voice = _ConnectedVoice(RoomApi(_api(transport)))
+      ..roomId = 'room-1'
+      ..fresh = true;
+    addTearDown(voice.dispose);
+    Future<void> render(Object? asset) async {
+      voice.joined = JoinedRoom.fromJson(
+        _snapshot(role: 'SPEAKER', activity: {...quiz, 'flagAssetId': asset}),
+      );
+      await tester.pumpWidget(
+        _app(LiveActivityPanel(voice, voice.joined!, 'speaker')),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await render('flag-001');
+    expect(find.byType(Flag), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        'Red and white stripes with a blue rectangle full of white stars in the top left.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+          .every((chip) => chip.onSelected != null),
+      isTrue,
+    );
+    await render('flag-002');
+    expect(
+      find.bySemanticsLabel(
+        'Two red sides and a white centre with a red maple leaf.',
+      ),
+      findsOneWidget,
+    );
+    await render('flag-999');
+    expect(find.byType(Flag), findsNothing);
+    expect(find.text('Flag unavailable for this question.'), findsOneWidget);
+    expect(
+      tester
+          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+          .every((chip) => chip.onSelected == null),
+      isTrue,
+    );
+    await render(null);
+    expect(find.text('Flag unavailable for this question.'), findsNothing);
+    expect(
+      tester
+          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+          .every((chip) => chip.onSelected != null),
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('ready-made quiz posts only the selected pack and question IDs', (
     tester,
@@ -169,7 +268,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Capital cities'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Landmark trail').last);
+    await tester.tap(find.text('Flags & countries').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start an activity'));
     await tester.pumpAndSettle();
@@ -178,8 +277,8 @@ void main() {
     expect(jsonDecode(start.body), {
       'type': 'QUIZ_ROUND',
       'quizPackSelection': {
-        'packId': 'landmarks',
-        'questionIds': [for (var i = 1; i <= 5; i++) 'landmarks-$i'],
+        'packId': 'flag-clues',
+        'questionIds': [for (var i = 1; i <= 5; i++) 'flag-clues-$i'],
       },
     });
   });

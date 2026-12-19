@@ -744,5 +744,12 @@
   "writeQuizQuestion": "Écrire une question",
   "quizPack": "Pack de quiz",
   "quizPackQuestionCount": "{count} questions",
-  "quizRoundProgress": "Question {current} sur {total}"
+  "quizRoundProgress": "Question {current} sur {total}",
+  "quizFlagClue": "Drapeau à identifier",
+  "quizFlagUnavailable": "Le drapeau de cette question est indisponible.",
+  "quizFlagClueUs": "Bandes rouges et blanches avec un rectangle bleu rempli d’étoiles blanches en haut à gauche.",
+  "quizFlagClueCa": "Deux bandes rouges de chaque côté et une feuille d’érable rouge sur fond blanc au centre.",
+  "quizFlagClueMx": "Bandes verticales verte, blanche et rouge avec un aigle au centre.",
+  "quizFlagClueGt": "Bandes verticales bleu clair, blanche et bleu clair avec des armoiries au centre.",
+  "quizFlagClueCu": "Bandes bleues et blanches avec un triangle rouge et une étoile blanche à gauche."
 }

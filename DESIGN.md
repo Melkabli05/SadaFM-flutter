@@ -260,7 +260,9 @@ start action. Keep writing a question available in the same sheet and preserve
 its draft when switching between the two. If there are no verified packs in the
 room's language, show custom entry directly rather than substituting another
 language. During a chain, show the server's current and total question counts
-without duplicating scores or exposing answers before reveal.
+without duplicating scores or exposing answers before reveal. Flag quizzes show
+one compact bundled flag beside the question. Use non-spoiling accessibility
+text and do not let an unavailable flag appear as a normal answerable round.
 
 ### Live room standings
 

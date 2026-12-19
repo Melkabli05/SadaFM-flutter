@@ -1,7 +1,9 @@
+import 'package:flag/flag.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
@@ -94,6 +96,11 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     final enabled = voice.fresh && !voice.busy;
     final type = a?['type'], turn = room.activityTurnUserId == me;
     final selectedOption = room.snapshot['engagement']?['myGuess'];
+    final flagAsset = type == 'QUIZ_ROUND' && a != null
+        ? a['flagAssetId']
+        : null;
+    final flagCountry = quizFlagCountry(flagAsset);
+    final missingFlag = flagAsset != null && flagCountry == null;
     final quizChain = type == 'QUIZ_ROUND' && a != null ? a['quizChain'] : null;
     final currentRound = quizChain is Map ? quizChain['currentNumber'] : null;
     final totalRounds = quizChain is Map ? quizChain['totalCount'] : null;
@@ -232,6 +239,15 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                             ),
                           ),
                         if (a['prompt'] is String) Text(a['prompt'] as String),
+                        if (flagAsset != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: Space.sm,
+                            ),
+                            child: flagCountry == null
+                                ? Text(c.l.quizFlagUnavailable)
+                                : _QuizFlagClue(flagCountry),
+                          ),
                         if (a['wordMask'] is String)
                           Text(
                             a['wordMask'] as String,
@@ -262,6 +278,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                     onSelected:
                                         enabled &&
                                             !hasAnswer &&
+                                            !missingFlag &&
                                             (type != 'TWO_TRUTHS' ||
                                                 a['authorId'] != me)
                                         ? (_) => actions.guess(
@@ -409,6 +426,38 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Preserve the challenge without exposing the country in accessibility text.
+class _QuizFlagClue extends StatelessWidget {
+  const _QuizFlagClue(this.country);
+
+  final String country;
+
+  @override
+  Widget build(BuildContext context) {
+    final labels = context.l;
+    final description = switch (country) {
+      'us' => labels.quizFlagClueUs,
+      'ca' => labels.quizFlagClueCa,
+      'mx' => labels.quizFlagClueMx,
+      'gt' => labels.quizFlagClueGt,
+      'cu' => labels.quizFlagClueCu,
+      _ => labels.quizFlagClue,
+    };
+    return Semantics(
+      image: true,
+      label: description,
+      child: ExcludeSemantics(
+        child: Flag.fromString(
+          country,
+          width: 128,
+          height: 96,
+          borderRadius: Space.xs,
+        ),
+      ),
     );
   }
 }

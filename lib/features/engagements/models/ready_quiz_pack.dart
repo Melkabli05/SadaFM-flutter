@@ -128,4 +128,25 @@ const _packs = [
     'everyday-science-ar-4',
     'everyday-science-ar-5',
   ]),
+  ReadyQuizPack('flag-clues', 'en', 'Flags & countries', [
+    'flag-clues-1',
+    'flag-clues-2',
+    'flag-clues-3',
+    'flag-clues-4',
+    'flag-clues-5',
+  ]),
+  ReadyQuizPack('flag-clues-fr', 'fr', 'Drapeaux et pays', [
+    'flag-clues-fr-1',
+    'flag-clues-fr-2',
+    'flag-clues-fr-3',
+    'flag-clues-fr-4',
+    'flag-clues-fr-5',
+  ]),
+  ReadyQuizPack('flag-clues-ar', 'ar', 'الأعلام والدول', [
+    'flag-clues-ar-1',
+    'flag-clues-ar-2',
+    'flag-clues-ar-3',
+    'flag-clues-ar-4',
+    'flag-clues-ar-5',
+  ]),
 ];

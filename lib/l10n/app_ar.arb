@@ -744,5 +744,12 @@
   "writeQuizQuestion": "اكتب سؤالًا",
   "quizPack": "حزمة الأسئلة",
   "quizPackQuestionCount": "عدد الأسئلة: {count}",
-  "quizRoundProgress": "السؤال {current} من {total}"
+  "quizRoundProgress": "السؤال {current} من {total}",
+  "quizFlagClue": "علم للتعرّف عليه",
+  "quizFlagUnavailable": "علم هذا السؤال غير متاح.",
+  "quizFlagClueUs": "خطوط حمراء وبيضاء ومستطيل أزرق مليء بالنجوم البيضاء في أعلى اليسار.",
+  "quizFlagClueCa": "جانبان أحمران وورقة قيقب حمراء على خلفية بيضاء في الوسط.",
+  "quizFlagClueMx": "أشرطة عمودية خضراء وبيضاء وحمراء يتوسطها نسر.",
+  "quizFlagClueGt": "أشرطة عمودية بالأزرق الفاتح والأبيض والأزرق الفاتح، يتوسطها شعار.",
+  "quizFlagClueCu": "خطوط زرقاء وبيضاء ومثلث أحمر بداخله نجمة بيضاء على اليسار."
 }
