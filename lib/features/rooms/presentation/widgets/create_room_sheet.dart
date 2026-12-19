@@ -679,6 +679,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
           width: double.infinity,
           child: roomId != null && !widget.allowRoomSwitch
               ? FilledButton.tonal(
+                  style: context.tonalActionStyle,
                   onPressed: () => Navigator.pop(context, roomId),
                   child: Text(context.l.returnRoom),
                 )

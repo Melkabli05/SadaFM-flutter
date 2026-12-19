@@ -45,6 +45,7 @@ class MicroMicInvitePrompt extends StatelessWidget {
                   child: Text(context.l.passMicroMicInvite),
                 ),
                 FilledButton.tonal(
+                  style: context.tonalActionStyle,
                   onPressed: enabled
                       ? () => voice.respondToMicroMicInvite(true)
                       : null,

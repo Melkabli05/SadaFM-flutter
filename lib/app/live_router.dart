@@ -196,33 +196,21 @@ class _LiveRoomReturnBar extends ConsumerWidget {
               duration: SadaMotion.duration(context, SadaMotion.standard),
               curve: SadaMotion.effectsCurve,
               decoration: ShapeDecoration(
-                color: voice.connected
-                    ? context.colors.primaryContainer
-                    : context.colors.secondaryContainer,
-                shape: SadaShapes.expressiveSurface,
+                color: context.colors.surfaceContainer,
+                shape: SadaShapes.surface,
               ),
               child: InkWell(
-                customBorder: SadaShapes.expressiveSurface,
+                customBorder: SadaShapes.surface,
                 onTap: () => context.push('/room/$roomId'),
                 child: Padding(
                   padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
                   child: Row(
                     children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: ShapeDecoration(
-                          color: context.colors.surfaceContainerLowest,
-                          shape: const CircleBorder(),
-                        ),
-                        child: Icon(
-                          voice.connected
-                              ? Icons.graphic_eq
-                              : Icons.headset_off,
-                          color: voice.connected
-                              ? context.colors.primary
-                              : context.colors.onSecondaryContainer,
-                        ),
+                      SadaAccentIcon(
+                        icon: voice.connected
+                            ? Icons.graphic_eq
+                            : Icons.headset_off,
+                        accent: SadaAccent.ocean,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -235,10 +223,7 @@ class _LiveRoomReturnBar extends ConsumerWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: context.text.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: voice.connected
-                                    ? context.colors.onPrimaryContainer
-                                    : context.colors.onSecondaryContainer,
+                                color: context.colors.onSurface,
                               ),
                             ),
                             Wrap(
@@ -246,26 +231,25 @@ class _LiveRoomReturnBar extends ConsumerWidget {
                               runSpacing: 0,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                Text(
-                                  voice.connected
+                                SadaStatusCue(
+                                  icon: voice.connected
+                                      ? Icons.sensors
+                                      : Icons.sync,
+                                  label: voice.connected
                                       ? context.l.connected
                                       : voice.reconnecting
                                       ? context.l.reconnecting
                                       : context.l.reconnect,
-                                  style: context.text.labelMedium?.copyWith(
-                                    color: voice.connected
-                                        ? context.colors.onPrimaryContainer
-                                        : context.colors.onSecondaryContainer,
-                                  ),
+                                  color: voice.connected
+                                      ? context.colors.primary
+                                      : context.colors.onSurfaceVariant,
                                 ),
                                 if (voice.micOn ||
                                     (voice.connected && voice.mayPublish))
                                   Text(
                                     '· ${voice.micOn ? context.l.micOn : context.l.micOff}',
                                     style: context.text.labelMedium?.copyWith(
-                                      color: voice.connected
-                                          ? context.colors.onPrimaryContainer
-                                          : context.colors.onSecondaryContainer,
+                                      color: context.colors.onSurfaceVariant,
                                     ),
                                   ),
                               ],
@@ -281,6 +265,11 @@ class _LiveRoomReturnBar extends ConsumerWidget {
                           onPressed: voice.micOn || (voice.fresh && !voice.busy)
                               ? () => voice.microphone(!voice.micOn)
                               : null,
+                          style: IconButton.styleFrom(
+                            backgroundColor:
+                                context.colors.surfaceContainerHigh,
+                            foregroundColor: context.colors.onSurface,
+                          ),
                           icon: Icon(voice.micOn ? Icons.mic : Icons.mic_off),
                         ),
                       if (profileId != null)

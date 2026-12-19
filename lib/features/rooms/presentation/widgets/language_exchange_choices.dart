@@ -43,16 +43,14 @@ class LanguageExchangeChoices extends StatelessWidget {
                   key: const ValueKey('practice-language-choice'),
                   role: context.l.practiceLanguageRole,
                   code: practiceLanguage,
-                  color: colors.primaryContainer,
-                  foreground: colors.onPrimaryContainer,
+                  accent: SadaAccent.ocean,
                   onPressed: onChoosePractice,
                 );
                 final speakers = _LanguageChoice(
                   key: const ValueKey('speaker-language-choice'),
                   role: context.l.speakerLanguageRole,
                   code: speakerLanguage,
-                  color: colors.secondaryContainer,
-                  foreground: colors.onSecondaryContainer,
+                  accent: SadaAccent.coral,
                   onPressed: onChooseSpeaker,
                 );
                 final swap = IconButton.filled(
@@ -127,20 +125,20 @@ class _LanguageChoice extends StatelessWidget {
     super.key,
     required this.role,
     required this.code,
-    required this.color,
-    required this.foreground,
+    required this.accent,
     required this.onPressed,
   });
 
   final String role;
   final String code;
-  final Color color;
-  final Color foreground;
+  final SadaAccent accent;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final label = languageLabel(context, code);
+    final tone = accent.colors(context.colors);
+    final foreground = tone.onContainer;
     return Semantics(
       button: true,
       enabled: onPressed != null,
@@ -149,59 +147,62 @@ class _LanguageChoice extends StatelessWidget {
       onTap: onPressed,
       child: ExcludeSemantics(
         child: Material(
-          color: color,
+          color: tone.container,
           shape: SadaShapes.surface,
           clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 116),
-              child: Padding(
-                padding: const EdgeInsets.all(Space.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      role,
-                      style: context.text.labelMedium?.copyWith(
-                        color: foreground,
+          child: Ink(
+            decoration: BoxDecoration(gradient: accent.wash(context)),
+            child: InkWell(
+              onTap: onPressed,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 116),
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        role,
+                        style: context.text.labelMedium?.copyWith(
+                          color: foreground,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: Space.sm),
-                    AnimatedSwitcher(
-                      duration: SadaMotion.duration(
-                        context,
-                        SadaMotion.standard,
-                      ),
-                      layoutBuilder: (current, previous) => Stack(
-                        alignment: AlignmentDirectional.bottomStart,
-                        children: [...previous, ?current],
-                      ),
-                      child: Column(
-                        key: ValueKey(code),
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            code.toUpperCase(),
-                            textAlign: TextAlign.start,
-                            style: context.text.headlineSmall?.copyWith(
-                              color: foreground,
-                              fontWeight: FontWeight.w700,
+                      const SizedBox(height: Space.sm),
+                      AnimatedSwitcher(
+                        duration: SadaMotion.duration(
+                          context,
+                          SadaMotion.standard,
+                        ),
+                        layoutBuilder: (current, previous) => Stack(
+                          alignment: AlignmentDirectional.bottomStart,
+                          children: [...previous, ?current],
+                        ),
+                        child: Column(
+                          key: ValueKey(code),
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              code.toUpperCase(),
+                              textAlign: TextAlign.start,
+                              style: context.text.headlineSmall?.copyWith(
+                                color: foreground,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
-                          ),
-                          Text(
-                            label,
-                            style: context.text.titleSmall?.copyWith(
-                              color: foreground,
+                            Text(
+                              label,
+                              style: context.text.titleSmall?.copyWith(
+                                color: foreground,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

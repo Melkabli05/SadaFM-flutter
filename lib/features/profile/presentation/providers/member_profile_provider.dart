@@ -113,8 +113,9 @@ class MemberProfileController extends AsyncNotifier<MemberProfile?> {
   Future<void> _enrichCreatedSummary(ProfileApi api, String profileId) async {
     try {
       final saved = await _load(api);
-      if (!ref.mounted || !identical(_api, api) || saved?.id != profileId)
+      if (!ref.mounted || !identical(_api, api) || saved?.id != profileId) {
         return;
+      }
       final current = state.asData?.value;
       if (current?.id != profileId || current?.socialStats != null) return;
       state = AsyncData(current!.withPreservedSummaryFrom(saved));

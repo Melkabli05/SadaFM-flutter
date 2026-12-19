@@ -55,8 +55,9 @@ void main() {
     () async {
       var reads = 0;
       final context = await _container((request) async {
-        if (request.method == 'POST')
+        if (request.method == 'POST') {
           return http.Response(jsonEncode(_profile), 201);
+        }
         reads++;
         return reads == 1 ? _missing() : http.Response('', 503);
       });
@@ -100,8 +101,9 @@ void main() {
   test('a photo failure does not invalidate the profile', () async {
     var reads = 0;
     final context = await _container((request) async {
-      if (request.method == 'POST')
+      if (request.method == 'POST') {
         return http.Response(jsonEncode(_profile), 201);
+      }
       if (request.method == 'PUT') return http.Response('', 503);
       reads++;
       return reads == 1 ? _missing() : http.Response(jsonEncode(_profile), 200);

@@ -226,6 +226,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         if (room.owned || room.host == 'Jilali')
                           Expanded(
                             child: FilledButton.tonalIcon(
+                              style: context.tonalActionStyle,
                               onPressed: chooseActivity,
                               icon: const Icon(Icons.games_outlined),
                               label: Text(context.l.activities),

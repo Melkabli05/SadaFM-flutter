@@ -277,8 +277,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               listenable: voice,
               builder: (context, _) {
                 final room = voice.joined;
-                if (room == null || !room.canManage)
+                if (room == null || !room.canManage) {
                   return const SizedBox.shrink();
+                }
                 return RoomRaisedHands(
                   voice: voice,
                   room: room,
@@ -454,15 +455,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (connectionLabel != null)
-                        Text(
-                          connectionLabel,
+                        SadaStatusCue(
+                          icon: voice.connected ? Icons.sensors : Icons.sync,
+                          label: connectionLabel,
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.labelSmall?.copyWith(
-                            color: voice.reconnecting
-                                ? context.colors.secondary
-                                : context.colors.onSurfaceVariant,
-                          ),
+                          color: voice.connected
+                              ? context.colors.primary
+                              : context.colors.onSurfaceVariant,
                         ),
                     ],
                   ),

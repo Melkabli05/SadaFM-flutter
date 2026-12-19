@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
@@ -77,7 +78,7 @@ Map<String, dynamic> _snapshot({
       'mutedUsers': [],
       'reactions': [],
     },
-    'engagement': {'activity': activity, 'poll': null},
+    'engagement': <String, dynamic>{'activity': activity, 'poll': null},
   },
 };
 
@@ -105,6 +106,66 @@ Widget _app(Widget child, {Locale locale = const Locale('en')}) =>
     );
 
 void main() {
+  testWidgets(
+    'quiz results distinguish the confirmed answer and my wrong choice',
+    (tester) async {
+      final transport = MockClient((_) async => http.Response('', 404));
+      addTearDown(transport.close);
+      final snapshot = _snapshot(
+        role: 'SPEAKER',
+        activity: {
+          'id': 'quiz',
+          'type': 'QUIZ_ROUND',
+          'authorId': 'host',
+          'prompt': 'Choose the word',
+          'options': ['Horse', 'Cat', 'Dog'],
+        },
+      );
+      final engagement =
+          snapshot['snapshot']['engagement'] as Map<String, dynamic>;
+      engagement['myGuess'] = 1;
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(snapshot);
+      addTearDown(voice.dispose);
+      Widget app() => _app(LiveActivityPanel(voice, voice.joined!, 'speaker'));
+      await tester.pumpWidget(app());
+      expect(find.byType(ChoiceChip), findsNWidgets(3));
+      expect(find.byIcon(Icons.close), findsNothing);
+
+      engagement['activity'] = {
+        ...engagement['activity'] as Map<String, dynamic>,
+        'answerIndex': 0,
+      };
+      voice.joined = JoinedRoom.fromJson(snapshot);
+      await tester.pumpWidget(app());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChoiceChip), findsNothing);
+      Chip chip(String label) => tester.widget<Chip>(
+        find.ancestor(of: find.text(label), matching: find.byType(Chip)),
+      );
+      final context = tester.element(find.byType(LiveActivityPanel));
+      final colors = Theme.of(context).colorScheme;
+      expect(
+        chip('Horse').backgroundColor,
+        SadaAccent.positive.colors(colors).container,
+      );
+      expect(chip('Cat').backgroundColor, colors.errorContainer);
+      expect(chip('Dog').backgroundColor, colors.surfaceContainer);
+      expect(
+        tester.widget<Text>(find.text('Horse')).semanticsLabel,
+        'Horse, Correct answer',
+      );
+      expect(
+        tester.widget<Text>(find.text('Cat')).semanticsLabel,
+        'Cat, Incorrect answer',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('the editor can start a bounded multi-clue word chain', (
     tester,
   ) async {

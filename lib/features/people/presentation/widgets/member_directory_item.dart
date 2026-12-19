@@ -111,8 +111,8 @@ class MemberDirectoryItem extends StatelessWidget {
                   _LanguageSummary(
                     label: context.l.theyAreLearning,
                     languages: member.learningLanguages,
-                    background: colors.secondaryContainer,
-                    foreground: colors.onSecondaryContainer,
+                    background: colors.tertiaryContainer,
+                    foreground: colors.onTertiaryContainer,
                   ),
               ],
             ),
@@ -152,6 +152,7 @@ class MemberDirectoryItem extends StatelessWidget {
           icon: const Icon(Icons.notifications_active_outlined),
         ),
       IconButton.filledTonal(
+        style: context.tonalActionStyle,
         tooltip: member.following ? context.l.unfollow : context.l.follow,
         onPressed: isBusy ? null : onToggleFollow,
         icon: isBusy

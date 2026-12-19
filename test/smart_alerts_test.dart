@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/core/network/server_events.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
@@ -149,12 +150,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Join room'), findsNothing);
       expect(find.text('Follow back'), findsOneWidget);
+      final oceanMarks = find.byWidgetPredicate(
+        (widget) =>
+            widget is SadaAccentIcon &&
+            widget.accent == SadaAccent.ocean &&
+            widget.icon == Icons.graphic_eq,
+      );
+      final coralMarks = find.byWidgetPredicate(
+        (widget) =>
+            widget is SadaAccentIcon &&
+            widget.accent == SadaAccent.coral &&
+            widget.icon == Icons.person_add_alt_outlined,
+      );
+      expect(oceanMarks, findsOneWidget);
+      expect(coralMarks, findsOneWidget);
       await tester.tap(find.text('Follow back'));
       expect(followCount, 1);
 
       rebuild(() => roomStatus = AlertRoomStatus.live);
       await tester.pumpAndSettle();
       expect(find.text('Join room'), findsOneWidget);
+      expect(oceanMarks, findsOneWidget);
+      expect(coralMarks, findsOneWidget);
       rebuild(() => roomStatus = AlertRoomStatus.ended);
       await tester.pumpAndSettle();
       expect(find.text('Join room'), findsNothing);

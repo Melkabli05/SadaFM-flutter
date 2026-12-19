@@ -120,6 +120,7 @@ class RoomParticipantQuickSheet extends StatelessWidget {
               ],
               const SizedBox(height: Space.md),
               FilledButton.tonalIcon(
+                style: context.tonalActionStyle,
                 onPressed: onOpenProfile,
                 icon: const Icon(Icons.person_outline),
                 label: Text(context.l.profile),

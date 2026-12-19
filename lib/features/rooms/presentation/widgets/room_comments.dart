@@ -373,6 +373,7 @@ class _RoomCommentsState extends State<RoomComments> {
           Padding(
             padding: const EdgeInsets.only(top: Space.xs),
             child: FilledButton.tonalIcon(
+              style: context.tonalActionStyle,
               key: const ValueKey('room-new-comments'),
               onPressed: _jumpToLatest,
               icon: const Icon(Icons.arrow_downward),

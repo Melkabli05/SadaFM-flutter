@@ -462,6 +462,7 @@
   "requiredField": "هذا الحقل مطلوب",
   "oddStatement": "أيّ عبارة خاطئة؟",
   "correctAnswer": "الإجابة الصحيحة",
+  "incorrectAnswer": "إجابة غير صحيحة",
   "storyLine": "أضف جملتك",
   "yourGuess": "تخمينك",
   "nextTurn": "الدور التالي",

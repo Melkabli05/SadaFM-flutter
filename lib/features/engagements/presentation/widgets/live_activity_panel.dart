@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -115,17 +116,11 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         a?['storyLineSubmitted'] != true;
     final canGuess =
         type == 'WORD_CHALLENGE' && a?['authorId'] != me && !hasAnswer;
-    final socialActivity = const {
-      'HOT_SEAT',
-      'TWO_TRUTHS',
-      'POLL',
-    }.contains(type);
-    final activityBackground = socialActivity
-        ? c.colors.secondaryContainer
-        : c.colors.tertiaryContainer;
-    final activityForeground = socialActivity
-        ? c.colors.onSecondaryContainer
-        : c.colors.onTertiaryContainer;
+    final activityTone = activityAccent(type is String ? type : null)
+        .colors(c.colors);
+    final activityBackground = activityTone.container;
+    final activityForeground = activityTone.onContainer;
+    final revealedOption = a?['answerIndex'] ?? a?['oddIndex'];
     final activityTitle =
         RoomActivity.values
             .where((v) => v.code == type)
@@ -213,20 +208,29 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                             spacing: 8,
                             children: [
                               for (var i = 0; i < options.length; i++)
-                                ChoiceChip(
-                                  label: Text(options[i] as String),
-                                  selected: hasAnswer
-                                      ? (a['answerIndex'] ?? a['oddIndex']) == i
-                                      : selectedOption == i,
-                                  onSelected:
-                                      enabled &&
-                                          !hasAnswer &&
-                                          (type != 'TWO_TRUTHS' ||
-                                              a['authorId'] != me)
-                                      ? (_) =>
-                                            actions.guess(a['id'] as String, i)
-                                      : null,
-                                ),
+                                if (revealedOption is int)
+                                  _RevealedAnswer(
+                                    text: options[i] as String,
+                                    correct: revealedOption == i,
+                                    chosenWrong:
+                                        selectedOption == i &&
+                                        revealedOption != i,
+                                  )
+                                else
+                                  ChoiceChip(
+                                    label: Text(options[i] as String),
+                                    selected: selectedOption == i,
+                                    onSelected:
+                                        enabled &&
+                                            !hasAnswer &&
+                                            (type != 'TWO_TRUTHS' ||
+                                                a['authorId'] != me)
+                                        ? (_) => actions.guess(
+                                            a['id'] as String,
+                                            i,
+                                          )
+                                        : null,
+                                  ),
                             ],
                           ),
                         if (a['answerText'] is String)
@@ -366,6 +370,53 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _RevealedAnswer extends StatelessWidget {
+  const _RevealedAnswer({
+    required this.text,
+    required this.correct,
+    required this.chosenWrong,
+  });
+
+  final String text;
+  final bool correct;
+  final bool chosenWrong;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final success = SadaAccent.positive.colors(colors);
+    final background = correct
+        ? success.container
+        : chosenWrong
+        ? colors.errorContainer
+        : colors.surfaceContainer;
+    final foreground = correct
+        ? success.onContainer
+        : chosenWrong
+        ? colors.onErrorContainer
+        : colors.onSurfaceVariant;
+    return Chip(
+      backgroundColor: background,
+      labelStyle: context.text.labelLarge?.copyWith(color: foreground),
+      avatar: correct || chosenWrong
+          ? Icon(
+              correct ? Icons.check : Icons.close,
+              color: foreground,
+              size: 18,
+            )
+          : null,
+      label: Text(
+        text,
+        semanticsLabel: correct
+            ? '$text, ${context.l.correctAnswer}'
+            : chosenWrong
+            ? '$text, ${context.l.incorrectAnswer}'
+            : text,
+      ),
     );
   }
 }

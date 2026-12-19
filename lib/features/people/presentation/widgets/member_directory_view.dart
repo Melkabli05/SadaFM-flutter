@@ -269,6 +269,7 @@ class MemberDirectoryView extends StatelessWidget {
         icon: Icons.translate_outlined,
         text: context.l.matchNeedsLanguage,
         action: FilledButton.tonalIcon(
+          style: context.tonalActionStyle,
           onPressed: onOpenProfileSetup,
           icon: const Icon(Icons.translate),
           label: Text(context.l.manageLanguage),

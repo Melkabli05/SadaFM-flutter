@@ -462,6 +462,7 @@
   "requiredField": "Ce champ est obligatoire",
   "oddStatement": "Quelle affirmation est fausse ?",
   "correctAnswer": "Bonne réponse",
+  "incorrectAnswer": "Réponse incorrecte",
   "storyLine": "Ajoutez votre phrase",
   "yourGuess": "Votre réponse",
   "nextTurn": "Tour suivant",

@@ -118,6 +118,7 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                           spacing: 8,
                           children: [
                             FilledButton.tonal(
+                              style: c.tonalActionStyle,
                               onPressed: busy
                                   ? null
                                   : () => change(
