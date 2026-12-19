@@ -87,7 +87,6 @@ class AccountProfileScreen extends ConsumerWidget {
             onOpenFollowers: () => context.push('/followers'),
             onOpenFollowing: () => context.push('/following'),
             onOpenAchievements: () => context.push('/achievements'),
-            onReturnToRoom: () => context.push('/room/${voice.roomId}'),
             onSignOut: () async {
               final router = GoRouter.of(context);
               try {

@@ -446,6 +446,15 @@ void main() {
       Widget app() => _app(LiveActivityPanel(voice, voice.joined!, 'speaker'));
       await tester.pumpWidget(app());
       expect(find.byType(ChoiceChip), findsNWidgets(3));
+      final answers = find.byType(ChoiceChip);
+      expect(
+        tester.getTopLeft(answers.at(0)).dy,
+        lessThan(tester.getTopLeft(answers.at(1)).dy),
+      );
+      expect(
+        tester.getSize(answers.at(0)).width,
+        tester.getSize(answers.at(1)).width,
+      );
       expect(find.text('Question 2 of 5'), findsOneWidget);
       expect(find.byIcon(Icons.close), findsNothing);
 

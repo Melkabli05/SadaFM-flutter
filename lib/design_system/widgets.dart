@@ -146,12 +146,30 @@ class PersonAvatar extends StatelessWidget {
   }
 }
 
+/// A compact exclusive-filter strip; larger system text wraps naturally.
+class SadaFilterRow extends StatelessWidget {
+  const SadaFilterRow({required this.children, super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (SadaLayout.stacksForLargeText(context, at: 14)) {
+      return Wrap(spacing: Space.sm, runSpacing: Space.xs, children: children);
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(spacing: Space.sm, children: children),
+    );
+  }
+}
+
 class PageBody extends StatelessWidget {
   const PageBody({
     super.key,
     required this.children,
     this.scrollController,
-    this.topPadding = Space.xl,
+    this.topPadding = Space.md,
   });
   final List<Widget> children;
   final ScrollController? scrollController;

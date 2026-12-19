@@ -5,7 +5,9 @@ import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_languages.dart';
-import 'package:sadafm_mobile/l10n/language_labels.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/l10n/language_labels.dart' show languageCodes;
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_language_tile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_level_sheet.dart';
 
 class LanguageMatrixSection extends ConsumerStatefulWidget {
@@ -110,7 +112,11 @@ class _LanguageMatrixSectionState extends ConsumerState<LanguageMatrixSection> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(context.l.languages, style: context.text.titleLarge),
+      Semantics(
+        header: true,
+        child: Text(context.l.languages, style: context.text.titleLarge),
+      ),
+      const SizedBox(height: Space.sm),
       ref
           .watch(profileLanguagesProvider(widget.userId))
           .when(
@@ -120,53 +126,27 @@ class _LanguageMatrixSectionState extends ConsumerState<LanguageMatrixSection> {
               () => ref.invalidate(profileLanguagesProvider(widget.userId)),
             ),
             data: (matrix) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.xs,
               children: [
                 for (final code in matrix.nativeLanguages)
-                  ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: context.colors.primaryContainer,
-                      foregroundColor: context.colors.onPrimaryContainer,
-                      child: const Icon(Icons.record_voice_over_outlined),
-                    ),
-                    title: Text(languageLabel(context, code)),
-                    subtitle: Text(context.l.native),
+                  ProfileLanguageTile(code: code),
+                for (final entry in matrix.learningLanguages)
+                  ProfileLanguageTile(
+                    code: entry.languageCode,
+                    level: entry.proficiencyLevel,
+                    busy: pending.contains(entry.languageCode),
+                    onManage: widget.editable
+                        ? () => _manageLanguage(
+                            entry.languageCode,
+                            entry.proficiencyLevel,
+                          )
+                        : null,
                   ),
                 if (matrix.learningLanguages.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(context.l.noLearningLanguages),
-                    ),
-                  ),
-                for (final entry in matrix.learningLanguages)
-                  ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: context.colors.tertiaryContainer,
-                      foregroundColor: context.colors.onTertiaryContainer,
-                      child: const Icon(Icons.translate),
-                    ),
-                    title: Text(languageLabel(context, entry.languageCode)),
-                    subtitle: Text(
-                      '${context.l.learning} · ${levelLabel(context, entry.proficiencyLevel)}',
-                    ),
-                    trailing: widget.editable
-                        ? pending.contains(entry.languageCode)
-                              ? const SizedBox.square(
-                                  dimension: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : IconButton(
-                                  tooltip: context.l.manageLanguage,
-                                  icon: const Icon(Icons.chevron_right),
-                                  onPressed: () => _manageLanguage(
-                                    entry.languageCode,
-                                    entry.proficiencyLevel,
-                                  ),
-                                )
-                        : null,
+                    padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                    child: Text(context.l.noLearningLanguages),
                   ),
                 if (widget.editable &&
                     languageCodes.any(

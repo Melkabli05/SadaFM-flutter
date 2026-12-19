@@ -8,14 +8,12 @@ class MemberIdentityHeader extends StatelessWidget {
     required this.username,
     required this.avatarUrl,
     required this.imageOrigin,
-    this.bio,
     this.actions,
     super.key,
   });
 
   final String name;
   final String username;
-  final String? bio;
   final String? avatarUrl;
   final Uri? imageOrigin;
   final Widget? actions;
@@ -34,7 +32,7 @@ class MemberIdentityHeader extends StatelessWidget {
             children: [
               PersonAvatar(
                 name,
-                radius: 36,
+                radius: SadaLayout.stacksForLargeText(context) ? 24 : 30,
                 imageUrl: avatarUrl,
                 imageOrigin: imageOrigin,
               ),
@@ -60,15 +58,6 @@ class MemberIdentityHeader extends StatelessWidget {
               ),
             ],
           ),
-          if (bio != null && bio!.isNotEmpty) ...[
-            const SizedBox(height: Space.md),
-            Text(
-              bio!,
-              style: context.text.bodyLarge?.copyWith(
-                color: context.colors.onSurface,
-              ),
-            ),
-          ],
           if (actions != null) ...[const SizedBox(height: Space.md), actions!],
         ],
       ),

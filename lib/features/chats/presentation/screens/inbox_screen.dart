@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -81,15 +82,14 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           ),
           const SizedBox(height: 8),
           if (filter != 3)
-            Wrap(
-              spacing: 8,
+            SadaFilterRow(
               children: [
                 for (final (i, label) in [
                   context.l.all,
                   context.l.unread,
                   '${context.l.requests} (${s.requests.difference(blocked).length})',
                 ].indexed)
-                  FilterChip(
+                  ChoiceChip(
                     label: Text(label),
                     selected: filter == i,
                     onSelected: (_) => setState(() => filter = i),
@@ -106,26 +106,20 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                   : context.l.noChats,
             ),
           for (final p in matches)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: PersonAvatar(p.name),
-              title: Text(p.name),
-              subtitle: Text(
-                (drafts[p.id]?.text.trim().isNotEmpty ?? false)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.xs),
+              child: ChatInboxRow(
+                name: p.name,
+                preview: (drafts[p.id]?.text.trim().isNotEmpty ?? false)
                     ? '${context.l.draftSaved}: ${drafts[p.id]?.text}'
                     : s.messages[p.id]?.lastOrNull?.text ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                unread: s.unread.contains(p.id),
+                muted: s.muted.contains(p.id),
+                onTap: () {
+                  ref.read(chatProvider.notifier).open(p.id);
+                  context.push('/chat/${p.id}');
+                },
               ),
-              trailing: s.unread.contains(p.id)
-                  ? Icon(Icons.circle, size: 10, color: context.colors.primary)
-                  : s.muted.contains(p.id)
-                  ? const Icon(Icons.notifications_off_outlined, size: 18)
-                  : null,
-              onTap: () {
-                ref.read(chatProvider.notifier).open(p.id);
-                context.push('/chat/${p.id}');
-              },
             ),
         ],
       ),

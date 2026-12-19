@@ -33,6 +33,7 @@ class StageActions extends StatelessWidget {
     required this.reactionAction,
     required this.activityAction,
     this.secondaryActions = const [],
+    this.compact = false,
     this.presentMoreSheet,
     super.key,
   });
@@ -57,6 +58,7 @@ class StageActions extends StatelessWidget {
   final Widget reactionAction;
   final Widget activityAction;
   final List<RoomToolbarAction> secondaryActions;
+  final bool compact;
   final Future<VoidCallback?> Function(BuildContext, WidgetBuilder)?
   presentMoreSheet;
 
@@ -157,7 +159,7 @@ class StageActions extends StatelessWidget {
           }, style: context.text.bodySmall),
         SadaExpressiveToolbar(
           key: const ValueKey('room-floating-toolbar'),
-          compact: MediaQuery.viewInsetsOf(context).bottom > 0,
+          compact: compact,
           primary: RoomParticipationButton(
             label: label,
             icon: icon,
@@ -170,8 +172,8 @@ class StageActions extends StatelessWidget {
                 : null,
           ),
           actions: [
-            reactionAction,
-            activityAction,
+            if (!compact) reactionAction,
+            if (!compact) activityAction,
             IconButton(
               key: const ValueKey('room-toolbar-more'),
               tooltip: requests == 0

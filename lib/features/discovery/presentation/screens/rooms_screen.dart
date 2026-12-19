@@ -64,9 +64,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
+          SadaFilterRow(
             children: [
               for (final k in ['all', 'en', 'fr', 'ar'])
                 ChoiceChip(

@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
-import 'package:sadafm_mobile/l10n/language_labels.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/member_identity_header.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_language_tile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -27,63 +28,37 @@ class ProfileScreen extends ConsumerWidget {
         topPadding: Space.sm,
         children: [
           const DemoNote(),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: PersonAvatar(p.name, radius: 26),
-            title: Text(p.name, style: context.text.profileName),
-            subtitle: Text('@jilali · ${context.l.country}'),
+          MemberIdentityHeader(
+            name: p.name,
+            username: 'jilali',
+            avatarUrl: null,
+            imageOrigin: null,
+            actions: FilledButton.tonal(
+              style: context.tonalActionStyle,
+              onPressed: () => context.push('/edit-profile'),
+              child: Text(context.l.editProfile),
+            ),
           ),
-          Wrap(
-            spacing: 8,
-            children: [
-              TextButton(
-                onPressed: () => context.push('/connections'),
-                child: Text(
-                  '${demoFollowers.difference(ref.watch(blocksProvider)).length} ${context.l.followers} · ${ref.watch(followsProvider).length} ${context.l.following}',
-                ),
-              ),
-              FilledButton.tonal(
-                style: context.tonalActionStyle,
-                onPressed: () => context.push('/edit-profile'),
-                child: Text(context.l.editProfile),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            context.l.languages,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          Card(
-            color: context.colors.surfaceContainerLow,
-            child: ListTile(
-              title: Text(context.l.arabic),
-              subtitle: Text(context.l.native),
-              leading: CircleAvatar(
-                backgroundColor: context.colors.primaryContainer,
-                foregroundColor: context.colors.onPrimaryContainer,
-                child: const Icon(Icons.record_voice_over_outlined),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () => context.push('/connections'),
+              child: Text(
+                '${demoFollowers.difference(ref.watch(blocksProvider)).length} ${context.l.followers} · ${ref.watch(followsProvider).length} ${context.l.following}',
               ),
             ),
           ),
+          const SizedBox(height: Space.lg),
+          Semantics(
+            header: true,
+            child: Text(context.l.languages, style: context.text.titleLarge),
+          ),
+          const SizedBox(height: Space.sm),
+          const ProfileLanguageTile(code: 'ar'),
           for (final entry in p.learning.entries)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Card(
-                color: context.colors.surfaceContainerLow,
-                child: ListTile(
-                  title: Text(languageLabel(context, entry.key)),
-                  subtitle: Text(
-                    '${context.l.learning} · ${levelLabel(context, entry.value)}',
-                  ),
-                  leading: CircleAvatar(
-                    backgroundColor: context.colors.tertiaryContainer,
-                    foregroundColor: context.colors.onTertiaryContainer,
-                    child: const Icon(Icons.translate),
-                  ),
-                ),
-              ),
+              padding: const EdgeInsets.only(top: Space.xs),
+              child: ProfileLanguageTile(code: entry.key, level: entry.value),
             ),
           const SizedBox(height: 16),
           Text(context.l.aboutMe, style: context.text.titleLarge),

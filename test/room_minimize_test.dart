@@ -250,10 +250,15 @@ void main() {
       );
       expect(find.text('Comment 5'), findsOneWidget);
       expect(find.byKey(const ValueKey('room-show-full-stage')), findsNothing);
+      expect(find.byKey(const ValueKey('room-play')), findsNothing);
+      expect(find.byKey(const ValueKey('room-participation')), findsOneWidget);
+      expect(find.byKey(const ValueKey('room-toolbar-leave')), findsOneWidget);
+      expect(tester.getRect(composer).bottom, lessThanOrEqualTo(614));
       expect(tester.takeException(), isNull);
 
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('room-play')), findsOneWidget);
       expect(
         tester.widget<RoomComments>(find.byType(RoomComments)).expanded,
         isTrue,

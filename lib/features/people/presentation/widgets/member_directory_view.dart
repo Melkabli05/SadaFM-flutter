@@ -111,6 +111,7 @@ class MemberDirectoryView extends StatelessWidget {
       body: SafeArea(
         child: PageBody(
           scrollController: scrollController,
+          topPadding: Space.sm,
           children: [
             if (_isDirectory) ...[
               _PeopleModes(
@@ -202,13 +203,6 @@ class MemberDirectoryView extends StatelessWidget {
               ),
               const SizedBox(height: Space.md),
             ],
-            if (!_isDirectory)
-              SectionHeading(
-                title,
-                subtitle: list == 'following'
-                    ? context.l.peopleIFollow
-                    : context.l.followers,
-              ),
             if (error != null && members.isEmpty)
               _buildError(context, error!)
             else if (isLoading && members.isEmpty)

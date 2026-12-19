@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_row.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,16 +91,11 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
       appBar: AppBar(
         title: Text(context.l.chats),
         actions: [
-          IconButton.filledTonal(
+          IconButton(
             tooltip: context.l.newChat,
             onPressed: _opening ? null : _newChat,
             icon: const Icon(Icons.edit_square),
-            style: IconButton.styleFrom(
-              backgroundColor: context.colors.primaryContainer,
-              foregroundColor: context.colors.onPrimaryContainer,
-            ),
           ),
-          const SizedBox(width: Space.sm),
         ],
       ),
       body: SafeArea(
@@ -118,9 +115,9 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
             }
           },
           child: PageBody(
+            topPadding: Space.sm,
             children: [
-              Wrap(
-                spacing: Space.xs,
+              SadaFilterRow(
                 children: [
                   for (final (tab, label) in [
                     (DmInboxTab.primary, context.l.all),
@@ -134,7 +131,7 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
                     ),
                 ],
               ),
-              const SizedBox(height: Space.md),
+              if (rows.isNotEmpty) const SizedBox(height: Space.sm),
               if (rows.isNotEmpty)
                 TextField(
                   key: ValueKey(_tab),
@@ -142,57 +139,29 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search),
                     hintText: context.l.dmSearchLoaded,
+                    isDense: true,
                   ),
                 ),
               const SizedBox(height: Space.md),
               for (final row in filtered)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Space.xs),
-                  child: Material(
-                    color: row.chat.unreadCount > 0
-                        ? context.colors.surfaceContainer
-                        : context.colors.surfaceContainerLow,
-                    shape: SadaShapes.surface,
-                    child: ListTile(
-                      key: ValueKey('dm-inbox-${row.chat.id}'),
-                      leading: PersonAvatar(
-                        row.peer?.name ?? context.l.dmUnknownPeer,
-                        imageUrl: row.peer?.avatar,
-                        imageOrigin: imageOrigin,
-                      ),
-                      title: Text(
-                        row.peer?.name ?? context.l.dmUnknownPeer,
-                        style: row.chat.unreadCount > 0
-                            ? context.text.titleMedium
-                            : context.text.bodyLarge,
-                      ),
-                      subtitle: Text(
+                  child: ChatInboxRow(
+                    key: ValueKey('dm-inbox-${row.chat.id}'),
+                    name: row.peer?.name ?? context.l.dmUnknownPeer,
+                    avatarUrl: row.peer?.avatar,
+                    imageOrigin: imageOrigin,
+                    preview:
                         row.chat.preview ??
-                            (row.chat.incomingRequest
-                                ? context.l.messageRequests
-                                : context.l.startChat),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (row.chat.unreadCount > 0)
-                            Badge.count(
-                              count: row.chat.unreadCount,
-                              maxCount: 99,
-                            )
-                          else if (row.chat.muted)
-                            const Icon(
-                              Icons.notifications_off_outlined,
-                              size: 18,
-                            ),
-                        ],
-                      ),
-                      onTap: () => context.push(
-                        '/chat/${Uri.encodeComponent(row.chat.id)}',
-                      ),
+                        (row.chat.incomingRequest
+                            ? context.l.messageRequests
+                            : context.l.startChat),
+                    unread: row.chat.unreadCount > 0,
+                    unreadCount: row.chat.unreadCount,
+                    muted: row.chat.muted,
+                    time: row.chat.lastMessageAt,
+                    onTap: () => context.push(
+                      '/chat/${Uri.encodeComponent(row.chat.id)}',
                     ),
                   ),
                 ),
@@ -231,9 +200,11 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
 
 final _recipientSearch = FutureProvider.autoDispose
     .family<List<DmPeer>, String>((ref, query) async {
-      final response = await PeopleApi(ref.watch(userClientProvider))
-          .search(query);
-      final ownId = ref.watch(memberProfileProvider).asData?.value?.id;
+      final people = PeopleApi(ref.watch(userClientProvider));
+      // Resolve the account first so its initial loading-to-ready transition
+      // cannot repeat the search or temporarily include the current user.
+      final ownId = (await ref.watch(memberProfileProvider.future))?.id;
+      final response = await people.search(query);
       return (response.data as List)
           .cast<Map<String, dynamic>>()
           .map(DmPeer.fromJson)
@@ -262,72 +233,102 @@ class _RecipientState extends ConsumerState<_RecipientSheet> {
     final result = _query.runes.length >= 2
         ? ref.watch(_recipientSearch(_query))
         : null;
+    final imageOrigin = Uri.tryParse(
+      ref.watch(configurationProvider).userOrigin,
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * .60,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-            child: Column(
-              children: [
-                Text(context.l.newConversation, style: context.text.titleLarge),
-                const SizedBox(height: Space.md),
-                TextField(
-                  autofocus: true,
-                  maxLength: 50,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: context.l.search,
-                    counterText: '',
+      child: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, bounds) => SizedBox(
+            height: (MediaQuery.sizeOf(context).height * .70)
+                .clamp(0, bounds.maxHeight)
+                .toDouble(),
+            child: CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+                  sliver: SliverList.list(
+                    children: [
+                      Text(
+                        context.l.newConversation,
+                        style: context.text.titleLarge,
+                      ),
+                      const SizedBox(height: Space.sm),
+                      TextField(
+                        key: const ValueKey('dm-recipient-search'),
+                        autofocus: true,
+                        maxLength: 50,
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.search),
+                          hintText: context.l.search,
+                          counterText: '',
+                          isDense: true,
+                        ),
+                        onChanged: (value) {
+                          _debounce?.cancel();
+                          _debounce = Timer(
+                            const Duration(milliseconds: 250),
+                            () {
+                              if (mounted) {
+                                setState(() => _query = value.trim());
+                              }
+                            },
+                          );
+                        },
+                      ),
+                      const SizedBox(height: Space.sm),
+                    ],
                   ),
-                  onChanged: (value) {
-                    _debounce?.cancel();
-                    _debounce = Timer(const Duration(milliseconds: 250), () {
-                      if (mounted) setState(() => _query = value.trim());
-                    });
-                  },
                 ),
-                const SizedBox(height: Space.sm),
                 if (result == null)
-                  Expanded(
-                    child: Center(child: Text(context.l.dmSearchPeopleHint)),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(Space.lg),
+                      child: Text(context.l.dmSearchPeopleHint),
+                    ),
                   )
                 else
-                  Expanded(
-                    child: result.when(
-                      loading: () =>
-                          const Center(child: CircularProgressIndicator()),
-                      error: (error, _) => RequestFeedback(
-                        error,
-                        () => ref.invalidate(_recipientSearch(_query)),
-                      ),
-                      data: (peers) => peers.isEmpty
-                          ? Center(child: Text(context.l.empty))
-                          : ListView.builder(
-                              itemCount: peers.length,
-                              itemBuilder: (context, index) {
-                                final peer = peers[index];
-                                return ListTile(
-                                  leading: PersonAvatar(
-                                    peer.name,
-                                    imageUrl: peer.avatar,
-                                    imageOrigin: Uri.tryParse(
-                                      ref
-                                          .watch(configurationProvider)
-                                          .userOrigin,
-                                    ),
-                                  ),
-                                  title: Text(peer.name),
-                                  subtitle: peer.username == null
-                                      ? null
-                                      : Text(peer.username!),
-                                  onTap: () => Navigator.pop(context, peer),
-                                );
-                              },
-                            ),
+                  result.when(
+                    loading: () => const SliverToBoxAdapter(
+                      child: Center(child: CircularProgressIndicator()),
                     ),
+                    error: (error, _) => SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(Space.lg),
+                        child: RequestFeedback(
+                          error,
+                          () => ref.invalidate(_recipientSearch(_query)),
+                        ),
+                      ),
+                    ),
+                    data: (peers) => peers.isEmpty
+                        ? SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.all(Space.lg),
+                              child: Text(context.l.empty),
+                            ),
+                          )
+                        : SliverList.builder(
+                            itemCount: peers.length,
+                            itemBuilder: (context, index) {
+                              final peer = peers[index];
+                              return ListTile(
+                                leading: PersonAvatar(
+                                  peer.name,
+                                  imageUrl: peer.avatar,
+                                  imageOrigin: imageOrigin,
+                                ),
+                                title: Text(peer.name),
+                                subtitle: peer.username == null
+                                    ? null
+                                    : Text(peer.username!),
+                                onTap: () => Navigator.pop(context, peer),
+                              );
+                            },
+                          ),
                   ),
               ],
             ),

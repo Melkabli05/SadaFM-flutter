@@ -67,6 +67,9 @@ Ocean & Coral is the mobile identity: Ocean blue and Sky for communication, Cora
 - The offline preview keeps sample data explicit. Reuse the real mobile dock, discovery cards, room creation sheet, room return bar, comment input, participation control, chat bubbles and composer, and proficiency sheet; sample data is not a reason to maintain different layout primitives.
 - Create room lives in the dock (or rail) only. If five 48 dp targets and the selected label do not fit beside Create, put Create above the capsule before falling back to labeled stacked navigation for large text.
 - Keep a single compose action in Chats, the aggregate unread count in the Alerts badge, and spoken/learning languages before secondary profile content. Use a quiet secondary action for Follow; don't put demo-only awards in the profile.
+- The shared filter strip scrolls horizontally at ordinary text sizes and wraps at enlarged text. Preview and signed-in inbox rows share typography, unread and muted semantics; only signed-in messages show the authoritative timestamp. Recipient search and results share a bounded, keyboard-aware scroll surface.
+- The profile uses the same identity and tonal language tiles in preview and signed-in screens. Public contact and verified room actions precede secondary details; connection counts stack when text grows. Use the persistent room-return bar rather than a second profile-specific action.
+- Activity selection uses localized icon-and-label choices and full-width quiz answer rows; confirmed answer/mistake cues remain semantic. While typing in a room, optional reaction and activity shortcuts are removed, but the microphone/participation, More and Leave remain accessible. The composer is constrained to the content width.
 - Before calling a visual pass complete, inspect actual screens in light and dark, including a narrow phone and large RTL text. A passing build and widget suite do not verify appearance, real sign-in, or physical-device behavior.
 
 ## Typography
@@ -95,7 +98,7 @@ Use standard circles for people, neutral shapes for chat and settings, and expre
 
 ### Main app navigation
 
-The production shell groups Rooms, People, Alerts and Profile inside one stationary navigation capsule. The router owns selection and restores branches; only the selected tab reveals a label in the compact layout. Layout measures the localized labels and preserves 48 dp targets; narrow or large-text layouts show all labels and place the independent 56 dp Create action above them. Expanded widths use the existing rail. Selection uses SadaMotion's bounded curve, with immediate geometry at reduced motion. Create is not a destination and does not leave an active room until the user confirms. Keep the mini-player separate from this navigation and from the full room's action toolbar.
+The production shell groups Rooms, People, Chats, Alerts and Profile inside one stationary navigation capsule. The router owns selection and restores branches; only the selected tab reveals a label in the compact layout. Layout measures the localized labels and preserves 48 dp targets; narrow or large-text layouts show all labels and place the independent 56 dp Create action above them. Expanded widths use the existing rail. Selection uses SadaMotion's bounded curve, with immediate geometry at reduced motion. Create is not a destination and does not leave an active room until the user confirms. Keep the mini-player separate from this navigation and from the full room's action toolbar.
 
 ### Voice-room action toolbar
 

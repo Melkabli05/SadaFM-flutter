@@ -412,6 +412,58 @@ void main() {
     },
   );
 
+  testWidgets(
+    'recipient picker scrolls above a landscape keyboard at large text',
+    (tester) async {
+      tester.view.physicalSize = const Size(740, 390);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      var searches = 0;
+      final client = MockClient((req) async {
+        if (req.url.path.endsWith('/conversations')) {
+          return _json({'items': [], 'hasMore': false});
+        }
+        if (req.url.path.endsWith('/users/search')) {
+          searches++;
+          expect(req.url.queryParameters['q'], 'هند');
+          return _json([
+            {'id': 'me', 'displayName': 'Self'},
+            {'id': 'peer', 'displayName': 'هند'},
+          ]);
+        }
+        fail('Unexpected route ${req.url}');
+      });
+      addTearDown(client.close);
+      await tester.pumpWidget(
+        _app(
+          _api(client),
+          const LiveDmInboxScreen(),
+          locale: const Locale('ar'),
+          scale: 1.8,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.edit_square));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 185);
+      await tester.pumpAndSettle();
+      final input = find.byKey(const ValueKey('dm-recipient-search'));
+      await tester.ensureVisible(input);
+      await tester.enterText(input, 'هند');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(searches, 1);
+      final result = find.text('هند').last;
+      await tester.ensureVisible(result);
+      await tester.pumpAndSettle();
+      expect(find.text('Self'), findsNothing);
+      expect(tester.getRect(result).bottom, lessThanOrEqualTo(205));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test(
     'inbox paging, batch identities and unread count use authenticated routes',
     () async {
