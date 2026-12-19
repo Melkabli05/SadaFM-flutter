@@ -58,6 +58,7 @@ class AppShell extends ConsumerWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= SadaBreakpoints.navigationRail;
+          final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
           return Scaffold(
             body: Row(
               children: [
@@ -86,13 +87,13 @@ class AppShell extends ConsumerWidget {
                   child: Column(
                     children: [
                       Expanded(child: shell),
-                      const ActiveRoomBar(),
+                      ActiveRoomBar(includeBottomInset: wide || keyboard),
                     ],
                   ),
                 ),
               ],
             ),
-            bottomNavigationBar: wide
+            bottomNavigationBar: wide || keyboard
                 ? null
                 : SadaExpressiveNavigation(
                     createLabel: context.l.createRoom,

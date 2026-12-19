@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
+import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/create_room_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -88,7 +90,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                 room: ListedRoom(
                   room.id,
                   room.title,
-                  '',
+                  room.topic ?? '',
                   room.language,
                   room.host,
                   room.count,
@@ -108,84 +110,53 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
 }
 
 Future<void> createDemoRoom(BuildContext context, WidgetRef ref) async {
-  var title = '';
-  final key = GlobalKey<FormState>();
   final profile = ref.read(profileProvider);
-  var language =
-      profile.learning.keys
-          .where((v) => ['en', 'fr', 'ar'].contains(v))
-          .firstOrNull ??
-      'ar';
-  final room = await showModalBottomSheet<DemoRoom>(
-    context: context,
-    isScrollControlled: true,
-    builder: (c) => StatefulBuilder(
-      builder: (c, setDialogState) => SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            8,
-            20,
-            20 + MediaQuery.viewInsetsOf(c).bottom,
-          ),
-          child: Form(
-            key: key,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(c.l.createRoom, style: c.text.headlineSmall),
-                const SizedBox(height: 16),
-                TextFormField(
-                  onChanged: (v) => title = v,
-                  decoration: InputDecoration(labelText: c.l.roomTitle),
-                  validator: (v) => v == null || v.trim().isEmpty
-                      ? c.l.roomTitleRequired
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: language,
-                  items: [
-                    for (final code in ['en', 'fr', 'ar'])
-                      DropdownMenuItem(
-                        value: code,
-                        child: Text(languageLabel(c, code)),
-                      ),
-                  ],
-                  onChanged: (v) => setDialogState(() => language = v ?? 'ar'),
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () {
-                    if (key.currentState!.validate()) {
-                      Navigator.pop(
-                        c,
-                        DemoRoom(
-                          'local-${DateTime.now().microsecondsSinceEpoch}',
-                          title.trim(),
-                          language,
-                          profile.name,
-                          1,
-                          owned: true,
-                        ),
-                      );
-                    }
-                  },
-                  child: Text(c.l.createRoom),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(c),
-                  child: Text(c.l.cancel),
-                ),
-              ],
-            ),
-          ),
-        ),
+  final active = ref.read(roomSessionProvider).room;
+  final id = await showCreateRoomSheet(
+    context,
+    allowRoomSwitch: true,
+    preview: (
+      profile: MemberProfile(
+        'preview-self',
+        profile.name,
+        'jilali',
+        'ar',
+        profile.learning.keys.toList(),
+        profile.bio,
+        null,
+        nativeLanguages: const ['ar'],
       ),
+      activeRoomId: active?.id,
+      activeTitle: active?.title,
+      open:
+          ({
+            required title,
+            required topic,
+            required practiceLanguage,
+            required speakerLanguage,
+            required maxStageSeats,
+          }) {
+            if (!context.mounted ||
+                ref.read(roomSessionProvider).room?.id != active?.id) {
+              return null;
+            }
+            final room = DemoRoom(
+              'local-${DateTime.now().microsecondsSinceEpoch}',
+              title,
+              practiceLanguage,
+              profile.name,
+              1,
+              owned: true,
+              topic: topic,
+              nativeLanguage: speakerLanguage,
+              maxStageSeats: maxStageSeats,
+            );
+            ref.read(roomSessionProvider.notifier).join(room);
+            return room.id;
+          },
     ),
   );
-  if (context.mounted && room != null) await joinDemoRoom(context, ref, room);
+  if (context.mounted && id != null) context.push('/room/$id');
 }
 
 Future<void> joinDemoRoom(

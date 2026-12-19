@@ -89,20 +89,105 @@ void main() {
     },
   );
 
-  testWidgets('the dock opens the only create room entry point', (
-    tester,
-  ) async {
+  testWidgets(
+    'preview room setup preserves settings and supports minimize and return',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
+      await tester.pumpAndSettle();
+      expect(find.text('Create room'), findsNothing);
+      final create = find.byKey(const ValueKey('sada-nav-create'));
+      await tester.tap(create);
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.tap(find.text('Open room'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add a room title.'), findsOneWidget);
+      final title = find.byKey(const ValueKey('create-room-title'));
+      await tester.ensureVisible(title);
+      await tester.enterText(title, 'Weekend practice');
+      final settings = find.byKey(
+        const ValueKey('create-room-settings-toggle'),
+      );
+      await tester.ensureVisible(settings);
+      await tester.tap(settings);
+      await tester.pumpAndSettle();
+      final topic = find.byKey(const ValueKey('create-room-topic'));
+      await tester.ensureVisible(topic);
+      await tester.enterText(topic, 'Travel stories');
+      final six = find.byKey(const ValueKey('create-room-seat-preset-6'));
+      await tester.ensureVisible(six);
+      await tester.tap(six);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open room'));
+      await tester.pumpAndSettle();
+      expect(find.text('Travel stories'), findsOneWidget);
+      expect(find.text('On stage · 1/6'), findsOneWidget);
+      await tester.tap(find.byTooltip('Minimize'));
+      await tester.pumpAndSettle();
+
+      final bar = find.byKey(const ValueKey('preview-room-return-bar'));
+      expect(bar, findsOneWidget);
+      Finder inBar(Finder finder) => find.descendant(of: bar, matching: finder);
+      await tester.tap(inBar(find.byTooltip('Unmute')));
+      await tester.pumpAndSettle();
+      expect(inBar(find.byTooltip('Mute')), findsOneWidget);
+      expect(find.byTooltip('Minimize'), findsNothing);
+
+      await tester.tap(inBar(find.text('Weekend practice')));
+      await tester.pumpAndSettle();
+      expect(find.text('On stage · 1/6'), findsOneWidget);
+      await tester.tap(find.byTooltip('Minimize'));
+      await tester.pumpAndSettle();
+      await tester.tap(inBar(find.byTooltip('Leave')));
+      await tester.pumpAndSettle();
+      expect(find.text('Leave this room?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(bar, findsOneWidget);
+      await tester.tap(inBar(find.byTooltip('Leave')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      expect(bar, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('switching preview rooms requires confirmation', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
     await tester.pumpAndSettle();
-    expect(find.text('Create room'), findsNothing);
+    await tester.tap(find.text('Join room').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Minimize'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sada-nav-create')));
     await tester.pumpAndSettle();
-    expect(find.byType(BottomSheet), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Create room'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('create-room-title')),
+      'A new preview room',
+    );
+    final submit = find.text('Leave and create');
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Leave this room?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('A new preview room'), findsOneWidget);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    await tester.tap(submit.last);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Minimize'), findsOneWidget);
+    expect(find.text('A new preview room'), findsOneWidget);
+    expect(find.text('On stage · 1/8'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

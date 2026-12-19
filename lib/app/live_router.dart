@@ -12,6 +12,7 @@ import 'package:sadafm_mobile/features/chats/presentation/screens/dm_message_con
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_return_bar.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/widgets/account_gate.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
@@ -202,10 +203,15 @@ class _FrameState extends ConsumerState<_LiveFrame> {
 }
 
 class _LiveRoomReturnBar extends ConsumerWidget {
-  const _LiveRoomReturnBar({required this.voice, this.path});
+  const _LiveRoomReturnBar({
+    required this.voice,
+    this.path,
+    this.includeBottomInset = true,
+  });
 
   final LiveVoice voice;
   final String? path;
+  final bool includeBottomInset;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -217,123 +223,73 @@ class _LiveRoomReturnBar extends ConsumerWidget {
         if (roomId == null || path == '/room/$roomId') {
           return const SizedBox.shrink();
         }
-        return Material(
+        final canControlMic =
+            voice.micOn || (voice.connected && voice.mayPublish);
+        return RoomReturnBar(
           key: const ValueKey('live-room-return-bar'),
-          color: Colors.transparent,
-          child: SafeArea(
-            top: false,
-            minimum: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-            child: AnimatedContainer(
-              duration: SadaMotion.duration(context, SadaMotion.standard),
-              curve: SadaMotion.effectsCurve,
-              decoration: ShapeDecoration(
-                color: context.colors.surfaceContainer,
-                shape: SadaShapes.surface,
+          includeBottomInset: includeBottomInset,
+          title: voice.joined?.room.title ?? context.l.returnRoom,
+          icon: voice.connected ? Icons.graphic_eq : Icons.headset_off,
+          onReturn: () => context.push('/room/$roomId'),
+          status: Wrap(
+            spacing: Space.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              SadaStatusCue(
+                icon: voice.connected ? Icons.sensors : Icons.sync,
+                label: voice.connected
+                    ? context.l.connected
+                    : voice.reconnecting
+                    ? context.l.reconnecting
+                    : context.l.reconnect,
+                color: voice.connected
+                    ? context.colors.primary
+                    : context.colors.onSurfaceVariant,
               ),
-              child: InkWell(
-                customBorder: SadaShapes.surface,
-                onTap: () => context.push('/room/$roomId'),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8),
-                  child: Row(
-                    children: [
-                      SadaAccentIcon(
-                        icon: voice.connected
-                            ? Icons.graphic_eq
-                            : Icons.headset_off,
-                        accent: SadaAccent.ocean,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              voice.joined?.room.title ?? context.l.returnRoom,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.titleMedium?.copyWith(
-                                color: context.colors.onSurface,
-                              ),
-                            ),
-                            Wrap(
-                              spacing: Space.xs,
-                              runSpacing: 0,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                SadaStatusCue(
-                                  icon: voice.connected
-                                      ? Icons.sensors
-                                      : Icons.sync,
-                                  label: voice.connected
-                                      ? context.l.connected
-                                      : voice.reconnecting
-                                      ? context.l.reconnecting
-                                      : context.l.reconnect,
-                                  color: voice.connected
-                                      ? context.colors.primary
-                                      : context.colors.onSurfaceVariant,
-                                ),
-                                if (voice.micOn ||
-                                    (voice.connected && voice.mayPublish))
-                                  Text(
-                                    '· ${voice.micOn ? context.l.micOn : context.l.micOff}',
-                                    style: context.text.labelMedium?.copyWith(
-                                      color: context.colors.onSurfaceVariant,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (voice.micOn || (voice.connected && voice.mayPublish))
-                        IconButton.filledTonal(
-                          tooltip: voice.micOn
-                              ? context.l.mute
-                              : context.l.unmute,
-                          onPressed: voice.micOn || (voice.fresh && !voice.busy)
-                              ? () => voice.microphone(!voice.micOn)
-                              : null,
-                          style: IconButton.styleFrom(
-                            backgroundColor:
-                                context.colors.surfaceContainerHigh,
-                            foregroundColor: context.colors.onSurface,
-                          ),
-                          icon: Icon(voice.micOn ? Icons.mic : Icons.mic_off),
-                        ),
-                      if (profileId != null)
-                        IconButton(
-                          key: const ValueKey('mini-room-leave'),
-                          tooltip: context.l.leave,
-                          icon: const Icon(Icons.call_end_outlined),
-                          onPressed: voice.busy
-                              ? null
-                              : () async {
-                                  final confirmed = await confirmAction(
-                                    context,
-                                    context.l.leaveConfirm,
-                                    action: context.l.leave,
-                                    isDestructive: true,
-                                  );
-                                  if (confirmed &&
-                                      context.mounted &&
-                                      voice.roomId == roomId) {
-                                    await leaveLiveRoom(
-                                      context,
-                                      voice,
-                                      profileId,
-                                    );
-                                  }
-                                },
-                        ),
-                    ],
+              if (canControlMic)
+                Text(
+                  voice.micOn ? context.l.micOn : context.l.micOff,
+                  style: context.text.labelMedium?.copyWith(
+                    color: context.colors.onSurfaceVariant,
                   ),
                 ),
-              ),
-            ),
+            ],
           ),
+          actions: [
+            if (canControlMic)
+              IconButton.filledTonal(
+                tooltip: voice.micOn ? context.l.mute : context.l.unmute,
+                onPressed: voice.micOn || (voice.fresh && !voice.busy)
+                    ? () => voice.microphone(!voice.micOn)
+                    : null,
+                style: IconButton.styleFrom(
+                  backgroundColor: context.colors.surfaceContainerHigh,
+                  foregroundColor: context.colors.onSurface,
+                ),
+                icon: Icon(voice.micOn ? Icons.mic : Icons.mic_off),
+              ),
+            if (profileId != null)
+              IconButton(
+                key: const ValueKey('mini-room-leave'),
+                tooltip: context.l.leave,
+                icon: const Icon(Icons.call_end_outlined),
+                onPressed: voice.busy
+                    ? null
+                    : () async {
+                        final confirmed = await confirmAction(
+                          context,
+                          context.l.leaveConfirm,
+                          action: context.l.leave,
+                          isDestructive: true,
+                        );
+                        if (confirmed &&
+                            context.mounted &&
+                            voice.roomId == roomId) {
+                          await leaveLiveRoom(context, voice, profileId);
+                        }
+                      },
+              ),
+          ],
         );
       },
     );
@@ -487,7 +443,10 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
                 child: Column(
                   children: [
                     Expanded(child: shell),
-                    _LiveRoomReturnBar(voice: voice),
+                    _LiveRoomReturnBar(
+                      voice: voice,
+                      includeBottomInset: wide || keyboard,
+                    ),
                   ],
                 ),
               ),

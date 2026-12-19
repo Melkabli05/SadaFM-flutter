@@ -26,7 +26,7 @@ class ParticipantStage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${context.l.stage} · ${speakers.length}/8',
+          '${context.l.stage} · ${speakers.length}/${room.maxStageSeats}',
           style: context.text.titleMedium,
         ),
         const SizedBox(height: 12),

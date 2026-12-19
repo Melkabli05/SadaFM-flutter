@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
+import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class RoomScreen extends ConsumerStatefulWidget {
   const RoomScreen({super.key, required this.id});
@@ -78,7 +79,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/rooms'),
         ),
-        title: Text(room.title),
+        title: Text(room.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           if (!room.owned && room.host != 'Jilali' && session.onStage)
             IconButton(
@@ -110,6 +111,19 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               child: PageBody(
                 children: [
                   const DemoNote(),
+                  if (room.nativeLanguage case final spoken?)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        '${languageLabel(context, room.language)} · ${languageLabel(context, spoken)}',
+                        style: context.text.bodyMedium,
+                      ),
+                    ),
+                  if (room.topic case final topic?)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(topic),
+                    ),
                   ParticipantStage(room: room, session: session),
                   if (activity != null)
                     Card.filled(
