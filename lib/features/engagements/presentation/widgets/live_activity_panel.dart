@@ -203,12 +203,8 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
               child: TextButton.icon(
                 icon: const Icon(Icons.leaderboard_outlined),
                 label: Text(c.l.roomStandings),
-                onPressed: () => showRoomStandings(
-                  c,
-                  voice,
-                  me,
-                  initialMode: RoomStandingMode.quiz,
-                ),
+                onPressed: () =>
+                    showRoomStandings(c, voice, me, quizResults: true),
               ),
             ),
         ],

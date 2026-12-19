@@ -91,38 +91,67 @@ class LiveConversation extends StatelessWidget {
       expanded: expandedComments,
       onReplySelected: onReplySelected,
     );
-    final header = Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(context.l.roomComments, style: context.text.titleSmall),
-          ),
-        ),
-        if (onToggleCommentsFocus != null)
-          IconButton(
-            key: const ValueKey('room-toggle-comments-focus'),
-            tooltip: commentsFocused
-                ? context.l.roomFocusConversation
-                : context.l.roomViewAllComments,
-            constraints: const BoxConstraints.tightFor(
-              width: Space.xxxxl,
-              height: Space.xxxxl,
+    final focusLabel = commentsFocused
+        ? context.l.roomBackToConversation
+        : context.l.roomViewAllComments;
+    final focusIcon = Icon(
+      commentsFocused ? Icons.expand_less : Icons.expand_more,
+    );
+    const focusKey = ValueKey('room-toggle-comments-focus');
+    final header = LayoutBuilder(
+      builder: (context, bounds) {
+        // Keep this a one-row toolbar. At large text sizes keep the full
+        // action name on the icon's tooltip and accessibility label instead.
+        final showLabel =
+            bounds.maxWidth >= 280 && !SadaLayout.stacksForLargeText(context);
+        return Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  context.l.roomComments,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.titleSmall,
+                ),
+              ),
             ),
-            onPressed: onToggleCommentsFocus,
-            icon: Icon(commentsFocused ? Icons.expand_less : Icons.expand_more),
-          ),
-        if (showContext && isHost)
-          IconButton(
-            tooltip: room.chatTopic == null
-                ? context.l.setChatTopic
-                : context.l.editChatTopic,
-            onPressed: canSendRoomActions
-                ? () => _editTopic(context, room.chatTopic)
-                : null,
-            icon: const Icon(Icons.edit_note),
-          ),
-      ],
+            if (onToggleCommentsFocus != null)
+              if (showLabel)
+                TextButton.icon(
+                  key: focusKey,
+                  onPressed: onToggleCommentsFocus,
+                  icon: focusIcon,
+                  label: Text(focusLabel),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, Space.xxxxl),
+                  ),
+                )
+              else
+                IconButton(
+                  key: focusKey,
+                  tooltip: focusLabel,
+                  constraints: const BoxConstraints.tightFor(
+                    width: Space.xxxxl,
+                    height: Space.xxxxl,
+                  ),
+                  onPressed: onToggleCommentsFocus,
+                  icon: focusIcon,
+                ),
+            if (showContext && isHost)
+              IconButton(
+                tooltip: room.chatTopic == null
+                    ? context.l.setChatTopic
+                    : context.l.editChatTopic,
+                onPressed: canSendRoomActions
+                    ? () => _editTopic(context, room.chatTopic)
+                    : null,
+                icon: const Icon(Icons.edit_note),
+              ),
+          ],
+        );
+      },
     );
     if (expandedComments) {
       return LayoutBuilder(

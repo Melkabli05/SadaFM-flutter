@@ -1,8 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
@@ -10,8 +12,15 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_standings_sheet.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
-JoinedRoom _room({int points = 25, bool empty = false}) => JoinedRoom.fromJson({
-  'role': 'LISTENER',
+JoinedRoom _room({
+  int points = 25,
+  bool empty = false,
+  String role = 'LISTENER',
+  bool isModerator = false,
+  bool active = false,
+}) => JoinedRoom.fromJson({
+  'role': role,
+  'isModerator': isModerator,
   'room': {
     'id': 'room-1',
     'title': 'Practice',
@@ -37,6 +46,7 @@ JoinedRoom _room({int points = 25, bool empty = false}) => JoinedRoom.fromJson({
       ],
     },
     'engagement': {
+      if (active) 'activity': {'id': 'game-2', 'type': 'QUIZ_ROUND'},
       if (!empty)
         'gamification': {
           'leaderboard': [
@@ -90,6 +100,7 @@ Widget _app(
   Locale locale = const Locale('en'),
   bool dark = false,
   double scale = 1,
+  bool quizResults = false,
 }) => MaterialApp(
   locale: locale,
   theme: dark ? SadaTheme.dark : SadaTheme.light,
@@ -104,7 +115,8 @@ Widget _app(
   home: Scaffold(
     body: Builder(
       builder: (context) => FilledButton(
-        onPressed: () => showRoomStandings(context, voice, 'me'),
+        onPressed: () =>
+            showRoomStandings(context, voice, 'me', quizResults: quizResults),
         child: const Text('Open'),
       ),
     ),
@@ -223,6 +235,52 @@ void main() {
     expect(find.byType(Dialog), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'finished quiz lets a manager open the picker without starting a game',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final voice = _StandingsVoice()..replace(_room(role: 'HOST'));
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(
+        ProviderScope(child: _app(voice, quizResults: true)),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quiz standings'), findsOneWidget);
+      expect(find.text('20 pts'), findsNWidgets(2));
+      final next = find.byKey(const ValueKey('room-next-game'));
+      expect(next, findsOneWidget);
+
+      voice.replace(_room(role: 'HOST', active: true));
+      expect(voice.joined!.activity, isNotNull);
+      await tester.pumpAndSettle();
+      expect(next, findsNothing);
+
+      voice.replace(_room(role: 'HOST'), isFresh: false);
+      await tester.pumpAndSettle();
+      expect(next, findsNothing);
+
+      voice.replace(_room());
+      await tester.pumpAndSettle();
+      expect(next, findsNothing);
+
+      voice.replace(_room(isModerator: true));
+      await tester.pumpAndSettle();
+      expect(next, findsOneWidget);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.text('Quiz standings'), findsNothing);
+      expect(find.byType(ActivityEditor), findsOneWidget);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      voice.switchRoom();
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+    },
+  );
 
   testWidgets('no score snapshot does not open the surface', (tester) async {
     final voice = _StandingsVoice()..replace(_room(empty: true));
