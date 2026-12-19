@@ -755,5 +755,6 @@
   "quizAddQuestion": "أضف سؤالًا",
   "quizQuestionNumber": "السؤال {number}",
   "quizRemoveQuestion": "احذف السؤال {number}",
-  "quizDifferentOptions": "أدخل إجابتين مختلفتين."
+  "quizDifferentOptions": "أدخل إجابتين مختلفتين.",
+  "roomOriginalUnavailable": "التعليق الأصلي غير متاح"
 }

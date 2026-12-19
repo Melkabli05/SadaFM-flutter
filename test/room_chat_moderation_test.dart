@@ -12,6 +12,8 @@ import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comments.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
@@ -22,6 +24,11 @@ class _ConnectedVoice extends LiveVoice {
   _ConnectedVoice(super.api);
   @override
   bool get connected => true;
+
+  void replace(JoinedRoom room) {
+    joined = room;
+    notifyListeners();
+  }
 }
 
 class _ChatProfileController extends MemberProfileController {
@@ -323,6 +330,117 @@ void main() {
     expect(find.byTooltip('Comment actions'), findsNothing);
     expect(find.byTooltip('Set topic'), findsNothing);
   });
+
+  testWidgets(
+    'reply quotes show room-scoped context without fetching history',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final requests = <http.Request>[];
+      final client = MockClient((request) async {
+        requests.add(request);
+        return http.Response('', 404);
+      });
+      addTearDown(client.close);
+      final voice = _ConnectedVoice(
+        RoomApi(
+          ApiClient(
+            origin: Uri.https('rooms.test'),
+            client: client,
+            accessToken: () async => 'token',
+          ),
+        ),
+      )..roomId = 'room';
+      addTearDown(voice.dispose);
+
+      final original = <String, dynamic>{
+        'id': 'old',
+        'authorId': 'bob',
+        'type': 'TEXT',
+        'content': 'Old context',
+      };
+      final reply = <String, dynamic>{
+        'id': 'reply',
+        'authorId': 'host',
+        'type': 'TEXT',
+        'content': 'Newest reply',
+        'replyTo': 'old',
+      };
+      JoinedRoom joined(List<Map<String, dynamic>> comments) =>
+          JoinedRoom.fromJson(
+            _snapshot(comments: comments, mutedUsers: const []),
+          );
+      voice.replace(joined([original, reply]));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              disableAnimations: true,
+              textScaler: const TextScaler.linear(1.8),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: ListenableBuilder(
+              listenable: voice,
+              builder: (_, _) => RoomComments(
+                voice: voice,
+                room: voice.joined!,
+                myId: 'host',
+                nativeLanguage: 'en',
+                maxVisibleComments: 1,
+              ),
+            ),
+          ),
+        ),
+      );
+      final quote = find.byKey(const ValueKey('room-open-original-reply'));
+      Finder inSheet(String text) => find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text(text),
+      );
+      expect(find.text('Old context'), findsNothing);
+      expect(tester.getSize(quote).height, greaterThanOrEqualTo(48));
+      await tester.tap(quote);
+      await tester.pumpAndSettle();
+      expect(inSheet('Old context'), findsOneWidget);
+      expect(inSheet('Bob'), findsOneWidget);
+
+      voice.replace(joined([reply]));
+      await tester.pumpAndSettle();
+      expect(inSheet('Old context'), findsNothing);
+      expect(inSheet('Original comment unavailable'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(quote, findsNothing);
+
+      const imageUrl = 'https://static.klipy.com/example.gif';
+      voice.replace(
+        joined([
+          {...original, 'type': 'GIF', 'content': imageUrl},
+          reply,
+        ]),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Replying to: GIF'), findsOneWidget);
+      expect(find.textContaining(imageUrl), findsNothing);
+      await tester.tap(quote);
+      await tester.pumpAndSettle();
+      expect(inSheet('GIF'), findsOneWidget);
+
+      voice.roomId = 'different-room';
+      voice.replace(joined([reply]));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(requests, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('comment reply swipe follows LTR and RTL direction', (
     tester,

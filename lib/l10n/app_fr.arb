@@ -755,5 +755,6 @@
   "quizAddQuestion": "Ajouter une question",
   "quizQuestionNumber": "Question {number}",
   "quizRemoveQuestion": "Retirer la question {number}",
-  "quizDifferentOptions": "Saisissez deux réponses différentes."
+  "quizDifferentOptions": "Saisissez deux réponses différentes.",
+  "roomOriginalUnavailable": "Commentaire d’origine indisponible"
 }

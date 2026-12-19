@@ -984,5 +984,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "roomOriginalUnavailable": "Original comment unavailable"
 }
