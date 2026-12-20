@@ -681,17 +681,6 @@ class _PartnerCard extends StatelessWidget {
                   trailing,
                 ],
               ),
-              if (meta?.bio case final bio?) ...[
-                const SizedBox(height: Space.xs + 2),
-                Text(
-                  bio,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
               if (liveRoom case final room?) ...[
                 const SizedBox(height: Space.sm),
                 Align(
