@@ -224,16 +224,18 @@ class SadaExpressiveNavigation extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 448),
             child: LayoutBuilder(
               builder: (context, bounds) {
-                final fullWidth = bounds.maxWidth - Space.xs * 2;
+                final innerPadding = Space.xs * 2;
+                final fullWidth = bounds.maxWidth - innerPadding;
                 final inlineWidth =
-                    fullWidth - (showCreate ? createExtent + Space.xs * 2 : 0);
+                    bounds.maxWidth -
+                    (showCreate ? createExtent + Space.sm + innerPadding : 0);
                 final inline =
                     (inlineWidth - extra) / destinations.length >=
-                    Space.xxxxl + 0.01;
+                    Space.xxxl + Space.xs;
                 final usable = inline ? inlineWidth : fullWidth;
                 final base = (usable - extra) / destinations.length;
                 final fallback =
-                    base < Space.xxxxl + 0.01 ||
+                    base < Space.xxxl + Space.xs ||
                     SadaLayout.stacksForLargeText(context, at: 14);
                 if (fallback) {
                   final available = bounds.maxWidth - Space.xs * 2;
