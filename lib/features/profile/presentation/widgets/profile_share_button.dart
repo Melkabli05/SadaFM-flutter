@@ -96,6 +96,13 @@ class _ProfileShareButtonState extends State<ProfileShareButton> {
       key: _anchor,
       focusNode: _focus,
       tooltip: context.l.shareProfile,
+      style: widget.publicProfileActions
+          ? IconButton.styleFrom(
+              backgroundColor: context.colors.primaryContainer,
+              foregroundColor: context.colors.onPrimaryContainer,
+              minimumSize: const Size.square(Space.xxxxl),
+            )
+          : null,
       icon: const Icon(Icons.share_outlined),
       onPressed: _opening ? null : onPressed,
     );
@@ -109,6 +116,7 @@ class _ProfileShareButtonState extends State<ProfileShareButton> {
     }
     return MenuAnchor(
       childFocusNode: _focus,
+      animated: !SadaMotion.shouldReduceMotion(context),
       consumeOutsideTap: true,
       alignmentOffset: const Offset(0, Space.xs),
       reservedPadding: const EdgeInsets.all(Space.sm),

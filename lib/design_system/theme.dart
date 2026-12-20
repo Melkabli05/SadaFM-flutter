@@ -90,6 +90,20 @@ abstract final class SadaShapes {
   static const surface = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(SadaRadii.surface)),
   );
+
+  /// Connected action groups have soft seams and pill-like outer edges.
+  static const actionGroupStart = RoundedRectangleBorder(
+    borderRadius: BorderRadiusDirectional.horizontal(
+      start: Radius.circular(SadaRadii.extraLarge),
+      end: Radius.circular(SadaRadii.small),
+    ),
+  );
+  static const actionGroupEnd = RoundedRectangleBorder(
+    borderRadius: BorderRadiusDirectional.horizontal(
+      start: Radius.circular(SadaRadii.small),
+      end: Radius.circular(SadaRadii.extraLarge),
+    ),
+  );
   static const expressiveSurface = RoundedRectangleBorder(
     borderRadius: BorderRadiusDirectional.only(
       topStart: Radius.circular(SadaRadii.extraExtraLarge),

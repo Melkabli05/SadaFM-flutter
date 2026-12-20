@@ -110,6 +110,7 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
     );
     final screen = Scaffold(
       appBar: AppBar(
+        actionsPadding: const EdgeInsetsDirectional.only(end: Space.xs),
         titleSpacing: largeText ? Space.xs : null,
         title: Text(
           context.l.profile,
@@ -118,9 +119,18 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
         actions: [
           if (canShare)
             ProfileShareButton(widget.id, publicProfileActions: true),
+          if (canShare && !own) const SizedBox(width: Space.xxs),
           if (confirmed && !own)
             PopupMenuButton<String>(
               tooltip: context.l.moreActions,
+              style: IconButton.styleFrom(
+                backgroundColor: context.colors.surfaceContainer,
+                foregroundColor: context.colors.onSurfaceVariant,
+                minimumSize: const Size.square(Space.xxxxl),
+              ),
+              popUpAnimationStyle: SadaMotion.shouldReduceMotion(context)
+                  ? AnimationStyle.noAnimation
+                  : null,
               onSelected: (_) => change(block: true, follow: false),
               itemBuilder: (_) => [
                 PopupMenuItem(
@@ -288,61 +298,6 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                   .any((chat) => chat.peerId == memberId) ??
               false);
     });
-    final actions = <Widget>[
-      DmOpenButton(
-        key: ValueKey(memberId),
-        peerId: memberId,
-        peerName: name,
-        offerGreeting: true,
-        hasKnownChat: hasKnownChat,
-        emphasized: true,
-      ),
-      if (following)
-        MenuAnchor(
-          childFocusNode: _followingFocus,
-          consumeOutsideTap: true,
-          alignmentOffset: const Offset(0, Space.xs),
-          reservedPadding: const EdgeInsets.all(Space.sm),
-          menuChildren: [
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.notifications_outlined),
-              onPressed: () => showModalBottomSheet<void>(
-                context: context,
-                useSafeArea: true,
-                isScrollControlled: true,
-                builder: (_) => LiveNotificationsSheet(
-                  memberId: memberId,
-                  memberName: name,
-                ),
-              ),
-              child: Text(context.l.liveNotifications),
-            ),
-            MenuItemButton(
-              leadingIcon: const Icon(Icons.person_remove_outlined),
-              onPressed: busy
-                  ? null
-                  : () => change(block: false, follow: false),
-              child: Text(context.l.unfollow),
-            ),
-          ],
-          builder: (context, controller, _) => OutlinedButton.icon(
-            focusNode: _followingFocus,
-            onPressed: busy
-                ? null
-                : () => controller.isOpen
-                      ? controller.close()
-                      : controller.open(),
-            icon: const Icon(Icons.expand_more),
-            iconAlignment: IconAlignment.end,
-            label: Text(context.l.following),
-          ),
-        )
-      else
-        OutlinedButton(
-          onPressed: busy ? null : () => change(block: false, follow: true),
-          child: Text(followsMe ? context.l.alertFollowBack : context.l.follow),
-        ),
-    ];
     return LayoutBuilder(
       builder: (context, bounds) {
         final stack =
@@ -350,8 +305,88 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                 SadaBreakpoints.extraCompact -
                     2 * SadaLayout.pageInset(SadaBreakpoints.extraCompact) ||
             SadaLayout.stacksForLargeText(context, at: 14);
+        ButtonStyle pressStyle(OutlinedBorder resting) => ButtonStyle(
+          animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+          shape: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.pressed)
+                ? SadaShapes.medium
+                : resting,
+          ),
+        );
+        final followStyle = pressStyle(
+          stack ? SadaShapes.pill : SadaShapes.actionGroupEnd,
+        );
+        final actions = <Widget>[
+          DmOpenButton(
+            key: ValueKey(memberId),
+            peerId: memberId,
+            peerName: name,
+            offerGreeting: true,
+            hasKnownChat: hasKnownChat,
+            emphasized: true,
+            emphasizedStyle: pressStyle(
+              stack ? SadaShapes.pill : SadaShapes.actionGroupStart,
+            ),
+          ),
+          if (following)
+            MenuAnchor(
+              childFocusNode: _followingFocus,
+              animated: !SadaMotion.shouldReduceMotion(context),
+              consumeOutsideTap: true,
+              alignmentOffset: const Offset(0, Space.xs),
+              reservedPadding: const EdgeInsets.all(Space.sm),
+              menuChildren: [
+                MenuItemButton(
+                  leadingIcon: const Icon(Icons.notifications_outlined),
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    useSafeArea: true,
+                    isScrollControlled: true,
+                    builder: (_) => LiveNotificationsSheet(
+                      memberId: memberId,
+                      memberName: name,
+                    ),
+                  ),
+                  child: Text(context.l.liveNotifications),
+                ),
+                MenuItemButton(
+                  leadingIcon: const Icon(Icons.person_remove_outlined),
+                  onPressed: busy
+                      ? null
+                      : () => change(block: false, follow: false),
+                  child: Text(context.l.unfollow),
+                ),
+              ],
+              builder: (context, controller, _) => OutlinedButton.icon(
+                focusNode: _followingFocus,
+                style: followStyle.copyWith(
+                  backgroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.disabled)
+                        ? null
+                        : context.colors.surfaceContainer,
+                  ),
+                ),
+                onPressed: busy
+                    ? null
+                    : () => controller.isOpen
+                          ? controller.close()
+                          : controller.open(),
+                icon: const Icon(Icons.expand_more),
+                iconAlignment: IconAlignment.end,
+                label: Text(context.l.following),
+              ),
+            )
+          else
+            OutlinedButton(
+              style: followStyle,
+              onPressed: busy ? null : () => change(block: false, follow: true),
+              child: Text(
+                followsMe ? context.l.alertFollowBack : context.l.follow,
+              ),
+            ),
+        ];
         return Wrap(
-          spacing: Space.sm,
+          spacing: Space.xxs,
           runSpacing: Space.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [

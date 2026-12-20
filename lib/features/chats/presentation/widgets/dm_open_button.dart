@@ -13,11 +13,13 @@ class DmOpenButton extends ConsumerStatefulWidget {
     this.offerGreeting = false,
     this.hasKnownChat = false,
     this.emphasized = false,
+    this.emphasizedStyle,
     super.key,
   }) : assert(!offerGreeting || peerName != null);
   final String peerId;
   final String? peerName;
   final bool offerGreeting, hasKnownChat, emphasized;
+  final ButtonStyle? emphasizedStyle;
   @override
   ConsumerState<DmOpenButton> createState() => _DmOpenState();
 }
@@ -58,8 +60,13 @@ class _DmOpenState extends ConsumerState<DmOpenButton> {
             : context.l.peopleMessagePerson(widget.peerName!),
         child: widget.emphasized
             ? FilledButton.icon(
+                style: widget.emphasizedStyle,
                 onPressed: action,
-                icon: const Icon(Icons.chat_bubble_outline),
+                icon: Icon(
+                  greeting
+                      ? Icons.waving_hand_outlined
+                      : Icons.chat_bubble_outline,
+                ),
                 label: label,
               )
             : FilledButton.tonal(

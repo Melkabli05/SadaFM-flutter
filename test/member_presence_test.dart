@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
@@ -49,6 +50,7 @@ Widget _app({
   Locale locale = const Locale('en'),
   String initialLocation = '/people',
   double scale = 1,
+  bool reduceMotion = false,
   LiveDirectoryUpdate? directory,
   bool usePublicApis = false,
   bool alreadyFollowing = false,
@@ -146,8 +148,10 @@ Widget _app({
     child: MaterialApp.router(
       restorationScopeId: 'app',
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(scale)),
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(scale),
+          disableAnimations: reduceMotion,
+        ),
         child: child!,
       ),
       locale: locale,
@@ -1099,8 +1103,20 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byTooltip('Share profile'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Say hi'), findsOneWidget);
-      expect(find.widgetWithText(OutlinedButton, 'Following'), findsOneWidget);
+      final greeting = tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'Say hi'),
+      );
+      final following = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Following'),
+      );
+      expect(find.byIcon(Icons.waving_hand_outlined), findsOneWidget);
+      expect(greeting.style?.shape?.resolve({}), SadaShapes.actionGroupStart);
+      expect(following.style?.shape?.resolve({}), SadaShapes.actionGroupEnd);
+      expect(
+        greeting.style?.shape?.resolve({WidgetState.pressed}),
+        SadaShapes.medium,
+      );
+      expect(greeting.style?.animationDuration, SadaMotion.fast);
       expect(find.text('Live alerts'), findsNothing);
 
       await tester.tap(find.byTooltip('More actions'));
@@ -1147,6 +1163,7 @@ void main() {
         initialLocation: '/people/member-1',
         locale: const Locale('ar'),
         scale: 2,
+        reduceMotion: true,
         directory: const LiveDirectoryUpdate([
           ListedRoom('room-live', 'محادثة بالفرنسية', '', 'fr', null, 2),
         ], {}),
@@ -1158,6 +1175,13 @@ void main() {
     expect(find.text(context.l.profile), findsOneWidget);
     final greeting = find.text(context.l.peopleQuickHi);
     final follow = find.text(context.l.alertFollowBack);
+    final style = tester
+        .widget<FilledButton>(
+          find.widgetWithText(FilledButton, context.l.peopleQuickHi),
+        )
+        .style;
+    expect(style?.shape?.resolve({}), SadaShapes.pill);
+    expect(style?.animationDuration, Duration.zero);
     expect(
       tester.getTopLeft(greeting).dy,
       lessThan(tester.getTopLeft(follow).dy),
