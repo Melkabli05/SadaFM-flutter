@@ -62,6 +62,19 @@ Ocean & Coral is the mobile identity: Ocean teal for communication, Coral salmon
 - Alerts preserve actor identity and a small event mark: Ocean for room activity, Coral for invitations/follows, Lavender for comments. Read/unread rows are neutral with explicit unread labeling, a dot, and text emphasis. Connection and availability remain separate.
 - Keep native ripples, safe areas, keyboard insets, system back, adaptive dialogs and modal sheets. Use the existing bounded Flutter motion rather than porting CSS keyframes. A static state must remain meaningful when reduced motion is active.
 
+### Google app references: borrow the behavior, not the skin
+
+**Less effort. More connection.** Use SadaFM mobile web for page structure and action hierarchy, Google apps for interaction patterns, and native Flutter controls for platform behavior. A screen should feel quiet while reading, tactile while acting, and warm while meeting someone. Do not copy Google's colors, icons, app chrome, or branding.
+
+| Reference | What to use in SadaFM |
+| --- | --- |
+| [Gmail's search and inbox hierarchy](https://blog.google/products-and-platforms/products/gmail/gmail-design-update/) | In Rooms, People, and Chats, make search easy to find and show only filters that narrow the results. Keep one persistent entry point for the main action. Prioritize a room title or person's name over chips, counters, and controls. |
+| [Google Messages voice notes](https://support.google.com/messages/answer/6080324?hl=en) | Keep recording, review, and send distinct. Show elapsed time and a waveform only when backed by captured audio. Stop opens a review; it never sends. Make Play, Send, and Discard reachable without a gesture. A swipe can reveal an action but must not trigger it on release. |
+| [YouTube's Miniplayer](https://support.google.com/youtube/answer/9162927) | Let people browse without interrupting an active voice room. Keep one compact bar with room identity, confirmed microphone state, a prominent return target, and separate Mic and Leave controls. Collapse it above the keyboard rather than covering the composer. This is a continuity pattern, not a video feature. |
+| [Google's Material 3 Expressive research](https://design.google/library/expressive-material-design-google-research) and [AI-era visual identity](https://design.google/library/google-ai-era-visual-identity) | Reserve stronger color, shape changes, and motion for meaningful actions or changes of state. Keep SadaFM's Ocean & Coral palette, the daily prompt's blue treatment, and separate live-room cues. No idle animation on reading surfaces. Use shared motion tokens and a reduced-motion equivalent. |
+
+Review in this order: shared navigation, sheets and motion; Rooms and the persistent room banner; then Chats, Profiles, Alerts, and Settings. Compare matched mobile-web and Flutter states, including loading, empty, offline, and errors. Verify large text, RTL, keyboard and safe-area behavior, Reduce Motion, and native back/dismiss on Android and iOS. Check VoiceOver and TalkBack on devices before claiming accessibility parity. Don't invent unsupported states or controls for the sake of a screenshot.
+
 ### Mobile web parity
 
 Use Angular mobile as the reference for page structure, component hierarchy and action placement. Keep Flutter-native gestures, focus, back navigation and keyboard handling. Use the same Flutter presentation in the signed-in app and preview when the capability matches. Keep unsupported or unverified actions out of the signed-in app.
