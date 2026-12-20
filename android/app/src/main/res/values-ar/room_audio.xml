@@ -1,0 +1,5 @@
+<resources>
+    <string name="room_audio_channel">الغرف الصوتية المباشرة</string>
+    <string name="room_audio_title">صوت SadaFM المباشر</string>
+    <string name="room_audio_open">اضغط للعودة إلى SadaFM</string>
+</resources>

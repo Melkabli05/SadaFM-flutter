@@ -140,6 +140,7 @@ class _FrameState extends ConsumerState<_LiveFrame> {
   void initState() {
     super.initState();
     lifecycle = AppLifecycleListener(
+      onPause: () => unawaited(ref.read(liveVoiceProvider).suspendMicrophone()),
       onResume: () {
         ref.invalidate(liveDirectoryProvider);
         ref.invalidate(inboxEventsProvider);

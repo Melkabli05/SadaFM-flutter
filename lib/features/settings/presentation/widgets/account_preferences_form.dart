@@ -172,7 +172,7 @@ class AccountPreferencesForm extends StatelessWidget {
           _buildLanguageSection(context),
         ],
       ),
-      const SizedBox(height: 2),
+      const SizedBox(height: Space.xxs),
       SettingsSection(
         key: const PageStorageKey('settings-notifications'),
         title: context.l.alertPreferences,
@@ -183,7 +183,7 @@ class AccountPreferencesForm extends StatelessWidget {
         shape: SadaShapes.extraSmall,
         children: [_buildNotificationSection(context)],
       ),
-      const SizedBox(height: 2),
+      const SizedBox(height: Space.xxs),
       if (preferences.stageHandRaiseSound != null ||
           preferences.stageHandRaiseVibration != null) ...[
         _settingsExtra(
@@ -191,7 +191,7 @@ class AccountPreferencesForm extends StatelessWidget {
           SettingsCategory.voice,
           _buildVoiceSection(context),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: Space.xxs),
       ],
       if (preferences.engagement != null) ...[
         _settingsExtra(
@@ -199,7 +199,7 @@ class AccountPreferencesForm extends StatelessWidget {
           SettingsCategory.activities,
           _buildActivitiesSection(context),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: Space.xxs),
       ],
       SettingsSection(
         key: const PageStorageKey('settings-privacy'),
@@ -719,7 +719,7 @@ class _ThemeSample extends StatelessWidget {
   Widget _bar(Color color) => DecoratedBox(
     decoration: BoxDecoration(
       color: color,
-      borderRadius: BorderRadius.circular(2),
+      borderRadius: BorderRadius.circular(SadaRadii.indicator),
     ),
     child: const SizedBox(height: 3),
   );

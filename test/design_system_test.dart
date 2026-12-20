@@ -104,6 +104,8 @@ void main() {
     for (final theme in [
       SadaTheme.light,
       SadaTheme.dark,
+      SadaTheme.mediumContrastLight,
+      SadaTheme.mediumContrastDark,
       SadaTheme.highContrastLight,
       SadaTheme.highContrastDark,
     ]) {
@@ -313,6 +315,8 @@ void main() {
 
   test('high contrast retains Material generated neutral and error roles', () {
     for (final (theme, contrastLevel) in [
+      (SadaTheme.mediumContrastLight, 0.5),
+      (SadaTheme.mediumContrastDark, 0.5),
       (SadaTheme.highContrastLight, 1.0),
       (SadaTheme.highContrastDark, 1.0),
     ]) {
@@ -354,6 +358,8 @@ void main() {
     for (final theme in [
       SadaTheme.light,
       SadaTheme.dark,
+      SadaTheme.mediumContrastLight,
+      SadaTheme.mediumContrastDark,
       SadaTheme.highContrastLight,
       SadaTheme.highContrastDark,
     ]) {

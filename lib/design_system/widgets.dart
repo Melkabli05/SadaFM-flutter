@@ -285,7 +285,7 @@ class DemoNote extends StatelessWidget {
           size: 16,
           color: context.colors.onSurfaceVariant,
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: Space.sm),
         Expanded(
           child: Text(
             context.l.demo,

@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_level_sheet.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
   const EditProfileScreen({super.key});
@@ -64,7 +65,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             validator: (v) =>
                 v == null || v.trim().isEmpty ? context.l.nameRequired : null,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.md),
           TextFormField(
             controller: bio,
             maxLength: 300,
@@ -108,7 +109,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _selectLevel(entry.key),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.md),
           FilledButton(
             onPressed: () {
               if (form.currentState!.validate()) {

@@ -47,7 +47,7 @@ class _RestoredProfileEditor extends ConsumerWidget {
             : ProfileEditorSheet(member: member),
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(Space.xl),
           child: RequestFeedback(
             error,
             () => ref.invalidate(memberProfileProvider),

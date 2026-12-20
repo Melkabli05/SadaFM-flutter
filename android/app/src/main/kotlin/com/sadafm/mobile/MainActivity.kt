@@ -16,6 +16,14 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         voiceNoteAudio = VoiceNoteAudio(this, flutterEngine.dartExecutor.binaryMessenger)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/room_playback")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "start" -> RoomPlaybackService.start(this, result)
+                    "stop" -> RoomPlaybackService.stop(this, result)
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/public_resources")
             .setMethodCallHandler { call, result ->
                 if (call.method != "open") {
@@ -166,6 +174,8 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         voiceNoteAudio?.dispose()
         voiceNoteAudio = null
+        RoomPlaybackService.stop(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/room_playback").setMethodCallHandler(null)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/push_consent").setMethodCallHandler(null)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/public_resources").setMethodCallHandler(null)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/quiz_rotation").setMethodCallHandler(null)

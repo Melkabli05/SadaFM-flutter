@@ -77,7 +77,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
             value: filter,
             onChanged: (value) => setState(() => filter = value),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.md),
           if (items.isEmpty)
             EmptyContent(
               icon: Icons.notifications_none,
@@ -88,7 +88,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
               padding: const EdgeInsets.only(bottom: Space.xs),
               child: ListTile(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(SadaRadii.large),
                 ),
                 selected: unread.contains(i),
                 selectedTileColor: context.colors.surfaceContainer,

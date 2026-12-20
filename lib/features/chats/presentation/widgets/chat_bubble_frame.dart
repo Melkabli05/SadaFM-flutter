@@ -48,8 +48,8 @@ class ChatBubbleFrame extends StatelessWidget {
     final ink = highlighted
         ? context.colors.onTertiaryContainer
         : tone?.onContainer ?? context.colors.onSurface;
-    const corner = Radius.circular(20);
-    const joined = Radius.circular(6);
+    const corner = Radius.circular(SadaRadii.messageBubble);
+    const joined = Radius.circular(SadaRadii.joinedBubble);
     final shape = BorderRadiusDirectional.only(
       topStart: !own && connectedBefore ? joined : corner,
       topEnd: own && connectedBefore ? joined : corner,

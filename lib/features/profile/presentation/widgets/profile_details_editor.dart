@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_detail_labels.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 const profileInterestCodes = [
   'MUSIC',
@@ -96,7 +97,7 @@ class ProfileDetailsEditor extends StatelessWidget {
               onSelected: onToggleInterest,
               limit: 8,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.lg),
             _buildOptions(
               context,
               title: context.l.profileLearningGoals,
@@ -107,14 +108,14 @@ class ProfileDetailsEditor extends StatelessWidget {
               onSelected: onToggleObjective,
               limit: 4,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.lg),
             Text(
               context.l.profileAvailability,
               style: context.text.titleMedium,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.sm),
             _buildPresets(context),
-            const SizedBox(height: 8),
+            const SizedBox(height: Space.sm),
             _buildSchedule(context),
             if (availability.isNotEmpty) _buildTimezone(context),
           ],
@@ -137,7 +138,7 @@ class ProfileDetailsEditor extends StatelessWidget {
     children: [
       Text(title, style: context.text.titleMedium),
       Text(help, style: context.text.bodySmall),
-      const SizedBox(height: 8),
+      const SizedBox(height: Space.sm),
       Wrap(
         spacing: 8,
         runSpacing: 4,

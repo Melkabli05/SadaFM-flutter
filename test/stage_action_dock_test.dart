@@ -42,6 +42,7 @@ Widget _dock(
   bool canAct = true,
   bool canPublish = true,
   double textScale = 1,
+  bool reduceMotion = true,
   Locale locale = const Locale('en'),
   ValueChanged<String>? onAction,
 }) => MaterialApp(
@@ -52,7 +53,7 @@ Widget _dock(
   builder: (context, child) => MediaQuery(
     data: MediaQuery.of(context).copyWith(
       textScaler: TextScaler.linear(textScale),
-      disableAnimations: true,
+      disableAnimations: reduceMotion,
     ),
     child: child!,
   ),
@@ -193,6 +194,49 @@ void main() {
     expect(tester.widget<Material>(surface).shape, SadaShapes.large);
     expect(tester.widget<Material>(surface).animationDuration, Duration.zero);
     expect(tester.getRect(primary), rect);
+  });
+
+  testWidgets(
+    'expressive spring morphs and settles without moving the hit target',
+    (tester) async {
+      await tester.pumpWidget(_dock(_room(seated: true), reduceMotion: false));
+      final primary = find.byKey(const ValueKey('room-participation'));
+      final surface = find.byKey(const ValueKey('room-primary-shape'));
+      final rect = tester.getRect(primary);
+      await tester.pumpWidget(
+        _dock(_room(seated: true), microphoneOn: true, reduceMotion: false),
+      );
+      await tester.pump(const Duration(milliseconds: 24));
+      expect(tester.widget<Material>(surface).shape, isNot(SadaShapes.large));
+      expect(tester.getRect(primary), rect);
+      await tester.pumpAndSettle();
+      expect(tester.widget<Material>(surface).shape, SadaShapes.large);
+      expect(tester.getRect(primary), rect);
+    },
+  );
+
+  testWidgets('stage dock has labeled accessible targets in 200% Arabic RTL', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _dock(
+        _room(seated: true),
+        locale: const Locale('ar'),
+        textScale: 2,
+        microphoneOn: true,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    semantics.dispose();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('audio is in More and Leave is a separate action', (

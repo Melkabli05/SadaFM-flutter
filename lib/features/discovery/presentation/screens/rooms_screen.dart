@@ -86,7 +86,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
               isDense: true,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Space.sm),
           DiscoveryLanguageFilters(
             languages: {'en', 'fr', 'ar', ?local?.language}.toList(),
             selectedLanguage: filter,

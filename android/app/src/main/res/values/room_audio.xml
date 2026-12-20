@@ -1,0 +1,5 @@
+<resources>
+    <string name="room_audio_channel">Live audio rooms</string>
+    <string name="room_audio_title">SadaFM live audio</string>
+    <string name="room_audio_open">Tap to return to SadaFM</string>
+</resources>

@@ -101,7 +101,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         title: Row(
           children: [
             PersonAvatar(p.name, radius: 19),
-            const SizedBox(width: 8),
+            const SizedBox(width: Space.sm),
             Expanded(child: Text(p.name, overflow: TextOverflow.ellipsis)),
           ],
         ),
@@ -158,14 +158,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             ),
             if (blocked || s.declined.contains(p.id))
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(Space.lg),
                 child: Text(
                   blocked ? context.l.blockedChat : context.l.requestDeclined,
                 ),
               )
             else if (s.requests.contains(p.id))
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(Space.lg),
                 child: Column(
                   children: [
                     Text(context.l.requestText),
@@ -182,7 +182,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                             child: Text(context.l.decline),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: Space.sm),
                         Expanded(
                           child: FilledButton(
                             onPressed: () =>

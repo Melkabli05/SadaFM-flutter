@@ -630,7 +630,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
             padding: const EdgeInsets.all(Space.xs),
             decoration: BoxDecoration(
               color: context.colors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(SadaRadii.large),
             ),
             child: Wrap(
               spacing: Space.xs,
@@ -665,7 +665,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
             ),
             decoration: BoxDecoration(
               color: context.colors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(SadaRadii.medium),
               border: BorderDirectional(
                 start: BorderSide(color: context.colors.primary, width: 3),
               ),
@@ -881,7 +881,9 @@ class _RoomGifPickerState extends State<RoomGifPicker> {
                           onTap: () => Navigator.pop(context, gif),
                           child: ExcludeSemantics(
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(
+                                SadaRadii.medium,
+                              ),
                               child: noMotion
                                   ? Center(
                                       child: Text(

@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Space {
+  static const xxs = 2.0;
   static const xs = 4.0;
+  static const compact = 6.0;
   static const sm = 8.0;
   static const md = 12.0;
   static const lg = 16.0;
@@ -50,39 +52,56 @@ abstract final class SadaLayout {
   }
 }
 
+abstract final class SadaRadii {
+  static const indicator = 2.0;
+  static const extraSmall = 4.0;
+  static const joinedBubble = 6.0;
+  static const small = 8.0;
+  static const medium = 12.0;
+  static const commentBubble = 14.0;
+  static const large = 16.0;
+  static const textField = 20.0;
+  static const messageBubble = 20.0;
+  static const surface = 24.0;
+  static const extraLarge = 28.0;
+  static const extraExtraLarge = 32.0;
+}
+
 abstract final class SadaShapes {
   static const pill = StadiumBorder();
   static const extraSmall = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(4)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.extraSmall)),
   );
   static const small = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(8)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.small)),
   );
   static const medium = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(12)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.medium)),
   );
   static const large = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(16)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.large)),
   );
   static const extraLarge = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(28)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.extraLarge)),
   );
   static const extraExtraLarge = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(32)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.extraExtraLarge)),
   );
   static const surface = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(24)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.surface)),
   );
   static const expressiveSurface = RoundedRectangleBorder(
     borderRadius: BorderRadiusDirectional.only(
-      topStart: Radius.circular(32),
-      topEnd: Radius.circular(16),
-      bottomStart: Radius.circular(16),
-      bottomEnd: Radius.circular(32),
+      topStart: Radius.circular(SadaRadii.extraExtraLarge),
+      topEnd: Radius.circular(SadaRadii.large),
+      bottomStart: Radius.circular(SadaRadii.large),
+      bottomEnd: Radius.circular(SadaRadii.extraExtraLarge),
     ),
   );
   static const sheet = RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+    borderRadius: BorderRadius.vertical(
+      top: Radius.circular(SadaRadii.extraExtraLarge),
+    ),
   );
   static final badge = MaterialShapeBorder(shape: MaterialShapes.gem);
   static final voiceGlyph = MaterialShapeBorder(shape: MaterialShapes.fan);
@@ -227,22 +246,44 @@ enum SadaAccent {
   }
 }
 
+enum SadaContrast { standard, medium, high }
+
 abstract final class SadaTheme {
   static final light = build(Brightness.light);
   static final dark = build(Brightness.dark);
+  static final mediumContrastLight = build(
+    Brightness.light,
+    contrast: SadaContrast.medium,
+  );
+  static final mediumContrastDark = build(
+    Brightness.dark,
+    contrast: SadaContrast.medium,
+  );
   static final highContrastLight = build(Brightness.light, highContrast: true);
   static final highContrastDark = build(Brightness.dark, highContrast: true);
 
-  static ThemeData build(Brightness brightness, {bool highContrast = false}) {
+  static ThemeData build(
+    Brightness brightness, {
+    bool highContrast = false,
+    SadaContrast contrast = SadaContrast.standard,
+  }) {
     final dark = brightness == Brightness.dark;
-    final generatedScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xff006a70),
+    final level = highContrast
+        ? 1.0
+        : switch (contrast) {
+            SadaContrast.standard => 0.0,
+            SadaContrast.medium => 0.5,
+            SadaContrast.high => 1.0,
+          };
+    ColorScheme fromSeed(Color seed) => ColorScheme.fromSeed(
+      seedColor: seed,
       brightness: brightness,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-      contrastLevel: highContrast ? 1 : 0,
+      contrastLevel: level,
     );
-    // Keep the approved web identity in normal appearance. For high contrast,
-    // let Material strengthen the neutral surfaces, boundaries and error roles.
+    final generatedScheme = fromSeed(const Color(0xff006a70));
+    // Keep the approved web palette at standard contrast. At elevated contrast,
+    // derive paired roles from each brand seed rather than changing ink alone.
     final scheme = generatedScheme.copyWith(
       primary: Color(dark ? 0xff78d5da : 0xff006a70),
       onPrimary: Color(dark ? 0xff00363a : 0xffffffff),
@@ -271,8 +312,33 @@ abstract final class SadaTheme {
       onTertiaryFixed: const Color(0xff34255c),
       onTertiaryFixedVariant: const Color(0xff4d3d74),
     );
-    final effectiveScheme = highContrast
-        ? scheme
+    final coral = level > 0 ? fromSeed(const Color(0xffa14c38)) : null;
+    final lavender = level > 0 ? fromSeed(const Color(0xff65558f)) : null;
+    final effectiveScheme = level > 0
+        ? generatedScheme.copyWith(
+            // Distinguish selected surfaces from filled actions even in the
+            // elevated-contrast schemes. Generated accent/container tones can
+            // converge; retain the approved brand containers and use the
+            // contrast-adjusted surface foreground against them.
+            primaryContainer: scheme.primaryContainer,
+            onPrimaryContainer: generatedScheme.onSurface,
+            secondary: coral!.primary,
+            onSecondary: coral.onPrimary,
+            secondaryContainer: scheme.secondaryContainer,
+            onSecondaryContainer: generatedScheme.onSurface,
+            secondaryFixed: coral.primaryFixed,
+            secondaryFixedDim: coral.primaryFixedDim,
+            onSecondaryFixed: coral.onPrimaryFixed,
+            onSecondaryFixedVariant: coral.onPrimaryFixedVariant,
+            tertiary: lavender!.primary,
+            onTertiary: lavender.onPrimary,
+            tertiaryContainer: scheme.tertiaryContainer,
+            onTertiaryContainer: generatedScheme.onSurface,
+            tertiaryFixed: lavender.primaryFixed,
+            tertiaryFixedDim: lavender.primaryFixedDim,
+            onTertiaryFixed: lavender.onPrimaryFixed,
+            onTertiaryFixedVariant: lavender.onPrimaryFixedVariant,
+          )
         : scheme.copyWith(
             surface: Color(dark ? 0xff101819 : 0xfff5fafa),
             onSurface: Color(dark ? 0xffe1ebea : 0xff192324),
@@ -419,23 +485,23 @@ abstract final class SadaTheme {
           vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SadaRadii.textField),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SadaRadii.textField),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SadaRadii.textField),
           borderSide: BorderSide(color: effectiveScheme.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SadaRadii.textField),
           borderSide: BorderSide(color: effectiveScheme.error, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SadaRadii.textField),
           borderSide: BorderSide(color: effectiveScheme.error, width: 2),
         ),
       ),
@@ -524,7 +590,7 @@ abstract final class SadaTheme {
         color: effectiveScheme.primary,
         linearTrackColor: effectiveScheme.surfaceContainerHigh,
         linearMinHeight: 4,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(SadaRadii.small),
         strokeCap: StrokeCap.round,
       ),
       dividerTheme: DividerThemeData(

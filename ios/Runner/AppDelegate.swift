@@ -180,6 +180,10 @@ private final class VoiceNoteAudio: NSObject, AVAudioPlayerDelegate {
             throw AudioError.unavailable
           }
           try self.play(data.data, result: result)
+        case "releaseForRoom":
+          self.cancelAll()
+          try self.restoreSessionForRoom()
+          result(nil)
         case "stopPlayback":
           self.finishPlayback()
           result(nil)
@@ -215,6 +219,7 @@ private final class VoiceNoteAudio: NSObject, AVAudioPlayerDelegate {
 
   private func activate(_ category: AVAudioSession.Category) throws {
     let session = AVAudioSession.sharedInstance()
+    try restoreSessionForRoom()
     previousSession = (session.category, session.mode, session.categoryOptions)
     do {
       try session.setCategory(category, mode: .default)
@@ -226,11 +231,16 @@ private final class VoiceNoteAudio: NSObject, AVAudioPlayerDelegate {
   }
 
   private func restoreSession() {
+    try? restoreSessionForRoom()
+  }
+
+  private func restoreSessionForRoom() throws {
     guard let previous = previousSession else { return }
-    previousSession = nil
     let session = AVAudioSession.sharedInstance()
-    try? session.setActive(false, options: .notifyOthersOnDeactivation)
-    try? session.setCategory(previous.0, mode: previous.1, options: previous.2)
+    try session.setActive(false, options: .notifyOthersOnDeactivation)
+    try session.setCategory(previous.0, mode: previous.1, options: previous.2)
+    // Keep the snapshot on failure so the room handoff can retry, or fail closed.
+    previousSession = nil
   }
 
   private func startRecording() throws {
@@ -323,7 +333,9 @@ private final class VoiceNoteAudio: NSObject, AVAudioPlayerDelegate {
 
   @objc private func interruption(_ note: Notification) {
     if note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
-      cancelAll()
+      // AVAudioSession posts from system threads as well as the main thread.
+      // Serialize state changes with the Flutter method-channel handler.
+      DispatchQueue.main.async { [weak self] in self?.cancelAll() }
     }
   }
 }

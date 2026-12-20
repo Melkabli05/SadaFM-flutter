@@ -52,7 +52,7 @@ class SadaExpressiveNavigation extends StatelessWidget {
 
   static const createExtent = Space.xxxxl + Space.sm;
   static const createShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(20)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.textField)),
   );
 
   double _maxLabelWidth(BuildContext context, TextStyle? style) {

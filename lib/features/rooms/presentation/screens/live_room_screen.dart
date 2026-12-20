@@ -551,7 +551,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                         if (isHere && joined?.role == 'LISTENER')
                           MicroMicInvitePrompt(voice: voice),
                         if (!isHere || !voice.connected) ...[
-                          const SizedBox(height: 16),
+                          const SizedBox(height: Space.lg),
                           if (voice.busy)
                             FilledButton.icon(
                               onPressed: null,

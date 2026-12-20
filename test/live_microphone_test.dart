@@ -774,6 +774,23 @@ void main() {
     },
   );
 
+  test('reconnect before an unmute response never starts capture', () async {
+    unmuteResponse = Completer<void>();
+    final attempt = voice.microphone(true);
+    await Future<void>.delayed(Duration.zero);
+    media.connectionState = lk.ConnectionState.reconnecting;
+    media.events.streamCtrl.add(const lk.RoomReconnectingEvent());
+    await Future<void>.delayed(Duration.zero);
+    media.connectionState = lk.ConnectionState.connected;
+    media.events.streamCtrl.add(const lk.RoomReconnectedEvent());
+    await Future<void>.delayed(Duration.zero);
+    unmuteResponse!.complete();
+    await attempt;
+    expect(voice.micOn, isFalse);
+    expect(media.localParticipant.capture, isNot(contains(true)));
+    expect(muteWrites.last, isTrue);
+  });
+
   test(
     'host mute stops capture and restoring permission leaves it off',
     () async {

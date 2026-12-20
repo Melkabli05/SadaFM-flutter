@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:sadafm_mobile/core/platform/room_audio_gate.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -17,9 +18,13 @@ final dmAudioSupportedProvider = Provider(
 final dmAudioProvider = Provider.autoDispose((ref) {
   ref.watch(sessionProvider.select((state) => state.asData?.value));
   final room = ref.watch(liveVoiceProvider);
+  final gate = ref.watch(roomAudioGateProvider);
   final controller = DmAudioController(
     permitted: () =>
-        ref.read(dmAudioSupportedProvider) && room.roomId == null && !room.busy,
+        ref.read(dmAudioSupportedProvider) &&
+        !gate.reserved &&
+        room.roomId == null &&
+        !room.busy,
   );
   var wasAllowed = controller.available;
   void roomChanged() {
@@ -31,8 +36,10 @@ final dmAudioProvider = Provider.autoDispose((ref) {
   }
 
   room.addListener(roomChanged);
+  gate.addListener(roomChanged);
   ref.onDispose(() {
     room.removeListener(roomChanged);
+    gate.removeListener(roomChanged);
     controller.dispose();
   });
   return controller;

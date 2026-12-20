@@ -78,7 +78,7 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: Space.lg),
           Text(context.l.aboutMe, style: context.text.titleLarge),
           if (p.bio.isNotEmpty)
             Padding(

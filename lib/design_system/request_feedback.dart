@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 String requestMessage(BuildContext context, Object error) => switch (error) {
   ApiFailure(status: 401) => context.l.sessionExpired,
@@ -23,7 +24,7 @@ class RequestFeedback extends StatelessWidget {
   final VoidCallback retry;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
+    padding: const EdgeInsets.all(Space.xl),
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [

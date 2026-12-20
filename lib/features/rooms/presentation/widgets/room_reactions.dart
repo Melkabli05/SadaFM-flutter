@@ -47,7 +47,7 @@ class RoomReactions extends StatelessWidget {
       context: context,
       useSafeArea: true,
       builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Space.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -58,7 +58,7 @@ class RoomReactions extends StatelessWidget {
                 style: sheetContext.text.titleLarge,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: Space.md),
             GridView.count(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),

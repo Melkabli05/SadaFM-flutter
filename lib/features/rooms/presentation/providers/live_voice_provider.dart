@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/core/platform/room_audio_gate.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
@@ -17,6 +18,10 @@ final liveVoiceProvider = Provider.autoDispose((ref) {
   final session = LiveVoice(
     RoomApi(ref.watch(roomClientProvider)),
     bluetoothPermission: const AndroidRoomBluetoothPermission(),
+    audioGate: ref.watch(roomAudioGateProvider),
+    prepareRoomAudio: releaseVoiceNotesForRoom,
+    startPlayback: startRoomPlayback,
+    stopPlayback: stopRoomPlayback,
     onStageHandRaised: () {
       if (!ref.mounted ||
           WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
@@ -124,10 +129,21 @@ class LiveVoice extends ChangeNotifier {
     AudioOutputPreference? audioOutput,
     RoomBluetoothPermission? bluetoothPermission,
     this._onStageHandRaised,
+    this._audioGate,
+    this._prepareRoomAudio,
+    this._startPlayback,
+    this._stopPlayback,
   }) : _createMedia = createMedia ?? lk.Room.new,
        _audioOutput = audioOutput ?? const LiveKitAudioOutputPreference(),
        _bluetoothPermission =
            bluetoothPermission ?? const NoopRoomBluetoothPermission();
+  final RoomAudioGate? _audioGate;
+  final Future<void> Function()? _prepareRoomAudio;
+  final Future<void> Function()? _startPlayback, _stopPlayback;
+  Future<void>? _preparingAudio, _connectingMedia;
+  bool _ownsAudio = false;
+  Future<void>? _releasingMedia;
+  Object? _mediaReleaseFailure;
   final VoidCallback? _onStageHandRaised;
   final _handRaiseCueCooldown = Stopwatch();
   DateTime? _lastHandRaiseEvent;
@@ -156,7 +172,7 @@ class LiveVoice extends ChangeNotifier {
   String _reportedNetworkMode = 'OPTIMAL';
   String? _pendingNetworkMode;
   int _micIntent = 0;
-  bool _pendingMute = false;
+  bool _pendingMute = false, _unmuteInFlight = false;
   Object? error;
   String? roomId;
   ({String roomId, bool ended})? unavailableRoom;
@@ -294,7 +310,10 @@ class LiveVoice extends ChangeNotifier {
   }
 
   Future<void> connect(String id) async {
-    if (busy || (roomId != null && roomId != id) || connected) return;
+    if (_closed || busy || (roomId != null && roomId != id) || connected) {
+      return;
+    }
+    final previousRoomId = roomId;
     busy = true;
     error = null;
     unavailableRoom = null;
@@ -306,19 +325,30 @@ class LiveVoice extends ChangeNotifier {
     roomId = id;
     fresh = false;
     notifyListeners();
+    var joinRequested = false;
     try {
-      await _requestBluetoothPermission();
       await _releaseMedia();
+      if (_closed) return;
+      await _prepareAudio();
+      if (_closed) return;
+      await _requestBluetoothPermission();
+      if (_closed) return;
+      joinRequested = true;
       final response = (await api.join(id)).data as Map<String, dynamic>;
       if (_closed) return;
       await _connectMedia(response);
     } catch (e) {
       error = e;
+      if (!joinRequested) roomId = previousRoomId;
       if (e is ApiFailure && [403, 404].contains(e.status) && joined == null) {
         unavailableRoom = (roomId: id, ended: _isClosedRoom(e));
         roomId = null;
       }
-      await _releaseMedia();
+      try {
+        await _releaseMedia();
+      } catch (_) {
+        // A failed native teardown keeps the shared audio lease reserved.
+      }
     } finally {
       busy = false;
       notifyListeners();
@@ -332,12 +362,14 @@ class LiveVoice extends ChangeNotifier {
     required String nativeLanguage,
     required int maxStageSeats,
   }) async {
-    if (busy || roomId != null) return null;
+    if (_closed || busy || roomId != null) return null;
     busy = true;
     error = null;
     _serverClockOffsetMillis = 0;
     notifyListeners();
     try {
+      await _prepareAudio();
+      if (_closed) return null;
       final result = await api.create(
         title: title,
         topic: topic,
@@ -351,13 +383,34 @@ class LiveVoice extends ChangeNotifier {
       await _connectMedia(grant);
     } catch (e) {
       error = e;
-      await _releaseMedia();
+      try {
+        await _releaseMedia();
+      } catch (_) {
+        // A failed native teardown keeps the shared audio lease reserved.
+      }
       if (roomId == null) rethrow;
     } finally {
       busy = false;
       notifyListeners();
     }
     return roomId;
+  }
+
+  Future<void> _prepareAudio() async {
+    _audioGate?.reserve(this);
+    _ownsAudio = true;
+    final preparation = _startRoomAudio();
+    _preparingAudio = preparation;
+    try {
+      await preparation;
+    } finally {
+      _preparingAudio = null;
+    }
+  }
+
+  Future<void> _startRoomAudio() async {
+    await _prepareRoomAudio?.call();
+    if (!_closed) await _startPlayback?.call();
   }
 
   Future<void> _connectMedia(Map<String, dynamic> response) async {
@@ -371,7 +424,7 @@ class LiveVoice extends ChangeNotifier {
       ..on<lk.RoomReconnectingEvent>((_) {
         _roomElapsed.stop();
         fresh = false;
-        if (micOn) unawaited(_stopMicrophone());
+        if (micOn || _unmuteInFlight) unawaited(_stopMicrophone());
         notifyListeners();
       })
       ..on<lk.RoomReconnectedEvent>((_) {
@@ -380,11 +433,24 @@ class LiveVoice extends ChangeNotifier {
       ..on<lk.RoomDisconnectedEvent>((_) {
         _roomElapsed.stop();
         fresh = false;
-        if (micOn) unawaited(_stopMicrophone());
+        if (micOn || _unmuteInFlight) {
+          _micIntent++;
+          _pendingMute = true;
+        }
+        // A terminal disconnect is no longer a playback session. Retain the
+        // room ID for explicit reconnect; never leave the notification alive.
+        unawaited(
+          _releaseMedia().catchError((Object e) {
+            error = e;
+            notifyListeners();
+          }),
+        );
         notifyListeners();
       })
       ..on<lk.ParticipantPermissionsUpdatedEvent>((_) {
-        if (!mayPublish && micOn) unawaited(microphone(false));
+        if (!mayPublish && (micOn || _unmuteInFlight)) {
+          unawaited(microphone(false));
+        }
         _scheduleRefresh();
       })
       ..on<lk.ParticipantAttributesChanged>((_) {
@@ -412,8 +478,17 @@ class LiveVoice extends ChangeNotifier {
           _scheduleRefresh();
         }
       });
-    await media.connect(uri.toString(), response['mediaToken'] as String);
-    await refresh();
+    final connecting = media.connect(
+      uri.toString(),
+      response['mediaToken'] as String,
+    );
+    _connectingMedia = connecting;
+    try {
+      await connecting;
+    } finally {
+      _connectingMedia = null;
+    }
+    if (!_closed && media == _media) await refresh();
   }
 
   void _handleRoomEvent(List<int> data) {
@@ -603,7 +678,7 @@ class LiveVoice extends ChangeNotifier {
       error = null;
       final participant = media?.localParticipant;
       if (participant != null &&
-          micOn &&
+          (micOn || _unmuteInFlight) &&
           (result.role == 'LISTENER' ||
               result.hostMuted(participant.identity) ||
               !mayPublish)) {
@@ -902,11 +977,20 @@ class LiveVoice extends ChangeNotifier {
       await _media?.localParticipant?.setMicrophoneEnabled(false);
     } catch (e) {
       // Disconnect if the native audio track cannot be muted.
-      await _releaseMedia();
+      try {
+        await _releaseMedia();
+      } catch (_) {
+        // An uncertain teardown retains the shared lease.
+      }
       fresh = false;
       error = e;
     }
     notifyListeners();
+  }
+
+  Future<void> suspendMicrophone() async {
+    if (_closed || (!micOn && !_unmuteInFlight)) return;
+    await microphone(false);
   }
 
   Future<void> microphone(bool enable) async {
@@ -931,8 +1015,9 @@ class LiveVoice extends ChangeNotifier {
       if (participant == null || !permitted() || _pendingMute) {
         throw const ApiFailure(403);
       }
-      await api.selfMute(id, false);
+      _unmuteInFlight = true;
       try {
+        await api.selfMute(id, false);
         if (!permitted()) throw const ApiFailure(403);
         final track = await participant.setMicrophoneEnabled(true);
         if (!permitted()) throw const ApiFailure(403);
@@ -943,6 +1028,8 @@ class LiveVoice extends ChangeNotifier {
           throw MicrophoneFailure.permissionDenied;
         }
         rethrow;
+      } finally {
+        _unmuteInFlight = false;
       }
     });
   }
@@ -1247,7 +1334,35 @@ class LiveVoice extends ChangeNotifier {
       error.problemType ==
           'urn:SadaFM:live-communication:problem:voice-room-not-found';
 
-  Future<void> _releaseMedia() async {
+  Future<void> _releaseMedia() {
+    if (_mediaReleaseFailure case final failure?) return Future.error(failure);
+    return _releasingMedia ??= _releaseOwnedAudio().whenComplete(() {
+      _releasingMedia = null;
+    });
+  }
+
+  Future<void> _releaseOwnedAudio() async {
+    try {
+      await _disposeMedia();
+      if (_ownsAudio) {
+        await _stopPlayback?.call();
+        _ownsAudio = false;
+        _audioGate?.release(this);
+      }
+    } catch (e) {
+      _mediaReleaseFailure = e;
+      rethrow;
+    }
+  }
+
+  Future<void> _disposeMedia() async {
+    // A native start already queued on the main thread must settle before
+    // attempting stop. Keep the shared lease throughout both operations.
+    try {
+      await _preparingAudio;
+    } catch (_) {
+      // Even a rejected start is followed by a best-effort native stop.
+    }
     _lastHandRaiseEvent = null;
     _handRaiseCueCooldown
       ..stop()
@@ -1266,7 +1381,7 @@ class LiveVoice extends ChangeNotifier {
     _lastNetworkModeAttempt = null;
     _clearMicroMicInvite();
     reactionBursts = [];
-    final events = _events, media = _media;
+    final events = _events, media = _media, connecting = _connectingMedia;
     _events = null;
     _media = null;
     try {
@@ -1275,6 +1390,17 @@ class LiveVoice extends ChangeNotifier {
       if (media != null) {
         try {
           await media.disconnect();
+          if (connecting != null) {
+            try {
+              await connecting;
+            } catch (_) {
+              // Disconnect normally rejects an in-flight connect.
+            }
+            // A connection that won the race is also torn down.
+            if (media.connectionState != lk.ConnectionState.disconnected) {
+              await media.disconnect();
+            }
+          }
         } finally {
           await media.dispose();
         }
@@ -1286,7 +1412,7 @@ class LiveVoice extends ChangeNotifier {
   void dispose() {
     _closed = true;
     _lastRoomSummary = null;
-    unawaited(_releaseMedia());
+    unawaited(_releaseMedia().catchError((Object _) {}));
     super.dispose();
   }
 }

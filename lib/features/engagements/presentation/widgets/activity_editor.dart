@@ -435,7 +435,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
           ];
     final content = <Widget>[
       Text(c.l.activities, style: c.text.headlineSmall),
-      const SizedBox(height: 12),
+      const SizedBox(height: Space.md),
       if (quickPrompt != null && widget.modes.length > 1)
         ListTile(
           contentPadding: EdgeInsets.zero,

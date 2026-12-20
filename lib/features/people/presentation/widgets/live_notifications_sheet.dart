@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 class LiveNotificationsSheet extends ConsumerStatefulWidget {
   const LiveNotificationsSheet({
@@ -103,7 +104,7 @@ class _LiveNotificationsSheetState
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(context.l.liveNotifications, style: context.text.titleLarge),
-      const SizedBox(height: 12),
+      const SizedBox(height: Space.md),
       const LinearProgressIndicator(),
     ],
   );

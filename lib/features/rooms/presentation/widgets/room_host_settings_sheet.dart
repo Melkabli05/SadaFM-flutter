@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 class RoomHostSettingsSheet extends StatefulWidget {
   const RoomHostSettingsSheet({
@@ -111,7 +112,7 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(context.l.roomSettings, style: context.text.headlineSmall),
-              const SizedBox(height: 20),
+              const SizedBox(height: Space.page),
               TextFormField(
                 key: const ValueKey('room-settings-title'),
                 controller: _title,
@@ -126,7 +127,7 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
                     ? context.l.roomTitleRequired
                     : null,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: Space.md),
               TextFormField(
                 key: const ValueKey('room-settings-topic'),
                 controller: _topic,
@@ -140,7 +141,7 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
                   border: const OutlineInputBorder(),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: Space.md),
               DropdownButtonFormField<int>(
                 key: const ValueKey('room-settings-seats'),
                 initialValue: _maxStageSeats,
@@ -161,7 +162,7 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
                       },
               ),
               if (_error case final error?) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: Space.md),
                 Semantics(
                   liveRegion: true,
                   child: Text(
@@ -170,7 +171,7 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: Space.page),
               FilledButton(
                 key: const ValueKey('room-settings-save'),
                 onPressed: _busy ? null : _save,
@@ -181,9 +182,9 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
                       )
                     : Text(context.l.saveChanges),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: Space.page),
               const Divider(),
-              const SizedBox(height: 8),
+              const SizedBox(height: Space.sm),
               FilledButton.tonalIcon(
                 key: const ValueKey('room-settings-close'),
                 style: FilledButton.styleFrom(

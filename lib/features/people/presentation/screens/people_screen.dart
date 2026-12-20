@@ -32,7 +32,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             hintText: context.l.search,
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Space.md),
         if (!demoPeople.any(
           (p) =>
               !ref.watch(blocksProvider).contains(p.id) &&
@@ -56,15 +56,15 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               isScrollControlled: true,
               builder: (c) => SafeArea(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(Space.xl),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       PersonAvatar(p.name, radius: 42),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: Space.md),
                       Text(p.name, style: Theme.of(c).textTheme.headlineSmall),
                       Text(languageLabel(c, p.language)),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: Space.lg),
                       FilledButton.icon(
                         onPressed: () {
                           Navigator.pop(c);

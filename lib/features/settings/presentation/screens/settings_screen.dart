@@ -25,7 +25,7 @@ class SettingsScreen extends ConsumerWidget {
             onOpen: (category) => context.push('/settings/${category.name}'),
           ),
         if (category == SettingsCategory.appearance) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: Space.sm),
           Wrap(
             spacing: 8,
             children: [
@@ -44,12 +44,12 @@ class SettingsScreen extends ConsumerWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: Space.xl),
           Text(
             context.l.language,
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Space.sm),
           Wrap(
             spacing: 8,
             children: [
@@ -69,7 +69,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
         if (category == SettingsCategory.privacy) ...[
-          const SizedBox(height: 24),
+          const SizedBox(height: Space.xl),
           Text(
             context.l.privacy,
             style: Theme.of(context).textTheme.titleLarge,
