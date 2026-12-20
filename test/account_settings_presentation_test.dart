@@ -32,6 +32,8 @@ void main() {
                       showReadReceipts,
                       invitePolicy,
                       messagingPreference,
+                      personalizeActivities,
+                      preferredActivityTopics,
                       notification,
                       enabled,
                     }) async {
@@ -124,6 +126,8 @@ void main() {
                       showReadReceipts,
                       invitePolicy,
                       messagingPreference,
+                      personalizeActivities,
+                      preferredActivityTopics,
                       notification,
                       enabled,
                     }) async {

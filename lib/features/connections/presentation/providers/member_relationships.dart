@@ -131,6 +131,7 @@ final blockedMembersProvider = FutureProvider.autoDispose((ref) async {
         name: m['displayName'] as String,
         username: m['username'] as String?,
         language: m['nativeLanguage'] as String?,
+        countryCode: m['countryCode'] as String?,
         avatarUrl: m['avatarUrl'] as String?,
       ),
   ];

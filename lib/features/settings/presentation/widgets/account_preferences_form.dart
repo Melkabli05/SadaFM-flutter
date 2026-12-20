@@ -3,41 +3,55 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 
-enum SettingsCategory { appearance, notifications, privacy, account }
+enum SettingsCategory {
+  appearance,
+  notifications,
+  voice,
+  activities,
+  privacy,
+  account,
+}
 
 extension SettingsCategoryPresentation on SettingsCategory {
   String title(BuildContext context) => switch (this) {
     SettingsCategory.appearance => context.l.appearance,
     SettingsCategory.notifications => context.l.alertPreferences,
+    SettingsCategory.voice => context.l.settingsVoice,
+    SettingsCategory.activities => context.l.settingsActivities,
     SettingsCategory.privacy => context.l.privacy,
     SettingsCategory.account => context.l.settingsAccount,
   };
   String summary(BuildContext context) => switch (this) {
     SettingsCategory.appearance => context.l.settingsAppearanceSummary,
     SettingsCategory.notifications => context.l.settingsNotificationsSummary,
+    SettingsCategory.voice => context.l.settingsVoiceSummary,
+    SettingsCategory.activities => context.l.settingsActivitiesSummary,
     SettingsCategory.privacy => context.l.settingsPrivacySummary,
     SettingsCategory.account => context.l.settingsAccountSummary,
   };
   IconData get icon => switch (this) {
     SettingsCategory.appearance => Icons.palette_outlined,
     SettingsCategory.notifications => Icons.notifications_outlined,
+    SettingsCategory.voice => Icons.graphic_eq,
+    SettingsCategory.activities => Icons.sports_esports_outlined,
     SettingsCategory.privacy => Icons.shield_outlined,
     SettingsCategory.account => Icons.person_outline,
   };
   Color tone(ColorScheme colors) => switch (this) {
     SettingsCategory.notifications => colors.secondaryContainer,
+    SettingsCategory.voice ||
     SettingsCategory.privacy => colors.primaryContainer,
     _ => colors.tertiaryContainer,
   };
   Color ink(ColorScheme colors) => switch (this) {
     SettingsCategory.notifications => colors.onSecondaryContainer,
+    SettingsCategory.voice ||
     SettingsCategory.privacy => colors.onPrimaryContainer,
     _ => colors.onTertiaryContainer,
   };
 }
 
-/// Index rows correspond to web mobile settings navigation. Only categories
-/// backed by native preferences are shown; no inactive Voice/Activities links.
+/// Index rows correspond to web mobile settings navigation.
 class SettingsCategoryList extends StatelessWidget {
   const SettingsCategoryList({
     required this.categories,
@@ -99,6 +113,8 @@ typedef AccountPreferenceUpdate = Future<void> Function({
   MessagingPreference? messagingPreference,
   String? notification,
   bool? enabled,
+  bool? personalizeActivities,
+  List<String>? preferredActivityTopics,
 });
 
 class AccountPreferencesForm extends StatelessWidget {
@@ -132,6 +148,8 @@ class AccountPreferencesForm extends StatelessWidget {
       ],
     ),
     SettingsCategory.notifications => _buildNotificationSection(context),
+    SettingsCategory.voice => _buildVoiceSection(context),
+    SettingsCategory.activities => _buildActivitiesSection(context),
     SettingsCategory.privacy => _buildPrivacySection(context),
     SettingsCategory.account => const SizedBox.shrink(),
     null => _buildSections(context),
@@ -166,6 +184,23 @@ class AccountPreferencesForm extends StatelessWidget {
         children: [_buildNotificationSection(context)],
       ),
       const SizedBox(height: 2),
+      if (preferences.stageHandRaiseSound != null ||
+          preferences.stageHandRaiseVibration != null) ...[
+        _settingsExtra(
+          context,
+          SettingsCategory.voice,
+          _buildVoiceSection(context),
+        ),
+        const SizedBox(height: 2),
+      ],
+      if (preferences.engagement != null) ...[
+        _settingsExtra(
+          context,
+          SettingsCategory.activities,
+          _buildActivitiesSection(context),
+        ),
+        const SizedBox(height: 2),
+      ],
       SettingsSection(
         key: const PageStorageKey('settings-privacy'),
         title: context.l.privacy,
@@ -178,6 +213,114 @@ class AccountPreferencesForm extends StatelessWidget {
       ),
     ],
   );
+
+  Widget _settingsExtra(
+    BuildContext context,
+    SettingsCategory category,
+    Widget content,
+  ) => SettingsSection(
+    key: PageStorageKey('settings-${category.name}'),
+    title: category.title(context),
+    summary: category.summary(context),
+    icon: category.icon,
+    tone: category.tone(context.colors),
+    onTone: category.ink(context.colors),
+    shape: SadaShapes.extraSmall,
+    children: [content],
+  );
+
+  Widget _buildVoiceSection(BuildContext context) {
+    final l = context.l;
+    final options = [
+      (
+        'stageHandRaiseSound',
+        preferences.stageHandRaiseSound,
+        l.settingsHandRaiseSound,
+        l.settingsHandRaiseSoundSummary,
+      ),
+      (
+        'stageHandRaiseVibration',
+        preferences.stageHandRaiseVibration,
+        l.settingsHandRaiseVibration,
+        l.settingsHandRaiseVibrationSummary,
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (options.every((option) => option.$2 == null))
+          Text(l.settingsFeatureUnavailable),
+        for (final (key, value, label, summary) in options)
+          if (value != null)
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(label),
+              subtitle: Text(summary),
+              value: value,
+              onChanged: isSaving
+                  ? null
+                  : (enabled) => onUpdate(notification: key, enabled: enabled),
+            ),
+      ],
+    );
+  }
+
+  Widget _buildActivitiesSection(BuildContext context) {
+    final l = context.l;
+    final engagement = preferences.engagement;
+    if (engagement == null) return Text(l.settingsFeatureUnavailable);
+    final topics = engagement.preferredCategories;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l.settingsActivityPersonalization),
+          subtitle: Text(l.settingsActivityPersonalizationSummary),
+          value: engagement.personalizationEnabled,
+          onChanged: isSaving
+              ? null
+              : (enabled) => onUpdate(personalizeActivities: enabled),
+        ),
+        if (engagement.personalizationEnabled) ...[
+          const Divider(),
+          _groupTitle(context, l.settingsFavoriteTopics),
+          for (final (id, label) in [
+            ('science', l.activityTopicScience),
+            ('geography', l.activityTopicGeography),
+            ('history', l.activityTopicHistory),
+            ('tech', l.activityTopicTech),
+            ('film_tv', l.activityTopicFilm),
+            ('music', l.activityTopicMusic),
+            ('books_language', l.activityTopicBooks),
+            ('sports', l.activityTopicSports),
+            ('animals', l.activityTopicAnimals),
+            ('food', l.activityTopicFood),
+            ('daily_life', l.activityTopicDaily),
+            ('work_study', l.activityTopicWork),
+            ('relationships', l.activityTopicRelationships),
+            ('hobbies', l.activityTopicHobbies),
+            ('wellness', l.activityTopicWellness),
+          ])
+            CheckboxListTile.adaptive(
+              key: ValueKey('activity-topic-$id'),
+              contentPadding: EdgeInsets.zero,
+              title: Text(label),
+              value: topics.contains(id),
+              onChanged: isSaving
+                  ? null
+                  : (selected) => onUpdate(
+                      preferredActivityTopics: [
+                        for (final topic in topics)
+                          if (topic != id) topic,
+                        if (selected == true) id,
+                      ],
+                    ),
+            ),
+        ],
+      ],
+    );
+  }
 
   Widget _buildAppearanceSection(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {

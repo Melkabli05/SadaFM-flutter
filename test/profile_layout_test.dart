@@ -59,6 +59,7 @@ void main() {
             appBar: AppBar(title: const Text('Profile')),
             body: AccountProfileView(
               member: member,
+              hasNewFollowers: true,
               imageOrigin: Uri.https('test.invalid'),
               roomId: 'live-room',
               roomHighlight: ProfileLiveRoomCard(
@@ -81,6 +82,10 @@ void main() {
       await tester.pumpAndSettle();
       final left = find.byKey(const ValueKey('profile-followers'));
       final right = find.byKey(const ValueKey('profile-following'));
+      expect(
+        find.descendant(of: left, matching: find.text('New followers')),
+        findsOneWidget,
+      );
       expect(tester.getTopLeft(left).dy, tester.getTopLeft(right).dy);
       await tester.tap(left);
       await tester.tap(right);

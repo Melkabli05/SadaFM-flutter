@@ -14,6 +14,25 @@ enum MessagingPreference {
   final String code;
 }
 
+typedef ActivityPreferences = ({
+  bool personalizationEnabled,
+  List<String> preferredCategories,
+});
+
+ActivityPreferences? _parseActivityPreferences(Object? input) {
+  if (input is! Map ||
+      input['personalizationEnabled'] is! bool ||
+      input['preferredCategories'] is! List) {
+    return null;
+  }
+  return (
+    personalizationEnabled: input['personalizationEnabled'] as bool,
+    preferredCategories: List.unmodifiable(
+      (input['preferredCategories'] as List).whereType<String>().toSet(),
+    ),
+  );
+}
+
 typedef QuietHours = ({TimeOfDay start, TimeOfDay end, String timezone});
 
 QuietHours? _parseQuietHours(Object? json) {
@@ -46,6 +65,9 @@ class AccountPreferences {
   AccountPreferences.fromJson(Map<String, dynamic> data, this.etag)
     : theme = ThemeMode.values.byName((data['theme'] as String).toLowerCase()),
       locale = Locale(data['uiLanguage'] as String),
+      engagement = _parseActivityPreferences(data['engagement']),
+      stageHandRaiseSound = _boolSetting(data, 'stageHandRaiseSound'),
+      stageHandRaiseVibration = _boolSetting(data, 'stageHandRaiseVibration'),
       quietHours = _parseQuietHours(
         (data['notifications'] as Map?)?['quietHours'],
       ),
@@ -85,6 +107,14 @@ class AccountPreferences {
   final ThemeMode theme;
   final Locale locale;
   final QuietHours? quietHours;
+  final ActivityPreferences? engagement;
+  final bool? stageHandRaiseSound, stageHandRaiseVibration;
+
+  static bool? _boolSetting(Map<String, dynamic> data, String key) {
+    final value = (data['notifications'] as Map?)?[key];
+    return value is bool ? value : null;
+  }
+
   final bool showOnlineStatus,
       hostWentLive,
       roomDirectInvite,
@@ -103,6 +133,19 @@ final accountPreferencesProvider =
       AccountPreferenceController,
       AccountPreferences
     >(AccountPreferenceController.new, retry: (_, _) => null);
+
+final preferredActivityTopicsProvider = Provider.autoDispose<List<String>>((
+  ref,
+) {
+  final engagement = ref
+      .watch(accountPreferencesProvider)
+      .asData
+      ?.value
+      .engagement;
+  return engagement?.personalizationEnabled == true
+      ? engagement!.preferredCategories
+      : const [];
+});
 
 final _receiptWritesProvider = NotifierProvider<_ReceiptWrites, int>(
   _ReceiptWrites.new,
@@ -149,6 +192,8 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
     MessagingPreference? messagingPreference,
     String? notification,
     bool? enabled,
+    bool? personalizeActivities,
+    List<String>? preferredActivityTopics,
   }) => _update({
     if (theme != null) 'theme': theme.name.toUpperCase(),
     'uiLanguage': ?language,
@@ -161,6 +206,11 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
         'showReadReceipts': ?showReadReceipts,
         'allowRoomInvites': ?invitePolicy?.name.toUpperCase(),
         'messagingContactPolicy': ?messagingPreference?.code,
+      },
+    if (personalizeActivities != null || preferredActivityTopics != null)
+      'engagement': {
+        'personalizationEnabled': ?personalizeActivities,
+        'preferredCategories': ?preferredActivityTopics,
       },
     if (notification != null && enabled != null)
       'notifications': {notification: enabled},

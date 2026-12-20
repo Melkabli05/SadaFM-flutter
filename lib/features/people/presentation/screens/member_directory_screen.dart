@@ -9,6 +9,8 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
+import 'package:sadafm_mobile/l10n/country_labels.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/live_notifications_sheet.dart';
@@ -196,6 +198,9 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
     );
     final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
 
+    final newFollowerIds = _rootQuery.list == 'followers' && members.isNotEmpty
+        ? ref.watch(unreadFollowerIdsProvider)
+        : const <String>{};
     return MemberDirectoryView(
       title: _pageTitle(context),
       list: _rootQuery.list,
@@ -212,6 +217,7 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
                 member.name,
                 member.username,
                 '@${member.username}',
+                ?countryLabel(context, member.countryCode),
                 ...member.nativeLanguages.map(
                   (code) => languageLabel(context, code),
                 ),
@@ -228,6 +234,7 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
       moreError: moreError,
       nextPage: nextPage,
       busyMemberIds: _membersBeingUpdated,
+      newFollowerIds: newFollowerIds,
       scrollController: _scrollController,
       onSearch: _searchMembers,
       onClearSearch: _clearSearch,

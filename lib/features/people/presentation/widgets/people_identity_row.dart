@@ -11,11 +11,17 @@ class PeopleIdentityRow extends StatelessWidget {
     this.avatarUrl,
     this.imageOrigin,
     this.actions,
+    this.country,
+    this.relationship,
+    this.relationshipIcon,
+    this.badge,
     super.key,
   });
 
   final String name;
   final String subtitle;
+  final String? relationship, country, badge;
+  final IconData? relationshipIcon;
   final String? avatarUrl;
   final Uri? imageOrigin;
   final VoidCallback onOpenProfile;
@@ -39,7 +45,33 @@ class PeopleIdentityRow extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+          if (country != null || relationship != null || badge != null)
+            Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (country case final name?) Text(name),
+                if (relationship case final label?)
+                  SadaStatusCue(
+                    icon: relationshipIcon ?? Icons.person_outline,
+                    label: label,
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                if (badge case final label?)
+                  SadaStatusCue(
+                    icon: Icons.circle,
+                    label: label,
+                    color: SadaAccent.coral.colors(context.colors).ink,
+                  ),
+              ],
+            ),
+        ],
+      ),
       onTap: onOpenProfile,
     );
     final rowActions = actions;

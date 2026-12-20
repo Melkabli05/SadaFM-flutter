@@ -16,6 +16,8 @@ class MemberSummary {
             entry['languageCode'] as String,
       ],
       following = data['followedByMe'] as bool,
+      followsMe = data['followsMe'] == true,
+      countryCode = data['countryCode'] as String?,
       matchExplanation = data['matchExplanation'] is Map<String, dynamic>
           ? MatchExplanation.fromJson(data['matchExplanation'])
           : null,
@@ -30,6 +32,8 @@ class MemberSummary {
     required this.nativeLanguages,
     required this.learningLanguages,
     required this.following,
+    required this.followsMe,
+    required this.countryCode,
     required this.matchExplanation,
     required this.liveRoomId,
   });
@@ -43,15 +47,17 @@ class MemberSummary {
     nativeLanguages: nativeLanguages,
     learningLanguages: learningLanguages,
     following: following,
+    followsMe: followsMe,
+    countryCode: countryCode,
     matchExplanation: matchExplanation,
     liveRoomId: roomId,
   );
 
   final String id, name, username, language;
-  final String? avatarUrl;
+  final String? avatarUrl, countryCode;
   final List<String> nativeLanguages;
   final List<String> learningLanguages;
-  final bool following;
+  final bool following, followsMe;
   final MatchExplanation? matchExplanation;
   final String? liveRoomId;
 }

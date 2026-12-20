@@ -7,6 +7,10 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/engagements/models/ready_quiz_pack.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_topics.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
+import 'package:sadafm_mobile/features/engagements/models/ready_game_pack.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/ready_game_picker.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/ready_quiz_setup.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -77,7 +81,12 @@ class ActivityEditor extends ConsumerStatefulWidget {
 class _EditState extends ConsumerState<ActivityEditor> {
   late RoomActivity mode = widget.modes.first;
   late final _quizPacks = ReadyQuizPack.forLanguage(widget.roomLanguage);
-  late ReadyQuizPack? _selectedPack = _quizPacks.firstOrNull;
+  List<ReadyQuizPack> get _orderedQuizPacks => prioritizeActivityTopics(
+    _quizPacks,
+    ref.read(preferredActivityTopicsProvider),
+    (pack) => pack.preferenceCategory,
+  );
+  late ReadyQuizPack? _selectedPack = _orderedQuizPacks.firstOrNull;
   bool _customQuiz = false;
   int _quizLength = 5;
   bool _quizShuffled = false;
@@ -103,7 +112,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
       voice: widget.voice,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => QuizPackPicker(packs: _quizPacks, selected: pack),
+      builder: (_) => QuizPackPicker(packs: _orderedQuizPacks, selected: pack),
     );
     if (!mounted || selected == null || selected == pack) return;
     setState(() {
@@ -114,6 +123,115 @@ class _EditState extends ConsumerState<ActivityEditor> {
 
   ReadyQuizPack? get _activePack =>
       mode == RoomActivity.quiz && !_customQuiz ? _selectedPack : null;
+  GamePackSelection? _gameSelection;
+  int _draftRevision = 0;
+
+  bool get _hasGamePacks =>
+      mode != RoomActivity.quiz &&
+      ReadyGamePack.supportedLanguages.contains(
+        ReadyGamePack.languageCode(widget.roomLanguage),
+      );
+
+  Future<void> _browseGamePacks() async {
+    if (busy) return;
+    final activeMode = mode;
+    final topics = ref.read(preferredActivityTopicsProvider);
+    final packs =
+        ReadyGamePack.load(
+          DefaultAssetBundle.of(context),
+          mode: activeMode.code,
+          language: widget.roomLanguage,
+        ).then(
+          (items) => prioritizeActivityTopics(
+            items,
+            topics,
+            (pack) => pack.categoryId,
+          ),
+        );
+    final selected = await showRoomSessionSheet<GamePackSelection>(
+      context: context,
+      voice: widget.voice,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => ReadyGamePicker(
+        packs: packs,
+        wordClues: activeMode == RoomActivity.word,
+      ),
+    );
+    if (!mounted || selected == null || busy || activeMode != mode) return;
+    final hasDraft =
+        fields.any((field) => field.text.trim().isNotEmpty) ||
+        (mode == RoomActivity.word &&
+            queuedWordClues.any(
+              (clue) =>
+                  clue.prompt.text.trim().isNotEmpty ||
+                  clue.answer.text.trim().isNotEmpty,
+            ));
+    if (hasDraft) {
+      final replace = await confirmAction(
+        context,
+        selected.pack.title,
+        description: context.l.replaceActivityDraft,
+        action: context.l.useActivityPack,
+      );
+      if (!mounted || !replace || busy || activeMode != mode) return;
+    }
+    final first = selected.items.first;
+    final oldClues = queuedWordClues.toList();
+    setState(() {
+      error = null;
+      _gameSelection = selected;
+      _draftRevision++;
+      for (var index = 0; index < fields.length; index++) {
+        fields[index].text = index < first.fields.length
+            ? first.fields[index]
+            : '';
+      }
+      answer = first.oddIndex;
+      if (mode == RoomActivity.word) {
+        wordChainEnabled = selected.items.length > 1;
+        queuedWordClues
+          ..clear()
+          ..addAll([
+            for (final item in selected.items.skip(1))
+              _WordClueDraft()
+                ..prompt.text = item.fields[0]
+                ..answer.text = item.fields[1],
+          ]);
+      }
+    });
+    if (mode == RoomActivity.word) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final clue in oldClues) {
+          clue.dispose();
+        }
+      });
+    }
+  }
+
+  Map<String, Object> _curatedFields(List<String> values) {
+    final selection = _gameSelection;
+    if (selection == null) return const {};
+    final item = selection.items.first;
+    if (item.fields.indexed.any((value) => values[value.$1] != value.$2)) {
+      return const {};
+    }
+    return switch (mode) {
+      RoomActivity.hotSeat => {
+        'categoryLabel': selection.pack.category,
+        'difficulty': item.difficulty.name,
+        'packLabel': selection.pack.title,
+        if (item.followUps.isNotEmpty) 'followUps': item.followUps,
+        'vocabHint': ?item.vocabHint,
+      },
+      RoomActivity.truths => {
+        if (answer == item.oddIndex && item.explanation != null)
+          'oddExplanation': item.explanation!,
+      },
+      _ => const {},
+    };
+  }
+
   final fields = List.generate(4, (_) => TextEditingController());
   final queuedWordClues = <_WordClueDraft>[];
   static const _quizQuestionLimit = 20;
@@ -162,6 +280,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
         ? await actions.openPoll(values[0], values[1], values[2])
         : await actions.start({
             'type': mode.code,
+            ..._curatedFields(values),
             ...switch (mode) {
               RoomActivity.truths => {
                 'statements': values.take(3).toList(),
@@ -183,7 +302,8 @@ class _EditState extends ConsumerState<ActivityEditor> {
                 'answerText': values[1],
                 if (wordChainEnabled)
                   'wordChain': {
-                    'categoryLabel': context.l.wordChain,
+                    'categoryLabel':
+                        _gameSelection?.pack.title ?? context.l.wordChain,
                     'items': [
                       for (final clue in queuedWordClues)
                         {
@@ -221,13 +341,17 @@ class _EditState extends ConsumerState<ActivityEditor> {
     setState(() {
       if (next != mode) {
         mode = next;
+        _gameSelection = null;
         answer = null;
         error = null;
         for (final field in fields) {
           field.clear();
         }
       }
-      if (prompt != null) fields.first.text = prompt;
+      if (prompt != null) {
+        _gameSelection = null;
+        fields.first.text = prompt;
+      }
     });
   }
 
@@ -303,6 +427,17 @@ class _EditState extends ConsumerState<ActivityEditor> {
           ),
       ],
       const SizedBox(height: Space.sm),
+      if (_hasGamePacks)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.style_outlined),
+          title: Text(c.l.browseActivityPacks),
+          subtitle: _gameSelection == null
+              ? null
+              : Text(_gameSelection!.pack.title),
+          trailing: const Icon(Icons.keyboard_arrow_down),
+          onTap: busy ? null : _browseGamePacks,
+        ),
       if (mode == RoomActivity.quiz && _quizPacks.isNotEmpty) ...[
         Wrap(
           spacing: Space.sm,
@@ -418,7 +553,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
       if (truths)
         _answerField(
           c,
-          key: ValueKey(mode),
+          key: ValueKey((mode, _draftRevision)),
           selected: answer,
           label: c.l.oddStatement,
           choices: [for (var i = 1; i <= 3; i++) c.l.statementNumber(i)],

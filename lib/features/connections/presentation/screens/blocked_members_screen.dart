@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
+import 'package:sadafm_mobile/l10n/country_labels.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
@@ -102,6 +103,7 @@ class _BlocksState extends ConsumerState<BlockedMembersScreen> {
                             ],
                             if (member.language case final language?)
                               languageLabel(c, language),
+                            ?countryLabel(c, member.countryCode),
                           ].any((value) => value.toLowerCase().contains(query)),
                         )
                         .toList();
@@ -131,7 +133,8 @@ class _BlocksState extends ConsumerState<BlockedMembersScreen> {
                             title: Text(member.name),
                             subtitle:
                                 member.username == null &&
-                                    member.language == null
+                                    member.language == null &&
+                                    countryLabel(c, member.countryCode) == null
                                 ? null
                                 : Wrap(
                                     spacing: Space.xs,
@@ -144,6 +147,9 @@ class _BlocksState extends ConsumerState<BlockedMembersScreen> {
                                         ),
                                       if (member.language case final language?)
                                         Text(languageLabel(c, language)),
+                                      if (countryLabel(c, member.countryCode)
+                                          case final country?)
+                                        Text(country),
                                     ],
                                   ),
                             trailing: stacked

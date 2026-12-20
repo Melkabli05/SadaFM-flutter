@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +7,7 @@ import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_open_button
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
@@ -16,6 +16,8 @@ import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_deta
 import 'package:sadafm_mobile/features/profile/presentation/widgets/member_identity_header.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/live_notifications_sheet.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_detail_labels.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_share_button.dart';
+import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class PublicMemberScreen extends ConsumerStatefulWidget {
   const PublicMemberScreen(this.id, {super.key});
@@ -67,23 +69,6 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
     }
   }
 
-  Future<void> _copyLink() async {
-    await Clipboard.setData(
-      ClipboardData(
-        text: Uri(
-          scheme: 'https',
-          host: 'sadafm.com',
-          pathSegments: ['people', widget.id],
-        ).toString(),
-      ),
-    );
-    if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l.publicResourceCopied)));
-    }
-  }
-
   Widget _section(BuildContext c, Widget child, {Color? color}) => Material(
     color: color ?? c.colors.surface,
     shape: SadaShapes.large,
@@ -93,27 +78,31 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
   @override
   Widget build(BuildContext c) {
     final state = ref.watch(publicMemberProvider(widget.id));
+    final loadedId = state.asData?.value.member.id;
+    final canShare = loadedId == widget.id && canShareProfile(widget.id);
     final own = ref.watch(memberProfileProvider).asData?.value?.id == widget.id;
     final positive = SadaAccent.positive.colors(c.colors);
     return Scaffold(
       appBar: AppBar(
         title: Text(c.l.profile),
         actions: [
-          if (state.hasValue)
+          if (canShare) ProfileShareButton(widget.id),
+          if (state.hasValue && (canShare || !own))
             PopupMenuButton<String>(
               tooltip: c.l.moreActions,
               onSelected: (action) async {
                 if (action == 'copy') {
-                  await _copyLink();
+                  if (canShare) await copyProfileLink(context, widget.id);
                 } else {
                   await change(block: true, follow: false);
                 }
               },
               itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'copy',
-                  child: Text(c.l.publicResourceCopy),
-                ),
+                if (canShare)
+                  PopupMenuItem(
+                    value: 'copy',
+                    child: Text(c.l.publicResourceCopy),
+                  ),
                 if (!own)
                   PopupMenuItem(
                     value: 'block',
@@ -139,6 +128,18 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
               ),
               data: (value) {
                 final m = value.member;
+                final roomId = value.liveRoomId;
+                // Presence decides whether this person is visible in a room.
+                // The shared directory can enrich that ID, not infer presence.
+                final directory = !own && roomId != null
+                    ? ref.watch(liveDirectoryProvider(null))
+                    : null;
+                final showLive =
+                    roomId != null &&
+                    directory?.value?.closedRoomIds.contains(roomId) != true;
+                final listedRoom = directory?.asData?.value.rooms
+                    .where((room) => room.id == roomId)
+                    .firstOrNull;
                 final imageOrigin = Uri.parse(
                   ref.watch(configurationProvider).userOrigin,
                 );
@@ -184,7 +185,7 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                                     color: c.colors.onSurfaceVariant,
                                   ),
                                 ),
-                                if (value.liveRoomId != null)
+                                if (showLive)
                                   Text(
                                     c.l.live,
                                     style: c.text.labelLarge?.copyWith(
@@ -334,7 +335,7 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                             m.details.learningObjectives.isNotEmpty ||
                             m.details.availability.isNotEmpty)
                           _section(c, ProfileDetailsSummary(m.details)),
-                        if (!own && value.liveRoomId != null)
+                        if (!own && showLive)
                           _section(
                             c,
                             Column(
@@ -358,9 +359,31 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                                     ),
                                   ],
                                 ),
+                                if (listedRoom case final room?) ...[
+                                  Text(
+                                    room.title,
+                                    style: c.text.titleMedium?.copyWith(
+                                      color: positive.onContainer,
+                                    ),
+                                  ),
+                                  DefaultTextStyle.merge(
+                                    style: c.text.bodyMedium?.copyWith(
+                                      color: positive.onContainer,
+                                    ),
+                                    child: Wrap(
+                                      spacing: Space.sm,
+                                      runSpacing: Space.xs,
+                                      children: [
+                                        Text(c.l.roomAttendance(room.count)),
+                                        if (room.language.isNotEmpty)
+                                          Text(languageLabel(c, room.language)),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                                 FilledButton.icon(
                                   onPressed: () => c.push(
-                                    '/room/${Uri.encodeComponent(value.liveRoomId!)}',
+                                    '/room/${Uri.encodeComponent(roomId)}',
                                   ),
                                   icon: const Icon(Icons.headphones),
                                   label: Text(c.l.joinLiveRoom),

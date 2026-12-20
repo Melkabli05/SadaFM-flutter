@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:sadafm_mobile/core/network/api_client.dart';
@@ -9,15 +11,52 @@ import 'package:sadafm_mobile/features/auth/presentation/providers/session_provi
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 
 final liveVoiceProvider = Provider.autoDispose((ref) {
   final session = LiveVoice(
     RoomApi(ref.watch(roomClientProvider)),
     bluetoothPermission: const AndroidRoomBluetoothPermission(),
+    onStageHandRaised: () {
+      if (!ref.mounted ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
+      final prefs = ref.read(accountPreferencesProvider);
+      if (prefs.isLoading) return;
+      final confirmed = prefs.asData?.value;
+      unawaited(
+        playStageHandRaiseFeedback(
+          sound: confirmed?.stageHandRaiseSound == true,
+          vibration: confirmed?.stageHandRaiseVibration == true,
+        ),
+      );
+    },
   );
   ref.onDispose(session.dispose);
   return session;
 });
+
+/// Local system feedback only. It never publishes or changes the room audio.
+Future<void> playStageHandRaiseFeedback({
+  required bool sound,
+  required bool vibration,
+}) async {
+  Future<void> optional(Future<void> Function() play) async {
+    try {
+      await play();
+    } on PlatformException {
+      // The stage request remains visible if the device cannot play it.
+    } on MissingPluginException {
+      // No local feedback is available on this platform.
+    }
+  }
+
+  await Future.wait([
+    if (sound) optional(() => SystemSound.play(SystemSoundType.click)),
+    if (vibration) optional(HapticFeedback.lightImpact),
+  ]);
+}
 
 abstract interface class AudioOutputPreference {
   bool get canSwitch;
@@ -84,10 +123,14 @@ class LiveVoice extends ChangeNotifier {
     lk.Room Function()? createMedia,
     AudioOutputPreference? audioOutput,
     RoomBluetoothPermission? bluetoothPermission,
+    this._onStageHandRaised,
   }) : _createMedia = createMedia ?? lk.Room.new,
        _audioOutput = audioOutput ?? const LiveKitAudioOutputPreference(),
        _bluetoothPermission =
            bluetoothPermission ?? const NoopRoomBluetoothPermission();
+  final VoidCallback? _onStageHandRaised;
+  final _handRaiseCueCooldown = Stopwatch();
+  DateTime? _lastHandRaiseEvent;
   final lk.Room Function() _createMedia;
   final AudioOutputPreference _audioOutput;
   final RoomBluetoothPermission _bluetoothPermission;
@@ -394,6 +437,10 @@ class LiveVoice extends ChangeNotifier {
       case 'ROOM_IDLE_WARNING':
         _handleRoomIdleWarning(payload);
         return;
+      case 'HAND_RAISED':
+        _handleStageHandRaise(payload);
+        _scheduleRefresh();
+        return;
       case 'REACTIONS':
         _handleRoomReactions(payload);
         return;
@@ -401,6 +448,43 @@ class LiveVoice extends ChangeNotifier {
         _scheduleRefresh();
         return;
     }
+  }
+
+  void _handleStageHandRaise(Map<String, dynamic> event) {
+    final feedback = _onStageHandRaised;
+    final hostId = _media?.localParticipant?.identity;
+    final current = joined;
+    final target = event['targetUserId'];
+    final stage = event['stage'];
+    final queue = stage is Map ? stage['handRaiseQueue'] : null;
+    final wireTime = event['timestamp'];
+    final timestamp = wireTime is String ? DateTime.tryParse(wireTime) : null;
+    final lastEvent = _lastHandRaiseEvent;
+    if (feedback == null ||
+        !connected ||
+        !fresh ||
+        current?.role != 'HOST' ||
+        hostId == null ||
+        current?.hostId != hostId ||
+        target is! String ||
+        target.isEmpty ||
+        target == hostId ||
+        queue is! List ||
+        !queue.contains(target) ||
+        timestamp == null ||
+        lastEvent != null && !timestamp.isAfter(lastEvent)) {
+      return;
+    }
+    _lastHandRaiseEvent = timestamp;
+    // One subdued cue for a burst. Nothing is queued or replayed later.
+    if (_handRaiseCueCooldown.isRunning &&
+        _handRaiseCueCooldown.elapsed < const Duration(seconds: 2)) {
+      return;
+    }
+    _handRaiseCueCooldown
+      ..reset()
+      ..start();
+    feedback();
   }
 
   void _handleMicroMicInvite(Map<String, dynamic> event) {
@@ -1164,6 +1248,10 @@ class LiveVoice extends ChangeNotifier {
           'urn:SadaFM:live-communication:problem:voice-room-not-found';
 
   Future<void> _releaseMedia() async {
+    _lastHandRaiseEvent = null;
+    _handRaiseCueCooldown
+      ..stop()
+      ..reset();
     _roomElapsed.stop();
     _micIntent++;
     _timer?.cancel();

@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/people/presentation/widgets/people_identi
 import 'package:sadafm_mobile/features/profile/presentation/widgets/match_reason_label.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_detail_labels.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
+import 'package:sadafm_mobile/l10n/country_labels.dart';
 
 class MemberDirectoryItem extends StatelessWidget {
   const MemberDirectoryItem({
@@ -20,6 +21,7 @@ class MemberDirectoryItem extends StatelessWidget {
     required this.onOpenLiveNotifications,
     required this.onBlock,
     required this.onJoinRoom,
+    this.isNewFollower = false,
     super.key,
   });
 
@@ -28,6 +30,7 @@ class MemberDirectoryItem extends StatelessWidget {
   final bool isMatchCard;
   final bool showLiveNotifications;
   final bool isBusy;
+  final bool isNewFollower;
   final VoidCallback onOpenProfile;
   final VoidCallback onToggleFollow;
   final VoidCallback onOpenLiveNotifications;
@@ -49,7 +52,11 @@ class MemberDirectoryItem extends StatelessWidget {
                     dimension: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : Text(context.l.follow),
+                : Text(
+                    member.followsMe
+                        ? context.l.alertFollowBack
+                        : context.l.follow,
+                  ),
           )
         else
           DmOpenButton(peerId: member.id),
@@ -69,6 +76,17 @@ class MemberDirectoryItem extends StatelessWidget {
       subtitle: isMatchCard
           ? '@${member.username}'
           : '@${member.username} · ${languageLabel(context, member.language)}',
+      country: countryLabel(context, member.countryCode),
+      relationship: switch ((member.following, member.followsMe)) {
+        (true, true) => context.l.connectionMutual,
+        (false, true) => context.l.connectionFollowsYou,
+        (true, false) => context.l.connectionYouFollow,
+        _ => null,
+      },
+      relationshipIcon: member.following && member.followsMe
+          ? Icons.sync_alt
+          : Icons.person_outline,
+      badge: isNewFollower ? context.l.connectionNewFollower : null,
       onOpenProfile: onOpenProfile,
       actions: isMatchCard ? null : actions,
     );

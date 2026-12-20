@@ -69,6 +69,17 @@ final inboxPageProvider = FutureProvider.autoDispose
           : null;
       return InboxPage(items, next);
     }, retry: (_, _) => null);
+
+/// Bounded, read-only view of follower notices already represented in Alerts.
+final unreadFollowerIdsProvider = Provider.autoDispose<Set<String>>((ref) {
+  final page = ref.watch(inboxPageProvider(null)).asData?.value;
+  return {
+    for (final item in page?.items ?? const <InboxItem>[])
+      if (!item.read && item.type == 'NEW_FOLLOWER')
+        if (item.actorId case final id? when id.isNotEmpty) id,
+  };
+});
+
 final unreadCountProvider = FutureProvider.autoDispose<int>((ref) async {
   final result = await NotificationsApi(ref.watch(userClientProvider))
       .unreadCount();

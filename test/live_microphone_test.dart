@@ -186,6 +186,7 @@ void main() {
   late String role;
   late bool rejectKeepalive;
   late int keepaliveCalls;
+  late int handRaiseCues;
   late bool rejectMicroInviteResponse;
   late int microInviteResponseAttempts;
   late bool rejectMicroMicExtend;
@@ -204,6 +205,7 @@ void main() {
     role = 'SPEAKER';
     rejectKeepalive = false;
     keepaliveCalls = 0;
+    handRaiseCues = 0;
     rejectMicroInviteResponse = false;
     microInviteResponseAttempts = 0;
     rejectMicroMicExtend = false;
@@ -307,10 +309,62 @@ void main() {
       createMedia: () => media,
       bluetoothPermission: bluetoothPermission,
       audioOutput: audioOutput,
+      onStageHandRaised: () => handRaiseCues++,
     );
     await voice.connect('r');
   });
   tearDown(() => voice.dispose());
+
+  test(
+    'only new trusted hand raises cue a connected host, once per burst',
+    () async {
+      void emit({
+        String participant = '',
+        String room = 'r',
+        String target = 'listener',
+        String stamp = '2026-12-19T13:00:00Z',
+        List<String> queue = const ['listener'],
+      }) {
+        media.events.streamCtrl.add(
+          lk.DataReceivedEvent(
+            participant: null,
+            participantIdentity: participant,
+            topic: 'room-events',
+            data: utf8.encode(
+              jsonEncode({
+                'type': 'HAND_RAISED',
+                'roomId': room,
+                'targetUserId': target,
+                'timestamp': stamp,
+                'stage': {'handRaiseQueue': queue},
+              }),
+            ),
+          ),
+        );
+      }
+
+      Future<void> drain() => Future<void>.delayed(Duration.zero);
+      emit();
+      await drain();
+      expect(handRaiseCues, 0, reason: 'speakers who are not hosts are silent');
+
+      role = 'HOST';
+      await voice.refresh();
+      emit(participant: 'another-listener');
+      emit(room: 'different-room');
+      emit(target: 'speaker', queue: const ['speaker']);
+      emit(queue: const []);
+      emit(stamp: 'invalid');
+      await drain();
+      expect(handRaiseCues, 0);
+
+      emit();
+      emit();
+      emit(stamp: '2026-12-19T13:00:01Z');
+      await drain();
+      expect(handRaiseCues, 1, reason: 'duplicates and rapid batches coalesce');
+    },
+  );
 
   test('Bluetooth denial does not block a muted room connection', () {
     expect(bluetoothPermission.requests, 1);

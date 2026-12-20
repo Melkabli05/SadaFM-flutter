@@ -34,6 +34,8 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
     MessagingPreference? messagingPreference,
     String? notification,
     bool? enabled,
+    bool? personalizeActivities,
+    List<String>? preferredActivityTopics,
   }) async {
     setState(() {
       saving = true;
@@ -51,6 +53,8 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
             messagingPreference: messagingPreference,
             notification: notification,
             enabled: enabled,
+            personalizeActivities: personalizeActivities,
+            preferredActivityTopics: preferredActivityTopics,
           );
     } catch (e) {
       if (mounted) setState(() => error = e);
@@ -124,6 +128,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
         : null;
     final preferencesState = ref.watch(accountPreferencesProvider);
     if (compactIndex) {
+      final preferences = preferencesState.asData?.value;
       return Scaffold(
         appBar: AppBar(title: Text(context.l.settings)),
         body: SafeArea(
@@ -135,9 +140,14 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
               ),
               const SizedBox(height: Space.sm),
               SettingsCategoryList(
-                categories: const [
+                categories: [
                   SettingsCategory.appearance,
                   SettingsCategory.notifications,
+                  if (preferences?.stageHandRaiseSound != null ||
+                      preferences?.stageHandRaiseVibration != null)
+                    SettingsCategory.voice,
+                  if (preferences?.engagement != null)
+                    SettingsCategory.activities,
                 ],
                 onOpen: (category) =>
                     context.push('/settings/${category.name}'),

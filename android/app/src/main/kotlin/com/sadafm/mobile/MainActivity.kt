@@ -37,6 +37,33 @@ class MainActivity : FlutterActivity() {
                 }
                 result.success(opened)
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/profile_sharing")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "share") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val id = call.argument<String>("profileId")
+                if (id == null || !id.matches(Regex("[A-Za-z0-9_-]{1,128}"))) {
+                    result.success(false)
+                    return@setMethodCallHandler
+                }
+                val link = Uri.Builder().scheme("https").authority("sadafm.com")
+                    .appendPath("people").appendPath(id).build().toString()
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, link)
+                }
+                val opened = try {
+                    startActivity(Intent.createChooser(send, null))
+                    true
+                } catch (_: ActivityNotFoundException) {
+                    false
+                } catch (_: SecurityException) {
+                    false
+                }
+                result.success(opened)
+            }
         val consent = getSharedPreferences("sadafm_push", Context.MODE_PRIVATE)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/push_consent")
             .setMethodCallHandler { call, result ->
@@ -112,6 +139,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/push_consent").setMethodCallHandler(null)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/public_resources").setMethodCallHandler(null)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/dm_pins").setMethodCallHandler(null)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/profile_sharing").setMethodCallHandler(null)
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

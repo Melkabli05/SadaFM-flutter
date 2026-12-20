@@ -32,5 +32,6 @@ dev_dependencies:
 flutter:
   assets:
     - assets/brand/
+    - assets/activities/
   uses-material-design: true
   generate: true

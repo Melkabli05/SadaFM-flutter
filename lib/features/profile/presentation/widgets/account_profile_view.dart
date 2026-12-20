@@ -18,6 +18,7 @@ class AccountProfileView extends StatelessWidget {
     required this.onEditProfile,
     this.onPreviewProfile,
     required this.onOpenFollowers,
+    this.hasNewFollowers = false,
     required this.onOpenFollowing,
     required this.onOpenAchievements,
     required this.onSignOut,
@@ -33,6 +34,7 @@ class AccountProfileView extends StatelessWidget {
   final VoidCallback onEditProfile;
   final VoidCallback? onPreviewProfile;
   final VoidCallback onOpenFollowers;
+  final bool hasNewFollowers;
   final VoidCallback onOpenFollowing;
   final VoidCallback onOpenAchievements;
   final VoidCallback onSignOut;
@@ -70,6 +72,7 @@ class AccountProfileView extends StatelessWidget {
                   title: context.l.followers,
                   count: stats.followerCount,
                   onTap: onOpenFollowers,
+                  hasNewFollowers: hasNewFollowers,
                 ),
                 _ProfileConnectionLink(
                   key: const ValueKey('profile-following'),
@@ -81,6 +84,7 @@ class AccountProfileView extends StatelessWidget {
               return bounds.maxWidth >= 288 &&
                       !SadaLayout.stacksForLargeText(context, at: 14)
                   ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: Space.sm,
                       children: [
                         for (final link in links) Expanded(child: link),
@@ -177,12 +181,14 @@ class _ProfileConnectionLink extends StatelessWidget {
     required this.title,
     required this.count,
     required this.onTap,
+    this.hasNewFollowers = false,
     super.key,
   });
 
   final String title;
   final int count;
   final VoidCallback onTap;
+  final bool hasNewFollowers;
 
   @override
   Widget build(BuildContext context) => TextButton(
@@ -194,8 +200,17 @@ class _ProfileConnectionLink extends StatelessWidget {
     child: Wrap(
       spacing: Space.xs,
       children: [
-        Text('$count', style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(
+          MaterialLocalizations.of(context).formatDecimal(count),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
         Text(title),
+        if (hasNewFollowers)
+          SadaStatusCue(
+            icon: Icons.trending_up,
+            label: context.l.profileNewFollowers,
+            color: SadaAccent.coral.colors(context.colors).ink,
+          ),
       ],
     ),
   );

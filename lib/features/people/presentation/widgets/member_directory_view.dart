@@ -45,6 +45,7 @@ class MemberDirectoryView extends StatelessWidget {
     required this.onBlock,
     required this.onJoinRoom,
     required this.onOpenProfileSetup,
+    this.newFollowerIds = const {},
     super.key,
   });
 
@@ -64,6 +65,7 @@ class MemberDirectoryView extends StatelessWidget {
   final Object? moreError;
   final MemberQuery? nextPage;
   final Set<String> busyMemberIds;
+  final Set<String> newFollowerIds;
   final ScrollController scrollController;
   final ValueChanged<String> onSearch;
   final VoidCallback onClearSearch;
@@ -421,6 +423,7 @@ class MemberDirectoryView extends StatelessWidget {
     isMatchCard: _isDirectory && _isForYou,
     showLiveNotifications: list == 'following' && member.following,
     isBusy: busyMemberIds.contains(member.id),
+    isNewFollower: member.followsMe && newFollowerIds.contains(member.id),
     onOpenProfile: () => onOpenProfile(member),
     onToggleFollow: () => onToggleFollow(member),
     onOpenLiveNotifications: () => onOpenLiveNotifications(member),

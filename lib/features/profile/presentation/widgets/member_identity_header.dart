@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/features/profile/models/profile_country_catalog.dart';
+import 'package:sadafm_mobile/l10n/country_labels.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class MemberIdentityHeader extends StatelessWidget {
@@ -41,17 +41,7 @@ class MemberIdentityHeader extends StatelessWidget {
       imageUrl: avatarUrl,
       imageOrigin: imageOrigin,
     );
-    final selectedCountry = countryCode == null
-        ? null
-        : profileCountries
-              .where((entry) => entry.$1 == countryCode)
-              .firstOrNull;
-    final country = selectedCountry == null
-        ? null
-        : profileCountryName(
-            selectedCountry,
-            Localizations.localeOf(context).languageCode,
-          );
+    final country = countryLabel(context, countryCode);
     return Material(
       color: Colors.transparent,
       child: Padding(

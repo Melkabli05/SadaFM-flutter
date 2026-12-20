@@ -30,6 +30,35 @@ import UserNotifications
       guard let url = URL(string: "https://sadafm.com" + path) else { result(false); return }
       UIApplication.shared.open(url) { opened in result(opened) }
     }
+    let sharing = FlutterMethodChannel(name: "sadafm/profile_sharing",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    sharing.setMethodCallHandler { call, result in
+      guard call.method == "share" else { result(FlutterMethodNotImplemented); return }
+      guard let args = call.arguments as? [String: Any],
+            let id = args["profileId"] as? String,
+            id.range(of: "\\A[A-Za-z0-9_-]{1,128}\\z", options: .regularExpression) != nil,
+            let url = URL(string: "https://sadafm.com/people/" + id),
+            let presenter = UIApplication.shared.connectedScenes
+              .compactMap({ $0 as? UIWindowScene })
+              .filter({ $0.activationState == .foregroundActive })
+              .flatMap({ $0.windows })
+              .first(where: { $0.isKeyWindow })?.rootViewController,
+            presenter.presentedViewController == nil,
+            let view = presenter.viewIfLoaded, view.window != nil,
+            !view.bounds.isEmpty else { result(false); return }
+      let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+      if let popover = activity.popoverPresentationController {
+        let x = (args["anchorX"] as? NSNumber)?.doubleValue ?? .nan
+        let y = (args["anchorY"] as? NSNumber)?.doubleValue ?? .nan
+        let point = CGPoint(x: x, y: y)
+        let bounds = view.bounds
+        let center = x.isFinite && y.isFinite && bounds.insetBy(dx: 1, dy: 1).contains(point)
+          ? point : CGPoint(x: bounds.midX, y: bounds.midY)
+        popover.sourceView = view
+        popover.sourceRect = CGRect(x: center.x, y: center.y, width: 1, height: 1)
+      }
+      presenter.present(activity, animated: true) { result(true) }
+    }
     let push = FlutterMethodChannel(name: "sadafm/push_consent",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
     push.setMethodCallHandler { call, result in

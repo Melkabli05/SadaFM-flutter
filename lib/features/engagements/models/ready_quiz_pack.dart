@@ -8,6 +8,14 @@ class ReadyQuizPack {
   const ReadyQuizPack(this.id, this.language, this.title, this.category);
 
   final String id, language, title, category;
+  String get preferenceCategory =>
+      switch (id.split(RegExp(r'-(?:fr|ar)$')).first) {
+        'capital-cities' || 'landmarks' || 'flag-clues' => 'geography',
+        'everyday-english' => 'books_language',
+        'food-around-world' => 'food',
+        'everyday-science' => 'science',
+        _ => '',
+      };
   static const lengths = [5, 10, 15, 20];
 
   List<String> availableIds(QuizPackDifficulty difficulty) {

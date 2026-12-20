@@ -39,7 +39,17 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Your progress'), findsOneWidget);
     expect(find.text('1 of 2 earned'), findsOneWidget);
+    expect(find.text('Practice so far'), findsOneWidget);
+    expect(
+      tester
+          .widget<CircularProgressIndicator>(
+            find.byType(CircularProgressIndicator),
+          )
+          .value,
+      .5,
+    );
     expect(find.text('140'), findsOneWidget);
     expect(find.text('Word Wonder'), findsOneWidget);
     expect(find.text('Quiz streak'), findsOneWidget);
@@ -65,6 +75,22 @@ void main() {
 
     expect(find.text('Word Wonder'), findsNothing);
     expect(find.text('Quiz streak'), findsOneWidget);
+    final quiz = find.text('Quiz streak');
+    await tester.ensureVisible(quiz);
+    await tester.tap(quiz);
+    await tester.pumpAndSettle();
+    final detail = find.byType(BottomSheet);
+    expect(
+      find.descendant(
+        of: detail,
+        matching: find.text('Answer 3 quiz rounds right in a row.'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: detail, matching: find.text('2 of 3')),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

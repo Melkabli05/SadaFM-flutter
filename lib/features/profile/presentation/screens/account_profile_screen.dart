@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/account_profile_view.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_editor_sheet.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_live_room_card.dart';
@@ -61,6 +62,12 @@ class AccountProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final member = ref.watch(memberProfileProvider).requireValue!;
+    final hasUnreadAlerts =
+        (ref.watch(unreadCountProvider).asData?.value ?? 0) > 0;
+    final hasNewFollowers =
+        hasUnreadAlerts &&
+        (member.socialStats?.followerCount ?? 0) > 0 &&
+        ref.watch(unreadFollowerIdsProvider).isNotEmpty;
     final voice = ref.watch(liveVoiceProvider);
     final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
 
@@ -102,6 +109,7 @@ class AccountProfileScreen extends ConsumerWidget {
                 : null;
             return AccountProfileView(
               member: member,
+              hasNewFollowers: hasNewFollowers,
               imageOrigin: imageOrigin,
               roomId: voice.roomId,
               roomHighlight: room == null

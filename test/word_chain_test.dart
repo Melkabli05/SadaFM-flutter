@@ -3,6 +3,8 @@ import 'package:flag/flag.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
+import 'package:sadafm_mobile/features/engagements/models/ready_game_pack.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -108,6 +110,20 @@ Widget _app(Widget child, {Locale locale = const Locale('en')}) =>
         home: Scaffold(body: SafeArea(child: child)),
       ),
     );
+
+class _ReadyGameTestBundle extends CachingAssetBundle {
+  _ReadyGameTestBundle(this.source);
+  final String source;
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async =>
+      key == 'assets/activities/ready_game_packs_en.json'
+      ? source
+      : rootBundle.loadString(key, cache: cache);
+
+  @override
+  Future<ByteData> load(String key) => rootBundle.load(key);
+}
 
 void main() {
   test(
@@ -605,6 +621,154 @@ void main() {
       await tester.tap(find.text('Room standings'));
       await tester.pumpAndSettle();
       expect(find.text('12 pts'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'ready-made non-quiz packs retain all web modes and language variants',
+    () async {
+      final ids = <String>{};
+      var itemCount = 0;
+      for (final tag in ['en', 'fr-CA', 'ar_MA']) {
+        for (final mode in RoomActivity.values.where(
+          (mode) => mode != RoomActivity.quiz,
+        )) {
+          final packs = await ReadyGamePack.load(
+            rootBundle,
+            mode: mode.code,
+            language: tag,
+          );
+          expect(packs, hasLength(4));
+          for (final pack in packs) {
+            expect(ids.add(pack.id), isTrue);
+            expect(pack.categoryId, isNotEmpty);
+            expect(
+              pack.items.map((item) => item.difficulty).toSet(),
+              GamePackDifficulty.values.toSet(),
+            );
+            for (final item in pack.items) {
+              itemCount++;
+              final limits = switch (mode) {
+                RoomActivity.hotSeat => [200],
+                RoomActivity.story => [160],
+                RoomActivity.word => [200, 120],
+                RoomActivity.truths => [140, 140, 140],
+                RoomActivity.poll => [140, 60, 60],
+                _ => throw StateError('Unexpected mode'),
+              };
+              expect(item.fields.length, limits.length);
+              for (final (index, field) in item.fields.indexed) {
+                expect(field.trim(), isNotEmpty);
+                expect(field.length, lessThanOrEqualTo(limits[index]));
+              }
+              if (mode == RoomActivity.truths) {
+                expect(item.oddIndex, inInclusiveRange(0, 2));
+              }
+            }
+          }
+        }
+      }
+      expect(ids, hasLength(60));
+      expect(itemCount, 540);
+      expect(
+        await ReadyGamePack.load(rootBundle, mode: 'POLL', language: 'es'),
+        isEmpty,
+      );
+    },
+  );
+
+  testWidgets(
+    'word pack asks before replacing a draft and starts five curated clues',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 720);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final source = await tester.runAsync(
+        () =>
+            rootBundle.loadString('assets/activities/ready_game_packs_en.json'),
+      );
+      final bundle = _ReadyGameTestBundle(source!);
+      final packs = await ReadyGamePack.load(
+        bundle,
+        mode: 'WORD_CHALLENGE',
+        language: 'en',
+      );
+      final items = packs.first.items.take(5).toList();
+      final requests = <http.Request>[];
+      final transport = MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'POST') return http.Response('{}', 200);
+        return http.Response(jsonEncode(_snapshot(activity: _activity())), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..fresh = true;
+      addTearDown(voice.dispose);
+
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => FilledButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => DefaultAssetBundle(
+                  bundle: bundle,
+                  child: ActivityEditor(voice, [
+                    RoomActivity.word,
+                  ], roomLanguage: 'en'),
+                ),
+              ),
+              child: const Text('Open editor'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open editor'));
+      await tester.pumpAndSettle();
+      final firstInput = find.byType(TextFormField).first;
+      await tester.enterText(firstInput, 'Keep my draft');
+      final browse = find.text('Browse activity packs');
+      Future<void> choose() async {
+        await tester.ensureVisible(browse);
+        await tester.tap(browse);
+        await tester.pumpAndSettle();
+        final tile = find.text(packs.first.title).hitTestable().last;
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Use five clues').hitTestable());
+        await tester.pumpAndSettle();
+      }
+
+      await choose();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keep my draft'), findsOneWidget);
+      expect(requests, isEmpty);
+      await choose();
+      await tester.tap(find.widgetWithText(FilledButton, 'Use pack'));
+      await tester.pumpAndSettle();
+      expect(find.text(items.first.fields.first), findsOneWidget);
+      expect(requests, isEmpty);
+      await tester.tap(find.text('Start an activity'));
+      await tester.pumpAndSettle();
+      final start = requests.singleWhere((request) => request.method == 'POST');
+      expect(start.url.path, '/api/v1/voice-rooms/room-1/activity');
+      expect(jsonDecode(start.body), {
+        'type': 'WORD_CHALLENGE',
+        'prompt': items.first.fields[0],
+        'answerText': items.first.fields[1],
+        'wordChain': {
+          'categoryLabel': packs.first.title,
+          'items': [
+            for (final item in items.skip(1))
+              {'prompt': item.fields[0], 'answerText': item.fields[1]},
+          ],
+        },
+      });
       expect(tester.takeException(), isNull);
     },
   );
