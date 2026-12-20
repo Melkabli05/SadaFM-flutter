@@ -10,38 +10,13 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/discovery/models/daily_conversation_prompt.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_topic_options.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/conversation_starter_suggestion.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/language_exchange_choices.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
-const _defaultRoomTopic = 'Just chatting';
-const _roomTopicOptions = [
-  'Just chatting',
-  'Daily life',
-  'Travel & culture',
-  'Food & cooking',
-  'Movies & books',
-  'Music & hobbies',
-  'Pronunciation',
-  'Grammar & vocabulary',
-  'Work & study',
-  'News & ideas',
-];
-(IconData, SadaAccent) _topicStyle(String topic) => switch (topic) {
-  'Just chatting' => (Icons.chat_bubble_outline, SadaAccent.ocean),
-  'Daily life' => (Icons.wb_sunny_outlined, SadaAccent.amber),
-  'Travel & culture' => (Icons.flight_takeoff_outlined, SadaAccent.dailyBlue),
-  'Food & cooking' => (Icons.restaurant_outlined, SadaAccent.coral),
-  'Movies & books' => (Icons.menu_book_outlined, SadaAccent.lavender),
-  'Music & hobbies' => (Icons.music_note_outlined, SadaAccent.rose),
-  'Pronunciation' => (Icons.record_voice_over_outlined, SadaAccent.positive),
-  'Grammar & vocabulary' => (Icons.translate_outlined, SadaAccent.periwinkle),
-  'Work & study' => (Icons.school_outlined, SadaAccent.ocean),
-  'News & ideas' => (Icons.lightbulb_outline, SadaAccent.amber),
-  _ => (Icons.forum_outlined, SadaAccent.ocean),
-};
 const _defaultStageSeats = 8;
 const _minimumStageSeats = 2;
 const _maximumStageSeats = 12;
@@ -143,7 +118,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
     final initial = widget.initialTopic?.trim();
     _selectedTopic = (initial != null && initial.isNotEmpty)
         ? initial
-        : _defaultRoomTopic;
+        : defaultRoomTopic;
     _maxStageSeats = _validSeatCount(widget.initialMaxStageSeats)
         ? widget.initialMaxStageSeats!
         : _defaultStageSeats;
@@ -383,9 +358,9 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
 
   Widget _roomSettings(BuildContext context, {required bool enabled}) {
     final topic = _selectedTopic;
-    final topicOptions = _roomTopicOptions.contains(topic)
-        ? _roomTopicOptions
-        : [topic, ..._roomTopicOptions];
+    final topicOptions = roomTopicOptions.contains(topic)
+        ? roomTopicOptions
+        : [topic, ...roomTopicOptions];
     final summaryTopic = topic.runes.length > 26
         ? '${String.fromCharCodes(topic.runes.take(25))}…'
         : topic;
@@ -1018,7 +993,7 @@ class _ExpressiveTopicChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final (icon, accent) = _topicStyle(label);
+    final (icon, accent) = roomTopicStyle(label);
     final tone = accent.colors(colors);
     final reduceMotion = SadaMotion.shouldReduceMotion(context);
     final shape = RoundedRectangleBorder(

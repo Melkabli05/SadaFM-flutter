@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_topic_options.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 
@@ -137,6 +138,10 @@ class RoomDiscoveryCard extends StatelessWidget {
         : null;
 
     final topic = room.topic.trim();
+    final showTopicPill =
+        topic.isNotEmpty && topic != room.title.trim() && isPresetRoomTopic(topic);
+    final showTopicText =
+        topic.isNotEmpty && topic != room.title.trim() && !showTopicPill;
     final canShowPeople =
         onOpenProfile != null &&
         (room.hostId != null || room.speakerProfiles.isNotEmpty);
@@ -319,6 +324,7 @@ class RoomDiscoveryCard extends StatelessWidget {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           languagePill,
+                          if (showTopicPill) _TopicPill(topic: topic),
                           if (!availabilityUnknown &&
                               !ended &&
                               !currentRoom &&
@@ -405,7 +411,7 @@ class RoomDiscoveryCard extends StatelessWidget {
                 ],
               ),
             ],
-            if (topic.isNotEmpty && topic != room.title.trim()) ...[
+            if (showTopicText) ...[
               const SizedBox(height: Space.xs),
               Text(
                 topic,
@@ -488,6 +494,47 @@ _ActivityPresentation? _activityPresentation(
   if (content == null) return null;
   final tone = activityAccent(code).colors(context.colors);
   return (content.$1, content.$2, tone.container, tone.onContainer);
+}
+
+class _TopicPill extends StatelessWidget {
+  const _TopicPill({required this.topic});
+  final String topic;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, accent) = roomTopicStyle(topic);
+    final tone = accent.colors(context.colors);
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: tone.container,
+        shape: SadaShapes.pill,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.sm,
+          vertical: Space.xxs + 1,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xs,
+          children: [
+            Icon(icon, size: 14, color: tone.ink),
+            Flexible(
+              child: Text(
+                topic,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.labelMedium?.copyWith(
+                  color: tone.onContainer,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _ActivityBadge extends StatelessWidget {
