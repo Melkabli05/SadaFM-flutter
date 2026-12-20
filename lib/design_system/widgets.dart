@@ -101,9 +101,18 @@ class PersonAvatar extends StatelessWidget {
   final String? imageUrl;
   final Uri? imageOrigin;
 
+  String? get _assetPath {
+    final value = imageUrl;
+    if (value == null || !value.startsWith('asset:')) return null;
+    final path = value.substring('asset:'.length);
+    return path.isEmpty ? null : path;
+  }
+
   Uri? get resolvedImage {
     final value = imageUrl;
-    if (value == null || value.isEmpty) return null;
+    if (value == null || value.isEmpty || value.startsWith('asset:')) {
+      return null;
+    }
     final uri = Uri.tryParse(value);
     if (uri == null) return null;
     if (uri.hasScheme) return uri.scheme == 'https' ? uri : null;
@@ -124,13 +133,25 @@ class PersonAvatar extends StatelessWidget {
     final initials = Text(
       name.isEmpty ? '?' : name.characters.first.toUpperCase(),
     );
+    final asset = _assetPath;
     final uri = resolvedImage;
     return ExcludeSemantics(
       child: CircleAvatar(
         radius: radius,
         backgroundColor: bg,
         foregroundColor: fg,
-        child: uri == null
+        child: asset != null
+            ? ClipOval(
+                child: Image.asset(
+                  asset,
+                  width: radius * 2,
+                  height: radius * 2,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) =>
+                      Center(child: initials),
+                ),
+              )
+            : uri == null
             ? initials
             : ClipOval(
                 child: Image.network(

@@ -1,15 +1,15 @@
-/// Deterministic portrait URLs for demo/preview personas.
-/// `PersonAvatar` automatically falls back to colored initials when offline.
+/// Deterministic bundled portrait avatars for demo/preview personas.
+/// Renders instantly offline via `Image.asset`, with colored-initial fallback.
 const demoAvatarUrls = <String, String>{
-  'Chadia': 'https://i.pravatar.cc/150?img=47',
-  'Nora': 'https://i.pravatar.cc/150?img=44',
-  'Jilali': 'https://i.pravatar.cc/150?img=12',
-  'Adam': 'https://i.pravatar.cc/150?img=15',
-  'Imane': 'https://i.pravatar.cc/150?img=32',
-  'Omar': 'https://i.pravatar.cc/150?img=59',
-  'Sarah': 'https://i.pravatar.cc/150?img=23',
-  'Lina': 'https://i.pravatar.cc/150?img=29',
-  'Negan': 'https://i.pravatar.cc/150?img=68',
+  'Chadia': 'asset:assets/avatars/chadia.jpg',
+  'Nora': 'asset:assets/avatars/nora.jpg',
+  'Jilali': 'asset:assets/avatars/jilali.jpg',
+  'Adam': 'asset:assets/avatars/adam.jpg',
+  'Imane': 'asset:assets/avatars/imane.jpg',
+  'Omar': 'asset:assets/avatars/omar.jpg',
+  'Sarah': 'asset:assets/avatars/sarah.jpg',
+  'Lina': 'asset:assets/avatars/lina.jpg',
+  'Negan': 'asset:assets/avatars/negan.jpg',
 };
 
 String? demoAvatarFor(String? name) =>

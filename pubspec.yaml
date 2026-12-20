@@ -33,5 +33,6 @@ flutter:
   assets:
     - assets/brand/
     - assets/activities/
+    - assets/avatars/
   uses-material-design: true
   generate: true
