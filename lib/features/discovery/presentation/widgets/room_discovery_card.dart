@@ -106,8 +106,11 @@ class RoomDiscoveryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = context.colors.onSurfaceVariant;
-    final titleColor = context.colors.onSurface;
+    final colors = context.colors;
+    final ocean = SadaAccent.ocean.colors(colors);
+    final foreground = colors.onSurfaceVariant;
+    final titleColor = colors.onSurface;
+    final canTapCard = !joining && !ended && !joinBlocked;
     final status = ended
         ? context.l.roomEnded
         : currentRoom
@@ -140,7 +143,7 @@ class RoomDiscoveryCard extends StatelessWidget {
     final attendance = context.l.roomAttendance(room.count);
     final avatar = PersonAvatar(
       host,
-      radius: Space.md,
+      radius: 16,
       imageUrl: room.hostAvatarUrl,
       imageOrigin: imageOrigin,
     );
@@ -161,7 +164,7 @@ class RoomDiscoveryCard extends StatelessWidget {
                 )
               else ...[
                 avatar,
-                const SizedBox(width: Space.xs),
+                const SizedBox(width: Space.sm),
               ],
               Expanded(
                 child: Column(
@@ -169,8 +172,11 @@ class RoomDiscoveryCard extends StatelessWidget {
                   children: [
                     Text(
                       availabilityUnknown ? context.l.roomHostedBy(host) : host,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: context.text.titleSmall?.copyWith(
                         color: titleColor,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     Text(
@@ -183,6 +189,8 @@ class RoomDiscoveryCard extends StatelessWidget {
                           !availabilityUnknown && !ended && room.count == 1
                           ? '${context.l.host} · $attendance'
                           : null,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: context.text.bodySmall?.copyWith(
                         color: foreground,
                       ),
@@ -196,25 +204,89 @@ class RoomDiscoveryCard extends StatelessWidget {
       for (final speaker in room.speakerProfiles)
         if (speaker.id != hostId) speaker.id: speaker,
     }.values.take(5);
-    final action = FilledButton.tonal(
-      style: context.tonalActionStyle,
-      onPressed: joining || ended || joinBlocked ? null : onAction,
-      child: Semantics(
-        liveRegion: joining,
+    final action = currentRoom
+        ? FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              shape: SadaShapes.pill,
+              backgroundColor: colors.primary,
+              foregroundColor: colors.onPrimary,
+            ),
+            onPressed: canTapCard ? onAction : null,
+            child: Semantics(
+              liveRegion: joining,
+              child: Text(
+                joining ? context.l.joining : actionLabel,
+                semanticsLabel: joining
+                    ? context.l.roomJoiningStatus(room.title)
+                    : actionName,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          )
+        : FilledButton.tonal(
+            style: context.tonalActionStyle.copyWith(
+              minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+              shape: const WidgetStatePropertyAll(SadaShapes.pill),
+            ),
+            onPressed: canTapCard ? onAction : null,
+            child: Semantics(
+              liveRegion: joining,
+              child: Text(
+                joining ? context.l.joining : actionLabel,
+                semanticsLabel: joining
+                    ? context.l.roomJoiningStatus(room.title)
+                    : actionName,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
+
+    // M3 Expressive containment: distinct tonal shell for active room vs. live
+    // room vs. ended room, plus subtle border signifier for click certainty.
+    final cardColor = currentRoom
+        ? colors.surfaceContainerLowest
+        : ended
+        ? colors.surfaceContainerLow
+        : colors.surfaceContainer;
+    final cardShape = RoundedRectangleBorder(
+      borderRadius: const BorderRadius.all(Radius.circular(24)),
+      side: currentRoom
+          ? BorderSide(color: colors.primary, width: 1.5)
+          : BorderSide(
+              color: colors.outlineVariant.withValues(alpha: 0.35),
+              width: 1,
+            ),
+    );
+
+    final languagePill = DecoratedBox(
+      decoration: ShapeDecoration(
+        color: currentRoom ? ocean.container : colors.secondaryContainer,
+        shape: SadaShapes.pill,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.sm,
+          vertical: Space.xxs + 1,
+        ),
         child: Text(
-          joining ? context.l.joining : actionLabel,
-          semanticsLabel: joining
-              ? context.l.roomJoiningStatus(room.title)
-              : actionName,
-          textAlign: TextAlign.center,
+          languageLabel(context, room.language),
+          style: context.text.labelMedium?.copyWith(
+            color: currentRoom
+                ? ocean.onContainer
+                : colors.onSecondaryContainer,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
 
     return Card(
       margin: EdgeInsets.zero,
-      color: context.colors.surfaceContainer,
-      shape: SadaShapes.surface,
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      color: cardColor,
+      shape: cardShape,
       child: Padding(
         padding: const EdgeInsets.all(Space.md),
         child: Column(
@@ -231,23 +303,22 @@ class RoomDiscoveryCard extends StatelessWidget {
                         header: true,
                         child: Text(
                           room.title,
+                          maxLines: largeText ? null : 2,
+                          overflow: largeText ? null : TextOverflow.ellipsis,
                           style: context.text.roomTitle?.copyWith(
                             color: titleColor,
+                            fontWeight: FontWeight.w600,
+                            height: 1.25,
                           ),
                         ),
                       ),
                       const SizedBox(height: Space.xs),
                       Wrap(
-                        spacing: Space.sm,
+                        spacing: Space.xs,
                         runSpacing: Space.xs,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text(
-                            languageLabel(context, room.language),
-                            style: context.text.labelLarge?.copyWith(
-                              color: foreground,
-                            ),
-                          ),
+                          languagePill,
                           if (!availabilityUnknown &&
                               !ended &&
                               !currentRoom &&
@@ -258,7 +329,7 @@ class RoomDiscoveryCard extends StatelessWidget {
                                   : context
                                         .l
                                         .roomRecommendationLearningLanguage,
-                              style: context.text.bodySmall?.copyWith(
+                              style: context.text.labelSmall?.copyWith(
                                 color: foreground,
                               ),
                             ),
@@ -320,7 +391,7 @@ class RoomDiscoveryCard extends StatelessWidget {
                     ? Icons.headphones_outlined
                     : Icons.info_outline,
                 label: status,
-                color: currentRoom ? context.colors.primary : foreground,
+                color: currentRoom ? colors.primary : foreground,
               ),
             ],
             if (activity != null || poll != null) ...[
@@ -343,7 +414,7 @@ class RoomDiscoveryCard extends StatelessWidget {
                 style: context.text.bodyMedium?.copyWith(color: foreground),
               ),
             ],
-            const SizedBox(height: Space.xs),
+            const SizedBox(height: Space.sm),
             LayoutBuilder(
               builder: (context, constraints) {
                 if (ended) return hostLine;
@@ -374,7 +445,8 @@ class RoomDiscoveryCard extends StatelessWidget {
                 );
               },
             ),
-            if (hostProfile != null && participants.isNotEmpty && !ended)
+            if (hostProfile != null && participants.isNotEmpty && !ended) ...[
+              const SizedBox(height: Space.xs),
               Wrap(
                 children: [
                   for (final speaker in participants)
@@ -390,6 +462,7 @@ class RoomDiscoveryCard extends StatelessWidget {
                     ),
                 ],
               ),
+            ],
           ],
         ),
       ),
