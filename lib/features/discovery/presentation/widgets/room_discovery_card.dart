@@ -325,6 +325,11 @@ class RoomDiscoveryCard extends StatelessWidget {
                         children: [
                           languagePill,
                           if (showTopicPill) _TopicPill(topic: topic),
+                          if (!ended && !availabilityUnknown)
+                            _ParticipantCountPill(
+                              count: room.count,
+                              semanticsLabel: attendance,
+                            ),
                           if (!availabilityUnknown &&
                               !ended &&
                               !currentRoom &&
@@ -494,6 +499,55 @@ _ActivityPresentation? _activityPresentation(
   if (content == null) return null;
   final tone = activityAccent(code).colors(context.colors);
   return (content.$1, content.$2, tone.container, tone.onContainer);
+}
+
+class _ParticipantCountPill extends StatelessWidget {
+  const _ParticipantCountPill({
+    required this.count,
+    required this.semanticsLabel,
+  });
+  final int count;
+  final String semanticsLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      label: semanticsLabel,
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: colors.surfaceContainerHighest,
+          shape: SadaShapes.pill,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.sm,
+            vertical: Space.xxs + 1,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: Space.xs,
+            children: [
+              Icon(
+                Icons.people_outline,
+                size: 14,
+                color: colors.onSurfaceVariant,
+              ),
+              Text(
+                '$count',
+                style: context.text.labelMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _TopicPill extends StatelessWidget {
