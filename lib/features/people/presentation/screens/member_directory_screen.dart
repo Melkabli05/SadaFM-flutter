@@ -257,8 +257,13 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
       onRetry: _retry,
       onLoadMore: _loadMore,
       onOpenMatchInfo: () => _showMatchInfo(context),
-      onOpenProfile: (member) =>
-          context.push('/people/${Uri.encodeComponent(member.id)}'),
+      onOpenProfile: (member) {
+        FocusScope.of(context).unfocus();
+        context.push(
+          '/people/${Uri.encodeComponent(member.id)}',
+          extra: member,
+        );
+      },
       onToggleFollow: _toggleFollow,
       onOpenLiveNotifications: _openLiveNotifications,
       onBlock: _blockMember,

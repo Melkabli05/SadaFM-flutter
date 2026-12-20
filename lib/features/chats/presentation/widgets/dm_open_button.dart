@@ -12,11 +12,12 @@ class DmOpenButton extends ConsumerStatefulWidget {
     this.peerName,
     this.offerGreeting = false,
     this.hasKnownChat = false,
+    this.emphasized = false,
     super.key,
   }) : assert(!offerGreeting || peerName != null);
   final String peerId;
   final String? peerName;
-  final bool offerGreeting, hasKnownChat;
+  final bool offerGreeting, hasKnownChat, emphasized;
   @override
   ConsumerState<DmOpenButton> createState() => _DmOpenState();
 }
@@ -47,15 +48,25 @@ class _DmOpenState extends ConsumerState<DmOpenButton> {
   Widget build(BuildContext context) {
     if (widget.offerGreeting) {
       final greeting = !widget.hasKnownChat && !_opened;
+      final label = Text(
+        greeting ? context.l.peopleQuickHi : context.l.message,
+      );
+      final action = _busy ? null : _open;
       return Tooltip(
         message: greeting
             ? context.l.peopleQuickHiTo(widget.peerName!)
             : context.l.peopleMessagePerson(widget.peerName!),
-        child: FilledButton.tonal(
-          style: context.tonalActionStyle,
-          onPressed: _busy ? null : _open,
-          child: Text(greeting ? context.l.peopleQuickHi : context.l.message),
-        ),
+        child: widget.emphasized
+            ? FilledButton.icon(
+                onPressed: action,
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: label,
+              )
+            : FilledButton.tonal(
+                style: context.tonalActionStyle,
+                onPressed: action,
+                child: label,
+              ),
       );
     }
     return FilledButton.tonalIcon(

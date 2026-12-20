@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,9 @@ import 'package:sadafm_mobile/features/auth/presentation/providers/session_provi
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/connections/presentation/screens/blocked_members_screen.dart';
 import 'package:sadafm_mobile/features/people/presentation/screens/member_directory_screen.dart';
+import 'package:sadafm_mobile/features/people/models/member_page.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
@@ -46,6 +50,8 @@ Widget _app({
   String initialLocation = '/people',
   double scale = 1,
   LiveDirectoryUpdate? directory,
+  bool usePublicApis = false,
+  LiveVoice? voice,
 }) {
   final router = GoRouter(
     restorationScopeId: 'router',
@@ -81,7 +87,12 @@ Widget _app({
       ),
       GoRoute(
         path: '/people/:id',
-        builder: (_, state) => _ProfileGate(state.pathParameters['id']!),
+        builder: (_, state) => _ProfileGate(
+          state.pathParameters['id']!,
+          preview: state.extra is MemberSummary
+              ? state.extra as MemberSummary
+              : null,
+        ),
       ),
     ],
   );
@@ -94,23 +105,26 @@ Widget _app({
         (_) =>
             directory == null ? const Stream.empty() : Stream.value(directory),
       ),
-      publicMemberProvider.overrideWith(
-        (_, _) async => (
-          member: const MemberProfile(
-            'member-1',
-            'Hana',
-            'hana',
-            'fr',
-            [],
-            '',
-            null,
+      if (voice != null) liveVoiceProvider.overrideWithValue(voice),
+      if (!usePublicApis)
+        publicMemberLiveRoomProvider.overrideWith((_, _) async => 'room-live'),
+      if (!usePublicApis)
+        publicMemberProvider.overrideWith(
+          (_, _) async => (
+            member: const MemberProfile(
+              'member-1',
+              'Hana',
+              'hana',
+              'fr',
+              [],
+              '',
+              null,
+            ),
+            following: false,
+            followers: 3,
+            followsMe: true,
           ),
-          following: false,
-          followers: 3,
-          followsMe: true,
-          liveRoomId: 'room-live',
         ),
-      ),
       memberProfileProvider.overrideWith(_TestMemberProfileController.new),
       profileLanguagesProvider.overrideWith(
         (_, _) async => const LanguageMatrix(
@@ -150,14 +164,15 @@ class _TestMemberProfileController extends MemberProfileController {
 }
 
 class _ProfileGate extends ConsumerWidget {
-  const _ProfileGate(this.userId);
+  const _ProfileGate(this.userId, {this.preview});
   final String userId;
+  final MemberSummary? preview;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => ref
       .watch(memberProfileProvider)
       .when(
-        data: (_) => PublicMemberScreen(userId),
+        data: (_) => PublicMemberScreen(userId, preview: preview),
         error: (error, _) => Text('$error'),
         loading: () => const Scaffold(body: CircularProgressIndicator()),
       );
@@ -901,6 +916,214 @@ void main() {
     },
   );
 
+  testWidgets(
+    'People opens known identity instantly, then room independently and returns to search',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final detail = Completer<http.Response>();
+      final presence = Completer<http.Response>();
+      final writes = <String>[];
+      final userTransport = MockClient((request) async {
+        final path = request.url.path;
+        if (request.method == 'POST') {
+          writes.add(path);
+          return http.Response(
+            jsonEncode({
+              'id': 'hana-thread',
+              'peerId': 'member-1',
+              'state': 'PENDING_REQUEST',
+              'incomingRequest': false,
+              'lastMessageAt': '2026-12-01T10:00:00Z',
+              'muted': false,
+              'archived': false,
+              'unreadCount': 0,
+            }),
+            200,
+          );
+        }
+        if (path == '/api/v1/users/member-1') return detail.future;
+        return http.Response(
+          jsonEncode({
+            'content': [_member],
+            'hasNext': false,
+          }),
+          200,
+        );
+      });
+      final roomTransport = MockClient((request) async {
+        if (request.method == 'POST') return http.Response('[]', 200);
+        return presence.future;
+      });
+      addTearDown(userTransport.close);
+      addTearDown(roomTransport.close);
+      await tester.pumpWidget(
+        _app(
+          userApi: _api(userTransport),
+          roomApi: _api(roomTransport),
+          usePublicApis: true,
+          directory: const LiveDirectoryUpdate([
+            ListedRoom(
+              'room-live',
+              'Evening French practice',
+              '',
+              'fr',
+              null,
+              2,
+            ),
+          ], {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Hana');
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hana').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(PublicMemberScreen), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(PublicMemberScreen),
+          matching: find.text('Hana'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(PublicMemberScreen),
+          matching: find.text('Speaks French'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Follow'), findsNothing);
+      expect(find.text('Join live room'), findsNothing);
+
+      detail.complete(
+        http.Response(
+          jsonEncode({
+            ..._member,
+            'displayName': 'Hana Z.',
+            'bio': 'Conversation in everyday French',
+            'learningLanguages': [
+              {'languageCode': 'en'},
+            ],
+            'socialStats': {'followedByMe': false, 'followerCount': 3},
+            'matchExplanation': {
+              'score': 82,
+              'reasons': [
+                {
+                  'code': 'NATIVE_TARGET_MATCH',
+                  'values': ['fr'],
+                },
+                {
+                  'code': 'SHARED_INTERESTS',
+                  'values': ['MUSIC'],
+                },
+                {
+                  'code': 'SHARED_OBJECTIVES',
+                  'values': ['TRAVEL'],
+                },
+              ],
+            },
+          }),
+          200,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Hana Z.'), findsOneWidget);
+      expect(find.text('Join live room'), findsNothing);
+      expect(find.text('Compatibility'), findsNothing);
+      expect(find.text('82%'), findsNothing);
+      expect(find.text('You both like music'), findsOneWidget);
+      expect(find.textContaining('Learning for the same reason'), findsNothing);
+      expect(writes, isEmpty);
+
+      presence.complete(
+        http.Response(
+          '{"userId":"member-1","live":true,"roomId":"room-live"}',
+          200,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Join live room').hitTestable(), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('Join live room')).dy,
+        lessThan(tester.getTopLeft(find.text('Languages')).dy),
+      );
+      await tester.tap(find.text('Say hi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Chat hana-thread'), findsOneWidget);
+      expect(writes, ['/api/v1/dm/conversations/member-1']);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Message'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Hana'), findsNWidgets(2)); // Query and matching row.
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller?.text,
+        'Hana',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('public profile stays usable at 200% Arabic RTL', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final transport = MockClient((_) async => http.Response('', 404));
+    addTearDown(transport.close);
+    await tester.pumpWidget(
+      _app(
+        userApi: _api(transport),
+        roomApi: _api(transport),
+        initialLocation: '/people/member-1',
+        locale: const Locale('ar'),
+        scale: 2,
+        directory: const LiveDirectoryUpdate([
+          ListedRoom('room-live', 'محادثة بالفرنسية', '', 'fr', null, 2),
+        ], {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(PublicMemberScreen));
+    expect(Directionality.of(context), TextDirection.rtl);
+    expect(find.text(context.l.profile), findsOneWidget);
+    await tester.scrollUntilVisible(find.text(context.l.joinLiveRoom), 120);
+    expect(find.text(context.l.joinLiveRoom).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a joined profile room offers Return to room', (tester) async {
+    final transport = MockClient((_) async => http.Response('', 404));
+    final voice = LiveVoice(RoomApi(_api(transport)))..roomId = 'room-live';
+    addTearDown(transport.close);
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(
+      _app(
+        userApi: _api(transport),
+        roomApi: _api(transport),
+        voice: voice,
+        initialLocation: '/people/member-1',
+        directory: const LiveDirectoryUpdate([
+          ListedRoom('room-live', 'Evening French practice', '', 'fr', null, 2),
+        ], {}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Return to room').hitTestable(), findsOneWidget);
+    expect(find.text('Join live room'), findsNothing);
+    await tester.tap(find.text('Return to room'));
+    await tester.pumpAndSettle();
+    expect(find.text('Room room-live'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a public profile can be joined while its owner is live', (
     tester,
   ) async {
@@ -922,8 +1145,7 @@ void main() {
 
     expect(find.text('Hana'), findsOneWidget);
     expect(find.text('Follow back'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Join live room'), 160);
-    expect(find.text('Join live room'), findsOneWidget);
+    expect(find.text('Join live room').hitTestable(), findsOneWidget);
     expect(find.text('Evening French practice'), findsOneWidget);
     expect(find.text('2 participants'), findsOneWidget);
     expect(find.text('Unrelated room'), findsNothing);
@@ -1065,7 +1287,10 @@ void main() {
         publicMemberProvider('member-1').future,
       );
 
-      expect(profile.liveRoomId, 'room-live');
+      expect(
+        await container.read(publicMemberLiveRoomProvider('member-1').future),
+        'room-live',
+      );
       expect(profile.followsMe, isTrue);
       expect(
         requests.map((request) => '${request.method} ${request.url.path}'),

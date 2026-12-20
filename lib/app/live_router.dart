@@ -21,6 +21,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_scre
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/people/presentation/screens/member_directory_screen.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
+import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/account_profile_screen.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/notebook_screen.dart';
 import 'package:sadafm_mobile/features/achievements/presentation/screens/earned_badges_screen.dart';
@@ -107,7 +108,15 @@ final liveRouterProvider = Provider((ref) {
           ),
           GoRoute(
             path: '/people/:id',
-            builder: (c, s) => PublicMemberScreen(s.pathParameters['id']!),
+            builder: (_, state) {
+              final id = state.pathParameters['id']!;
+              final seed = state.extra;
+              return PublicMemberScreen(
+                id,
+                key: ValueKey(id),
+                preview: seed is MemberSummary && seed.id == id ? seed : null,
+              );
+            },
           ),
           GoRoute(
             path: '/blocks',
@@ -151,6 +160,7 @@ class _FrameState extends ConsumerState<_LiveFrame> {
         ref.invalidate(dmUnreadProvider);
         ref.invalidate(dmInboxProvider);
         ref.invalidate(memberPageProvider);
+        ref.invalidate(publicMemberLiveRoomProvider);
         ref.invalidate(accountPreferencesProvider);
         final voice = ref.read(liveVoiceProvider);
         unawaited(voice.refreshBluetoothPermission());
@@ -188,6 +198,7 @@ class _FrameState extends ConsumerState<_LiveFrame> {
           followsMe: signal.followsMe!,
         ));
         ref.invalidate(publicMemberProvider(id));
+        ref.invalidate(publicMemberLiveRoomProvider(id));
         ref.invalidate(memberPageProvider);
       } else {
         if (signal.refresh) {

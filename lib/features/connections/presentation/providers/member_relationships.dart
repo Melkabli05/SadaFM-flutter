@@ -105,23 +105,33 @@ final publicMemberProvider = FutureProvider.autoDispose.family((
   final response = await ProfileApi(ref.watch(userClientProvider)).profile(id);
   final data = response.data as Map<String, dynamic>,
       stats = data['socialStats'] as Map<String, dynamic>;
-  String? liveRoomId;
-  try {
-    final presence =
-        (await PresenceApi(ref.watch(roomClientProvider)).presence(id)).data
-            as Map<String, dynamic>;
-    if (presence['live'] == true && presence['roomId'] is String) {
-      liveRoomId = presence['roomId'] as String;
-    }
-  } catch (_) {}
+  final member = MemberProfile.fromJson(data);
+  if (member.id != id) {
+    throw const FormatException('Public profile does not match the request');
+  }
   return (
-    member: MemberProfile.fromJson(data),
+    member: member,
     following: stats['followedByMe'] as bool,
     followers: stats['followerCount'] as int,
     followsMe: stats['followsMe'] == true,
-    liveRoomId: liveRoomId,
   );
 }, retry: (_, _) => null);
+
+// A slow or unavailable presence lookup must never block public identity.
+final publicMemberLiveRoomProvider = FutureProvider.autoDispose
+    .family<String?, String>((ref, id) async {
+      final response = await PresenceApi(ref.watch(roomClientProvider))
+          .presence(id);
+      final data = response.data;
+      if (data is Map<String, dynamic> &&
+          data['live'] == true &&
+          data['roomId'] is String) {
+        final roomId = data['roomId'] as String;
+        if (roomId.isNotEmpty) return roomId;
+      }
+      return null;
+    }, retry: (_, _) => null);
+
 final blockedMembersProvider = FutureProvider.autoDispose((ref) async {
   final response = await ConnectionsApi(ref.watch(userClientProvider)).blocks();
   return [

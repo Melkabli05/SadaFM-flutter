@@ -60,13 +60,16 @@ class MemberIdentityHeader extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        name,
-                        style:
-                            (compactPublic
-                                    ? context.text.profileName
-                                    : context.text.brandTitle)
-                                ?.copyWith(color: context.colors.onSurface),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          name,
+                          style:
+                              (compactPublic
+                                      ? context.text.profileName
+                                      : context.text.brandTitle)
+                                  ?.copyWith(color: context.colors.onSurface),
+                        ),
                       ),
                       Wrap(
                         spacing: Space.sm,
@@ -109,6 +112,7 @@ class MemberIdentityHeader extends StatelessWidget {
                         _LanguagePair(
                           spoken: spokenLanguages,
                           learning: learningLanguages,
+                          showRoles: compactPublic,
                         ),
                       ],
                     ],
@@ -132,10 +136,15 @@ class MemberIdentityHeader extends StatelessWidget {
 }
 
 class _LanguagePair extends StatelessWidget {
-  const _LanguagePair({required this.spoken, required this.learning});
+  const _LanguagePair({
+    required this.spoken,
+    required this.learning,
+    required this.showRoles,
+  });
 
   final List<String> spoken;
   final List<String> learning;
+  final bool showRoles;
 
   @override
   Widget build(BuildContext context) {
@@ -151,14 +160,24 @@ class _LanguagePair extends StatelessWidget {
           _LanguageChip(
             language: languageLabel(context, spoken.first),
             role: context.l.theySpeak,
+            visibleLabel: showRoles
+                ? context.l.peopleSpeaksLabel(
+                    languageLabel(context, spoken.first),
+                  )
+                : null,
             accent: SadaAccent.ocean,
           ),
-        if (spoken.isNotEmpty && learning.isNotEmpty)
+        if (!showRoles && spoken.isNotEmpty && learning.isNotEmpty)
           const ExcludeSemantics(child: Icon(Icons.compare_arrows, size: 15)),
         if (learning.isNotEmpty)
           _LanguageChip(
             language: languageLabel(context, learning.first),
             role: context.l.theyAreLearning,
+            visibleLabel: showRoles
+                ? context.l.peopleLearningLabel(
+                    languageLabel(context, learning.first),
+                  )
+                : null,
             accent: SadaAccent.lavender,
           ),
         if (extra > 0)
@@ -179,11 +198,13 @@ class _LanguageChip extends StatelessWidget {
     required this.language,
     required this.role,
     required this.accent,
+    this.visibleLabel,
   });
 
   final String language;
   final String role;
   final SadaAccent accent;
+  final String? visibleLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +223,7 @@ class _LanguageChip extends StatelessWidget {
             vertical: Space.xs,
           ),
           child: Text(
-            language,
+            visibleLabel ?? language,
             style: context.text.labelMedium?.copyWith(color: tone.onContainer),
           ),
         ),
