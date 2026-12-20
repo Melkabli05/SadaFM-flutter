@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/app/live_router.dart';
+import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/core/network/server_events.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -322,6 +324,123 @@ void main() {
       expect(readCount, 1);
       expect(find.text('Opened thread'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Alerts opens its preferences directly and Back restores the inbox',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      var privateMessages = true;
+      final patches = <Object?>[];
+      final client = MockClient((request) async {
+        switch (request.url.path) {
+          case '/api/v1/notifications':
+            expect(request.method, 'GET');
+            return http.Response('{"content":[]}', 200);
+          case '/api/v1/notifications/unread-count':
+          case '/api/v1/dm/unread-count':
+            expect(request.method, 'GET');
+            return http.Response('{"count":0}', 200);
+          case '/api/v1/users/me/preferences':
+            if (request.method == 'PATCH') {
+              patches.add(jsonDecode(request.body));
+              privateMessages = false;
+            } else {
+              expect(request.method, 'GET');
+            }
+            return http.Response(
+              jsonEncode({
+                'theme': 'DARK',
+                'uiLanguage': 'ar',
+                'notifications': {'privateMessages': privateMessages},
+              }),
+              200,
+            );
+          default:
+            fail('Unexpected request: ${request.method} ${request.url}');
+        }
+      });
+      addTearDown(client.close);
+      final api = ApiClient(
+        origin: Uri.https('service.test'),
+        client: client,
+        accessToken: () async => 'fixture',
+      );
+      final container = ProviderContainer(
+        overrides: [
+          configurationProvider.overrideWithValue(
+            const MobileConfiguration(
+              'auth.test',
+              'fixture',
+              'https://service.test',
+              'https://service.test',
+              'https://rooms.test',
+            ),
+          ),
+          sessionProvider.overrideWith(_InviteAlertSession.new),
+          memberProfileProvider.overrideWith(_AlertViewer.new),
+          userClientProvider.overrideWithValue(api),
+          roomClientProvider.overrideWithValue(api),
+          inboxEventsProvider.overrideWith((_) => const Stream.empty()),
+        ],
+      );
+      addTearDown(container.dispose);
+      final router = container.read(liveRouterProvider);
+      router.go('/alerts');
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: SadaTheme.dark,
+            locale: const Locale('ar'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.6)),
+              child: child!,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final strings = tester.element(find.byType(LiveAlertsView)).l;
+      final unread = find.byKey(const ValueKey(NotificationFilter.unread));
+      await tester.ensureVisible(unread);
+      await tester.tap(unread);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(unread).selected, isTrue);
+      await tester.tap(find.byTooltip(strings.moreActions));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(strings.notificationSettings));
+      await tester.pumpAndSettle();
+      expect(find.text(strings.notificationSettings), findsOneWidget);
+      expect(find.text(strings.appearance), findsNothing);
+      expect(find.text(strings.settingsAccount), findsNothing);
+      expect(patches, isEmpty);
+      final messages = find.widgetWithText(
+        SwitchListTile,
+        strings.privateMessageAlerts,
+      );
+      await tester.tap(messages);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(messages).value, isFalse);
+      expect(patches, [
+        {
+          'notifications': {'privateMessages': false},
+        },
+      ]);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveAlertsView), findsOneWidget);
+      expect(tester.widget<ChoiceChip>(unread).selected, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
     },
   );
 

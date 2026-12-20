@@ -810,3 +810,11 @@ Matched both owner-profile references: identity with saved country and language 
 - The Flutter Alerts overflow now offers Message on follower and direct room-invite alerts, matching mobile web. It excludes self and missing actor IDs, retains existing profile-availability rules, and asks the existing DM endpoint to resolve an authorized thread. It never sends a message. A refused or mismatched chat leaves the alert unchanged; navigation requires the initiating account and Alerts route still to be current.
 - Valid opens hand off to the existing chat route and then mark an unread alert read. No authorization, blocking, chat request, or delivery rules changed.
 - Linux `SADA_PUB_OFFLINE=1 ./scripts/verify.sh` checked formatting, analysis and 334 tests. Added scenarios for eligibility and an actual alert-menu flow through refusal, retry, authorized chat navigation, and post-open read handling. No staging or physical devices were used.
+
+## 2026-12-20 · Notification settings from Alerts
+
+- Compared the current Angular Alerts menu, which opens the dedicated account Notifications page. Flutter's Alerts menu now opens a focused notification settings screen with the existing Messaging, Rooms & people, and Delivery controls, rather than a collapsed Settings overview. Settings reached from Profile is unchanged.
+- Both Flutter entry points reuse the same account preferences, Device push, and Quiet hours components. Entering the page does not alter notification preferences, request device permissions or mark alerts read.
+- The focused Alerts and Settings widget suites passed (14 tests). The new test exercises the signed-in production router at 320 dp in dark Arabic RTL with enlarged text: one tap opens the focused preferences; changing Private message alerts sends only its existing merge-patch field; Back preserves the inbox filter. No staging, native push delivery or physical-device checks were run.
+
+- Linux Flutter 3.50.3: `SADA_PUB_OFFLINE=1 ./scripts/verify.sh` passed source boundaries, locked dependency resolution, localization, formatting, static analysis and all 335 tests.

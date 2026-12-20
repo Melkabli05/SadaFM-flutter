@@ -14,7 +14,10 @@ import 'package:sadafm_mobile/features/settings/presentation/widgets/quiet_hours
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/device_push_tile.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
-  const AccountSettingsScreen({super.key});
+  const AccountSettingsScreen({this.notificationsOnly = false, super.key});
+
+  final bool notificationsOnly;
+
   @override
   ConsumerState<AccountSettingsScreen> createState() => _SettingsState();
 }
@@ -112,10 +115,17 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final voice = ref.watch(liveVoiceProvider);
+    final notificationsOnly = widget.notificationsOnly;
+    final voice = notificationsOnly ? null : ref.watch(liveVoiceProvider);
     final preferencesState = ref.watch(accountPreferencesProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(context.l.settings)),
+      appBar: AppBar(
+        title: Text(
+          notificationsOnly
+              ? context.l.notificationSettings
+              : context.l.settings,
+        ),
+      ),
       body: SafeArea(
         child: PageBody(
           children: [
@@ -128,6 +138,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
               data: (preferences) => AccountPreferencesForm(
                 preferences: preferences,
                 isSaving: saving,
+                notificationsOnly: notificationsOnly,
                 onUpdate: update,
                 onOpenBlocked: () => context.push('/blocks'),
                 devicePush: const DevicePushTile(),
@@ -137,69 +148,71 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: Space.lg),
-            SettingsSection(
-              key: const PageStorageKey('settings-account'),
-              title: context.l.settingsAccount,
-              summary: context.l.settingsAccountSummary,
-              icon: Icons.person_outline,
-              tone: context.colors.tertiaryContainer,
-              onTone: context.colors.onTertiaryContainer,
-              children: [
-                if (preferencesState.hasValue)
-                  ListTile(
-                    leading: const Icon(Icons.settings_backup_restore),
-                    title: Text(context.l.restorePreferences),
-                    onTap: saving ? null : restorePreferences,
-                  ),
-                if (!preferencesState.hasValue)
-                  ListTile(
-                    leading: const Icon(Icons.block),
-                    title: Text(context.l.blockedPeople),
-                    onTap: () => context.push('/blocks'),
-                  ),
-                ListenableBuilder(
-                  listenable: voice,
-                  builder: (context, _) {
-                    if (voice.roomId == null && !voice.busy) {
-                      return FilledButton.tonal(
-                        onPressed: saving ? null : deleteAccount,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: context.colors.errorContainer,
-                          foregroundColor: context.colors.onErrorContainer,
-                        ),
-                        child: Text(context.l.deleteAccount),
-                      );
-                    }
-                    return ListTile(
-                      leading: Icon(
-                        Icons.info_outline,
-                        color: context.colors.error,
-                      ),
-                      title: Text(context.l.leaveRoomBeforeAccountDelete),
-                      trailing: voice.roomId == null
-                          ? null
-                          : TextButton(
-                              onPressed: () => context.push(
-                                '/room/${Uri.encodeComponent(voice.roomId!)}',
-                              ),
-                              child: Text(context.l.returnRoom),
-                            ),
-                    );
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: Space.lg),
-            const Card(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+            if (voice != null) ...[
+              const SizedBox(height: Space.lg),
+              SettingsSection(
+                key: const PageStorageKey('settings-account'),
+                title: context.l.settingsAccount,
+                summary: context.l.settingsAccountSummary,
+                icon: Icons.person_outline,
+                tone: context.colors.tertiaryContainer,
+                onTone: context.colors.onTertiaryContainer,
                 children: [
-                  PublicResourceLink(PublicResource.privacy),
-                  PublicResourceLink(PublicResource.about),
+                  if (preferencesState.hasValue)
+                    ListTile(
+                      leading: const Icon(Icons.settings_backup_restore),
+                      title: Text(context.l.restorePreferences),
+                      onTap: saving ? null : restorePreferences,
+                    ),
+                  if (!preferencesState.hasValue)
+                    ListTile(
+                      leading: const Icon(Icons.block),
+                      title: Text(context.l.blockedPeople),
+                      onTap: () => context.push('/blocks'),
+                    ),
+                  ListenableBuilder(
+                    listenable: voice,
+                    builder: (context, _) {
+                      if (voice.roomId == null && !voice.busy) {
+                        return FilledButton.tonal(
+                          onPressed: saving ? null : deleteAccount,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: context.colors.errorContainer,
+                            foregroundColor: context.colors.onErrorContainer,
+                          ),
+                          child: Text(context.l.deleteAccount),
+                        );
+                      }
+                      return ListTile(
+                        leading: Icon(
+                          Icons.info_outline,
+                          color: context.colors.error,
+                        ),
+                        title: Text(context.l.leaveRoomBeforeAccountDelete),
+                        trailing: voice.roomId == null
+                            ? null
+                            : TextButton(
+                                onPressed: () => context.push(
+                                  '/room/${Uri.encodeComponent(voice.roomId!)}',
+                                ),
+                                child: Text(context.l.returnRoom),
+                              ),
+                      );
+                    },
+                  ),
                 ],
               ),
-            ),
+              const SizedBox(height: Space.lg),
+              const Card(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PublicResourceLink(PublicResource.privacy),
+                    PublicResourceLink(PublicResource.about),
+                  ],
+                ),
+              ),
+            ],
             if (saving) const LinearProgressIndicator(),
             if (error != null)
               Semantics(

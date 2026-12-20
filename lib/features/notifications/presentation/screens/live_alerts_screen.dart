@@ -452,7 +452,7 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
           }
         },
         onClearHistory: () => unawaited(_clearHistory()),
-        onOpenSettings: () => context.push('/settings'),
+        onOpenSettings: () => context.push('/settings/notifications'),
         onRetry: _retry,
         onRetryStream: () => ref.invalidate(inboxEventsProvider),
         onLoadMore: () {

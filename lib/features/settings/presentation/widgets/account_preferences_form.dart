@@ -20,6 +20,7 @@ class AccountPreferencesForm extends StatelessWidget {
     required this.isSaving,
     required this.onUpdate,
     required this.onOpenBlocked,
+    this.notificationsOnly = false,
     this.devicePush,
     this.quietHours,
     super.key,
@@ -29,11 +30,16 @@ class AccountPreferencesForm extends StatelessWidget {
   final bool isSaving;
   final AccountPreferenceUpdate onUpdate;
   final VoidCallback onOpenBlocked;
+  final bool notificationsOnly;
   final Widget? devicePush;
   final Widget? quietHours;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => notificationsOnly
+      ? _buildNotificationSection(context)
+      : _buildSections(context);
+
+  Widget _buildSections(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       SettingsSection(

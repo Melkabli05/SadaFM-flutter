@@ -96,6 +96,11 @@ final liveRouterProvider = Provider((ref) {
             builder: (c, s) => const AccountSettingsScreen(),
           ),
           GoRoute(
+            path: '/settings/notifications',
+            builder: (c, s) =>
+                const AccountSettingsScreen(notificationsOnly: true),
+          ),
+          GoRoute(
             path: '/achievements',
             builder: (c, s) => const EarnedBadgesScreen(),
           ),
