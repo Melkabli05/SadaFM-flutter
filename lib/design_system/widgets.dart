@@ -137,8 +137,9 @@ class PersonAvatar extends StatelessWidget {
                   height: radius * 2,
                   fit: BoxFit.cover,
                   loadingBuilder: (context, child, progress) =>
-                      progress == null ? child : initials,
-                  errorBuilder: (context, error, stackTrace) => initials,
+                      progress == null ? child : Center(child: initials),
+                  errorBuilder: (context, error, stackTrace) =>
+                      Center(child: initials),
                 ),
               ),
       ),
