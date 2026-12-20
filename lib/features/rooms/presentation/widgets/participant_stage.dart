@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 
@@ -128,7 +129,7 @@ class _SpeakerTile extends StatelessWidget {
       Stack(
         clipBehavior: Clip.none,
         children: [
-          PersonAvatar(name, radius: 22),
+          PersonAvatar(name, radius: 22, imageUrl: demoAvatarFor(name)),
           if (muted case final micOff?)
             PositionedDirectional(
               end: -2,

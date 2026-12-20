@@ -10,6 +10,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
+import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
 
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
@@ -165,11 +166,15 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                     room.language,
                     room.host,
                     room.count,
-                    null,
+                    demoAvatarFor(room.host),
                     [
                       for (final name in room.speakers)
                         if (name != room.host)
-                          RoomSpeakerPreview('speaker-$name', name, null),
+                          RoomSpeakerPreview(
+                            'speaker-$name',
+                            name,
+                            demoAvatarFor(name),
+                          ),
                     ],
                   ),
                   imageOrigin: Uri(),
