@@ -287,7 +287,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               const SizedBox(height: Space.sm),
               for (final p in onlineNow)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: Space.sm + 2),
+                  padding: const EdgeInsets.only(bottom: Space.sm),
                   child: _PartnerCard(
                     person: p,
                     meta: _demoMeta[p.id],
@@ -309,7 +309,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               const SizedBox(height: Space.sm),
               for (final p in others)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: Space.sm + 2),
+                  padding: const EdgeInsets.only(bottom: Space.sm),
                   child: _PartnerCard(
                     person: p,
                     meta: _demoMeta[p.id],
@@ -384,15 +384,7 @@ class _ExpressiveFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final reduceMotion = SadaMotion.shouldReduceMotion(context);
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(selected ? 999 : 14),
-      side: BorderSide(
-        color: selected
-            ? colors.primary
-            : colors.outlineVariant.withValues(alpha: 0.6),
-        width: selected ? 1.5 : 1,
-      ),
-    );
+    final shape = selected ? SadaShapes.pill : SadaShapes.large;
     final flagCode = flagCountryCode;
     return AnimatedContainer(
       duration: reduceMotion ? Duration.zero : SadaMotion.standard,
@@ -411,11 +403,11 @@ class _ExpressiveFilterChip extends StatelessWidget {
           customBorder: shape,
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40),
+            constraints: const BoxConstraints(minHeight: Space.xxxxl),
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: Space.md,
-                vertical: Space.xs + 2,
+                vertical: Space.compact,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -576,12 +568,12 @@ class _LiveRoomPeekButton extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(
-            horizontal: Space.sm + 2,
-            vertical: Space.xs + 2,
+            horizontal: Space.md,
+            vertical: Space.compact,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
-            spacing: Space.xs + 2,
+            spacing: Space.compact,
             children: [
               Icon(Icons.graphic_eq, size: 15, color: ocean.ink),
               Flexible(
@@ -634,15 +626,14 @@ class _PartnerCard extends StatelessWidget {
     final colors = context.colors;
     final ocean = SadaAccent.ocean.colors(colors);
     final inRoom = liveRoom != null;
-    final cardShape = RoundedRectangleBorder(
-      borderRadius: const BorderRadius.all(Radius.circular(24)),
-      side: BorderSide(
-        color: inRoom
-            ? ocean.ink.withValues(alpha: 0.45)
-            : colors.outlineVariant.withValues(alpha: 0.35),
-        width: inRoom ? 1.25 : 1,
-      ),
-    );
+    final cardShape = inRoom
+        ? SadaShapes.surface.copyWith(
+            side: BorderSide(
+              color: ocean.ink.withValues(alpha: 0.5),
+              width: 1.5,
+            ),
+          )
+        : SadaShapes.surface;
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
@@ -697,7 +688,7 @@ class _PartnerCard extends StatelessWidget {
                 ],
               ),
               if (meta?.bio case final bio?) ...[
-                const SizedBox(height: Space.xs + 2),
+                const SizedBox(height: Space.compact),
                 Text(
                   bio,
                   maxLines: 1,
@@ -745,7 +736,7 @@ class _QuickHiButtonState extends State<_QuickHiButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _wave = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 420),
+    duration: SadaMotion.extended,
   );
   late final Animation<double> _angle = TweenSequence<double>([
     TweenSequenceItem(
@@ -795,18 +786,13 @@ class _QuickHiButtonState extends State<_QuickHiButton>
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final amber = SadaAccent.amber.colors(colors);
+    // Coral = social energy (waving hi); positive = confirmed sent state.
+    final coral = SadaAccent.coral.colors(colors);
     final positive = SadaAccent.positive.colors(colors);
     final reduceMotion = SadaMotion.shouldReduceMotion(context);
     final sent = widget.sent;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(sent ? 999 : 14),
-      side: BorderSide(
-        color: (sent ? positive.ink : amber.ink).withValues(alpha: 0.35),
-        width: 1,
-      ),
-    );
-    final duration = reduceMotion ? Duration.zero : SadaMotion.standard;
+    final shape = sent ? SadaShapes.pill : SadaShapes.large;
+    final duration = SadaMotion.duration(context, SadaMotion.standard);
 
     return Semantics(
       button: true,
@@ -820,7 +806,7 @@ class _QuickHiButtonState extends State<_QuickHiButton>
             duration: duration,
             curve: SadaMotion.spatialCurve,
             decoration: ShapeDecoration(
-              color: sent ? positive.container : amber.container,
+              color: sent ? positive.container : coral.container,
               shape: shape,
             ),
             child: Material(
@@ -857,7 +843,7 @@ class _QuickHiButtonState extends State<_QuickHiButton>
                               child: Icon(
                                 Icons.waving_hand_outlined,
                                 size: 20,
-                                color: amber.ink,
+                                color: coral.ink,
                               ),
                             ),
                     ),
@@ -889,10 +875,7 @@ class _LanguageFlagPill extends StatelessWidget {
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: const BorderRadius.all(Radius.circular(999)),
-          side: BorderSide(color: ink.withValues(alpha: 0.2), width: 1),
-        ),
+        shape: SadaShapes.pill,
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
