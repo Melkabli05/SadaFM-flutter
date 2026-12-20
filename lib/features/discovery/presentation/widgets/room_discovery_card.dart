@@ -266,22 +266,35 @@ class RoomDiscoveryCard extends StatelessWidget {
 
     final languagePill = DecoratedBox(
       decoration: ShapeDecoration(
-        color: currentRoom ? ocean.container : colors.secondaryContainer,
-        shape: SadaShapes.pill,
+        color: ocean.container,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(999)),
+          side: BorderSide(
+            color: currentRoom
+                ? ocean.ink
+                : ocean.ink.withValues(alpha: 0.2),
+            width: currentRoom ? 1.25 : 1,
+          ),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: Space.sm,
           vertical: Space.xxs + 1,
         ),
-        child: Text(
-          languageLabel(context, room.language),
-          style: context.text.labelMedium?.copyWith(
-            color: currentRoom
-                ? ocean.onContainer
-                : colors.onSecondaryContainer,
-            fontWeight: FontWeight.w600,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xs,
+          children: [
+            Icon(Icons.language_rounded, size: 14, color: ocean.ink),
+            Text(
+              languageLabel(context, room.language),
+              style: context.text.labelMedium?.copyWith(
+                color: ocean.onContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );
