@@ -225,7 +225,11 @@ void main() {
         tester.element(find.byType(PeopleScreen)),
       )!;
       final hi = find.byTooltip(labels.peopleQuickHiTo('Chadia'));
-      await tester.scrollUntilVisible(hi, 120);
+      await tester.scrollUntilVisible(
+        hi,
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.tap(hi);

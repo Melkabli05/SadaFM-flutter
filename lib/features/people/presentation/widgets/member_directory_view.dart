@@ -228,7 +228,7 @@ class MemberDirectoryView extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: Space.sm),
-                _PeopleModes(view: view, onSelectView: onSelectView),
+                PeopleModeTabs(view: view, onSelectView: onSelectView),
                 if (!browsing && filterCount > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: Space.xs),
@@ -480,8 +480,12 @@ class MemberDirectoryView extends StatelessWidget {
   }
 }
 
-class _PeopleModes extends StatelessWidget {
-  const _PeopleModes({required this.view, required this.onSelectView});
+class PeopleModeTabs extends StatelessWidget {
+  const PeopleModeTabs({
+    required this.view,
+    required this.onSelectView,
+    super.key,
+  });
 
   final String view;
   final ValueChanged<String> onSelectView;
