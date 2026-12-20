@@ -73,6 +73,55 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     }
   }
 
+  Future<void> _showPreviewGifPicker() async {
+    const items = [
+      ('🎉 Welcome!', 'celebration'),
+      ('👏 Great point!', 'applause'),
+      ('😂 So funny', 'laugh'),
+      ('🔥 Love that', 'fire'),
+      ('☕ Good vibes', 'coffee'),
+      ('💡 Nice tip!', 'idea'),
+    ];
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.md,
+            0,
+            Space.md,
+            Space.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.sm,
+            children: [
+              Text(context.l.gif, style: context.text.titleMedium),
+              Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.sm,
+                children: [
+                  for (final (label, _) in items)
+                    ActionChip(
+                      label: Text(label),
+                      onPressed: () => Navigator.pop(sheetContext, label),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted &&
+        picked != null &&
+        ref.read(roomSessionProvider).room?.id == widget.id) {
+      ref.read(roomSessionProvider.notifier).comment(picked);
+    }
+  }
+
   Future<void> _showRoomReactions() async {
     const emojis = ['👏', '❤️', '🔥', '😂', '😮', '🙌', '✨', '💡'];
     await showModalBottomSheet<void>(
@@ -438,9 +487,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   activityLive: hasActivity,
                   onOpenGames: chooseActivity,
                   onOpenReactions: _showRoomReactions,
-                  onOpenGif: () => ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.l.gif)),
-                  ),
+                  onOpenGif: _showPreviewGifPicker,
                 ),
               ],
             ),

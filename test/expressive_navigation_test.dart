@@ -99,6 +99,92 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('re-tapping the selected tab does not call onSelect', (
+    tester,
+  ) async {
+    viewport(tester, 400);
+    final selected = <int>[];
+    await tester.pumpWidget(app(select: selected.add, create: () {}));
+    await tester.tap(find.byKey(const ValueKey('sada-nav-destination-0')));
+    await tester.pumpAndSettle();
+    expect(selected, isEmpty);
+  });
+
+  testWidgets('horizontal capsule drag commits on release and cancels off-bar', (
+    tester,
+  ) async {
+    viewport(tester, 400);
+    final selected = <int>[];
+    await tester.pumpWidget(app(select: selected.add, create: () {}));
+    final capsule = find.byKey(const ValueKey('sada-nav-capsule'));
+    final rect = tester.getRect(capsule);
+
+    // Drag vertically off the bar -> cancels without switching.
+    final cancelGesture = await tester.startGesture(
+      Offset(rect.left + 40, rect.center.dy),
+    );
+    await cancelGesture.moveBy(const Offset(40, -90));
+    await tester.pump();
+    await cancelGesture.up();
+    await tester.pumpAndSettle();
+    expect(selected, isEmpty);
+
+    // Deliberate horizontal drag from tab 0 to the far right -> commits last tab.
+    final dragGesture = await tester.startGesture(
+      Offset(rect.left + 30, rect.center.dy),
+    );
+    await dragGesture.moveBy(const Offset(60, 0));
+    await tester.pump();
+    await dragGesture.moveTo(Offset(rect.right - 25, rect.center.dy));
+    await tester.pump();
+    // Should NOT commit until release.
+    expect(selected, isEmpty);
+    await dragGesture.up();
+    await tester.pumpAndSettle();
+    expect(selected, [3]);
+  });
+
+  testWidgets('quick flick moves one adjacent tab and never wraps', (
+    tester,
+  ) async {
+    viewport(tester, 400);
+    final selected = <int>[];
+    await tester.pumpWidget(app(select: selected.add, create: () {}));
+    final tab0 = find.byKey(const ValueKey('sada-nav-destination-0'));
+
+    // At tab 0, flicking left must NOT wrap to tab 3.
+    await tester.fling(tab0, const Offset(-40, 0), 800);
+    await tester.pumpAndSettle();
+    expect(selected, isEmpty);
+
+    // Flicking right moves from tab 0 to tab 1.
+    await tester.fling(tab0, const Offset(40, 0), 800);
+    await tester.pumpAndSettle();
+    expect(selected, [1]);
+  });
+
+  testWidgets('RTL capsule drag mirrors visual tab order', (tester) async {
+    viewport(tester, 400);
+    final selected = <int>[];
+    await tester.pumpWidget(
+      app(select: selected.add, create: () {}, rtl: true),
+    );
+    final capsule = find.byKey(const ValueKey('sada-nav-capsule'));
+    final rect = tester.getRect(capsule);
+
+    // In RTL, tab 0 is on the right and tab 3 is on the left.
+    final dragGesture = await tester.startGesture(
+      Offset(rect.right - 30, rect.center.dy),
+    );
+    await dragGesture.moveBy(const Offset(-60, 0));
+    await tester.pump();
+    await dragGesture.moveTo(Offset(rect.left + 25, rect.center.dy));
+    await tester.pump();
+    await dragGesture.up();
+    await tester.pumpAndSettle();
+    expect(selected, [3]);
+  });
 }
 
 class _NavFixture extends StatefulWidget {

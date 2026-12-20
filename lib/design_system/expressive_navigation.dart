@@ -130,6 +130,8 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
 
   final _capsuleKey = GlobalKey();
   int? _previewIndex;
+  double _dragStartX = 0;
+  double _dragStartY = 0;
   double _dragTotalDx = 0;
   double _dragTotalDy = 0;
   bool _dragCancelled = false;
@@ -152,6 +154,8 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
   void _onDragStart(DragStartDetails details) {
     final box = _capsuleKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
+    _dragStartX = details.localPosition.dx;
+    _dragStartY = details.localPosition.dy;
     _dragTotalDx = 0;
     _dragTotalDy = 0;
     _dragCancelled = false;
@@ -164,9 +168,9 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
   void _onDragUpdate(DragUpdateDetails details) {
     final box = _capsuleKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
-    _dragTotalDx += details.delta.dx;
-    _dragTotalDy += details.delta.dy;
     final pos = details.localPosition;
+    _dragTotalDx = pos.dx - _dragStartX;
+    _dragTotalDy = pos.dy - _dragStartY;
     // Cancel if the finger drifts off the bar or if vertical travel competes.
     final verticalCompetes =
         _dragTotalDy.abs() > 8 && _dragTotalDx.abs() < _dragTotalDy.abs() * 1.4;
