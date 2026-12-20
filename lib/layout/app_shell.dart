@@ -73,6 +73,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
 
     void select(int index) {
+      if (index == shell.currentIndex) return;
       // Always start Rooms (or any tab) with the capsule visible.
       ref.read(roomsNavTuckProvider.notifier).reveal();
       shell.goBranch(index, initialLocation: false);

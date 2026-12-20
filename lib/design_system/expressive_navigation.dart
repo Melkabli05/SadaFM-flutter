@@ -18,16 +18,73 @@ Widget sadaNavigationBadge(
   if (count <= 0) return child;
   final backgroundColor = communication ? context.colors.primary : null;
   final textColor = communication ? context.colors.onPrimary : null;
-  if (MediaQuery.textScalerOf(context).scale(12) >= 21) {
-    return Badge(backgroundColor: backgroundColor, child: child);
-  }
-  return Badge.count(
-    count: count,
-    maxCount: 99,
-    backgroundColor: backgroundColor,
-    textColor: textColor,
-    child: child,
+  final isDot = MediaQuery.textScalerOf(context).scale(12) >= 21;
+  final badge = isDot
+      ? Badge(backgroundColor: backgroundColor, child: child)
+      : Badge.count(
+          count: count,
+          maxCount: 99,
+          backgroundColor: backgroundColor,
+          textColor: textColor,
+          child: child,
+        );
+  // One-shot entrance when a badge appears (0 -> >0); count updates stay quiet.
+  return _OneShotBadgeEntrance(
+    key: ValueKey('nav-badge-${icon.codePoint}-$communication'),
+    child: badge,
   );
+}
+
+class _OneShotBadgeEntrance extends StatefulWidget {
+  const _OneShotBadgeEntrance({required this.child, super.key});
+  final Widget child;
+
+  @override
+  State<_OneShotBadgeEntrance> createState() => _OneShotBadgeEntranceState();
+}
+
+class _OneShotBadgeEntranceState extends State<_OneShotBadgeEntrance>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: SadaMotion.standard,
+  );
+  late final Animation<double> _curved = CurvedAnimation(
+    parent: _controller,
+    curve: SadaMotion.spatialCurve,
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_started) {
+      _started = true;
+      if (SadaMotion.shouldReduceMotion(context)) {
+        _controller.value = 1;
+      } else {
+        _controller.forward();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (SadaMotion.shouldReduceMotion(context)) return widget.child;
+    return FadeTransition(
+      opacity: _curved,
+      child: ScaleTransition(
+        scale: Tween<double>(begin: 0.72, end: 1.0).animate(_curved),
+        child: widget.child,
+      ),
+    );
+  }
 }
 
 /// Presentation only. Branch selection and Create are owned by the app shell.
@@ -93,6 +150,9 @@ class SadaExpressiveNavigation extends StatelessWidget {
     }
     return total + (showCreate ? createExtent + Space.sm : 0) + Space.xs * 4;
   }
+
+  static const _pressDuration = Duration(milliseconds: 80);
+  static const _selectionDuration = Duration(milliseconds: 220);
 
   @override
   Widget build(BuildContext context) {
@@ -288,7 +348,7 @@ class SadaExpressiveNavigation extends StatelessWidget {
                               key: ValueKey('sada-nav-motion-$i'),
                               duration: SadaMotion.duration(
                                 context,
-                                SadaMotion.emphasized,
+                                _selectionDuration,
                               ),
                               curve: SadaMotion.spatialCurve,
                               tween: Tween(
@@ -355,88 +415,200 @@ class SadaExpressiveNavigation extends StatelessWidget {
     bool labeled = false,
     double labelProgress = 0,
     double labelWidth = 0,
-  }) {
-    final destination = destinations[index];
-    final selected = index == selectedIndex;
+  }) => _NavDestinationTile(
+    index: index,
+    destination: destinations[index],
+    selected: index == selectedIndex,
+    onSelect: onSelect,
+    labeled: labeled,
+    labelProgress: labelProgress,
+    labelWidth: labelWidth,
+  );
+}
+
+class _NavDestinationTile extends StatefulWidget {
+  const _NavDestinationTile({
+    required this.index,
+    required this.destination,
+    required this.selected,
+    required this.onSelect,
+    this.labeled = false,
+    this.labelProgress = 0,
+    this.labelWidth = 0,
+  });
+
+  final int index;
+  final ({String label, String? hint, Widget icon, Widget selectedIcon})
+  destination;
+  final bool selected;
+  final ValueChanged<int> onSelect;
+  final bool labeled;
+  final double labelProgress;
+  final double labelWidth;
+
+  @override
+  State<_NavDestinationTile> createState() => _NavDestinationTileState();
+}
+
+class _NavDestinationTileState extends State<_NavDestinationTile> {
+  bool _pressed = false;
+
+  void _handleTap() {
+    // Re-tapping the active tab gives press feedback without replaying
+    // selection animation, reloading the page, or jumping the list.
+    if (widget.selected) return;
+    widget.onSelect(widget.index);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = SadaMotion.shouldReduceMotion(context);
+    final selected = widget.selected;
     final foreground = selected
         ? context.colors.onPrimaryContainer
         : context.colors.onSurfaceVariant;
-    final icon = IconTheme.merge(
+    final selectionDuration = SadaMotion.duration(
+      context,
+      SadaExpressiveNavigation._selectionDuration,
+    );
+    final iconWidget = IconTheme.merge(
       data: IconThemeData(size: 24, color: foreground),
-      child: selected ? destination.selectedIcon : destination.icon,
+      child: AnimatedSwitcher(
+        duration: reduceMotion ? Duration.zero : SadaMotion.standard,
+        switchInCurve: SadaMotion.spatialCurve,
+        switchOutCurve: SadaMotion.effectsCurve,
+        transitionBuilder: (child, animation) => reduceMotion
+            ? child
+            : FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.9, end: 1.0).animate(animation),
+                  child: child,
+                ),
+              ),
+        child: KeyedSubtree(
+          key: ValueKey(selected),
+          child: selected
+              ? widget.destination.selectedIcon
+              : widget.destination.icon,
+        ),
+      ),
     );
     final label = Text(
-      destination.label,
-      style: context.text.labelLarge?.copyWith(color: foreground),
+      widget.destination.label,
+      style: context.text.labelLarge?.copyWith(
+        color: foreground,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      ),
       textAlign: TextAlign.center,
     );
-    return Semantics(
-      key: ValueKey('sada-nav-destination-$index'),
-      role: SemanticsRole.tab,
-      selected: selected,
-      label: destination.label,
-      hint: destination.hint,
-      onTap: () => onSelect(index),
-      child: ExcludeSemantics(
-        child: Tooltip(
-          message: destination.label,
-          child: Material(
-            animationDuration: SadaMotion.duration(
-              context,
-              SadaMotion.standard,
-            ),
-            shape: SadaShapes.pill,
-            color: selected
-                ? context.colors.primaryContainer
-                : Colors.transparent,
-            child: InkWell(
-              customBorder: SadaShapes.pill,
-              onTap: () => onSelect(index),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Space.xxxxl),
-                child: labeled
-                    ? Padding(
-                        padding: const EdgeInsets.all(Space.xs),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            icon,
-                            const SizedBox(height: Space.xs),
-                            label,
-                          ],
-                        ),
-                      )
-                    : SizedBox(
-                        height: Space.xxxxl,
-                        child: Row(
-                          children: [
-                            Expanded(child: Center(child: icon)),
-                            if (labelProgress > 0)
-                              SizedBox(
-                                width: labelWidth * labelProgress,
-                                child: ClipRect(
-                                  child: OverflowBox(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    minWidth: labelWidth,
-                                    maxWidth: labelWidth,
-                                    child: Opacity(
-                                      opacity: labelProgress
-                                          .clamp(0, 1)
-                                          .toDouble(),
-                                      child: Align(
-                                        alignment:
-                                            AlignmentDirectional.centerStart,
-                                        child: label,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
+
+    final content = AnimatedScale(
+      scale: _pressed && !reduceMotion ? 0.94 : 1.0,
+      duration: reduceMotion
+          ? Duration.zero
+          : SadaExpressiveNavigation._pressDuration,
+      curve: SadaMotion.spatialCurve,
+      child: widget.labeled
+          ? Padding(
+              padding: const EdgeInsets.all(Space.xs),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  iconWidget,
+                  const SizedBox(height: Space.xs),
+                  label,
+                ],
+              ),
+            )
+          : SizedBox(
+              height: Space.xxxxl,
+              child: Row(
+                children: [
+                  Expanded(child: Center(child: iconWidget)),
+                  if (widget.labelProgress > 0)
+                    SizedBox(
+                      width: widget.labelWidth * widget.labelProgress,
+                      child: ClipRect(
+                        child: OverflowBox(
+                          alignment: AlignmentDirectional.centerStart,
+                          minWidth: widget.labelWidth,
+                          maxWidth: widget.labelWidth,
+                          child: Opacity(
+                            opacity: widget.labelProgress
+                                .clamp(0, 1)
+                                .toDouble(),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: label,
+                            ),
+                          ),
                         ),
                       ),
+                    ),
+                ],
               ),
             ),
+    );
+
+    return Semantics(
+      key: ValueKey('sada-nav-destination-${widget.index}'),
+      role: SemanticsRole.tab,
+      selected: selected,
+      label: widget.destination.label,
+      hint: widget.destination.hint,
+      onTap: _handleTap,
+      child: ExcludeSemantics(
+        child: Tooltip(
+          message: widget.destination.label,
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              // Local aqua pill: fades out on old tab, gently expands in on new tab.
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: selected ? 1.0 : 0.0,
+                    duration: selectionDuration,
+                    curve: SadaMotion.effectsCurve,
+                    child: AnimatedScale(
+                      scale: selected || reduceMotion ? 1.0 : 0.92,
+                      duration: selectionDuration,
+                      curve: SadaMotion.spatialCurve,
+                      child: DecoratedBox(
+                        decoration: ShapeDecoration(
+                          shape: SadaShapes.pill,
+                          color: context.colors.primaryContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                shape: SadaShapes.pill,
+                child: InkWell(
+                  customBorder: SadaShapes.pill,
+                  splashColor: context.colors.onPrimaryContainer.withValues(
+                    alpha: 0.1,
+                  ),
+                  highlightColor: context.colors.onPrimaryContainer.withValues(
+                    alpha: 0.06,
+                  ),
+                  onHighlightChanged: (highlighted) {
+                    if (_pressed != highlighted) {
+                      setState(() => _pressed = highlighted);
+                    }
+                  },
+                  onTap: _handleTap,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: Space.xxxxl),
+                    child: content,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
