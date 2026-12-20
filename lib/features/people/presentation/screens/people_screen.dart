@@ -7,6 +7,8 @@ import 'package:sadafm_mobile/features/connections/presentation/providers/connec
 import 'package:sadafm_mobile/features/connections/presentation/widgets/follow_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/join_demo_room.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/people_identity_row.dart';
+import 'package:sadafm_mobile/features/people/presentation/widgets/people_browse_header.dart';
+import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
 import 'package:sadafm_mobile/features/people/data/demo_people.dart';
 import 'package:sadafm_mobile/features/people/models/person.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
@@ -96,7 +98,61 @@ class PeopleScreen extends ConsumerStatefulWidget {
 }
 
 class _PeopleScreenState extends ConsumerState<PeopleScreen> {
-  String? languageFilter;
+  final _searchController = TextEditingController();
+  String _view = 'for-you';
+  String _exploreDraft = '';
+  String? _spokenFilter, _learningFilter;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _search(String value) {
+    final bounded = value.characters.take(50).toString();
+    if (bounded != value) {
+      _searchController.value = TextEditingValue(
+        text: bounded,
+        selection: TextSelection.collapsed(offset: bounded.length),
+      );
+    }
+    setState(() {
+      if (bounded.trim().isNotEmpty) _view = 'explore';
+      if (_view == 'explore') _exploreDraft = bounded;
+    });
+  }
+
+  void _selectView(String view) {
+    if (_view == view) return;
+    if (_view == 'explore') _exploreDraft = _searchController.text;
+    setState(() {
+      _view = view;
+      final text = view == 'explore' ? _exploreDraft : '';
+      _searchController.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    });
+  }
+
+  Future<void> _openFilters(
+    List<LanguageOption> spokenOptions,
+    List<LanguageOption> learningOptions,
+  ) async {
+    final selection = await showPeopleFilters(
+      context,
+      spokenOptions: spokenOptions,
+      learningOptions: learningOptions,
+      spokenLanguage: _spokenFilter,
+      learningLanguage: _learningFilter,
+    );
+    if (!mounted || selection == null) return;
+    setState(() {
+      _spokenFilter = selection.spokenLanguage;
+      _learningFilter = selection.learningLanguage;
+    });
+  }
 
   String _quickHiGreeting(Person p) => switch (baseLanguageCode(p.language)) {
     'ar' => 'Salam ${p.name}! 👋',
@@ -221,11 +277,25 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final blocks = ref.watch(blocksProvider);
-    final languages = {for (final p in demoPeople) p.language}.toList();
+    final spokenOptions = [
+      for (final code in {for (final p in demoPeople) p.language})
+        (code: code, label: languageLabel(context, code)),
+    ];
+    final learningOptions = [
+      for (final code in {for (final meta in _demoMeta.values) meta.learning})
+        (code: code, label: languageLabel(context, code)),
+    ];
+    final query = _searchController.text.trim().toLowerCase();
     final visible = demoPeople.where((p) {
       if (blocks.contains(p.id)) return false;
-      if (languageFilter != null && p.language != languageFilter) return false;
-      return true;
+      if (query.isNotEmpty) {
+        if (query.characters.length < 2) return false;
+        return p.name.toLowerCase().contains(query) ||
+            '@${p.id}'.toLowerCase().contains(query);
+      }
+      return (_spokenFilter == null || p.language == _spokenFilter) &&
+          (_learningFilter == null ||
+              _demoMeta[p.id]?.learning == _learningFilter);
     }).toList();
 
     final onlineNow = visible
@@ -240,29 +310,54 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       body: PageBody(
         topPadding: Space.sm,
         children: [
-          const DemoNote(),
-          SadaFilterRow(
-            children: [
-              SadaExpressiveFilterChip(
-                label: context.l.all,
-                selected: languageFilter == null,
-                onTap: () => setState(() => languageFilter = null),
-              ),
-              for (final code in languages)
-                SadaExpressiveFilterChip(
-                  label: languageLabel(context, code),
-                  flagCountryCode: languageFlagCountryCodeFor(code),
-                  selected: languageFilter == code,
-                  onTap: () => setState(
-                    () => languageFilter = languageFilter == code ? null : code,
-                  ),
-                ),
-            ],
+          PeopleBrowseHeader(
+            view: _view,
+            searchController: _searchController,
+            spokenOptions: spokenOptions,
+            learningOptions: learningOptions,
+            spokenLanguage: _spokenFilter,
+            learningLanguage: _learningFilter,
+            onSearch: _search,
+            onClearSearch: () {
+              _searchController.clear();
+              _search('');
+            },
+            onSelectView: _selectView,
+            onOpenFilters: () => _openFilters(spokenOptions, learningOptions),
+            onSelectSpokenLanguage: (value) =>
+                setState(() => _spokenFilter = value),
+            onRemoveSpokenFilter: () => setState(() => _spokenFilter = null),
+            onRemoveLearningFilter: () =>
+                setState(() => _learningFilter = null),
           ),
+          const SizedBox(height: Space.sm),
+          const DemoNote(),
           const SizedBox(height: Space.md),
           if (visible.isEmpty)
-            EmptyContent(icon: Icons.search_off, text: context.l.noPeople)
-          else ...[
+            EmptyContent(
+              icon: Icons.search_off,
+              text: query.isNotEmpty
+                  ? query.characters.length < 2
+                        ? context.l.enterTwoCharactersToSearch
+                        : context.l.noPeopleFoundTryShorter
+                  : _spokenFilter != null || _learningFilter != null
+                  ? context.l.noPartnersMatchFilters
+                  : context.l.noPeople,
+              action:
+                  query.isEmpty &&
+                      (_spokenFilter != null || _learningFilter != null)
+                  ? TextButton(
+                      onPressed: () => setState(() {
+                        _spokenFilter = null;
+                        _learningFilter = null;
+                      }),
+                      child: Text(context.l.clearFilters),
+                    )
+                  : null,
+            )
+          else if (_view == 'explore') ...[
+            for (final p in visible) _personCard(p),
+          ] else ...[
             if (onlineNow.isNotEmpty) ...[
               _SectionHeader(
                 title: context.l.peopleActiveNow,
@@ -270,18 +365,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                 dotColor: SadaAccent.positive.colors(colors).ink,
               ),
               const SizedBox(height: Space.sm),
-              for (final p in onlineNow)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.sm),
-                  child: _PartnerCard(
-                    person: p,
-                    meta: _demoMeta[p.id],
-                    liveRoom: _findLiveRoom(_demoMeta[p.id]?.liveRoomId),
-                    onQuickHi: () => _sendQuickHi(p),
-                    onOpenProfile: () => _openProfile(p),
-                    onJoinRoom: (room) => joinDemoRoom(context, ref, room),
-                  ),
-                ),
+              for (final p in onlineNow) _personCard(p),
             ],
             if (others.isNotEmpty) ...[
               if (onlineNow.isNotEmpty) const SizedBox(height: Space.sm),
@@ -291,24 +375,25 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                 dotColor: null,
               ),
               const SizedBox(height: Space.sm),
-              for (final p in others)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.sm),
-                  child: _PartnerCard(
-                    person: p,
-                    meta: _demoMeta[p.id],
-                    liveRoom: _findLiveRoom(_demoMeta[p.id]?.liveRoomId),
-                    onQuickHi: () => _sendQuickHi(p),
-                    onOpenProfile: () => _openProfile(p),
-                    onJoinRoom: (room) => joinDemoRoom(context, ref, room),
-                  ),
-                ),
+              for (final p in others) _personCard(p),
             ],
           ],
         ],
       ),
     );
   }
+
+  Widget _personCard(Person person) => Padding(
+    padding: const EdgeInsets.only(bottom: Space.sm),
+    child: _PartnerCard(
+      person: person,
+      meta: _demoMeta[person.id],
+      liveRoom: _findLiveRoom(_demoMeta[person.id]?.liveRoomId),
+      onQuickHi: () => _sendQuickHi(person),
+      onOpenProfile: () => _openProfile(person),
+      onJoinRoom: (room) => joinDemoRoom(context, ref, room),
+    ),
+  );
 }
 
 class _SectionHeader extends StatelessWidget {

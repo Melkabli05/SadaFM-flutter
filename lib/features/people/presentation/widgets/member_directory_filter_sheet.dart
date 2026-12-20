@@ -9,6 +9,56 @@ typedef PeopleFiltersSelection = ({
   String? learningLanguage,
 });
 
+/// Use the same adaptive native editor for live and fixture directories.
+Future<PeopleFiltersSelection?> showPeopleFilters(
+  BuildContext context, {
+  required List<LanguageOption> spokenOptions,
+  required List<LanguageOption> learningOptions,
+  required String? spokenLanguage,
+  required String? learningLanguage,
+}) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  final size = MediaQuery.sizeOf(context);
+  return size.width < SadaBreakpoints.medium
+      ? showModalBottomSheet<PeopleFiltersSelection>(
+          context: context,
+          useSafeArea: true,
+          isScrollControlled: true,
+          backgroundColor: context.colors.surface,
+          shape: SadaShapes.sheet,
+          constraints: BoxConstraints(
+            maxHeight: size.height * .92,
+            maxWidth: SadaBreakpoints.modalMaxWidth,
+          ),
+          builder: (_) => MemberDirectoryFilterSheet(
+            spokenOptions: spokenOptions,
+            learningOptions: learningOptions,
+            spokenLanguage: spokenLanguage,
+            learningLanguage: learningLanguage,
+          ),
+        )
+      : showDialog<PeopleFiltersSelection>(
+          context: context,
+          builder: (_) => Dialog(
+            backgroundColor: context.colors.surface,
+            shape: SadaShapes.extraLarge,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 440,
+                maxHeight: size.height * .82,
+              ),
+              child: MemberDirectoryFilterSheet(
+                spokenOptions: spokenOptions,
+                learningOptions: learningOptions,
+                spokenLanguage: spokenLanguage,
+                learningLanguage: learningLanguage,
+                resizeForKeyboard: false,
+              ),
+            ),
+          ),
+        );
+}
+
 class MemberDirectoryFilterSheet extends StatefulWidget {
   const MemberDirectoryFilterSheet({
     required this.spokenOptions,

@@ -239,7 +239,6 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
       onSearch: _searchMembers,
       onClearSearch: _clearSearch,
       onSelectView: _selectView,
-      onOpenConnections: _openConnections,
       onOpenFilters: () => _openFilters(spokenOptions, learningOptions),
       onSelectSpokenLanguage: _selectSpokenLanguage,
       onClearFilters: _clearFilters,
@@ -372,80 +371,15 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
     List<LanguageOption> spokenOptions,
     List<LanguageOption> learningOptions,
   ) async {
-    FocusManager.instance.primaryFocus?.unfocus();
-    final size = MediaQuery.sizeOf(context);
-    final selection = size.width < SadaBreakpoints.medium
-        ? await showModalBottomSheet<PeopleFiltersSelection>(
-            context: context,
-            useSafeArea: true,
-            isScrollControlled: true,
-            backgroundColor: context.colors.surface,
-            shape: SadaShapes.sheet,
-            constraints: BoxConstraints(
-              maxHeight: size.height * .92,
-              maxWidth: SadaBreakpoints.modalMaxWidth,
-            ),
-            builder: (_) => MemberDirectoryFilterSheet(
-              spokenOptions: spokenOptions,
-              learningOptions: learningOptions,
-              spokenLanguage: _spokenFilter,
-              learningLanguage: _learningFilter,
-            ),
-          )
-        : await showDialog<PeopleFiltersSelection>(
-            context: context,
-            builder: (_) => Dialog(
-              backgroundColor: context.colors.surface,
-              shape: SadaShapes.extraLarge,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: 440,
-                  maxHeight: size.height * .82,
-                ),
-                child: MemberDirectoryFilterSheet(
-                  spokenOptions: spokenOptions,
-                  learningOptions: learningOptions,
-                  spokenLanguage: _spokenFilter,
-                  learningLanguage: _learningFilter,
-                  resizeForKeyboard: false,
-                ),
-              ),
-            ),
-          );
+    final selection = await showPeopleFilters(
+      context,
+      spokenOptions: spokenOptions,
+      learningOptions: learningOptions,
+      spokenLanguage: _spokenFilter,
+      learningLanguage: _learningFilter,
+    );
     if (!mounted || selection == null) return;
     _setLanguageFilters(selection.spokenLanguage, selection.learningLanguage);
-  }
-
-  Future<void> _openConnections() async {
-    final location = await showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Space.page),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(context.l.connections, style: context.text.titleLarge),
-              const SizedBox(height: Space.sm),
-              ListTile(
-                title: Text(context.l.following),
-                leading: const Icon(Icons.person_add_alt),
-                onTap: () => Navigator.pop(sheetContext, '/following'),
-              ),
-              ListTile(
-                title: Text(context.l.followers),
-                leading: const Icon(Icons.people_outline),
-                onTap: () => Navigator.pop(sheetContext, '/followers'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (mounted && location != null) context.push(location);
   }
 
   Future<void> _refresh() async {

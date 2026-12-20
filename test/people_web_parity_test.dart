@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/screens/people_screen.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_item.dart';
+import 'package:sadafm_mobile/features/people/presentation/widgets/people_browse_header.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
@@ -224,14 +225,187 @@ void main() {
       final labels = AppLocalizations.of(
         tester.element(find.byType(PeopleScreen)),
       )!;
+      expect(
+        tester
+            .widget<SearchBar>(find.byKey(const ValueKey('people-search')))
+            .hintText,
+        labels.peopleSearchShort,
+      );
+      expect(find.byKey(const ValueKey('people-mode-2')), findsNothing);
       final hi = find.byTooltip(labels.peopleQuickHiTo('Chadia'));
-      await tester.scrollUntilVisible(hi, 120);
+      await tester.scrollUntilVisible(
+        hi,
+        120,
+        scrollable: find.byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        ),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.tap(hi);
       await tester.pumpAndSettle();
       expect(opened?.path, '/chat/chadia');
       expect(opened?.queryParameters['draft'], 'Salut Chadia ! 👋');
+    },
+  );
+
+  testWidgets(
+    'preview shares People header and preserves Explore search and filters',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final router = GoRouter(
+        routes: [GoRoute(path: '/', builder: (_, _) => const PeopleScreen())],
+      );
+      addTearDown(router.dispose);
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            theme: SadaTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final search = find.byKey(const ValueKey('people-search'));
+      final forYou = find.byKey(const ValueKey('people-mode-0'));
+      final explore = find.byKey(const ValueKey('people-mode-1'));
+      expect(find.byKey(const ValueKey('people-mode-2')), findsNothing);
+      expect(find.text('Connections'), findsNothing);
+      final filter = find.byKey(const ValueKey('people-filter-trigger'));
+      expect(
+        tester.getBottomLeft(explore).dy,
+        lessThan(tester.getTopLeft(search).dy),
+      );
+      expect(tester.widget<SearchBar>(search).hintText, 'Search people');
+      for (final item in [forYou, explore, filter]) {
+        expect(tester.getSize(item).width, greaterThanOrEqualTo(48));
+        expect(tester.getSize(item).height, greaterThanOrEqualTo(48));
+      }
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await tester.tap(find.widgetWithText(FilterChip, 'French'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(search);
+      await tester.enterText(search, 'Omar');
+      await tester.pumpAndSettle();
+      expect(filter, findsNothing);
+      expect(
+        find.text('Searching all people. Language filters are paused.'),
+        findsOneWidget,
+      );
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is Text && widget.data == 'Omar',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Chadia'), findsNothing);
+      await tester.tap(forYou);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SearchBar>(search).controller!.text, isEmpty);
+      expect(filter, findsOneWidget);
+      await tester.tap(explore);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SearchBar>(search).controller!.text, 'Omar');
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('people-applied-spoken')),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Chadia'));
+      await tester.tap(find.text('Chadia'));
+      await tester.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('people-applied-spoken')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    },
+  );
+
+  testWidgets(
+    'wide RTL header mirrors its selection and honors Reduce Motion',
+    (tester) async {
+      tester.view.physicalSize = const Size(840, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      final semantics = tester.ensureSemantics();
+      var view = 'for-you';
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          theme: SadaTheme.highContrastDark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (_, setState) => PeopleBrowseHeader(
+                view: view,
+                searchController: controller,
+                spokenOptions: const [],
+                learningOptions: const [],
+                spokenLanguage: null,
+                learningLanguage: null,
+                onSearch: (_) {},
+                onClearSearch: controller.clear,
+                onSelectView: (value) => setState(() => view = value),
+                onOpenFilters: () {},
+                onSelectSpokenLanguage: (_) {},
+                onRemoveSpokenFilter: () {},
+                onRemoveLearningFilter: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final forYou = find.byKey(const ValueKey('people-mode-0'));
+      final explore = find.byKey(const ValueKey('people-mode-1'));
+      final indicator = find.byKey(const ValueKey('people-mode-indicator'));
+      expect(
+        tester.getCenter(forYou).dx,
+        greaterThan(tester.getCenter(explore).dx),
+      );
+      expect(tester.getCenter(forYou).dy, tester.getCenter(explore).dy);
+      expect(
+        tester.widget<AnimatedAlign>(indicator).alignment,
+        AlignmentDirectional.centerStart,
+      );
+      expect(tester.widget<AnimatedAlign>(indicator).duration, Duration.zero);
+      await tester.tap(explore);
+      await tester.pumpAndSettle();
+      expect(view, 'explore');
+      expect(
+        tester.widget<AnimatedAlign>(indicator).alignment,
+        AlignmentDirectional.centerEnd,
+      );
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      semantics.dispose();
     },
   );
 }

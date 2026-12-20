@@ -55,10 +55,6 @@ Widget _app({
         path: '/people',
         builder: (_, _) => const MemberDirectoryScreen(),
       ),
-      GoRoute(
-        path: '/following',
-        builder: (_, _) => const Scaffold(body: Text('Following route')),
-      ),
       GoRoute(path: '/blocks', builder: (_, _) => const BlockedMembersScreen()),
       GoRoute(
         path: '/followers',
@@ -187,6 +183,26 @@ void main() {
       _app(userApi: _api(userTransport), roomApi: _api(roomTransport)),
     );
     await tester.pumpAndSettle();
+
+    // Web order: title, the two-option navigation group, search, filters.
+    final searchBar = find.byKey(const ValueKey('people-search'));
+    expect(tester.widget<SearchBar>(searchBar).hintText, 'Search people');
+    for (var index = 0; index < 2; index++) {
+      final segment = find.byKey(ValueKey('people-mode-$index'));
+      expect(segment, findsOneWidget);
+      expect(
+        tester.getBottomLeft(segment).dy,
+        lessThan(tester.getTopLeft(searchBar).dy),
+      );
+      expect(tester.getSize(segment).height, greaterThanOrEqualTo(48));
+    }
+    expect(find.byTooltip('Connections'), findsNothing);
+    expect(find.byKey(const ValueKey('people-mode-2')), findsNothing);
+    expect(find.text('Connections'), findsNothing);
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('people-filter-trigger'))).dy,
+      closeTo(tester.getCenter(searchBar).dy, 1),
+    );
 
     await tester.tap(find.widgetWithText(FilterChip, 'French'));
     await tester.pumpAndSettle();
@@ -334,11 +350,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(search).controller!.text, 'Hana');
 
-    await tester.tap(find.byKey(const ValueKey('people-mode-2')));
+    await tester.tap(find.text('Hana 0'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Following'));
-    await tester.pumpAndSettle();
-    expect(find.text('Following route'), findsOneWidget);
+    expect(find.byType(PublicMemberScreen), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(search).controller!.text, 'Hana');

@@ -474,6 +474,7 @@
   "peopleFilters": "Filters",
   "explorePeopleTab": "Explore",
   "searchPeople": "Search people",
+  "peopleSearchShort": "Search",
   "peopleFilterCount": "{count, plural, one{1 active filter} other{{count} active filters}}",
   "resetPeopleFilters": "Reset",
   "applyPeopleFilters": "Apply filters",

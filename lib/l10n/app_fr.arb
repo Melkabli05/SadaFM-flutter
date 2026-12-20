@@ -429,6 +429,7 @@
   "peopleFilters": "Filtres",
   "explorePeopleTab": "Explorer",
   "searchPeople": "Rechercher des personnes",
+  "peopleSearchShort": "Rechercher",
   "peopleFilterCount": "{count, plural, one{1 filtre actif} other{{count} filtres actifs}}",
   "resetPeopleFilters": "Réinitialiser",
   "applyPeopleFilters": "Appliquer les filtres",

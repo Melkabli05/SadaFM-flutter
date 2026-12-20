@@ -429,6 +429,7 @@
   "peopleFilters": "عوامل التصفية",
   "explorePeopleTab": "استكشف",
   "searchPeople": "ابحث عن أشخاص",
+  "peopleSearchShort": "بحث",
   "peopleFilterCount": "الفلاتر النشطة: {count}",
   "resetPeopleFilters": "إعادة ضبط",
   "applyPeopleFilters": "تطبيق الفلاتر",
