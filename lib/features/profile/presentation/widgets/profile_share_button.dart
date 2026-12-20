@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 const _profileSharing = MethodChannel('sadafm/profile_sharing');
 final _publicId = RegExp(r'^[A-Za-z0-9_-]{1,128}$');
@@ -32,9 +35,14 @@ Future<void> copyProfileLink(BuildContext context, String memberId) async {
 }
 
 class ProfileShareButton extends StatefulWidget {
-  const ProfileShareButton(this.memberId, {super.key});
+  const ProfileShareButton(
+    this.memberId, {
+    super.key,
+    this.publicProfileActions = false,
+  });
 
   final String memberId;
+  final bool publicProfileActions;
 
   @override
   State<ProfileShareButton> createState() => _ProfileShareButtonState();
@@ -42,7 +50,14 @@ class ProfileShareButton extends StatefulWidget {
 
 class _ProfileShareButtonState extends State<ProfileShareButton> {
   final _anchor = GlobalKey();
+  final _focus = FocusNode(debugLabel: 'Profile share');
   bool _opening = false;
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
 
   Future<void> _share() async {
     final memberId = widget.memberId;
@@ -76,10 +91,42 @@ class _ProfileShareButtonState extends State<ProfileShareButton> {
   }
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    key: _anchor,
-    tooltip: context.l.shareProfile,
-    icon: const Icon(Icons.share_outlined),
-    onPressed: _opening ? null : _share,
-  );
+  Widget build(BuildContext context) {
+    Widget trigger(VoidCallback onPressed) => IconButton(
+      key: _anchor,
+      focusNode: _focus,
+      tooltip: context.l.shareProfile,
+      icon: const Icon(Icons.share_outlined),
+      onPressed: _opening ? null : onPressed,
+    );
+
+    // UIKit's URL share sheet already offers Copy. On Android and preview
+    // hosts, offer an explicit Copy next to native sharing without assuming
+    // that every Android version/vendor includes it in the system chooser.
+    if (!widget.publicProfileActions ||
+        (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)) {
+      return trigger(_share);
+    }
+    return MenuAnchor(
+      childFocusNode: _focus,
+      consumeOutsideTap: true,
+      alignmentOffset: const Offset(0, Space.xs),
+      reservedPadding: const EdgeInsets.all(Space.sm),
+      menuChildren: [
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.share_outlined),
+          onPressed: _share,
+          child: Text(context.l.shareProfile),
+        ),
+        MenuItemButton(
+          leadingIcon: const Icon(Icons.link),
+          onPressed: () => copyProfileLink(context, widget.memberId),
+          child: Text(context.l.publicResourceCopy),
+        ),
+      ],
+      builder: (context, controller, _) => trigger(
+        () => controller.isOpen ? controller.close() : controller.open(),
+      ),
+    );
+  }
 }

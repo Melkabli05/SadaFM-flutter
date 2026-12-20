@@ -51,6 +51,7 @@ Widget _app({
   double scale = 1,
   LiveDirectoryUpdate? directory,
   bool usePublicApis = false,
+  bool alreadyFollowing = false,
   LiveVoice? voice,
 }) {
   final router = GoRouter(
@@ -120,7 +121,7 @@ Widget _app({
               '',
               null,
             ),
-            following: false,
+            following: alreadyFollowing,
             followers: 3,
             followsMe: true,
           ),
@@ -1071,6 +1072,67 @@ void main() {
     },
   );
 
+  testWidgets(
+    'public profile top keeps safety and following actions separate',
+    (tester) async {
+      final writes = <String>[];
+      final reads = <String>[];
+      final transport = MockClient((request) async {
+        if (request.method != 'GET') {
+          writes.add(request.url.path);
+          return http.Response('', 204);
+        }
+        reads.add(request.url.path);
+        if (request.url.path.endsWith('/live-notifications')) {
+          return http.Response('{"muted":false}', 200);
+        }
+        return http.Response('{"content":[],"hasNext":false}', 200);
+      });
+      addTearDown(transport.close);
+      await tester.pumpWidget(
+        _app(
+          userApi: _api(transport),
+          roomApi: _api(transport),
+          initialLocation: '/people/member-1',
+          alreadyFollowing: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Share profile'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Say hi'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Following'), findsOneWidget);
+      expect(find.text('Live alerts'), findsNothing);
+
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Copy link'), findsNothing);
+      await tester.tap(find.text('Block'));
+      await tester.pumpAndSettle();
+      expect(find.text('Block this person?'), findsOneWidget);
+      expect(writes, isEmpty);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(writes, isEmpty);
+      expect(find.byType(PublicMemberScreen), findsOneWidget);
+
+      await tester.tap(find.text('Following'));
+      await tester.pumpAndSettle();
+      expect(find.text('Live alerts'), findsOneWidget);
+      expect(find.text('Unfollow'), findsOneWidget);
+      await tester.tap(find.text('Live alerts'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Get notified when Hana starts a room.'),
+        findsOneWidget,
+      );
+      expect(
+        reads,
+        contains('/api/v1/users/member-1/follow/live-notifications'),
+      );
+      expect(writes, isEmpty);
+    },
+  );
+
   testWidgets('public profile stays usable at 200% Arabic RTL', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 844);
@@ -1094,6 +1156,13 @@ void main() {
     final context = tester.element(find.byType(PublicMemberScreen));
     expect(Directionality.of(context), TextDirection.rtl);
     expect(find.text(context.l.profile), findsOneWidget);
+    final greeting = find.text(context.l.peopleQuickHi);
+    final follow = find.text(context.l.alertFollowBack);
+    expect(
+      tester.getTopLeft(greeting).dy,
+      lessThan(tester.getTopLeft(follow).dy),
+    );
+
     await tester.scrollUntilVisible(find.text(context.l.joinLiveRoom), 120);
     expect(find.text(context.l.joinLiveRoom).hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);

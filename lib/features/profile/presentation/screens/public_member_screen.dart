@@ -34,6 +34,14 @@ class PublicMemberScreen extends ConsumerStatefulWidget {
 
 class _MemberState extends ConsumerState<PublicMemberScreen> {
   bool busy = false;
+  final _followingFocus = FocusNode(debugLabel: 'Public profile following');
+
+  @override
+  void dispose() {
+    _followingFocus.dispose();
+    super.dispose();
+  }
+
   Future<void> change({required bool block, required bool follow}) async {
     if (busy) return;
     if (block) {
@@ -86,7 +94,21 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
     final preview = widget.preview?.id == widget.id ? widget.preview : null;
     final largeText = SadaLayout.stacksForLargeText(context);
 
-    return Scaffold(
+    final menuTheme = MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(
+          context.colors.surfaceContainerHigh,
+        ),
+        shape: const WidgetStatePropertyAll(SadaShapes.large),
+        side: WidgetStatePropertyAll(
+          BorderSide(color: context.colors.outlineVariant),
+        ),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(vertical: Space.xs),
+        ),
+      ),
+    );
+    final screen = Scaffold(
       appBar: AppBar(
         titleSpacing: largeText ? Space.xs : null,
         title: Text(
@@ -94,32 +116,23 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
           style: largeText ? context.text.titleMedium : null,
         ),
         actions: [
-          if (canShare) ProfileShareButton(widget.id),
-          if (confirmed && (canShare || !own))
+          if (canShare)
+            ProfileShareButton(widget.id, publicProfileActions: true),
+          if (confirmed && !own)
             PopupMenuButton<String>(
               tooltip: context.l.moreActions,
-              onSelected: (action) async {
-                if (action == 'copy') {
-                  if (canShare) await copyProfileLink(context, widget.id);
-                } else {
-                  await change(block: true, follow: false);
-                }
-              },
+              onSelected: (_) => change(block: true, follow: false),
               itemBuilder: (_) => [
-                if (canShare)
-                  PopupMenuItem(
-                    value: 'copy',
-                    child: Text(context.l.publicResourceCopy),
+                PopupMenuItem(
+                  value: 'block',
+                  enabled: !busy,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.block, color: context.colors.error),
+                    title: Text(context.l.block),
+                    textColor: context.colors.error,
                   ),
-                if (!own)
-                  PopupMenuItem(
-                    value: 'block',
-                    enabled: !busy,
-                    child: Text(
-                      context.l.block,
-                      style: TextStyle(color: context.colors.error),
-                    ),
-                  ),
+                ),
               ],
             ),
         ],
@@ -253,6 +266,7 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
         ),
       ),
     );
+    return MenuTheme(data: menuTheme, child: screen);
   }
 
   Widget _actions(
@@ -274,59 +288,78 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                   .any((chat) => chat.peerId == memberId) ??
               false);
     });
-    return Wrap(
-      spacing: Space.sm,
-      runSpacing: Space.xs,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        DmOpenButton(
-          key: ValueKey(memberId),
-          peerId: memberId,
-          peerName: name,
-          offerGreeting: true,
-          hasKnownChat: hasKnownChat,
-          emphasized: true,
-        ),
-        if (following)
-          MenuAnchor(
-            menuChildren: [
-              MenuItemButton(
-                onPressed: () => showModalBottomSheet<void>(
-                  context: context,
-                  useSafeArea: true,
-                  isScrollControlled: true,
-                  builder: (_) => LiveNotificationsSheet(
-                    memberId: memberId,
-                    memberName: name,
-                  ),
+    final actions = <Widget>[
+      DmOpenButton(
+        key: ValueKey(memberId),
+        peerId: memberId,
+        peerName: name,
+        offerGreeting: true,
+        hasKnownChat: hasKnownChat,
+        emphasized: true,
+      ),
+      if (following)
+        MenuAnchor(
+          childFocusNode: _followingFocus,
+          consumeOutsideTap: true,
+          alignmentOffset: const Offset(0, Space.xs),
+          reservedPadding: const EdgeInsets.all(Space.sm),
+          menuChildren: [
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.notifications_outlined),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                useSafeArea: true,
+                isScrollControlled: true,
+                builder: (_) => LiveNotificationsSheet(
+                  memberId: memberId,
+                  memberName: name,
                 ),
-                child: Text(context.l.liveNotifications),
               ),
-              MenuItemButton(
-                onPressed: busy
-                    ? null
-                    : () => change(block: false, follow: false),
-                child: Text(context.l.unfollow),
-              ),
-            ],
-            builder: (context, controller, _) => FilledButton.tonalIcon(
+              child: Text(context.l.liveNotifications),
+            ),
+            MenuItemButton(
+              leadingIcon: const Icon(Icons.person_remove_outlined),
               onPressed: busy
                   ? null
-                  : () => controller.isOpen
-                        ? controller.close()
-                        : controller.open(),
-              icon: const Icon(Icons.expand_more),
-              label: Text(context.l.following),
+                  : () => change(block: false, follow: false),
+              child: Text(context.l.unfollow),
             ),
-          )
-        else
-          FilledButton.tonal(
-            onPressed: busy ? null : () => change(block: false, follow: true),
-            child: Text(
-              followsMe ? context.l.alertFollowBack : context.l.follow,
-            ),
+          ],
+          builder: (context, controller, _) => OutlinedButton.icon(
+            focusNode: _followingFocus,
+            onPressed: busy
+                ? null
+                : () => controller.isOpen
+                      ? controller.close()
+                      : controller.open(),
+            icon: const Icon(Icons.expand_more),
+            iconAlignment: IconAlignment.end,
+            label: Text(context.l.following),
           ),
-      ],
+        )
+      else
+        OutlinedButton(
+          onPressed: busy ? null : () => change(block: false, follow: true),
+          child: Text(followsMe ? context.l.alertFollowBack : context.l.follow),
+        ),
+    ];
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final stack =
+            bounds.maxWidth <
+                SadaBreakpoints.extraCompact -
+                    2 * SadaLayout.pageInset(SadaBreakpoints.extraCompact) ||
+            SadaLayout.stacksForLargeText(context, at: 14);
+        return Wrap(
+          spacing: Space.sm,
+          runSpacing: Space.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final action in actions)
+              SizedBox(width: stack ? bounds.maxWidth : null, child: action),
+          ],
+        );
+      },
     );
   }
 }
