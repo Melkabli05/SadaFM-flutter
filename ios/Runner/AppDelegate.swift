@@ -54,6 +54,32 @@ import UserNotifications
         result(FlutterMethodNotImplemented)
       }
     }
+    let pins = FlutterMethodChannel(name: "sadafm/dm_pins",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    pins.setMethodCallHandler { call, result in
+      let defaults = UserDefaults.standard
+      switch call.method {
+      case "read":
+        guard let account = call.arguments as? String, !account.isEmpty else {
+          result(FlutterError(code: "invalid_account", message: nil, details: nil)); return
+        }
+        result(defaults.stringArray(forKey: "sadafm.dmPins." + account) ?? [])
+      case "set":
+        guard let args = call.arguments as? [String: Any],
+              let account = args["account"] as? String, !account.isEmpty,
+              let conversation = args["conversation"] as? String, !conversation.isEmpty,
+              let pinned = args["pinned"] as? Bool else {
+          result(FlutterError(code: "invalid_pin", message: nil, details: nil)); return
+        }
+        let key = "sadafm.dmPins." + account
+        var next = Set(defaults.stringArray(forKey: key) ?? [])
+        if pinned { next.insert(conversation) } else { next.remove(conversation) }
+        defaults.set(Array(next), forKey: key)
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
     let channel = FlutterMethodChannel(
       name: "sadafm/device_timezone",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()

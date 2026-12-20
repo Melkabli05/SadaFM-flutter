@@ -10,21 +10,24 @@ typedef SwipeActionRevealAction = ({
   VoidCallback onPressed,
 });
 
+enum SwipeRevealSide { leading, trailing }
+
 /// Touch shortcuts to existing inbox actions. A drag never invokes them.
 class SwipeActionReveal extends StatefulWidget {
   const SwipeActionReveal({
-    required this.open,
-    required this.onOpenChanged,
+    required this.side,
+    required this.onSideChanged,
     required this.actions,
+    this.leadingActions = const [],
     this.enabled = true,
     this.destructive = false,
     required this.child,
     super.key,
   });
 
-  final bool open;
-  final ValueChanged<bool> onOpenChanged;
-  final List<SwipeActionRevealAction> actions;
+  final SwipeRevealSide? side;
+  final ValueChanged<SwipeRevealSide?> onSideChanged;
+  final List<SwipeActionRevealAction> actions, leadingActions;
   final bool enabled, destructive;
   final Widget child;
 
@@ -34,24 +37,31 @@ class SwipeActionReveal extends StatefulWidget {
 
 class _SwipeActionRevealState extends State<SwipeActionReveal>
     with SingleTickerProviderStateMixin {
-  double get _width => widget.actions.length * 64.0;
+  double get _trailingWidth => widget.actions.length * 64.0;
+  double get _leadingWidth => widget.leadingActions.length * 64.0;
+  double _target(SwipeRevealSide? side) => switch (side) {
+    SwipeRevealSide.trailing => _trailingWidth,
+    SwipeRevealSide.leading => -_leadingWidth,
+    null => 0,
+  };
   static const _threshold = 44.0;
   static const _edge = 24.0;
 
-  late final _position = AnimationController(
+  late final _position = AnimationController.unbounded(
     vsync: this,
-    value: widget.open ? 1 : 0,
+    value: _target(widget.side),
   );
   bool _dragging = false;
 
   @override
   void didUpdateWidget(SwipeActionReveal oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.actions.length != widget.actions.length) {
+    if (oldWidget.actions.length != widget.actions.length ||
+        oldWidget.leadingActions.length != widget.leadingActions.length ||
+        oldWidget.side != widget.side ||
+        oldWidget.enabled != widget.enabled) {
       _position.stop();
-      _settle(widget.open);
-    } else if (oldWidget.open != widget.open) {
-      _settle(widget.open);
+      _settle(widget.enabled ? widget.side : null);
     }
   }
 
@@ -76,12 +86,15 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
     final towardStart = Directionality.of(context) == TextDirection.ltr
         ? -delta
         : delta;
-    _position.value = (_position.value + towardStart / _width).clamp(0.0, 1.0);
+    _position.value = (_position.value + towardStart).clamp(
+      -_leadingWidth,
+      _trailingWidth,
+    );
   }
 
-  void _settle(bool open) {
+  void _settle(SwipeRevealSide? side) {
     _dragging = false;
-    final target = open ? 1.0 : 0.0;
+    final target = _target(side);
     final duration = SadaMotion.duration(context, SadaMotion.standard);
     if (duration == Duration.zero) {
       _position.value = target;
@@ -96,24 +109,34 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
 
   void _endDrag() {
     if (!_dragging) return;
-    final distance = _position.value * _width;
-    final open = widget.open
-        ? distance > _width - _threshold
-        : distance >= _threshold;
-    if (open == widget.open) {
-      _settle(open);
+    final distance = _position.value;
+    final current = widget.side;
+    final next =
+        current != null && (distance - _target(current)).abs() < _threshold
+        ? current
+        : distance >= _threshold && current != SwipeRevealSide.trailing
+        ? SwipeRevealSide.trailing
+        : -distance >= _threshold && current != SwipeRevealSide.leading
+        ? SwipeRevealSide.leading
+        : null;
+    if (next == widget.side) {
+      _settle(next);
     } else {
       _dragging = false;
-      widget.onOpenChanged(open);
+      widget.onSideChanged(next);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final enabled = widget.enabled && widget.actions.isNotEmpty;
+    final enabled =
+        widget.enabled &&
+        (widget.actions.isNotEmpty || widget.leadingActions.isNotEmpty);
     return TapRegion(
-      onTapOutside: widget.open ? (_) => widget.onOpenChanged(false) : null,
+      onTapOutside: widget.side != null
+          ? (_) => widget.onSideChanged(null)
+          : null,
       child: AnimatedBuilder(
         animation: _position,
         child: GestureDetector(
@@ -123,12 +146,20 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
           onHorizontalDragStart: enabled ? _startDrag : null,
           onHorizontalDragUpdate: enabled ? _updateDrag : null,
           onHorizontalDragEnd: enabled ? (_) => _endDrag() : null,
-          onHorizontalDragCancel: enabled ? () => _settle(widget.open) : null,
+          onHorizontalDragCancel: enabled ? () => _settle(widget.side) : null,
           child: widget.child,
         ),
         builder: (context, child) {
-          final distance = _position.value * _width;
-          final canActivate = enabled && widget.open && _position.isCompleted;
+          final distance = _position.value;
+          final leading = distance < 0;
+          final width = leading ? _leadingWidth : _trailingWidth;
+          final actions = leading ? widget.leadingActions : widget.actions;
+          final canActivate =
+              enabled &&
+              widget.side != null &&
+              !_dragging &&
+              !_position.isAnimating &&
+              (distance - _target(widget.side)).abs() < .01;
           return ClipRect(
             child: Stack(
               children: [
@@ -136,10 +167,11 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
                   offset: Offset(rtl ? distance : -distance, 0),
                   child: child,
                 ),
-                if (distance > 0)
+                if (distance != 0 && width > 0)
                   PositionedDirectional(
-                    end: distance - _width,
-                    width: _width,
+                    start: leading ? -distance - width : null,
+                    end: leading ? null : distance - width,
+                    width: width,
                     top: 0,
                     bottom: 0,
                     child: ExcludeFocus(
@@ -151,7 +183,7 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                             children: [
-                              for (final action in widget.actions)
+                              for (final action in actions)
                                 IconButton.filledTonal(
                                   tooltip: action.label,
                                   icon: Icon(action.icon),
@@ -166,7 +198,7 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
                                         )
                                       : null,
                                   onPressed: () {
-                                    widget.onOpenChanged(false);
+                                    widget.onSideChanged(null);
                                     action.onPressed();
                                   },
                                 ),

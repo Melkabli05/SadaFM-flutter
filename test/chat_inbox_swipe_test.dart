@@ -12,6 +12,16 @@ void main() {
       final row = find.text('First chat');
       final archive = find.byTooltip('Archive first chat');
 
+      await tester.drag(row, Offset(-90 * inline, 0));
+      await tester.pumpAndSettle();
+      final pin = find.byTooltip('Pin first chat');
+      expect(pin.hitTestable(), findsOneWidget);
+      expect(fixture.actions, isEmpty);
+      await tester.tap(pin);
+      await tester.pumpAndSettle();
+      expect(fixture.actions, ['pin first']);
+      fixture.actions.clear();
+
       await tester.drag(row, Offset(30 * inline, 0));
       await tester.pumpAndSettle();
       expect(archive, findsNothing);
@@ -93,6 +103,7 @@ Future<({List<String> actions, ScrollController scroll})> _pumpInbox(
   addTearDown(scroll.dispose);
   final actions = <String>[];
   String? opened;
+  SwipeRevealSide? openedSide;
   await tester.pumpWidget(
     MaterialApp(
       home: Directionality(
@@ -113,10 +124,20 @@ Future<({List<String> actions, ScrollController scroll})> _pumpInbox(
                     ('second', 'Second chat'),
                   ])
                     SwipeActionReveal(
-                      open: opened == id,
-                      onOpenChanged: (open) => setState(() {
-                        if (open || opened == id) opened = open ? id : null;
+                      side: opened == id ? openedSide : null,
+                      onSideChanged: (side) => setState(() {
+                        if (side != null || opened == id) {
+                          opened = side == null ? null : id;
+                          openedSide = side;
+                        }
                       }),
+                      leadingActions: [
+                        (
+                          label: 'Pin $id chat',
+                          icon: Icons.push_pin_outlined,
+                          onPressed: () => actions.add('pin $id'),
+                        ),
+                      ],
                       actions: [
                         (
                           label: 'Mute $id chat',

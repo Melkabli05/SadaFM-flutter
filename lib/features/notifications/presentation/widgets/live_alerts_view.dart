@@ -262,10 +262,10 @@ class LiveAlertsView extends StatelessWidget {
     if (swipe == null) return row;
     return SwipeActionReveal(
       key: ValueKey('alert-swipe-${item.id}'),
-      open: revealed,
+      side: revealed ? SwipeRevealSide.trailing : null,
       enabled: !busy,
       destructive: true,
-      onOpenChanged: (open) => swipe(item.id, open),
+      onSideChanged: (side) => swipe(item.id, side != null),
       actions: [
         (
           label: context.l.alertSwipeRemove,

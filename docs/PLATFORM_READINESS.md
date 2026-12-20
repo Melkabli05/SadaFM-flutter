@@ -25,6 +25,10 @@ Audit date: 2026-12-14; navigation description reconciled with the production ro
 - The iOS `AppDelegate` installs the timezone and foreground DM voice-note method channels. DM audio uses native AVAudioRecorder/AVAudioPlayer and observes application inactivity and AVAudioSession interruptions; room audio remains owned by LiveKit Flutter 2.15.0. The iOS microphone purpose string includes recording a voice note. No new audio dependency or background capture mode has been introduced. iOS compilation and native audio behavior remain unverified.
 - The current Mac has only Command Line Tools selected (`xcode-select -p` returned `/Library/Developer/CommandLineTools`). `xcodebuild` and `simctl` are unavailable, and Flutter does not see an iPhone. iOS build, simulator, VoiceOver, audio-interruption and physical-device behavior are therefore unverified.
 
+## Device-local inbox preferences
+
+- Flutter stores chat pin IDs under the authenticated account subject through the private `sadafm/dm_pins` platform channel. Android uses private SharedPreferences; iOS uses UserDefaults. Neither writes messages, sends service requests, nor synchronizes pins across devices. The method-channel behavior and account isolation are tested with a controlled platform response. Kotlin source compilation passed; actual persistence across OS process death and native iOS compilation still require device verification.
+
 ## Audio and permission boundaries
 
 - The room session survives navigation; joining is muted and microphone activation remains explicit and permission-aware. Do not auto-unmute after resume, reconnect or route changes.

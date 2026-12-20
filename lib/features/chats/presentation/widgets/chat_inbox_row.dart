@@ -13,6 +13,7 @@ class ChatInboxRow extends StatelessWidget {
     this.unread = false,
     this.unreadCount,
     this.muted = false,
+    this.pinned = false,
     this.request = false,
     this.actions,
     this.time,
@@ -23,7 +24,7 @@ class ChatInboxRow extends StatelessWidget {
   final VoidCallback onTap;
   final String? avatarUrl;
   final Uri? imageOrigin;
-  final bool unread, muted, request;
+  final bool unread, muted, request, pinned;
   final int? unreadCount;
   final DateTime? time;
   final Widget? actions;
@@ -113,6 +114,13 @@ class ChatInboxRow extends StatelessWidget {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
+                                  if (pinned)
+                                    Icon(
+                                      Icons.push_pin,
+                                      color: context.colors.primary,
+                                      size: 18,
+                                      semanticLabel: context.l.dmPinned,
+                                    ),
                                   if (muted)
                                     Icon(
                                       Icons.notifications_off_outlined,

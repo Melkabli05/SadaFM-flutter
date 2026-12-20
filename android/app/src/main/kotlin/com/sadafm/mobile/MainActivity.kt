@@ -66,6 +66,31 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        val pins = getSharedPreferences("sadafm_dm_pins", Context.MODE_PRIVATE)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/dm_pins")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "read" -> {
+                        val account = call.arguments as? String
+                        if (account.isNullOrBlank()) result.error("invalid_account", null, null)
+                        else result.success(pins.getStringSet(account, emptySet())?.toList() ?: emptyList<String>())
+                    }
+                    "set" -> {
+                        val account = call.argument<String>("account")
+                        val conversation = call.argument<String>("conversation")
+                        val pinned = call.argument<Boolean>("pinned")
+                        if (account.isNullOrBlank() || conversation.isNullOrBlank() || pinned == null) {
+                            result.error("invalid_pin", null, null)
+                        } else {
+                            val next = pins.getStringSet(account, emptySet())?.toMutableSet() ?: mutableSetOf()
+                            if (pinned) next.add(conversation) else next.remove(conversation)
+                            if (pins.edit().putStringSet(account, next).commit()) result.success(null)
+                            else result.error("storage_unavailable", null, null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/device_timezone")
             .setMethodCallHandler { call, result ->
                 if (call.method == "currentIanaTimezone") {
@@ -86,6 +111,7 @@ class MainActivity : FlutterActivity() {
         voiceNoteAudio = null
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/push_consent").setMethodCallHandler(null)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/public_resources").setMethodCallHandler(null)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/dm_pins").setMethodCallHandler(null)
         super.cleanUpFlutterEngine(flutterEngine)
     }
 }

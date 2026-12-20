@@ -65,6 +65,13 @@ ApiClient _api(MockClient client) => ApiClient(
   accessToken: () async => 'token',
 );
 
+class _PinSession extends AccountSession {
+  @override
+  Future<String?> build() async => 'account-a';
+
+  void switchAccount(String account) => state = AsyncData(account);
+}
+
 class _Member extends MemberProfileController {
   @override
   Future<MemberProfile?> build() async =>
@@ -92,8 +99,10 @@ Widget _app(
   Locale locale = const Locale('en'),
   double scale = 1,
   LiveVoice? voice,
+  _PinSession? session,
 }) => ProviderScope(
   overrides: [
+    if (session != null) sessionProvider.overrideWith(() => session),
     userClientProvider.overrideWithValue(api),
     roomClientProvider.overrideWithValue(api),
     if (voice != null) liveVoiceProvider.overrideWithValue(voice),
@@ -115,6 +124,119 @@ Widget _app(
 );
 
 void main() {
+  testWidgets(
+    'inbox pins persist by account and keep service order inside groups',
+    (tester) async {
+      const channel = MethodChannel('sadafm/dm_pins');
+      final storage = <String, Set<String>>{};
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'read') {
+          return storage[call.arguments]?.toList() ?? <String>[];
+        }
+        expect(call.method, 'set');
+        final data = call.arguments as Map;
+        final ids = storage.putIfAbsent(data['account'] as String, () => {});
+        if (data['pinned'] == true) {
+          ids.add(data['conversation'] as String);
+        } else {
+          ids.remove(data['conversation']);
+        }
+        return null;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      var requests = 0;
+      final client = MockClient((req) async {
+        requests++;
+        if (req.url.path.endsWith('/users/batch')) {
+          return _json([
+            {'id': 'peer', 'displayName': 'First'},
+            {'id': 'second', 'displayName': 'Second'},
+            {'id': 'third', 'displayName': 'Third'},
+            {'id': 'request', 'displayName': 'Request'},
+          ]);
+        }
+        if (req.url.path.endsWith('/conversations')) {
+          return _json({
+            'items': [
+              _conversation,
+              {..._conversation, 'id': 'chat-2', 'peerId': 'second'},
+              {..._conversation, 'id': 'chat-3', 'peerId': 'third'},
+              {
+                ..._conversation,
+                'id': 'chat-4',
+                'peerId': 'request',
+                'incomingRequest': true,
+                'state': 'PENDING_REQUEST',
+              },
+            ],
+            'hasMore': false,
+          });
+        }
+        fail('Unexpected route ${req.url}');
+      });
+      addTearDown(client.close);
+      var session = _PinSession();
+      Future<void> pumpInbox() async {
+        await tester.pumpWidget(
+          _app(_api(client), const LiveDmInboxScreen(), session: session),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      Finder row(String id) => find.byKey(ValueKey('dm-inbox-$id'));
+      Future<void> menu(String id) async {
+        await tester.tap(
+          find.descendant(
+            of: row(id),
+            matching: find.byTooltip('More actions'),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> pin(String id, String label) async {
+        await menu(id);
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+
+      double position(String id) => tester.getTopLeft(row(id)).dy;
+      await pumpInbox();
+      final initialRequests = requests;
+      expect(position('chat'), lessThan(position('chat-2')));
+      await pin('chat-3', 'Pin chat');
+      expect(position('chat-3'), lessThan(position('chat')));
+      await pin('chat-2', 'Pin chat');
+      expect(position('chat-2'), lessThan(position('chat-3')));
+      expect(position('chat-3'), lessThan(position('chat')));
+      expect(storage['account-a'], {'chat-2', 'chat-3'});
+      expect(requests, initialRequests);
+      await menu('chat-4');
+      expect(find.text('Pin chat'), findsNothing);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pumpAndSettle();
+      session.switchAccount('account-b');
+      await tester.pumpAndSettle();
+      expect(position('chat'), lessThan(position('chat-2')));
+      expect(find.byIcon(Icons.push_pin), findsNothing);
+      session.switchAccount('account-a');
+      await tester.pumpAndSettle();
+      expect(position('chat-2'), lessThan(position('chat')));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+      session = _PinSession();
+      await pumpInbox();
+      expect(position('chat-2'), lessThan(position('chat')));
+      await pin('chat-2', 'Unpin chat');
+      expect(position('chat-3'), lessThan(position('chat')));
+      expect(position('chat'), lessThan(position('chat-2')));
+      expect(storage['account-a'], {'chat-3'});
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test(
     'private read is never upgraded and only eligible active reads can share',
     () async {

@@ -129,6 +129,41 @@ void main() {
     },
   );
 
+  test(
+    'the complete catalog allows exact difficulty ranges and unique reshuffles',
+    () {
+      for (final tag in ['en', 'fr', 'ar']) {
+        for (final pack in ReadyQuizPack.forLanguage(tag)) {
+          final all = pack.availableIds(QuizPackDifficulty.all);
+          final easy = pack.availableIds(QuizPackDifficulty.easy);
+          final medium = pack.availableIds(QuizPackDifficulty.medium);
+          final hard = pack.availableIds(QuizPackDifficulty.hard);
+          expect(all, [for (var n = 1; n <= 100; n++) '${pack.id}-$n']);
+          expect([easy.length, medium.length, hard.length], [34, 33, 33]);
+          expect([...easy, ...medium, ...hard], all);
+          for (final count in ReadyQuizPack.lengths) {
+            final first = pack.preview(
+              count: count,
+              difficulty: QuizPackDifficulty.hard,
+            );
+            final next = pack.preview(
+              count: count,
+              difficulty: QuizPackDifficulty.hard,
+              previous: first,
+            );
+            expect(first.toSet(), hasLength(count));
+            expect(next.toSet(), hasLength(count));
+            expect(hard, containsAll(next));
+            expect(
+              next.toSet().difference(first.toSet()),
+              hasLength(count.clamp(0, 33 - count)),
+            );
+          }
+        }
+      }
+    },
+  );
+
   test('flag quiz IDs follow the same fixed catalog as web', () {
     final countries = {
       for (var n = 1; n <= 100; n++)
@@ -268,6 +303,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Capital cities'));
     await tester.pumpAndSettle();
+    expect(find.text('Browse question packs'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'Flags');
+    await tester.pumpAndSettle();
+    expect(find.text('Landmark trail'), findsNothing);
     await tester.tap(find.text('Flags & countries').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start an activity'));
@@ -282,6 +321,73 @@ void main() {
       },
     });
   });
+
+  testWidgets(
+    'ready quiz changes length and difficulty, shuffles, and sends only valid IDs',
+    (tester) async {
+      final requests = <http.Request>[];
+      final transport = MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'POST') return http.Response('{}', 200);
+        return http.Response(jsonEncode(_snapshot()), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..fresh = true;
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => FilledButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => ActivityEditor(voice, [
+                  RoomActivity.quiz,
+                ], roomLanguage: 'en'),
+              ),
+              child: const Text('Open editor'),
+            ),
+          ),
+        ),
+      );
+      Future<void> tapVisible(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tapVisible(find.text('Open editor'));
+      await tapVisible(find.text('Quiz options'));
+      await tapVisible(find.text('20'));
+      await tapVisible(find.text('Hard'));
+      expect(find.text('20 questions'), findsOneWidget);
+      await tapVisible(find.text('Shuffle questions'));
+      expect(find.text('New question set ready'), findsOneWidget);
+      expect(requests, isEmpty);
+      await tapVisible(find.text('Start an activity'));
+      final start = requests.singleWhere((request) => request.method == 'POST');
+      final payload = jsonDecode(start.body) as Map;
+      expect(payload.keys, ['type', 'quizPackSelection']);
+      expect(payload['type'], 'QUIZ_ROUND');
+      final selected = payload['quizPackSelection'] as Map;
+      expect(selected['packId'], 'capital-cities');
+      final ids = (selected['questionIds'] as List).cast<String>();
+      expect(ids.toSet(), hasLength(20));
+      expect(
+        ReadyQuizPack.forLanguage('en').first
+            .availableIds(QuizPackDifficulty.hard),
+        containsAll(ids),
+      );
+      expect(
+        ids.toSet().difference({
+          for (var n = 68; n <= 87; n++) 'capital-cities-$n',
+        }),
+        hasLength(13),
+      );
+    },
+  );
 
   testWidgets(
     'custom quiz sends questions in order and validates each answer',

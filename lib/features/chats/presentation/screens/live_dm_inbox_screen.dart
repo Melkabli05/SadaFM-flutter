@@ -12,6 +12,8 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
+import 'package:sadafm_mobile/features/chats/data/dm_pins.dart';
+import 'package:sadafm_mobile/features/chats/presentation/providers/dm_pins_provider.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
 import 'package:sadafm_mobile/features/people/data/people_api.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
@@ -22,13 +24,15 @@ class LiveDmInboxScreen extends ConsumerStatefulWidget {
   ConsumerState<LiveDmInboxScreen> createState() => _InboxState();
 }
 
+enum _InboxAction { pin, mute, archive }
+
 class _InboxState extends ConsumerState<LiveDmInboxScreen> {
   DmInboxTab _tab = DmInboxTab.primary;
   final _cursors = <String?>[null];
   String _query = '';
   bool _unreadOnly = false;
   bool _opening = false;
-  String? _revealedId;
+  ({String id, SwipeRevealSide side})? _revealed;
   final _updating = <String>{};
 
   void _select(int index) => setState(() {
@@ -38,7 +42,7 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
       _ => DmInboxTab.primary,
     };
     _unreadOnly = index == 1;
-    _revealedId = null;
+    _revealed = null;
     if (_tab == tab) return;
     _tab = tab;
     _cursors
@@ -46,21 +50,48 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
       ..add(null);
   });
 
-  Future<void> _updateConversation(DmConversation chat, String action) async {
+  bool _canPin(DmConversation chat) =>
+      chat.active && !chat.incomingRequest && !chat.archived;
+
+  Future<void> _togglePin(
+    DmConversation chat,
+    String account,
+    bool pinned,
+  ) async {
+    if (_updating.contains(chat.id)) return;
+    setState(() => _updating.add(chat.id));
+    try {
+      await setDmPinned(account, chat.id, !pinned);
+      if (mounted) ref.invalidate(dmPinsProvider(account));
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(requestMessage(context, error))));
+      }
+    } finally {
+      if (mounted) setState(() => _updating.remove(chat.id));
+    }
+  }
+
+  Future<void> _updateConversation(
+    DmConversation chat,
+    _InboxAction action,
+  ) async {
     if (_updating.contains(chat.id)) return;
     setState(() => _updating.add(chat.id));
     try {
       final api = ref.read(dmApiProvider);
-      if (action == 'mute') {
+      if (action == _InboxAction.mute) {
         await api.mute(
           chat.id,
           chat.muted ? null : DateTime.now().add(const Duration(days: 1)),
         );
-      } else {
+      } else if (action == _InboxAction.archive) {
         await api.archive(chat.id, !chat.archived);
       }
       if (!mounted) return;
-      if (action == 'archive') {
+      if (action == _InboxAction.archive) {
         setState(() {
           _cursors
             ..clear()
@@ -79,18 +110,33 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
     }
   }
 
-  Widget _conversationRow(DmConversation chat, DmPeer? peer, Uri? imageOrigin) {
+  Widget _conversationRow(
+    DmConversation chat,
+    DmPeer? peer,
+    Uri? imageOrigin,
+    String? account,
+    Set<String>? pins,
+  ) {
     final busy = _updating.contains(chat.id);
     final supportsSwipe =
         chat.active && SadaLayout.windowMode(context) == SadaWindowMode.compact;
-    final revealed = supportsSwipe && !busy && _revealedId == chat.id;
+    final revealed = supportsSwipe && !busy && _revealed?.id == chat.id;
+    final canPin = account != null && pins != null && _canPin(chat);
+    final pinned = canPin && pins.contains(chat.id);
+    final pinLabel = pinned ? context.l.dmUnpin : context.l.dmPin;
+    void togglePin() {
+      if (canPin) _togglePin(chat, account, pinned);
+    }
+
     final archiveLabel = chat.archived
         ? context.l.dmUnarchive
         : context.l.dmArchive;
     final muteLabel = chat.muted ? context.l.unmute : context.l.dmMuteDay;
-    void reveal(bool open) {
-      if (!open && _revealedId != chat.id) return;
-      setState(() => _revealedId = open ? chat.id : null);
+    void reveal(SwipeRevealSide? side) {
+      if (side == null && _revealed?.id != chat.id) return;
+      setState(
+        () => _revealed = side == null ? null : (id: chat.id, side: side),
+      );
     }
 
     final row = ChatInboxRow(
@@ -106,21 +152,30 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
       request: chat.incomingRequest,
       unreadCount: chat.unreadCount,
       muted: chat.muted,
+      pinned: pinned,
       time: chat.lastMessageAt,
-      actions: PopupMenuButton<String>(
+      actions: PopupMenuButton<_InboxAction>(
         tooltip: context.l.moreActions,
         icon: const Icon(Icons.more_horiz),
         enabled: !busy,
-        onOpened: () => reveal(false),
-        onSelected: (action) => _updateConversation(chat, action),
+        onOpened: () => reveal(null),
+        onSelected: (action) {
+          if (action == _InboxAction.pin) {
+            togglePin();
+          } else {
+            _updateConversation(chat, action);
+          }
+        },
         itemBuilder: (_) => [
-          PopupMenuItem(value: 'mute', child: Text(muteLabel)),
-          PopupMenuItem(value: 'archive', child: Text(archiveLabel)),
+          if (canPin)
+            PopupMenuItem(value: _InboxAction.pin, child: Text(pinLabel)),
+          PopupMenuItem(value: _InboxAction.mute, child: Text(muteLabel)),
+          PopupMenuItem(value: _InboxAction.archive, child: Text(archiveLabel)),
         ],
       ),
       onTap: () {
         if (revealed) {
-          reveal(false);
+          reveal(null);
         } else {
           context.push('/chat/${Uri.encodeComponent(chat.id)}');
         }
@@ -131,8 +186,16 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
       padding: const EdgeInsets.only(bottom: Space.xs),
       child: supportsSwipe
           ? SwipeActionReveal(
-              open: revealed,
-              onOpenChanged: reveal,
+              side: revealed ? _revealed?.side : null,
+              onSideChanged: reveal,
+              leadingActions: [
+                if (canPin)
+                  (
+                    label: pinLabel,
+                    icon: pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                    onPressed: togglePin,
+                  ),
+              ],
               enabled: !busy,
               actions: [
                 (
@@ -140,14 +203,15 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
                   icon: chat.muted
                       ? Icons.notifications_active_outlined
                       : Icons.notifications_off_outlined,
-                  onPressed: () => _updateConversation(chat, 'mute'),
+                  onPressed: () => _updateConversation(chat, _InboxAction.mute),
                 ),
                 (
                   label: archiveLabel,
                   icon: chat.archived
                       ? Icons.unarchive_outlined
                       : Icons.archive_outlined,
-                  onPressed: () => _updateConversation(chat, 'archive'),
+                  onPressed: () =>
+                      _updateConversation(chat, _InboxAction.archive),
                 ),
               ],
               child: row,
@@ -198,15 +262,32 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
           for (final item in value.page.items)
             if (seen.add(item.id)) (chat: item, peer: value.peers[item.peerId]),
     ];
+    final account = ref.watch(sessionProvider).value;
+    final pins = account == null
+        ? null
+        : ref.watch(dmPinsProvider(account)).value;
+    bool isPinned(DmConversation chat) =>
+        _canPin(chat) && (pins?.contains(chat.id) ?? false);
     final query = _query.trim().toLowerCase();
-    final filtered = rows.where(
-      (row) =>
-          (!_unreadOnly || row.chat.unreadCount > 0) &&
-          (query.isEmpty ||
-              (row.peer?.name.toLowerCase().contains(query) ?? false) ||
-              (row.peer?.username?.toLowerCase().contains(query) ?? false) ||
-              (row.chat.preview?.toLowerCase().contains(query) ?? false)),
-    );
+    final filtered = rows
+        .where(
+          (row) =>
+              (!_unreadOnly || row.chat.unreadCount > 0) &&
+              (query.isEmpty ||
+                  (row.peer?.name.toLowerCase().contains(query) ?? false) ||
+                  (row.peer?.username?.toLowerCase().contains(query) ??
+                      false) ||
+                  (row.chat.preview?.toLowerCase().contains(query) ?? false)),
+        )
+        .toList();
+    // Stable partition: pinning is local and never changes service ordering
+    // within either group or fetches additional pages.
+    final ordered = [
+      for (final row in filtered)
+        if (isPinned(row.chat)) row,
+      for (final row in filtered)
+        if (!isPinned(row.chat)) row,
+    ];
     final imageOrigin = Uri.tryParse(
       ref.watch(configurationProvider).userOrigin,
     );
@@ -221,11 +302,12 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
         child: RefreshIndicator(
           onRefresh: () async {
             setState(() {
-              _revealedId = null;
+              _revealed = null;
               _cursors
                 ..clear()
                 ..add(null);
             });
+            if (account != null) ref.invalidate(dmPinsProvider(account));
             final provider = dmInboxProvider((tab: _tab, cursor: null));
             ref.invalidate(provider);
             try {
@@ -241,7 +323,7 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
                 hint: context.l.searchChats,
                 onSearch: (value) => setState(() {
                   _query = value;
-                  _revealedId = null;
+                  _revealed = null;
                 }),
                 filters: [
                   context.l.all,
@@ -257,8 +339,14 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
                 onSelect: _select,
               ),
               const SizedBox(height: Space.xs),
-              for (final row in filtered)
-                _conversationRow(row.chat, row.peer, imageOrigin),
+              for (final row in ordered)
+                _conversationRow(
+                  row.chat,
+                  row.peer,
+                  imageOrigin,
+                  account,
+                  pins,
+                ),
               if (filtered.isEmpty &&
                   pages.every((page) => page.hasValue) &&
                   (!_unreadOnly ||
