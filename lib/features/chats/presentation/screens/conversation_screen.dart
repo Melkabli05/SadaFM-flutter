@@ -29,8 +29,9 @@ bool _connectMessages(ChatMessage first, ChatMessage other) =>
 enum _ChatMenuAction { mute, pin, shareRoom, clear }
 
 class ConversationScreen extends ConsumerStatefulWidget {
-  const ConversationScreen({super.key, required this.id});
+  const ConversationScreen({super.key, required this.id, this.initialDraft});
   final String id;
+  final String? initialDraft;
   @override
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
 }
@@ -48,7 +49,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   void initState() {
     super.initState();
     final saved = ref.read(chatDraftProvider)[widget.id];
-    draft.text = saved?.text ?? '';
+    final savedText = saved?.text ?? '';
+    final prefill = widget.initialDraft?.trim() ?? '';
+    draft.text = savedText.isNotEmpty ? savedText : prefill;
+    if (draft.text.isNotEmpty) {
+      draft.selection = TextSelection.collapsed(offset: draft.text.length);
+    }
     replying = saved?.reply;
     draft.addListener(saveDraft);
     scroll.addListener(_handleScroll);

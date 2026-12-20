@@ -50,8 +50,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/chat/:id',
-        builder: (context, state) =>
-            ConversationScreen(id: state.pathParameters['id']!),
+        builder: (context, state) => ConversationScreen(
+          id: state.pathParameters['id']!,
+          initialDraft: state.uri.queryParameters['draft'],
+        ),
       ),
       for (final (path, screen) in <(String, Widget)>[
         ('/connections', const ConnectionsScreen()),

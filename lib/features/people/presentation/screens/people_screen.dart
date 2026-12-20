@@ -100,26 +100,23 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   String? languageFilter;
   final Set<String> _sentHi = {};
 
+  String _quickHiGreeting(Person p) => switch (baseLanguageCode(p.language)) {
+    'ar' => 'Salam ${p.name}! 👋',
+    'fr' => 'Salut ${p.name} ! 👋',
+    'es' => '¡Hola ${p.name}! 👋',
+    _ => 'Hi ${p.name}! 👋',
+  };
+
   void _sendQuickHi(Person p) {
-    final alreadySent = _sentHi.contains(p.id);
-    if (!alreadySent) {
+    if (!_sentHi.contains(p.id)) {
       setState(() => _sentHi.add(p.id));
     }
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            alreadySent
-                ? 'You already said hi to ${p.name} 👋'
-                : 'Sent a quick hi to ${p.name} 👋',
-          ),
-          action: SnackBarAction(
-            label: context.l.message,
-            onPressed: () => context.push('/chat/${p.id}'),
-          ),
-        ),
-      );
+    context.push(
+      Uri(
+        path: '/chat/${p.id}',
+        queryParameters: {'draft': _quickHiGreeting(p)},
+      ).toString(),
+    );
   }
 
   Future<void> _openProfile(Person p) {
