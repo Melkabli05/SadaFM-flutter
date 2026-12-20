@@ -932,7 +932,7 @@ void main() {
     expect(find.text('Nora'), findsNothing);
     final action = find.widgetWithText(FilledButton, 'Join room');
     final host = find.text('Camille');
-    final hostDetails = find.text('Host · 3 participants');
+    final hostDetails = find.text('Host');
     expect(hostDetails, findsOneWidget);
     expect(
       tester.getCenter(action).dy,

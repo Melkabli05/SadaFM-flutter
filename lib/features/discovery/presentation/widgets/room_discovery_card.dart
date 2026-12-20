@@ -187,11 +187,8 @@ class RoomDiscoveryCard extends StatelessWidget {
                     Text(
                       availabilityUnknown || ended
                           ? attendance
-                          : room.count == 1
-                          ? context.l.host
-                          : '${context.l.host} · $attendance',
-                      semanticsLabel:
-                          !availabilityUnknown && !ended && room.count == 1
+                          : context.l.host,
+                      semanticsLabel: !availabilityUnknown && !ended
                           ? '${context.l.host} · $attendance'
                           : null,
                       maxLines: 1,
