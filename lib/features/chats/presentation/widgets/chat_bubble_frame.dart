@@ -14,6 +14,8 @@ class ChatBubbleFrame extends StatelessWidget {
     this.connectedBefore = false,
     this.connectedAfter = false,
     this.transparentMedia = false,
+    this.accent,
+    this.maxBubbleWidth = 520,
     this.action,
     this.footer,
     this.onLongPress,
@@ -27,21 +29,25 @@ class ChatBubbleFrame extends StatelessWidget {
       connectedAfter,
       transparentMedia;
   final Widget child;
+  final SadaAccent? accent;
+  final double maxBubbleWidth;
   final Widget? action, footer;
   final VoidCallback? onLongPress, onSwipeReply;
 
   @override
   Widget build(BuildContext context) {
+    final tone = accent?.colors(context.colors);
     final color = highlighted
         ? context.colors.tertiaryContainer
         : transparentMedia
         ? Colors.transparent
-        : own
-        ? context.colors.surfaceContainerHigh
-        : context.colors.surfaceContainer;
+        : tone?.container ??
+              (own
+                  ? context.colors.surfaceContainerHigh
+                  : context.colors.surfaceContainer);
     final ink = highlighted
         ? context.colors.onTertiaryContainer
-        : context.colors.onSurface;
+        : tone?.onContainer ?? context.colors.onSurface;
     const corner = Radius.circular(20);
     const joined = Radius.circular(6);
     final shape = BorderRadiusDirectional.only(
@@ -79,7 +85,7 @@ class ChatBubbleFrame extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(
             maxWidth: math.min(
-              520,
+              maxBubbleWidth,
               constraints.maxWidth *
                   (SadaLayout.stacksForLargeText(context, at: 16) ? .98 : .93),
             ),

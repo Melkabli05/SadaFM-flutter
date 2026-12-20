@@ -93,6 +93,36 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        val quizzes = getSharedPreferences("sadafm_quiz_rotation", Context.MODE_PRIVATE)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/quiz_rotation")
+            .setMethodCallHandler { call, result ->
+                val key = when (call.method) {
+                    "read" -> call.arguments as? String
+                    "write" -> call.argument<String>("key")
+                    else -> {
+                        result.notImplemented()
+                        return@setMethodCallHandler
+                    }
+                }
+                if (key.isNullOrBlank() || key.length > 1024) {
+                    result.error("invalid_key", null, null)
+                    return@setMethodCallHandler
+                }
+                if (call.method == "read") {
+                    result.success(mapOf(
+                        "used" to quizzes.getStringSet("$key:used", emptySet())?.toList(),
+                        "last" to quizzes.getStringSet("$key:last", emptySet())?.toList()
+                    ))
+                } else {
+                    val used = call.argument<List<String>>("used")
+                    val last = call.argument<List<String>>("last")
+                    if (used == null || last == null || used.size > 100 || last.size > 20) {
+                        result.error("invalid_history", null, null)
+                    } else if (quizzes.edit().putStringSet("$key:used", used.toSet())
+                            .putStringSet("$key:last", last.toSet()).commit()) result.success(null)
+                    else result.error("storage_unavailable", null, null)
+                }
+            }
         val pins = getSharedPreferences("sadafm_dm_pins", Context.MODE_PRIVATE)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/dm_pins")
             .setMethodCallHandler { call, result ->
@@ -138,6 +168,7 @@ class MainActivity : FlutterActivity() {
         voiceNoteAudio = null
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/push_consent").setMethodCallHandler(null)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/public_resources").setMethodCallHandler(null)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/quiz_rotation").setMethodCallHandler(null)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/dm_pins").setMethodCallHandler(null)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/profile_sharing").setMethodCallHandler(null)
         super.cleanUpFlutterEngine(flutterEngine)

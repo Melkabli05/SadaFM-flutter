@@ -132,9 +132,9 @@ Firebase/APNs setup for push. Do not substitute production accounts or origins.
   and confirm it contains only the public profile link. Exercise both connection
   lists and large type with TalkBack and VoiceOver.
 - Save Voice feedback and Activities preferences. Verify only foreground host
-  cues, select a ready-made pack, and check the same activity on both devices.
+  cues, select a ready-made pack, and check the same activity on both devices. Reopen a quiz and confirm new question IDs for the same account; check a flag clue with TalkBack/VoiceOver.
 - Send and accept a DM request, then send text and a voice note. With push
   explicitly enabled, check each phone in the foreground and from a cold start.
-  Confirm the tap goes to the correct account and conversation.
+  Confirm the tap goes to the correct account and conversation. Send a room invitation, close the room or change access from another client, and confirm Join disappears without reopening the thread.
 - Record the commit, OS/device versions, exact failures and staging evidence.
   A simulator build or fixture test does not count as an authenticated device pass.

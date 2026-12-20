@@ -29,6 +29,8 @@ Audit date: 2026-12-14; navigation description reconciled with the production ro
 
 - Flutter stores chat pin IDs under the authenticated account subject through the private `sadafm/dm_pins` platform channel. Android uses private SharedPreferences; iOS uses UserDefaults. Neither writes messages, sends service requests, nor synchronizes pins across devices. The method-channel behavior and account isolation are tested with a controlled platform response. Kotlin source compilation passed; actual persistence across OS process death and native iOS compilation still require device verification.
 
+Quiz rotation uses a separate private platform channel and native SharedPreferences/UserDefaults keyed by the authenticated subject and quiz pack. It stores only used public question IDs and the last confirmed run. No new backend calls, answer data or cross-device sync; unavailable storage falls back to an in-memory preview. Physical OS process-death persistence and iOS compilation still require verification.
+
 ## Audio and permission boundaries
 
 - The room session survives navigation; joining is muted and microphone activation remains explicit and permission-aware. Do not auto-unmute after resume, reconnect or route changes.

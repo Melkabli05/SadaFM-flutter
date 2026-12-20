@@ -15,6 +15,7 @@ import 'package:sadafm_mobile/features/chats/presentation/providers/dm_audio_pro
 import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_voice_note.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/room_availability_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_message_bubble.dart';
@@ -42,6 +43,7 @@ class LiveDmThreadScreen extends ConsumerStatefulWidget {
 class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
   late final TextEditingController _text;
   final _scroll = ScrollController();
+  String? _priorityInvitation;
 
   DmDraft get _draft =>
       ref.read(dmDraftsProvider)[widget.id] ?? const DmDraft();
@@ -243,6 +245,15 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
       listenable: thread,
       builder: (context, _) {
         final chat = thread.conversation;
+        final inviteScope = ModalRoute.of(context)?.isCurrent == false
+            ? null
+            : roomAvailabilityScope(
+                thread.messages
+                    .where((message) => !message.deleted)
+                    .map((message) => message.invitation?.roomId)
+                    .whereType<String>(),
+                priority: _priorityInvitation,
+              );
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           _readVisible();
@@ -435,6 +446,10 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                   return DmMessageBubble(
                                     key: ValueKey(message.id),
                                     message: message,
+                                    invitationScope: inviteScope,
+                                    onPrioritizeInvitation: (id) => setState(
+                                      () => _priorityInvitation = id,
+                                    ),
                                     own: message.senderId == me,
                                     seen:
                                         thread.peerSeenMessageId == message.id,

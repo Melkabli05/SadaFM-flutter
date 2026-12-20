@@ -10,6 +10,8 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/engagements/data/quiz_rotation.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
 import 'package:sadafm_mobile/features/engagements/models/ready_quiz_pack.dart';
@@ -93,6 +95,12 @@ ApiClient _api(http.Client transport) => ApiClient(
   client: transport,
   accessToken: () async => 'token',
 );
+
+class _QuizSession extends AccountSession {
+  @override
+  Future<String?> build() async => 'quiz-account-a';
+  void switchAccount(String account) => state = AsyncData(account);
+}
 
 class _ConnectedVoice extends LiveVoice {
   _ConnectedVoice(super.api);
@@ -204,6 +212,54 @@ void main() {
     }
   });
 
+  test('each flag has a distinct, localized design-only clue', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final labels = lookupAppLocalizations(locale);
+      final descriptions = [
+        for (var n = 1; n <= 100; n++)
+          quizFlagDescription(
+            labels,
+            quizFlagCountry('flag-${n.toString().padLeft(3, '0')}')!,
+          ),
+      ];
+      expect(descriptions.toSet(), hasLength(100));
+      expect(descriptions, isNot(contains(labels.quizFlagClue)));
+      expect(
+        descriptions.every((description) => description.trim().length > 15),
+        isTrue,
+      );
+      expect(quizFlagDescription(labels, 'unknown'), labels.quizFlagClue);
+    }
+    expect(
+      quizFlagDescription(lookupAppLocalizations(const Locale('en')), 'ma'),
+      'Red field with a green outlined five-pointed star in the centre.',
+    );
+  });
+
+  test('quiz rotation prefers unseen IDs and isolates difficulty cycles', () {
+    final pack = ReadyQuizPack.forLanguage('en').first;
+    const difficulty = QuizPackDifficulty.easy;
+    var state = const QuizRotation();
+    // Reopening after each confirmed run must not repeat an earlier set.
+    for (var run = 0; run < 6; run++) {
+      final ids = state.preview(pack, 5, difficulty);
+      expect(ids.toSet(), hasLength(5));
+      expect(pack.availableIds(difficulty), containsAll(ids));
+      expect(ids.toSet().intersection(state.used), isEmpty);
+      state = state.confirmed(pack, difficulty, ids);
+    }
+    final hardIds = state.preview(pack, 5, QuizPackDifficulty.hard);
+    state = state.confirmed(pack, QuizPackDifficulty.hard, hardIds);
+    final next = state.preview(pack, 5, difficulty);
+    final reset = state.confirmed(pack, difficulty, next);
+    expect(reset.used, containsAll(hardIds));
+    expect(reset.last, next.toSet());
+    expect(QuizRotation.key('a:b', 'c'), isNot(QuizRotation.key('a', 'b:c')));
+    final wide = state.preview(pack, 20, difficulty, excluded: next);
+    expect(wide.toSet(), hasLength(20));
+    expect(wide.toSet().intersection(next.toSet()), isEmpty);
+  });
+
   testWidgets('flag quiz shows a clue without naming the answer', (
     tester,
   ) async {
@@ -231,6 +287,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    final answers = [
+      for (var i = 0; i < 2; i++) find.byKey(ValueKey('activity-answer-$i')),
+    ];
+    bool enabled(Finder finder) {
+      expect(finder, findsOneWidget);
+      return tester.widget<OutlinedButton>(finder).onPressed != null;
+    }
+
     await render('flag-001');
     expect(find.byType(Flag), findsOneWidget);
     expect(
@@ -239,12 +303,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .every((chip) => chip.onSelected != null),
-      isTrue,
-    );
+    expect(answers.every(enabled), isTrue);
     await render('flag-002');
     expect(
       find.bySemanticsLabel(
@@ -252,25 +311,126 @@ void main() {
       ),
       findsOneWidget,
     );
+    await render('flag-060');
+    expect(
+      find.bySemanticsLabel(
+        'Red field with a green outlined five-pointed star in the centre.',
+      ),
+      findsOneWidget,
+    );
     await render('flag-999');
     expect(find.byType(Flag), findsNothing);
     expect(find.text('Flag unavailable for this question.'), findsOneWidget);
-    expect(
-      tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .every((chip) => chip.onSelected == null),
-      isTrue,
-    );
+    expect(answers.every((answer) => !enabled(answer)), isTrue);
     await render(null);
     expect(find.text('Flag unavailable for this question.'), findsNothing);
-    expect(
-      tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .every((chip) => chip.onSelected != null),
-      isTrue,
-    );
+    expect(answers.every(enabled), isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'quiz history persists after confirmed starts, not previews or refused starts',
+    (tester) async {
+      final history = <String, Map<String, Object?>>{};
+      final writes = <String>[];
+      const channel = MethodChannel('sadafm/quiz_rotation');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        if (call.method == 'read') return history[call.arguments] ?? {};
+        final args = Map<String, Object?>.from(call.arguments as Map);
+        final key = args.remove('key') as String;
+        writes.add(key);
+        history[key] = args;
+        return null;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        ),
+      );
+      final starts = <Set<String>>[];
+      var refuse = false;
+      final transport = MockClient((request) async {
+        if (request.method == 'POST') {
+          final body = jsonDecode(request.body) as Map;
+          final selection = body['quizPackSelection'] as Map;
+          starts.add((selection['questionIds'] as List).cast<String>().toSet());
+          return http.Response('{}', refuse ? 400 : 200);
+        }
+        return http.Response(jsonEncode(_snapshot()), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..fresh = true;
+      addTearDown(voice.dispose);
+      final session = _QuizSession();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sessionProvider.overrideWith(() => session)],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) {
+                  if (!ref.watch(sessionProvider).hasValue) {
+                    return const SizedBox();
+                  }
+                  return FilledButton(
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => ActivityEditor(voice, [
+                        RoomActivity.quiz,
+                      ], roomLanguage: 'en'),
+                    ),
+                    child: const Text('Open quiz'),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> open() async {
+        await tester.tap(find.text('Open quiz'));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> start() async {
+        await tester.tap(find.text('Start an activity'));
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      expect(writes, isEmpty);
+      await start();
+      expect(writes, ['quiz-account-a:capital-cities']);
+      await open();
+      refuse = true;
+      await start();
+      expect(writes, hasLength(1));
+      expect(starts[1].intersection(starts[0]), isEmpty);
+      refuse = false;
+      await start();
+      expect(writes, hasLength(2));
+      expect(
+        starts[2],
+        starts[1],
+      ); // A failed submission keeps exactly the selected draft.
+      session.switchAccount('quiz-account-b');
+      await tester.pumpAndSettle();
+      await open();
+      await start();
+      expect(writes.last, 'quiz-account-b:capital-cities');
+      expect(starts.last, starts.first);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('ready-made quiz posts only the selected pack and question IDs', (
     tester,
@@ -567,15 +727,21 @@ void main() {
       addTearDown(voice.dispose);
       Widget app() => _app(LiveActivityPanel(voice, voice.joined!, 'speaker'));
       await tester.pumpWidget(app());
-      expect(find.byType(ChoiceChip), findsNWidgets(3));
-      final answers = find.byType(ChoiceChip);
+      final answers = [
+        for (var i = 0; i < 3; i++) find.byKey(ValueKey('activity-answer-$i')),
+      ];
+      for (final answer in answers) {
+        expect(answer, findsOneWidget);
+        expect(tester.getSize(answer).width, greaterThan(200));
+        expect(tester.getSize(answer).height, greaterThanOrEqualTo(48));
+      }
       expect(
-        tester.getTopLeft(answers.at(0)).dy,
-        lessThan(tester.getTopLeft(answers.at(1)).dy),
+        tester.getTopLeft(answers[0]).dy,
+        lessThan(tester.getTopLeft(answers[1]).dy),
       );
       expect(
-        tester.getSize(answers.at(0)).width,
-        tester.getSize(answers.at(1)).width,
+        tester.getSize(answers[0]).width,
+        tester.getSize(answers[1]).width,
       );
       expect(find.text('Question 2 of 5'), findsOneWidget);
       expect(find.byIcon(Icons.close), findsNothing);
@@ -588,18 +754,20 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
-      expect(find.byType(ChoiceChip), findsNothing);
-      Chip chip(String label) => tester.widget<Chip>(
-        find.ancestor(of: find.text(label), matching: find.byType(Chip)),
+      for (final answer in answers) {
+        expect(answer, findsNothing);
+      }
+      Material surface(int index) => tester.widget<Material>(
+        find.descendant(
+          of: find.byKey(ValueKey('revealed-answer-$index')),
+          matching: find.byType(Material),
+        ),
       );
       final context = tester.element(find.byType(LiveActivityPanel));
       final colors = Theme.of(context).colorScheme;
-      expect(
-        chip('Horse').backgroundColor,
-        SadaAccent.positive.colors(colors).container,
-      );
-      expect(chip('Cat').backgroundColor, colors.errorContainer);
-      expect(chip('Dog').backgroundColor, colors.surfaceContainer);
+      expect(surface(0).color, SadaAccent.positive.colors(colors).container);
+      expect(surface(1).color, colors.errorContainer);
+      expect(surface(2).color, colors.surfaceContainer);
       expect(
         tester.widget<Text>(find.text('Horse')).semanticsLabel,
         'Horse, Correct answer',

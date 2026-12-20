@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/engagements/data/quiz_rotation.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
@@ -93,20 +97,64 @@ class _EditState extends ConsumerState<ActivityEditor> {
   QuizPackDifficulty _quizDifficulty = QuizPackDifficulty.all;
   late List<String> _quizPreview = _selectedPack?.questionIds ?? [];
 
+  QuizRotation _rotation = const QuizRotation();
+  String? _rotationKey;
+  int _rotationGeneration = 0;
+  bool _rotationLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.modes.contains(RoomActivity.quiz)) unawaited(_loadRotation());
+  }
+
+  Future<void> _loadRotation() async {
+    final pack = _selectedPack;
+    // The authenticated router owns this provider. An isolated preview or
+    // widget fixture must not create an authentication request.
+    final account = ref.read(sessionProvider.exists)
+        ? ref.read(sessionProvider).asData?.value
+        : null;
+    final generation = ++_rotationGeneration;
+    _rotation = const QuizRotation();
+    _rotationKey = null;
+    if (pack == null || account == null) {
+      _rotationLoading = false;
+      return;
+    }
+    _rotationLoading = true;
+    final key = QuizRotation.key(account, pack.id);
+    final state = await QuizRotation.read(key, pack);
+    if (!mounted || generation != _rotationGeneration) return;
+    // Ignore a completed local read from an old authenticated account.
+    if (ref.read(sessionProvider).asData?.value != account) {
+      setState(() => _rotationLoading = false);
+      return;
+    }
+    setState(() {
+      _rotation = state;
+      _rotationKey = key;
+      _rotationLoading = false;
+      _refreshQuizPreview();
+    });
+  }
+
   void _refreshQuizPreview({bool shuffle = false}) {
     _quizShuffled = shuffle;
-    _quizPreview =
-        _selectedPack?.preview(
-          count: _quizLength,
-          difficulty: _quizDifficulty,
-          previous: shuffle ? _quizPreview : const [],
-        ) ??
-        [];
+    final pack = _selectedPack;
+    _quizPreview = pack == null
+        ? []
+        : _rotation.preview(
+            pack,
+            _quizLength,
+            _quizDifficulty,
+            excluded: shuffle ? _quizPreview : const [],
+          );
   }
 
   Future<void> _browseQuizPacks() async {
     final pack = _selectedPack;
-    if (busy || pack == null) return;
+    if (busy || _rotationLoading || pack == null) return;
     final selected = await showRoomSessionSheet<ReadyQuizPack>(
       context: context,
       voice: widget.voice,
@@ -117,7 +165,9 @@ class _EditState extends ConsumerState<ActivityEditor> {
     if (!mounted || selected == null || selected == pack) return;
     setState(() {
       _selectedPack = selected;
+      _rotation = const QuizRotation();
       _refreshQuizPreview();
+      unawaited(_loadRotation());
     });
   }
 
@@ -255,7 +305,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
   }
 
   Future<void> start() async {
-    if (busy) return;
+    if (busy || (_activePack != null && _rotationLoading)) return;
     final invalid = form.currentState!.validateGranularly();
     if (invalid.isNotEmpty) {
       // The fixed action can be pressed while an invalid field is off screen.
@@ -274,8 +324,12 @@ class _EditState extends ConsumerState<ActivityEditor> {
     final actions = ref.read(liveActivityActionsProvider(widget.voice));
     final values = [for (final f in fields) f.text.trim()];
     final pack = _activePack;
+    final rotationKey = _rotationKey;
+    final rotation = _rotation;
+    final difficulty = _quizDifficulty;
+    final quizIds = List<String>.of(_quizPreview);
     final success = pack != null
-        ? await actions.start(pack.selectionFields(_quizPreview))
+        ? await actions.start(pack.selectionFields(quizIds))
         : mode == RoomActivity.poll
         ? await actions.openPoll(values[0], values[1], values[2])
         : await actions.start({
@@ -317,6 +371,9 @@ class _EditState extends ConsumerState<ActivityEditor> {
               _ => {'prompt': values[0]},
             },
           });
+    if (success && pack != null && rotationKey != null) {
+      await rotation.confirmed(pack, difficulty, quizIds).save(rotationKey);
+    }
     if (!mounted) return;
     if (success) {
       Navigator.pop(context);
@@ -478,8 +535,9 @@ class _EditState extends ConsumerState<ActivityEditor> {
             _refreshQuizPreview();
           }),
           onShuffle: () => setState(() => _refreshQuizPreview(shuffle: true)),
-          busy: busy,
+          busy: busy || _rotationLoading,
         ),
+      if (readyQuiz && _rotationLoading) const LinearProgressIndicator(),
       if (mode == RoomActivity.quiz && !readyQuiz) ...[
         for (var i = 0; i < _quizQuestions.length; i++)
           _quizQuestionFields(c, _quizQuestions[i], i),
@@ -561,7 +619,9 @@ class _EditState extends ConsumerState<ActivityEditor> {
         ),
     ];
     final submit = FilledButton(
-      onPressed: busy ? null : start,
+      onPressed: busy || (_activePack != null && _rotationLoading)
+          ? null
+          : start,
       child: Text(c.l.startActivity),
     );
     final footer = Column(

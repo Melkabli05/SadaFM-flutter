@@ -83,6 +83,29 @@ import UserNotifications
         result(FlutterMethodNotImplemented)
       }
     }
+    let quizzes = FlutterMethodChannel(name: "sadafm/quiz_rotation",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    quizzes.setMethodCallHandler { call, result in
+      guard call.method == "read" || call.method == "write" else {
+        result(FlutterMethodNotImplemented); return
+      }
+      let args = call.arguments as? [String: Any]
+      let value = call.method == "read" ? call.arguments as? String : args?["key"] as? String
+      guard let key = value, !key.isEmpty, key.count <= 1024 else {
+        result(FlutterError(code: "invalid_key", message: nil, details: nil)); return
+      }
+      let storageKey = "sadafm.quizRotation." + key
+      if call.method == "read" {
+        result(UserDefaults.standard.dictionary(forKey: storageKey) ?? [:])
+      } else {
+        guard let used = args?["used"] as? [String], let last = args?["last"] as? [String],
+              used.count <= 100, last.count <= 20 else {
+          result(FlutterError(code: "invalid_history", message: nil, details: nil)); return
+        }
+        UserDefaults.standard.set(["used": used, "last": last], forKey: storageKey)
+        result(nil)
+      }
+    }
     let pins = FlutterMethodChannel(name: "sadafm/dm_pins",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
     pins.setMethodCallHandler { call, result in

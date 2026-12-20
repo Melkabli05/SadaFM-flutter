@@ -8,7 +8,8 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_voice_note.dart';
-import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/room_availability_provider.dart';
+import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 enum DmMessageAction {
   reply,
@@ -34,9 +35,13 @@ class DmMessageBubble extends StatefulWidget {
     this.connectedBefore = false,
     this.connectedAfter = false,
     this.seen = false,
+    this.invitationScope,
+    this.onPrioritizeInvitation,
     super.key,
   });
   final DmMessage message;
+  final String? invitationScope;
+  final ValueChanged<String>? onPrioritizeInvitation;
   final bool own, active, allowSwipeReply;
   final ValueChanged<DmMessageAction>? onAction;
   final VoidCallback? onReplyTap;
@@ -84,6 +89,15 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
       connectedBefore: widget.connectedBefore,
       connectedAfter: widget.connectedAfter,
       transparentMedia: hasGif,
+      accent: message.invitation != null && !message.deleted
+          ? SadaAccent.coral
+          : null,
+      maxBubbleWidth:
+          message.invitation != null &&
+              !message.deleted &&
+              !SadaLayout.stacksForLargeText(context, at: 16)
+          ? 300
+          : 520,
       onLongPress: hasActions ? menu.open : null,
       onSwipeReply:
           hasActions &&
@@ -177,7 +191,11 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
               style: const TextStyle(fontStyle: FontStyle.italic),
             )
           else if (message.invitation case final invite?)
-            _InvitationCard(invitation: invite)
+            _InvitationCard(
+              invitation: invite,
+              scope: widget.invitationScope,
+              onPrioritize: widget.onPrioritizeInvitation,
+            )
           else if (hasGif)
             ClipRRect(
               borderRadius: BorderRadius.circular(Space.sm),
@@ -219,40 +237,88 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
   }
 }
 
-/// Uses the same live directory feed as Rooms and Alerts. No per-card requests,
-/// unknown availability never enables a Join action.
+/// Room presence comes only from the shared exact-ID subscription. Unknown
+/// and unavailable do not grant Join, and unavailable never reveals why.
 class _InvitationCard extends ConsumerWidget {
-  const _InvitationCard({required this.invitation});
+  const _InvitationCard({
+    required this.invitation,
+    required this.scope,
+    this.onPrioritize,
+  });
   final DmInvitation invitation;
+  final String? scope;
+  final ValueChanged<String>? onPrioritize;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final update = ref.watch(liveDirectoryProvider(null));
-    final data = update.asData?.value;
-    final ended = data?.closedRoomIds.contains(invitation.roomId) == true;
-    final live =
-        !update.isLoading &&
-        !update.hasError &&
-        !ended &&
-        data?.rooms.any((room) => room.id == invitation.roomId) == true;
+    final roomId = invitation.roomId.toLowerCase();
+    final subscribed = scope != null && scope!.split(',').contains(roomId);
+    final status = subscribed
+        ? ref.watch(
+            roomAvailabilityProvider(scope!).select(
+              (state) =>
+                  state.isLoading || state.hasError || state.asData == null
+                  ? (live: null, loading: state.isLoading)
+                  : (
+                      live: state.asData!.value.contains(roomId),
+                      loading: false,
+                    ),
+            ),
+          )
+        : (live: null, loading: false);
+    final live = status.live;
+    final ink = DefaultTextStyle.of(context).style.color;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.xs,
       children: [
-        Text(context.l.dmRoomInvite, style: context.text.labelLarge),
-        const SizedBox(height: Space.xs),
-        Text(invitation.title),
-        Text(
-          ended
-              ? context.l.roomEnded
-              : live
-              ? context.l.alertLiveNow
-              : context.l.dmAvailabilityUnknown,
+        Row(
+          spacing: Space.xs,
+          children: [
+            Icon(Icons.headphones_outlined, size: 20, color: ink),
+            Flexible(
+              child: Text(
+                context.l.dmRoomInvite,
+                style: context.text.labelLarge?.copyWith(color: ink),
+              ),
+            ),
+          ],
         ),
-        if (live)
-          FilledButton.tonal(
-            style: context.tonalActionStyle,
+        Text(
+          invitation.title,
+          style: context.text.titleMedium?.copyWith(color: ink),
+        ),
+        Text(
+          languageLabel(context, invitation.targetLanguage),
+          style: context.text.bodySmall?.copyWith(color: ink),
+        ),
+        Text(
+          live == true
+              ? context.l.alertLiveNow
+              : live == false
+              ? context.l.roomUnavailable
+              : context.l.dmAvailabilityUnknown,
+          style: context.text.bodySmall?.copyWith(color: ink),
+        ),
+        if (live == true)
+          FilledButton(
             onPressed: () =>
-                context.push('/room/${Uri.encodeComponent(invitation.roomId)}'),
+                context.push('/room/${Uri.encodeComponent(roomId)}'),
             child: Text(context.l.join),
+          )
+        else if (live == null &&
+            !status.loading &&
+            validAvailabilityRoomId(roomId) &&
+            (subscribed || onPrioritize != null))
+          TextButton(
+            onPressed: () {
+              if (subscribed) {
+                ref.invalidate(roomAvailabilityProvider(scope!));
+              } else {
+                onPrioritize?.call(roomId);
+              }
+            },
+            child: Text(context.l.alertCheckRoom),
           ),
       ],
     );
