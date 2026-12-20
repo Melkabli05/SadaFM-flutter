@@ -39,6 +39,8 @@ class SadaExpressiveNavigation extends StatelessWidget {
     required this.createLabel,
     required this.onCreate,
     this.showCreate = true,
+    this.capsuleTucked = false,
+    this.onCapsuleFocusChanged,
     super.key,
   });
 
@@ -49,8 +51,10 @@ class SadaExpressiveNavigation extends StatelessWidget {
   final String createLabel;
   final VoidCallback? onCreate;
   final bool showCreate;
+  final bool capsuleTucked;
+  final ValueChanged<bool>? onCapsuleFocusChanged;
 
-  static const createExtent = Space.xxxxl + Space.sm;
+  static const createExtent = Space.xxxxl + Space.xs * 2;
   static const createShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(SadaRadii.textField)),
   );
@@ -92,6 +96,43 @@ class SadaExpressiveNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveTucked =
+        capsuleTucked && !MediaQuery.accessibleNavigationOf(context);
+    final reduceMotion = SadaMotion.shouldReduceMotion(context);
+    final animDuration = reduceMotion
+        ? Duration.zero
+        : effectiveTucked
+        ? const Duration(milliseconds: 180)
+        : const Duration(milliseconds: 280);
+    final animCurve = effectiveTucked
+        ? Curves.easeInCubic
+        : SadaMotion.spatialCurve;
+
+    Widget wrapCapsule(Widget child) => Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: onCapsuleFocusChanged,
+      child: IgnorePointer(
+        ignoring: effectiveTucked,
+        child: ExcludeSemantics(
+          excluding: effectiveTucked,
+          child: AnimatedSlide(
+            offset: effectiveTucked ? const Offset(0, 0.35) : Offset.zero,
+            duration: animDuration,
+            curve: animCurve,
+            child: AnimatedOpacity(
+              opacity: effectiveTucked ? 0 : 1,
+              duration: reduceMotion
+                  ? Duration.zero
+                  : Duration(milliseconds: effectiveTucked ? 140 : 200),
+              curve: animCurve,
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+
     final create = SizedBox.square(
       dimension: createExtent,
       child: IconButton.filled(
@@ -107,14 +148,14 @@ class SadaExpressiveNavigation extends StatelessWidget {
       ),
     );
     final labelStyle = context.text.labelLarge;
-    final extra = _maxLabelWidth(context, labelStyle) + Space.sm;
+    final extra = _maxLabelWidth(context, labelStyle) + Space.xs * 2;
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(
-          Space.sm + Space.xs,
+          Space.sm,
           Space.xs,
-          Space.sm + Space.xs,
+          Space.sm,
           Space.sm,
         ),
         child: Center(
@@ -125,7 +166,7 @@ class SadaExpressiveNavigation extends StatelessWidget {
               builder: (context, bounds) {
                 final fullWidth = bounds.maxWidth - Space.xs * 2;
                 final inlineWidth =
-                    fullWidth - (showCreate ? createExtent + Space.sm : 0);
+                    fullWidth - (showCreate ? createExtent + Space.xs * 2 : 0);
                 final inline =
                     (inlineWidth - extra) / destinations.length >=
                     Space.xxxxl + 0.01;
@@ -171,18 +212,22 @@ class SadaExpressiveNavigation extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: Space.xs),
-                        Material(
-                          color: context.colors.surfaceContainer,
-                          shape: SadaShapes.pill,
-                          child: Padding(
-                            padding: const EdgeInsets.all(Space.xs),
-                            child: _tabBar(
-                              Row(
-                                key: const ValueKey('sada-nav-short'),
-                                children: [
-                                  for (var i = 0; i < destinations.length; i++)
-                                    Expanded(child: _destination(context, i)),
-                                ],
+                        wrapCapsule(
+                          Material(
+                            color: context.colors.surfaceContainer,
+                            shape: SadaShapes.pill,
+                            child: Padding(
+                              padding: const EdgeInsets.all(Space.xs),
+                              child: _tabBar(
+                                Row(
+                                  key: const ValueKey('sada-nav-short'),
+                                  children: [
+                                    for (var i = 0; i < destinations.length; i++)
+                                      Expanded(
+                                        child: _destination(context, i),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -194,36 +239,38 @@ class SadaExpressiveNavigation extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (showCreate) ...[
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: create,
-                        ),
-                        const SizedBox(height: Space.xs),
-                      ],
-                      Material(
-                        color: context.colors.surfaceContainer,
-                        shape: SadaShapes.surface,
-                        child: Padding(
-                          padding: const EdgeInsets.all(Space.xs),
-                          child: _tabBar(
-                            Wrap(
-                              key: const ValueKey('sada-nav-labeled'),
-                              children: [
-                                for (var i = 0; i < destinations.length; i++)
-                                  SizedBox(
-                                    width: available / columns - 0.01,
-                                    child: _destination(
-                                      context,
-                                      i,
-                                      labeled: true,
+                      wrapCapsule(
+                        Material(
+                          color: context.colors.surfaceContainer,
+                          shape: SadaShapes.surface,
+                          child: Padding(
+                            padding: const EdgeInsets.all(Space.xs),
+                            child: _tabBar(
+                              Wrap(
+                                key: const ValueKey('sada-nav-labeled'),
+                                children: [
+                                  for (var i = 0; i < destinations.length; i++)
+                                    SizedBox(
+                                      width: available / columns - 0.01,
+                                      child: _destination(
+                                        context,
+                                        i,
+                                        labeled: true,
+                                      ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),
                       ),
+                      if (showCreate) ...[
+                        const SizedBox(height: Space.xs),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: create,
+                        ),
+                      ],
                     ],
                   );
                 }
@@ -263,27 +310,27 @@ class SadaExpressiveNavigation extends StatelessWidget {
                     ),
                   ),
                 );
-                if (!showCreate) return capsule;
+                if (!showCreate) return wrapCapsule(capsule);
                 if (!inline) {
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      wrapCapsule(capsule),
                       if (showCreate) ...[
+                        const SizedBox(height: Space.xs),
                         Align(
                           alignment: AlignmentDirectional.centerEnd,
                           child: create,
                         ),
-                        const SizedBox(height: Space.xs),
                       ],
-                      capsule,
                     ],
                   );
                 }
                 return Row(
                   children: [
-                    Expanded(child: capsule),
-                    const SizedBox(width: Space.sm),
+                    Expanded(child: wrapCapsule(capsule)),
+                    const SizedBox(width: Space.xs * 2),
                     create,
                   ],
                 );

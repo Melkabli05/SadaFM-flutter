@@ -54,6 +54,8 @@ class _ChatReplyGestureState extends State<ChatReplyGesture> {
     if (!_crossed && next >= _threshold) {
       _crossed = true;
       unawaited(HapticFeedback.selectionClick());
+    } else if (_crossed && next < _threshold) {
+      _crossed = false;
     }
   }
 
@@ -82,6 +84,8 @@ class _ChatReplyGestureState extends State<ChatReplyGesture> {
       supportedDevices: const {
         PointerDeviceKind.touch,
         PointerDeviceKind.stylus,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
       },
       onHorizontalDragDown: _start,
       onHorizontalDragUpdate: _update,

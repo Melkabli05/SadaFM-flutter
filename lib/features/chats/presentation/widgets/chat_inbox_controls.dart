@@ -5,7 +5,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 class ChatInboxControls extends StatelessWidget {
   const ChatInboxControls({
     required this.hint,
-    required this.onSearch,
+    this.onSearch,
     this.controller,
     this.filters = const [],
     this.selected = 0,
@@ -14,7 +14,7 @@ class ChatInboxControls extends StatelessWidget {
   });
 
   final String hint;
-  final ValueChanged<String> onSearch;
+  final ValueChanged<String>? onSearch;
   final TextEditingController? controller;
   final List<String> filters;
   final int selected;
@@ -25,18 +25,19 @@ class ChatInboxControls extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: Space.xs,
     children: [
-      TextField(
-        key: const ValueKey('chat-inbox-search'),
-        controller: controller,
-        onChanged: onSearch,
-        textInputAction: TextInputAction.search,
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
-          hintText: hint,
-          isDense: true,
-          constraints: const BoxConstraints(minHeight: 48),
+      if (onSearch case final searchHandler?)
+        TextField(
+          key: const ValueKey('chat-inbox-search'),
+          controller: controller,
+          onChanged: searchHandler,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: hint,
+            isDense: true,
+            constraints: const BoxConstraints(minHeight: 48),
+          ),
         ),
-      ),
       if (filters.isNotEmpty)
         LayoutBuilder(
           builder: (context, constraints) {

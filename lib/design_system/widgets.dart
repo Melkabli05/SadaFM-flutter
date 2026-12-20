@@ -170,10 +170,12 @@ class PageBody extends StatelessWidget {
     required this.children,
     this.scrollController,
     this.topPadding = Space.md,
+    this.bottomPadding = Space.xl,
   });
   final List<Widget> children;
   final ScrollController? scrollController;
   final double topPadding;
+  final double bottomPadding;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
@@ -185,7 +187,7 @@ class PageBody extends StatelessWidget {
           horizontalPadding,
           topPadding,
           horizontalPadding,
-          Space.xl,
+          bottomPadding,
         ),
         children: children,
       );

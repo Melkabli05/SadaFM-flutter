@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/message_bubble.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/message_composer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,13 +11,22 @@ import 'package:sadafm_mobile/features/people/data/demo_people.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/chat_provider.dart';
 import 'package:sadafm_mobile/features/chats/models/message.dart';
+import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
+import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 bool _connectMessages(ChatMessage first, ChatMessage other) =>
     first.mine == other.mine &&
+    !first.deleted &&
+    !other.deleted &&
+    first.roomShare == null &&
+    other.roomShare == null &&
     first.createdAt != null &&
     other.createdAt != null &&
     first.createdAt!.millisecondsSinceEpoch ~/ 60000 ==
         other.createdAt!.millisecondsSinceEpoch ~/ 60000;
+
+enum _ChatMenuAction { mute, pin, shareRoom, clear }
 
 class ConversationScreen extends ConsumerStatefulWidget {
   const ConversationScreen({super.key, required this.id});
@@ -29,6 +39,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   final draft = TextEditingController();
   final scroll = ScrollController();
   ChatMessage? replying;
+  ChatMessage? editing;
+  ChatMessage? correcting;
+  String? highlightedId;
+  bool showScrollToBottom = false;
+
   @override
   void initState() {
     super.initState();
@@ -36,17 +51,62 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     draft.text = saved?.text ?? '';
     replying = saved?.reply;
     draft.addListener(saveDraft);
+    scroll.addListener(_handleScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) ref.read(chatProvider.notifier).open(widget.id);
     });
   }
 
-  void saveDraft() => ref
-      .read(chatDraftProvider.notifier)
-      .save(widget.id, draft.text, reply: replying);
+  void _handleScroll() {
+    if (!scroll.hasClients) return;
+    final far = scroll.offset > 180;
+    if (far != showScrollToBottom) {
+      setState(() => showScrollToBottom = far);
+    }
+  }
+
+  void saveDraft() {
+    if (editing != null || correcting != null) return;
+    ref
+        .read(chatDraftProvider.notifier)
+        .save(widget.id, draft.text, reply: replying);
+  }
 
   void setReply(ChatMessage? message) {
-    setState(() => replying = message);
+    setState(() {
+      editing = null;
+      correcting = null;
+      replying = message;
+    });
+    saveDraft();
+  }
+
+  void startEdit(ChatMessage message) {
+    setState(() {
+      replying = null;
+      correcting = null;
+      editing = message;
+      draft.text = message.text;
+      draft.selection = TextSelection.collapsed(offset: draft.text.length);
+    });
+  }
+
+  void startCorrect(ChatMessage message) {
+    setState(() {
+      replying = null;
+      editing = null;
+      correcting = message;
+      draft.text = message.text;
+      draft.selection = TextSelection.collapsed(offset: draft.text.length);
+    });
+  }
+
+  void cancelMode() {
+    setState(() {
+      editing = null;
+      correcting = null;
+      draft.clear();
+    });
     saveDraft();
   }
 
@@ -54,32 +114,161 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   void dispose() {
     draft.removeListener(saveDraft);
     draft.dispose();
+    scroll.removeListener(_handleScroll);
     scroll.dispose();
     super.dispose();
   }
 
+  void _scrollToBottom() {
+    if (!scroll.hasClients) return;
+    if (SadaMotion.shouldReduceMotion(context)) {
+      scroll.jumpTo(scroll.position.minScrollExtent);
+    } else {
+      scroll.animateTo(
+        scroll.position.minScrollExtent,
+        duration: SadaMotion.duration(context, SadaMotion.standard),
+        curve: SadaMotion.spatialCurve,
+      );
+    }
+  }
+
+  void _highlightReply(String? replyId) {
+    if (replyId == null) return;
+    setState(() => highlightedId = replyId);
+    Future<void>.delayed(const Duration(milliseconds: 1400), () {
+      if (mounted && highlightedId == replyId) {
+        setState(() => highlightedId = null);
+      }
+    });
+  }
+
   void send() {
-    if (draft.text.trim().isEmpty) return;
-    if (!ref
-        .read(chatProvider.notifier)
-        .send(widget.id, draft.text, reply: replying)) {
+    final text = draft.text.trim();
+    if (text.isEmpty) return;
+    final notifier = ref.read(chatProvider.notifier);
+
+    if (editing case final target?) {
+      if (notifier.edit(widget.id, target, text)) {
+        cancelMode();
+      }
       return;
     }
+    if (correcting case final target?) {
+      notifier.suggestCorrection(widget.id, target, text);
+      cancelMode();
+      return;
+    }
+    if (!notifier.send(widget.id, draft.text, reply: replying)) return;
     setState(() => replying = null);
     draft.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && scroll.hasClients) {
-        if (SadaMotion.shouldReduceMotion(context)) {
-          scroll.jumpTo(scroll.position.minScrollExtent);
-        } else {
-          scroll.animateTo(
-            scroll.position.minScrollExtent,
-            duration: SadaMotion.duration(context, SadaMotion.standard),
-            curve: SadaMotion.spatialCurve,
-          );
-        }
-      }
+      if (mounted) _scrollToBottom();
     });
+  }
+
+  Future<void> _showAttachSheet() async {
+    HapticFeedback.selectionClick();
+    const quickEmojis = ['😊', '👋', '🙌', '🔥', '👏', '❤️', '🎙️', '✨'];
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.md,
+            0,
+            Space.md,
+            Space.lg,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.md,
+            children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  spacing: Space.xs,
+                  children: [
+                    for (final emoji in quickEmojis)
+                      IconButton.filledTonal(
+                        onPressed: () {
+                          final pos = draft.selection.baseOffset;
+                          final text = draft.text;
+                          if (pos >= 0 && pos <= text.length) {
+                            draft.text =
+                                text.substring(0, pos) +
+                                emoji +
+                                text.substring(pos);
+                            draft.selection = TextSelection.collapsed(
+                              offset: pos + emoji.length,
+                            );
+                          } else {
+                            draft.text = '$text$emoji';
+                          }
+                          Navigator.pop(sheetContext);
+                        },
+                        icon: Text(emoji, style: context.text.titleLarge),
+                      ),
+                  ],
+                ),
+              ),
+              Text(
+                context.l.dmRoomInvite,
+                style: context.text.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              for (final room in demoRooms)
+                ListTile(
+                  shape: SadaShapes.large,
+                  tileColor: context.colors.surfaceContainer,
+                  leading: const Icon(Icons.spatial_audio_off),
+                  title: Text(room.title),
+                  subtitle: Text(
+                    '${languageLabel(context, room.language)} · ${room.host}',
+                  ),
+                  trailing: const Icon(Icons.send_outlined),
+                  onTap: () {
+                    ref
+                        .read(chatProvider.notifier)
+                        .sendRoomShare(
+                          widget.id,
+                          ChatRoomShare(
+                            roomId: room.id,
+                            title: room.title,
+                            language: room.language,
+                            host: room.host,
+                            participantCount: room.count,
+                          ),
+                        );
+                    Navigator.pop(sheetContext);
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) _scrollToBottom();
+                    });
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _joinSharedRoom(ChatRoomShare share) {
+    final room = demoRooms.where((r) => r.id == share.roomId).firstOrNull;
+    if (room == null) return;
+    ref.read(roomSessionProvider.notifier).join(room);
+    context.push('/room/${room.id}');
+  }
+
+  String _dayLabel(BuildContext context, DateTime date) {
+    final local = date.toLocal();
+    final now = DateTime.now();
+    if (DateUtils.isSameDay(local, now)) return context.l.today;
+    final yesterday = now.subtract(const Duration(days: 1));
+    if (DateUtils.isSameDay(local, yesterday)) return 'Yesterday';
+    return MaterialLocalizations.of(context).formatMediumDate(local);
   }
 
   @override
@@ -94,28 +283,143 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
     final ms = s.messages[p.id] ?? [];
     final blocked = ref.watch(blocksProvider).contains(p.id);
+    final canCompose =
+        !blocked && !s.requests.contains(p.id) && !s.declined.contains(p.id);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final isMuted = s.muted.contains(p.id);
+    final isRequest = s.requests.contains(p.id);
+    final isArchived = s.archived.contains(p.id);
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 60,
         titleSpacing: 0,
+        backgroundColor: Color.alphaBlend(
+          context.colors.surfaceContainerLow.withValues(alpha: 0.92),
+          context.colors.surface,
+        ),
+        surfaceTintColor: Colors.transparent,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(
+            height: 1,
+            color: context.colors.outlineVariant.withValues(alpha: 0.65),
+          ),
+        ),
         title: Row(
           children: [
             PersonAvatar(p.name, radius: 19),
             const SizedBox(width: Space.sm),
-            Expanded(child: Text(p.name, overflow: TextOverflow.ellipsis)),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 1,
+                children: [
+                  Text(
+                    p.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      height: 1.22,
+                    ),
+                  ),
+                  if (isMuted)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        Icon(
+                          Icons.notifications_off,
+                          size: 13,
+                          color: context.colors.onSurfaceVariant,
+                        ),
+                        Text(
+                          'Muted',
+                          style: context.text.bodySmall?.copyWith(
+                            color: context.colors.onSurfaceVariant,
+                            fontSize: 12.5,
+                            height: 1.25,
+                          ),
+                        ),
+                      ],
+                    )
+                  else if (isRequest)
+                    Text(
+                      'Message request',
+                      style: context.text.bodySmall?.copyWith(
+                        color: context.colors.onSurfaceVariant,
+                        fontSize: 12.5,
+                        height: 1.25,
+                      ),
+                    )
+                  else if (isArchived)
+                    Text(
+                      context.l.dmArchived,
+                      style: context.text.bodySmall?.copyWith(
+                        color: context.colors.onSurfaceVariant,
+                        fontSize: 12.5,
+                        height: 1.25,
+                      ),
+                    )
+                  else
+                    Text(
+                      '@${p.id}',
+                      textDirection: TextDirection.ltr,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall?.copyWith(
+                        color: context.colors.onSurfaceVariant,
+                        fontSize: 12.5,
+                        height: 1.25,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ],
         ),
         actions: [
-          PopupMenuButton<bool>(
+          PopupMenuButton<_ChatMenuAction>(
             tooltip: context.l.moreActions,
-            onSelected: (_) => ref.read(chatProvider.notifier).toggleMute(p.id),
+            onSelected: (action) {
+              final notifier = ref.read(chatProvider.notifier);
+              switch (action) {
+                case _ChatMenuAction.mute:
+                  notifier.toggleMute(p.id);
+                case _ChatMenuAction.pin:
+                  notifier.togglePin(p.id);
+                case _ChatMenuAction.shareRoom:
+                  _showAttachSheet();
+                case _ChatMenuAction.clear:
+                  notifier.clearChat(p.id);
+              }
+            },
             itemBuilder: (_) => [
               PopupMenuItem(
-                value: true,
+                value: _ChatMenuAction.pin,
+                child: Text(
+                  s.pinned.contains(p.id)
+                      ? context.l.dmUnpin
+                      : context.l.dmPin,
+                ),
+              ),
+              PopupMenuItem(
+                value: _ChatMenuAction.mute,
                 child: Text(
                   s.muted.contains(p.id) ? context.l.unmute : context.l.mute,
                 ),
               ),
+              if (canCompose)
+                PopupMenuItem(
+                  value: _ChatMenuAction.shareRoom,
+                  child: Text(context.l.dmRoomInvite),
+                ),
+              if (ms.isNotEmpty)
+                PopupMenuItem(
+                  value: _ChatMenuAction.clear,
+                  child: Text(context.l.clearHistory),
+                ),
             ],
           ),
         ],
@@ -125,36 +429,133 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           children: [
             if (!keyboard) const DemoNote(),
             Expanded(
-              child: ms.isEmpty
-                  ? Center(child: Text(context.l.startChat))
-                  : ListView.builder(
-                      controller: scroll,
-                      reverse: true,
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.all(Space.md),
-                      itemCount: ms.length,
-                      itemBuilder: (context, index) {
-                        final position = ms.length - index - 1;
-                        final message = ms[position];
-                        return MessageBubble(
-                          key: ObjectKey(message),
-                          m: message,
-                          connectedBefore:
-                              position > 0 &&
-                              _connectMessages(message, ms[position - 1]),
-                          connectedAfter:
-                              position + 1 < ms.length &&
-                              _connectMessages(message, ms[position + 1]),
-                          onReply:
-                              !blocked &&
-                                  !s.requests.contains(p.id) &&
-                                  !s.declined.contains(p.id)
-                              ? () => setReply(message)
-                              : null,
-                        );
-                      },
+              child: Stack(
+                children: [
+                  ms.isEmpty
+                      ? Center(child: Text(context.l.startChat))
+                      : ListView.builder(
+                          controller: scroll,
+                          reverse: true,
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          padding: const EdgeInsets.all(Space.md),
+                          itemCount: ms.length,
+                          itemBuilder: (context, index) {
+                            final position = ms.length - index - 1;
+                            final message = ms[position];
+                            final prev = position > 0 ? ms[position - 1] : null;
+                            final showDateHeader =
+                                message.createdAt != null &&
+                                (prev?.createdAt == null ||
+                                    !DateUtils.isSameDay(
+                                      prev!.createdAt!.toLocal(),
+                                      message.createdAt!.toLocal(),
+                                    ));
+                            return Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (showDateHeader)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: Space.md,
+                                    ),
+                                    child: Text(
+                                      _dayLabel(context, message.createdAt!),
+                                      style: context.text.labelMedium?.copyWith(
+                                        color: context.colors.onSurfaceVariant,
+                                        fontWeight: FontWeight.w600,
+                                        letterSpacing: 0.25,
+                                      ),
+                                    ),
+                                  ),
+                                MessageBubble(
+                                  key: ObjectKey(message),
+                                  m: message,
+                                  highlighted:
+                                      message.id != null &&
+                                      message.id == highlightedId,
+                                  connectedBefore:
+                                      !showDateHeader &&
+                                      prev != null &&
+                                      _connectMessages(message, prev),
+                                  connectedAfter:
+                                      position + 1 < ms.length &&
+                                      _connectMessages(
+                                        message,
+                                        ms[position + 1],
+                                      ),
+                                  onReply: canCompose
+                                      ? () => setReply(message)
+                                      : null,
+                                  onReact: canCompose
+                                      ? (emoji) => ref
+                                            .read(chatProvider.notifier)
+                                            .react(p.id, message, emoji)
+                                      : null,
+                                  onCorrect: canCompose
+                                      ? () => startCorrect(message)
+                                      : null,
+                                  onEdit: canCompose
+                                      ? () => startEdit(message)
+                                      : null,
+                                  onDelete: canCompose
+                                      ? () => ref
+                                            .read(chatProvider.notifier)
+                                            .deleteMessage(p.id, message)
+                                      : null,
+                                  onDeleteForMe: canCompose
+                                      ? () => ref
+                                            .read(chatProvider.notifier)
+                                            .deleteMessage(p.id, message)
+                                      : null,
+                                  onReport: canCompose
+                                      ? () => ScaffoldMessenger.of(context)
+                                            .showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  context.l.dmReportSent,
+                                                ),
+                                              ),
+                                            )
+                                      : null,
+                                  onJoinRoom: _joinSharedRoom,
+                                  onReplyTap: () =>
+                                      _highlightReply(message.replyId),
+                                  onAcceptCorrection: canCompose
+                                      ? () => ref
+                                            .read(chatProvider.notifier)
+                                            .resolveCorrection(
+                                              p.id,
+                                              message,
+                                              'accepted',
+                                            )
+                                      : null,
+                                  onDismissCorrection: canCompose
+                                      ? () => ref
+                                            .read(chatProvider.notifier)
+                                            .resolveCorrection(
+                                              p.id,
+                                              message,
+                                              'dismissed',
+                                            )
+                                      : null,
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                  if (showScrollToBottom)
+                    PositionedDirectional(
+                      end: Space.md,
+                      bottom: Space.md,
+                      child: FloatingActionButton.small(
+                        tooltip: context.l.dmLaterMessages,
+                        onPressed: _scrollToBottom,
+                        child: const Icon(Icons.keyboard_arrow_down),
+                      ),
                     ),
+                ],
+              ),
             ),
             if (blocked || s.declined.contains(p.id))
               Padding(
@@ -167,6 +568,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               Padding(
                 padding: const EdgeInsets.all(Space.lg),
                 child: Column(
+                  spacing: Space.sm,
                   children: [
                     Text(context.l.requestText),
                     Row(
@@ -199,7 +601,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               MessageComposer(
                 draft: draft,
                 replying: replying,
+                editing: editing,
+                correcting: correcting,
                 onCancelReply: () => setReply(null),
+                onCancelMode: cancelMode,
+                onAttach: _showAttachSheet,
                 onSend: send,
               ),
             const ActiveRoomBar(includeBottomInset: false, compact: true),

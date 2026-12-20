@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -19,7 +20,9 @@ class ChatBubbleFrame extends StatelessWidget {
     this.action,
     this.footer,
     this.onLongPress,
+    this.onDoubleTap,
     this.onSwipeReply,
+    this.customSemanticsActions,
     super.key,
   });
 
@@ -32,7 +35,8 @@ class ChatBubbleFrame extends StatelessWidget {
   final SadaAccent? accent;
   final double maxBubbleWidth;
   final Widget? action, footer;
-  final VoidCallback? onLongPress, onSwipeReply;
+  final VoidCallback? onLongPress, onDoubleTap, onSwipeReply;
+  final Map<CustomSemanticsAction, VoidCallback>? customSemanticsActions;
 
   @override
   Widget build(BuildContext context) {
@@ -43,11 +47,14 @@ class ChatBubbleFrame extends StatelessWidget {
         ? Colors.transparent
         : tone?.container ??
               (own
-                  ? context.colors.surfaceContainerHigh
+                  ? context.colors.primaryContainer
                   : context.colors.surfaceContainer);
     final ink = highlighted
         ? context.colors.onTertiaryContainer
-        : tone?.onContainer ?? context.colors.onSurface;
+        : tone?.onContainer ??
+              (own
+                  ? context.colors.onPrimaryContainer
+                  : context.colors.onSurface);
     const corner = Radius.circular(SadaRadii.messageBubble);
     const joined = Radius.circular(SadaRadii.joinedBubble);
     final shape = BorderRadiusDirectional.only(
@@ -56,23 +63,27 @@ class ChatBubbleFrame extends StatelessWidget {
       bottomStart: !own && connectedAfter ? joined : corner,
       bottomEnd: own && connectedAfter ? joined : corner,
     ).resolve(Directionality.of(context));
-    final bubble = Material(
-      color: color,
-      borderRadius: shape,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onLongPress: onLongPress,
+    final bubble = Semantics(
+      customSemanticsActions: customSemanticsActions,
+      child: Material(
+        color: color,
         borderRadius: shape,
-        child: Padding(
-          padding: transparentMedia
-              ? EdgeInsets.zero
-              : const EdgeInsets.symmetric(
-                  horizontal: Space.md,
-                  vertical: Space.sm,
-                ),
-          child: DefaultTextStyle.merge(
-            style: TextStyle(color: ink),
-            child: child,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onLongPress: onLongPress,
+          onDoubleTap: onDoubleTap,
+          borderRadius: shape,
+          child: Padding(
+            padding: transparentMedia
+                ? EdgeInsets.zero
+                : const EdgeInsets.symmetric(
+                    horizontal: Space.md,
+                    vertical: Space.sm,
+                  ),
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: ink),
+              child: child,
+            ),
           ),
         ),
       ),

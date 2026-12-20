@@ -60,7 +60,11 @@ class ChatInboxRow extends StatelessWidget {
     return Semantics(
       label: unread ? context.l.unread : null,
       child: Material(
-        color: request ? context.colors.secondaryContainer : Colors.transparent,
+        color: request
+            ? context.colors.secondaryContainer
+            : unread
+            ? context.colors.primaryContainer.withValues(alpha: 0.45)
+            : context.colors.surfaceContainerLowest,
         shape: SadaShapes.large,
         clipBehavior: Clip.antiAlias,
         child: Row(

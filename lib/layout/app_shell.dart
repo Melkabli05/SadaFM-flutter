@@ -4,17 +4,36 @@ import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/providers/rooms_nav_tuck_provider.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/rooms_screen.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/active_room_bar.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/chat_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/notifications_provider.dart';
 
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.shell});
   final StatefulNavigationShell shell;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  bool _capsuleFocused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final shell = widget.shell;
+    final onRoomsTab = shell.currentIndex == 0;
+    final hasActiveRoom = ref.watch(
+      roomSessionProvider.select((s) => s.room != null),
+    );
+    final navTucked = ref.watch(roomsNavTuckProvider);
+    final capsuleTucked =
+        onRoomsTab && !_capsuleFocused && !hasActiveRoom && navTucked;
+
     final unread = ref
         .watch(chatProvider)
         .unread
@@ -46,14 +65,28 @@ class AppShell extends ConsumerWidget {
       count,
       communication: i == Icons.chat_bubble_outline || i == Icons.chat_bubble,
     );
-    void create() => createDemoRoom(context, ref);
-    void select(int index) => shell.goBranch(index, initialLocation: false);
+    Future<void> create() async {
+      // Open sheet without moving + or revealing navigation first.
+      await createDemoRoom(context, ref);
+      // Restore the capsule when the sheet closes; keep list position.
+      if (mounted) ref.read(roomsNavTuckProvider.notifier).reveal();
+    }
+
+    void select(int index) {
+      // Always start Rooms (or any tab) with the capsule visible.
+      ref.read(roomsNavTuckProvider.notifier).reveal();
+      shell.goBranch(index, initialLocation: false);
+    }
+
     return DisplayFeatureSubScreen(
       child: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= SadaBreakpoints.navigationRail;
           final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
           return Scaffold(
+            // Release capsule vertical space on Rooms scroll while keeping
+            // ActiveRoomBar always reachable and unaffected.
+            extendBody: onRoomsTab && !wide && !keyboard && !hasActiveRoom,
             body: Row(
               children: [
                 if (wide)
@@ -94,6 +127,15 @@ class AppShell extends ConsumerWidget {
                 ? null
                 : SadaExpressiveNavigation(
                     showCreate: shell.currentIndex != 2,
+                    capsuleTucked: capsuleTucked,
+                    onCapsuleFocusChanged: (focused) {
+                      if (_capsuleFocused != focused) {
+                        setState(() => _capsuleFocused = focused);
+                        if (focused) {
+                          ref.read(roomsNavTuckProvider.notifier).reveal();
+                        }
+                      }
+                    },
                     createLabel: context.l.createRoom,
                     onCreate: create,
                     selectedIndex: shell.currentIndex,
