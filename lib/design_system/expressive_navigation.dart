@@ -227,8 +227,7 @@ class SadaExpressiveNavigation extends StatelessWidget {
                 final innerPadding = Space.xs * 2;
                 final fullWidth = bounds.maxWidth - innerPadding;
                 final inlineWidth =
-                    bounds.maxWidth -
-                    (showCreate ? createExtent + Space.sm + innerPadding : 0);
+                    fullWidth - (showCreate ? createExtent + Space.sm : 0);
                 final inline =
                     (inlineWidth - extra) / destinations.length >=
                     Space.xxxl + Space.xs;
