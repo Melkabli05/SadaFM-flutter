@@ -72,15 +72,7 @@ class PeopleScreen extends ConsumerStatefulWidget {
 }
 
 class _PeopleScreenState extends ConsumerState<PeopleScreen> {
-  final _search = TextEditingController();
-  String query = '';
   String? languageFilter;
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
-  }
 
   Future<void> _openProfile(Person p) {
     final meta = _demoMeta[p.id];
@@ -194,19 +186,11 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final blocks = ref.watch(blocksProvider);
-    final q = query.trim().toLowerCase();
     final languages = {for (final p in demoPeople) p.language}.toList();
     final visible = demoPeople.where((p) {
       if (blocks.contains(p.id)) return false;
       if (languageFilter != null && p.language != languageFilter) return false;
-      if (q.isEmpty) return true;
-      final meta = _demoMeta[p.id];
-      final learningLabel = meta == null
-          ? ''
-          : languageLabel(context, meta.learning);
-      return '${p.name} ${languageLabel(context, p.language)} $learningLabel ${meta?.bio ?? ''}'
-          .toLowerCase()
-          .contains(q);
+      return true;
     }).toList();
 
     final onlineNow = visible
@@ -222,28 +206,6 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
         topPadding: Space.sm,
         children: [
           const DemoNote(),
-          TextField(
-            controller: _search,
-            onChanged: (v) => setState(() => query = v),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: query.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: MaterialLocalizations.of(
-                        context,
-                      ).deleteButtonTooltip,
-                      icon: const Icon(Icons.close),
-                      onPressed: () {
-                        _search.clear();
-                        setState(() => query = '');
-                      },
-                    ),
-              isDense: true,
-              hintText: context.l.search,
-            ),
-          ),
-          const SizedBox(height: Space.sm),
           SadaFilterRow(
             children: [
               _ExpressiveFilterChip(
