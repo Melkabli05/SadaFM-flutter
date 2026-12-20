@@ -98,6 +98,29 @@ class PeopleScreen extends ConsumerStatefulWidget {
 
 class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   String? languageFilter;
+  final Set<String> _sentHi = {};
+
+  void _sendQuickHi(Person p) {
+    final alreadySent = _sentHi.contains(p.id);
+    if (!alreadySent) {
+      setState(() => _sentHi.add(p.id));
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            alreadySent
+                ? 'You already said hi to ${p.name} 👋'
+                : 'Sent a quick hi to ${p.name} 👋',
+          ),
+          action: SnackBarAction(
+            label: context.l.message,
+            onPressed: () => context.push('/chat/${p.id}'),
+          ),
+        ),
+      );
+  }
 
   Future<void> _openProfile(Person p) {
     final meta = _demoMeta[p.id];
@@ -269,6 +292,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     person: p,
                     meta: _demoMeta[p.id],
                     liveRoom: _findLiveRoom(_demoMeta[p.id]?.liveRoomId),
+                    hiSent: _sentHi.contains(p.id),
+                    onQuickHi: () => _sendQuickHi(p),
                     onOpenProfile: () => _openProfile(p),
                     onJoinRoom: (room) => joinDemoRoom(context, ref, room),
                   ),
@@ -289,6 +314,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     person: p,
                     meta: _demoMeta[p.id],
                     liveRoom: _findLiveRoom(_demoMeta[p.id]?.liveRoomId),
+                    hiSent: _sentHi.contains(p.id),
+                    onQuickHi: () => _sendQuickHi(p),
                     onOpenProfile: () => _openProfile(p),
                     onJoinRoom: (room) => joinDemoRoom(context, ref, room),
                   ),
@@ -588,6 +615,8 @@ class _PartnerCard extends StatelessWidget {
     required this.person,
     required this.meta,
     required this.liveRoom,
+    required this.hiSent,
+    required this.onQuickHi,
     required this.onOpenProfile,
     required this.onJoinRoom,
   });
@@ -595,6 +624,8 @@ class _PartnerCard extends StatelessWidget {
   final Person person;
   final _PersonMeta? meta;
   final DemoRoom? liveRoom;
+  final bool hiSent;
+  final VoidCallback onQuickHi;
   final VoidCallback onOpenProfile;
   final ValueChanged<DemoRoom> onJoinRoom;
 
@@ -658,9 +689,10 @@ class _PartnerCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: Space.xs),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: colors.onSurfaceVariant,
+                  _QuickHiButton(
+                    name: person.name,
+                    sent: hiSent,
+                    onTap: onQuickHi,
                   ),
                 ],
               ),
@@ -676,6 +708,152 @@ class _PartnerCard extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickHiButton extends StatefulWidget {
+  const _QuickHiButton({
+    required this.name,
+    required this.sent,
+    required this.onTap,
+  });
+
+  final String name;
+  final bool sent;
+  final VoidCallback onTap;
+
+  @override
+  State<_QuickHiButton> createState() => _QuickHiButtonState();
+}
+
+class _QuickHiButtonState extends State<_QuickHiButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _wave = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 420),
+  );
+  late final Animation<double> _angle = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 0,
+        end: -0.26,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 22,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: -0.26,
+        end: 0.30,
+      ).chain(CurveTween(curve: Curves.easeInOut)),
+      weight: 28,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 0.30,
+        end: -0.16,
+      ).chain(CurveTween(curve: Curves.easeInOut)),
+      weight: 26,
+    ),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: -0.16,
+        end: 0,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 24,
+    ),
+  ]).animate(_wave);
+
+  @override
+  void dispose() {
+    _wave.dispose();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    HapticFeedback.lightImpact();
+    if (!SadaMotion.shouldReduceMotion(context)) {
+      _wave.forward(from: 0);
+    }
+    widget.onTap();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final amber = SadaAccent.amber.colors(colors);
+    final positive = SadaAccent.positive.colors(colors);
+    final reduceMotion = SadaMotion.shouldReduceMotion(context);
+    final sent = widget.sent;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(sent ? 999 : 14),
+      side: BorderSide(
+        color: (sent ? positive.ink : amber.ink).withValues(alpha: 0.35),
+        width: 1,
+      ),
+    );
+    final duration = reduceMotion ? Duration.zero : SadaMotion.standard;
+
+    return Semantics(
+      button: true,
+      label: sent
+          ? 'Said hi to ${widget.name}'
+          : 'Say hi to ${widget.name}',
+      child: ExcludeSemantics(
+        child: Tooltip(
+          message: sent ? 'Hi sent' : 'Quick hi',
+          child: AnimatedContainer(
+            duration: duration,
+            curve: SadaMotion.spatialCurve,
+            decoration: ShapeDecoration(
+              color: sent ? positive.container : amber.container,
+              shape: shape,
+            ),
+            child: Material(
+              color: Colors.transparent,
+              shape: shape,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                customBorder: shape,
+                onTap: _handleTap,
+                child: SizedBox.square(
+                  dimension: Space.xxxxl,
+                  child: Center(
+                    child: AnimatedSwitcher(
+                      duration: duration,
+                      switchInCurve: SadaMotion.spatialCurve,
+                      transitionBuilder: (child, anim) => reduceMotion
+                          ? child
+                          : ScaleTransition(scale: anim, child: child),
+                      child: sent
+                          ? Icon(
+                              Icons.check_rounded,
+                              key: const ValueKey('hi-sent'),
+                              size: 20,
+                              color: positive.ink,
+                            )
+                          : AnimatedBuilder(
+                              key: const ValueKey('hi-wave'),
+                              animation: _angle,
+                              builder: (context, child) => Transform.rotate(
+                                angle: _angle.value,
+                                alignment: Alignment.bottomCenter,
+                                child: child,
+                              ),
+                              child: Icon(
+                                Icons.waving_hand_outlined,
+                                size: 20,
+                                color: amber.ink,
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
