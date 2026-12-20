@@ -270,9 +270,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     meta: _demoMeta[p.id],
                     liveRoom: _findLiveRoom(_demoMeta[p.id]?.liveRoomId),
                     onOpenProfile: () => _openProfile(p),
-                    onMessage: () => context.push('/chat/${p.id}'),
                     onJoinRoom: (room) => joinDemoRoom(context, ref, room),
-                    trailing: FollowButton(userId: p.id),
                   ),
                 ),
             ],
@@ -292,9 +290,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     meta: _demoMeta[p.id],
                     liveRoom: _findLiveRoom(_demoMeta[p.id]?.liveRoomId),
                     onOpenProfile: () => _openProfile(p),
-                    onMessage: () => context.push('/chat/${p.id}'),
                     onJoinRoom: (room) => joinDemoRoom(context, ref, room),
-                    trailing: FollowButton(userId: p.id),
                   ),
                 ),
             ],
@@ -593,18 +589,14 @@ class _PartnerCard extends StatelessWidget {
     required this.meta,
     required this.liveRoom,
     required this.onOpenProfile,
-    required this.onMessage,
     required this.onJoinRoom,
-    required this.trailing,
   });
 
   final Person person;
   final _PersonMeta? meta;
   final DemoRoom? liveRoom;
   final VoidCallback onOpenProfile;
-  final VoidCallback onMessage;
   final ValueChanged<DemoRoom> onJoinRoom;
-  final Widget trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -666,19 +658,10 @@ class _PartnerCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: Space.xs),
-                  IconButton.filledTonal(
-                    tooltip: context.l.message,
-                    onPressed: onMessage,
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(44, 44),
-                      shape: const CircleBorder(),
-                      backgroundColor: colors.surfaceContainerHighest,
-                      foregroundColor: colors.onSurfaceVariant,
-                    ),
-                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: colors.onSurfaceVariant,
                   ),
-                  const SizedBox(width: Space.xs),
-                  trailing,
                 ],
               ),
               if (liveRoom case final room?) ...[
