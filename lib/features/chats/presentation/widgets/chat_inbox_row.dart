@@ -13,6 +13,9 @@ class ChatInboxRow extends StatelessWidget {
     this.unread = false,
     this.unreadCount,
     this.muted = false,
+    this.pinned = false,
+    this.request = false,
+    this.actions,
     this.time,
     super.key,
   });
@@ -21,9 +24,10 @@ class ChatInboxRow extends StatelessWidget {
   final VoidCallback onTap;
   final String? avatarUrl;
   final Uri? imageOrigin;
-  final bool unread, muted;
+  final bool unread, muted, request, pinned;
   final int? unreadCount;
   final DateTime? time;
+  final Widget? actions;
 
   @override
   Widget build(BuildContext context) {
@@ -38,55 +42,116 @@ class ChatInboxRow extends StatelessWidget {
             alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
           )
         : MaterialLocalizations.of(context).formatCompactDate(timestamp);
+    final style = context.text.bodySmall?.copyWith(
+      color: request
+          ? context.colors.onSecondaryContainer
+          : context.colors.onSurfaceVariant,
+    );
+    final dateLabel = date == null ? null : Text(date, style: style);
+    final nameLabel = Text(
+      name,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: context.text.bodyLarge?.copyWith(
+        color: request ? context.colors.onSecondaryContainer : null,
+        fontWeight: unread ? FontWeight.w600 : FontWeight.w500,
+      ),
+    );
     return Semantics(
       label: unread ? context.l.unread : null,
       child: Material(
-        color: unread ? context.colors.surfaceContainer : Colors.transparent,
+        color: request ? context.colors.secondaryContainer : Colors.transparent,
         shape: SadaShapes.large,
         clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
-          leading: ExcludeSemantics(
-            child: PersonAvatar(
-              name,
-              imageUrl: avatarUrl,
-              imageOrigin: imageOrigin,
-            ),
-          ),
-          title: Text(
-            name,
-            style: unread ? context.text.titleMedium : context.text.bodyLarge,
-          ),
-          subtitle: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (preview.isNotEmpty)
-                Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
-              if (date != null)
-                Text(
-                  date,
-                  style: context.text.labelSmall?.copyWith(
-                    color: context.colors.onSurfaceVariant,
+        child: Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 64),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Space.sm,
+                      vertical: Space.xs,
+                    ),
+                    child: Row(
+                      spacing: Space.sm,
+                      children: [
+                        PersonAvatar(
+                          name,
+                          radius: 22,
+                          imageUrl: avatarUrl,
+                          imageOrigin: imageOrigin,
+                        ),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (SadaLayout.stacksForLargeText(
+                                context,
+                                at: 14,
+                              )) ...[
+                                nameLabel,
+                                ?dateLabel,
+                              ] else
+                                Row(
+                                  spacing: Space.xs,
+                                  children: [
+                                    Expanded(child: nameLabel),
+                                    ?dateLabel,
+                                  ],
+                                ),
+                              Row(
+                                spacing: Space.xs,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      preview,
+                                      style: style,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  if (pinned)
+                                    Icon(
+                                      Icons.push_pin,
+                                      color: context.colors.primary,
+                                      size: 18,
+                                      semanticLabel: context.l.dmPinned,
+                                    ),
+                                  if (muted)
+                                    Icon(
+                                      Icons.notifications_off_outlined,
+                                      color: style?.color,
+                                      size: 18,
+                                      semanticLabel: context.l.muted,
+                                    ),
+                                  if (unread)
+                                    unreadCount == null
+                                        ? Icon(
+                                            Icons.circle,
+                                            size: 8,
+                                            color: context.colors.primary,
+                                          )
+                                        : Badge.count(
+                                            count: unreadCount!,
+                                            maxCount: 99,
+                                          ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-            ],
-          ),
-          trailing: unread
-              ? (unreadCount == null
-                    ? Icon(
-                        Icons.circle,
-                        size: 10,
-                        color: context.colors.primary,
-                      )
-                    : Badge.count(count: unreadCount!, maxCount: 99))
-              : muted
-              ? Icon(
-                  Icons.notifications_off_outlined,
-                  size: 18,
-                  semanticLabel: context.l.muted,
-                )
-              : null,
-          onTap: onTap,
+              ),
+            ),
+            ?actions,
+          ],
         ),
       ),
     );

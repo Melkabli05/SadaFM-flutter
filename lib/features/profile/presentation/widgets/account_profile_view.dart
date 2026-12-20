@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/achievements/presentation/widgets/profile_achievements_section.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_upload_control.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
@@ -12,9 +13,12 @@ class AccountProfileView extends StatelessWidget {
     required this.member,
     required this.imageOrigin,
     required this.roomId,
+    this.roomHighlight,
     required this.onUploadAvatar,
     required this.onEditProfile,
+    this.onPreviewProfile,
     required this.onOpenFollowers,
+    this.hasNewFollowers = false,
     required this.onOpenFollowing,
     required this.onOpenAchievements,
     required this.onSignOut,
@@ -24,10 +28,13 @@ class AccountProfileView extends StatelessWidget {
   final MemberProfile member;
   final Uri imageOrigin;
   final String? roomId;
+  final Widget? roomHighlight;
   final Future<void> Function(List<int> bytes, String contentType)
   onUploadAvatar;
   final VoidCallback onEditProfile;
+  final VoidCallback? onPreviewProfile;
   final VoidCallback onOpenFollowers;
+  final bool hasNewFollowers;
   final VoidCallback onOpenFollowing;
   final VoidCallback onOpenAchievements;
   final VoidCallback onSignOut;
@@ -48,66 +55,101 @@ class AccountProfileView extends StatelessWidget {
         username: member.username,
         avatarUrl: member.avatarUrl,
         imageOrigin: imageOrigin,
-        actions: Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.sm,
-          children: [
-            FilledButton.tonalIcon(
+        countryCode: member.countryCode,
+        spokenLanguages:
+            member.nativeLanguages.isEmpty && member.nativeLanguage.isNotEmpty
+            ? [member.nativeLanguage]
+            : member.nativeLanguages,
+        learningLanguages: member.learning,
+        avatarBuilder: (avatar) =>
+            AvatarUploadControl(upload: onUploadAvatar, ownerAvatar: avatar),
+        summary: switch (member.socialStats) {
+          final stats? => LayoutBuilder(
+            builder: (context, bounds) {
+              final links = [
+                _ProfileConnectionLink(
+                  key: const ValueKey('profile-followers'),
+                  title: context.l.followers,
+                  count: stats.followerCount,
+                  onTap: onOpenFollowers,
+                  hasNewFollowers: hasNewFollowers,
+                ),
+                _ProfileConnectionLink(
+                  key: const ValueKey('profile-following'),
+                  title: context.l.following,
+                  count: stats.followingCount,
+                  onTap: onOpenFollowing,
+                ),
+              ];
+              return bounds.maxWidth >= 288 &&
+                      !SadaLayout.stacksForLargeText(context, at: 14)
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: Space.sm,
+                      children: [
+                        for (final link in links) Expanded(child: link),
+                      ],
+                    )
+                  : Column(spacing: Space.xs, children: links);
+            },
+          ),
+          null => null,
+        },
+        actions: LayoutBuilder(
+          builder: (context, bounds) {
+            final edit = FilledButton.tonalIcon(
               style: context.tonalActionStyle,
               onPressed: onEditProfile,
               icon: const Icon(Icons.edit_outlined),
-              label: Text(context.l.editProfile),
-            ),
-            AvatarUploadControl(upload: onUploadAvatar),
-          ],
-        ),
-      ),
-      if (member.socialStats case final stats?) ...[
-        const SizedBox(height: Space.sm),
-        LayoutBuilder(
-          builder: (context, bounds) {
-            final links = [
-              _ProfileConnectionLink(
-                key: const ValueKey('profile-followers'),
-                title: context.l.followers,
-                count: stats.followerCount,
-                onTap: onOpenFollowers,
-              ),
-              _ProfileConnectionLink(
-                key: const ValueKey('profile-following'),
-                title: context.l.following,
-                count: stats.followingCount,
-                onTap: onOpenFollowing,
-              ),
-            ];
-            return bounds.maxWidth >= 288 &&
-                    !SadaLayout.stacksForLargeText(context, at: 14)
-                ? Row(
-                    spacing: Space.sm,
-                    children: [for (final link in links) Expanded(child: link)],
-                  )
-                : Column(spacing: Space.xs, children: links);
+              label: Text(context.l.editProfile, textAlign: TextAlign.center),
+            );
+            final preview = onPreviewProfile == null
+                ? null
+                : TextButton.icon(
+                    onPressed: onPreviewProfile,
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: Text(
+                      context.l.previewProfile,
+                      textAlign: TextAlign.center,
+                    ),
+                  );
+            if (preview == null) return edit;
+            if (bounds.maxWidth < 270 ||
+                SadaLayout.stacksForLargeText(context)) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [edit, preview],
+              );
+            }
+            return Row(
+              spacing: Space.sm,
+              children: [
+                Expanded(child: edit),
+                Flexible(child: preview),
+              ],
+            );
           },
         ),
-      ],
+      ),
       const SizedBox(height: Space.lg),
-      const LanguageMatrixSection(userId: 'me', editable: true),
-      const SizedBox(height: Space.lg),
-      if (member.bio.trim().isNotEmpty) ...[
-        Text(context.l.aboutMe, style: context.text.titleLarge),
-        const SizedBox(height: Space.sm),
-        Text(member.bio),
+      if (roomHighlight case final highlight?) ...[
+        highlight,
         const SizedBox(height: Space.lg),
       ],
+      const LanguageMatrixSection(userId: 'me', editable: true),
+      const SizedBox(height: Space.lg),
       if (_needsConversationStarter) _ConversationStarterCard(onEditProfile),
+      if (member.bio.trim().isNotEmpty) ...[
+        Semantics(
+          header: true,
+          child: Text(context.l.aboutMe, style: context.text.titleLarge),
+        ),
+        const SizedBox(height: Space.xs),
+        Text(member.bio.trim()),
+        const SizedBox(height: Space.lg),
+      ],
       ProfileDetailsSummary(member.details),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.workspace_premium_outlined),
-        title: Text(context.l.achievements),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onOpenAchievements,
-      ),
+      ProfileAchievementsSection(onOpenGallery: onOpenAchievements),
       if (member.createdAt case final createdAt?)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Space.md),
@@ -139,24 +181,37 @@ class _ProfileConnectionLink extends StatelessWidget {
     required this.title,
     required this.count,
     required this.onTap,
+    this.hasNewFollowers = false,
     super.key,
   });
 
   final String title;
   final int count;
   final VoidCallback onTap;
+  final bool hasNewFollowers;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.surfaceContainerLow,
-    shape: SadaShapes.large,
-    clipBehavior: Clip.antiAlias,
-    child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
-      title: Text('$count', style: context.text.titleLarge),
-      subtitle: Text(title),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
+  Widget build(BuildContext context) => TextButton(
+    onPressed: onTap,
+    style: TextButton.styleFrom(
+      alignment: AlignmentDirectional.centerStart,
+      minimumSize: const Size(0, Space.xxxxl),
+    ),
+    child: Wrap(
+      spacing: Space.xs,
+      children: [
+        Text(
+          MaterialLocalizations.of(context).formatDecimal(count),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        Text(title),
+        if (hasNewFollowers)
+          SadaStatusCue(
+            icon: Icons.trending_up,
+            label: context.l.profileNewFollowers,
+            color: SadaAccent.coral.colors(context.colors).ink,
+          ),
+      ],
     ),
   );
 }

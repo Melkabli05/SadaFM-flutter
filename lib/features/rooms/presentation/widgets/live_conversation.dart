@@ -74,8 +74,7 @@ class LiveConversation extends StatelessWidget {
     final contextControls = [
       if (showPoll && poll != null)
         _buildPoll(context, poll, canSendRoomActions),
-      if (showContext && (room.chatTopic != null || isHost))
-        _buildTopic(context, canSendRoomActions, isHost),
+      if (showContext && room.chatTopic != null) _buildTopic(context),
       if (showContext && isHost && room.mutedCommenters.isNotEmpty)
         _buildMutedCommenters(context, {
           for (final entry in participants.entries) entry.key: entry.value.name,
@@ -92,30 +91,67 @@ class LiveConversation extends StatelessWidget {
       expanded: expandedComments,
       onReplySelected: onReplySelected,
     );
-    final header = Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            header: true,
-            child: Text(context.l.roomComments, style: context.text.titleSmall),
-          ),
-        ),
-        if (onToggleCommentsFocus != null)
-          IconButton(
-            key: const ValueKey('room-toggle-comments-focus'),
-            tooltip: commentsFocused
-                ? context.l.roomFocusConversation
-                : context.l.roomViewAllComments,
-            constraints: const BoxConstraints.tightFor(
-              width: Space.xxxxl,
-              height: Space.xxxxl,
+    final focusLabel = commentsFocused
+        ? context.l.roomBackToConversation
+        : context.l.roomViewAllComments;
+    final focusIcon = Icon(
+      commentsFocused ? Icons.expand_less : Icons.expand_more,
+    );
+    const focusKey = ValueKey('room-toggle-comments-focus');
+    final header = LayoutBuilder(
+      builder: (context, bounds) {
+        // Keep this a one-row toolbar. At large text sizes keep the full
+        // action name on the icon's tooltip and accessibility label instead.
+        final showLabel =
+            bounds.maxWidth >= 280 && !SadaLayout.stacksForLargeText(context);
+        return Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  context.l.roomComments,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.titleSmall,
+                ),
+              ),
             ),
-            onPressed: onToggleCommentsFocus,
-            icon: Icon(
-              commentsFocused ? Icons.close_fullscreen : Icons.open_in_full,
-            ),
-          ),
-      ],
+            if (onToggleCommentsFocus != null)
+              if (showLabel)
+                TextButton.icon(
+                  key: focusKey,
+                  onPressed: onToggleCommentsFocus,
+                  icon: focusIcon,
+                  label: Text(focusLabel),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, Space.xxxxl),
+                  ),
+                )
+              else
+                IconButton(
+                  key: focusKey,
+                  tooltip: focusLabel,
+                  constraints: const BoxConstraints.tightFor(
+                    width: Space.xxxxl,
+                    height: Space.xxxxl,
+                  ),
+                  onPressed: onToggleCommentsFocus,
+                  icon: focusIcon,
+                ),
+            if (showContext && isHost)
+              IconButton(
+                tooltip: room.chatTopic == null
+                    ? context.l.setChatTopic
+                    : context.l.editChatTopic,
+                onPressed: canSendRoomActions
+                    ? () => _editTopic(context, room.chatTopic)
+                    : null,
+                icon: const Icon(Icons.edit_note),
+              ),
+          ],
+        );
+      },
     );
     if (expandedComments) {
       return LayoutBuilder(
@@ -123,7 +159,7 @@ class LiveConversation extends StatelessWidget {
           final commentsFloor =
               MediaQuery.textScalerOf(context).scale(16) * 2 + Space.md;
           final showHeader =
-              onToggleCommentsFocus != null &&
+              (onToggleCommentsFocus != null || (showContext && isHost)) &&
               constraints.maxHeight >= commentsFloor + Space.xxxxl;
           final contextLimit =
               (constraints.maxHeight -
@@ -218,7 +254,7 @@ class LiveConversation extends StatelessWidget {
     ),
   );
 
-  Widget _buildTopic(BuildContext context, bool canAct, bool isHost) => Padding(
+  Widget _buildTopic(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Space.sm),
     child: Row(
       children: [
@@ -230,22 +266,12 @@ class LiveConversation extends StatelessWidget {
         const SizedBox(width: Space.sm),
         Expanded(
           child: Text(
-            room.chatTopic ?? context.l.setChatTopic,
+            room.chatTopic!,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: context.text.bodyMedium,
           ),
         ),
-        if (isHost)
-          IconButton(
-            tooltip: room.chatTopic == null
-                ? context.l.setChatTopic
-                : context.l.editChatTopic,
-            onPressed: canAct
-                ? () => _editTopic(context, room.chatTopic)
-                : null,
-            icon: const Icon(Icons.edit_outlined),
-          ),
       ],
     ),
   );
@@ -604,7 +630,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
             padding: const EdgeInsets.all(Space.xs),
             decoration: BoxDecoration(
               color: context.colors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(SadaRadii.large),
             ),
             child: Wrap(
               spacing: Space.xs,
@@ -639,7 +665,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
             ),
             decoration: BoxDecoration(
               color: context.colors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(SadaRadii.medium),
               border: BorderDirectional(
                 start: BorderSide(color: context.colors.primary, width: 3),
               ),
@@ -670,11 +696,13 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
           focusNode: widget.focusNode,
           onChanged: _onDraftChanged,
           onSend: canSend ? _sendText : null,
-          leading: gifEnabled
-              ? IconButton(
-                  tooltip: context.l.openGifs,
-                  onPressed: canSend ? _openGifPicker : null,
-                  icon: const Icon(Icons.gif_box_outlined),
+          attachmentAction: gifEnabled
+              ? Tooltip(
+                  message: context.l.openGifs,
+                  child: TextButton(
+                    onPressed: canSend ? _openGifPicker : null,
+                    child: Text(context.l.gif),
+                  ),
                 )
               : null,
         ),
@@ -853,7 +881,9 @@ class _RoomGifPickerState extends State<RoomGifPicker> {
                           onTap: () => Navigator.pop(context, gif),
                           child: ExcludeSemantics(
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(
+                                SadaRadii.medium,
+                              ),
                               child: noMotion
                                   ? Center(
                                       child: Text(

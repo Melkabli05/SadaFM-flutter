@@ -68,7 +68,7 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | POST | `/api/v1/voice-rooms/{roomId}/invites` | Participant sends durable invite; no self or banned target |
 | GET | `/api/v1/voice-rooms/presence/{userId}` | Visibility-filtered presence |
 | POST | `/api/v1/voice-rooms/presence/batch` | Up to 500 users |
-| GET | `/api/v1/voice-rooms/feed` | SSE snapshot then open/update/close/live-stat and ping; reconnect fresh snapshot; targetLanguage |
+| GET | `/api/v1/voice-rooms/feed` | SSE snapshot then open/update/close/live-stat and ping; reconnect fresh snapshot; targetLanguage, or availabilityRoomIds (up to 64 UUIDs) for authenticated exact-ID ROOM_AVAILABILITY snapshots |
 
 ## Session
 | Method | Path | Contract |

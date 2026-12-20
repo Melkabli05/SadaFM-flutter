@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 class AchievementPreview extends StatelessWidget {
   const AchievementPreview({super.key});
@@ -10,7 +11,7 @@ class AchievementPreview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(context.l.demoPreview, style: context.text.labelSmall),
-        const SizedBox(height: 8),
+        const SizedBox(height: Space.sm),
         Wrap(
           spacing: 16,
           runSpacing: 12,
@@ -44,11 +45,11 @@ class AchievementPreview extends StatelessWidget {
                       height: 64,
                       decoration: BoxDecoration(
                         color: bg,
-                        borderRadius: BorderRadius.circular(24),
+                        borderRadius: BorderRadius.circular(SadaRadii.surface),
                       ),
                       child: Icon(icon, color: fg, size: 30),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: Space.compact),
                     Text(
                       label,
                       textAlign: TextAlign.center,

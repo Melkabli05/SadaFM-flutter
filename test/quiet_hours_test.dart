@@ -1,0 +1,174 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/quiet_hours_sheet.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
+
+class _Session extends AccountSession {
+  @override
+  Future<String?> build() async => 'test-account';
+}
+
+Widget _app(MockClient client, {bool arabic = false}) => ProviderScope(
+  overrides: [
+    sessionProvider.overrideWith(_Session.new),
+    userClientProvider.overrideWithValue(
+      ApiClient(
+        origin: Uri.https('user.test'),
+        client: client,
+        accessToken: () async => 'fixture',
+      ),
+    ),
+  ],
+  child: MaterialApp(
+    locale: arabic ? const Locale('ar') : const Locale('en'),
+    theme: arabic ? SadaTheme.dark : SadaTheme.light,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(arabic ? 1.8 : 1)),
+      child: child!,
+    ),
+    home: Scaffold(
+      body: Consumer(
+        builder: (context, ref, _) {
+          final prefs = ref.watch(accountPreferencesProvider).asData?.value;
+          return prefs == null
+              ? const SizedBox.shrink()
+              : QuietHoursTile(value: prefs.quietHours, enabled: true);
+        },
+      ),
+    ),
+  ),
+);
+
+void main() {
+  const channel = MethodChannel('sadafm/device_timezone');
+
+  void setZone(String? zone) {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async => zone);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  }
+
+  test('reads server LocalTime strings without relabeling their timezone', () {
+    final prefs = AccountPreferences.fromJson({
+      'theme': 'LIGHT',
+      'uiLanguage': 'en',
+      'notifications': {
+        'quietHours': {
+          'start': '23:30:00',
+          'end': '07:15:00',
+          'timezone': 'Europe/Paris',
+        },
+      },
+    }, null);
+    expect(prefs.quietHours, (
+      start: const TimeOfDay(hour: 23, minute: 30),
+      end: const TimeOfDay(hour: 7, minute: 15),
+      timezone: 'Europe/Paris',
+    ));
+  });
+
+  testWidgets('cancel does not save, and set and clear send only Quiet hours', (
+    tester,
+  ) async {
+    setZone('Africa/Casablanca');
+    final changes = <Object?>[];
+    Object? schedule;
+    final client = MockClient((request) async {
+      if (request.method == 'PATCH') {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        changes.add(body);
+        schedule = (body['notifications'] as Map)['quietHours'];
+        expect(
+          request.headers['content-type'],
+          startsWith('application/merge-patch+json'),
+        );
+      }
+      return http.Response(
+        jsonEncode({
+          'theme': 'LIGHT',
+          'uiLanguage': 'en',
+          'notifications': {'quietHours': schedule, 'privateMessages': false},
+        }),
+        200,
+      );
+    });
+    addTearDown(client.close);
+
+    Future<void> tapText(String label) async {
+      final widget = find.text(label).last;
+      await tester.ensureVisible(widget);
+      await tester.pumpAndSettle();
+      await tester.tap(widget);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(_app(client));
+    await tester.pumpAndSettle();
+    await tapText('Quiet hours');
+    await tapText('Late night');
+    await tapText('Cancel');
+    expect(changes, isEmpty);
+    await tapText('Quiet hours');
+    await tapText('Overnight');
+    await tapText('Save');
+    expect(changes.single, {
+      'notifications': {
+        'quietHours': {
+          'start': '22:00',
+          'end': '07:00',
+          'timezone': 'Africa/Casablanca',
+        },
+      },
+    });
+    expect(find.textContaining('Africa/Casablanca'), findsOneWidget);
+    await tapText('Quiet hours');
+    await tapText('Turn off quiet hours');
+    expect(changes.last, {
+      'notifications': {'quietHours': null},
+    });
+    expect(find.text('Off'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no timezone cannot save; large Arabic remains usable', (
+    tester,
+  ) async {
+    setZone(null);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 600);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      return http.Response('{"theme":"DARK","uiLanguage":"ar"}', 200);
+    });
+    addTearDown(client.close);
+    await tester.pumpWidget(_app(client, arabic: true));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ساعات الهدوء'));
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(FilledButton, 'حفظ');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    expect(
+      find.text('المنطقة الزمنية غير متاحة. أعد المحاولة'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+}

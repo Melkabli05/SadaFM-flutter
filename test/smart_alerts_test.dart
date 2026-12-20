@@ -1,13 +1,26 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/app/live_router.dart';
+import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/core/network/server_events.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/screens/live_alerts_screen.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
@@ -31,6 +44,17 @@ InboxItem _item(
   'read': read,
 });
 
+class _InviteAlertSession extends AccountSession {
+  @override
+  Future<String?> build() async => 'viewer';
+}
+
+class _AlertViewer extends MemberProfileController {
+  @override
+  Future<MemberProfile?> build() async =>
+      const MemberProfile('viewer', 'Viewer', 'viewer', 'en', ['fr'], '', null);
+}
+
 void main() {
   test('historical events cannot look joinable without fresh availability', () {
     final room = _item('room-notification');
@@ -39,7 +63,7 @@ void main() {
     for (final item in [room, invite, reply]) {
       expect(
         alertAction(item, room: AlertRoomStatus.unknown),
-        AlertAction.none,
+        item == invite ? AlertAction.checkRoom : AlertAction.none,
       );
       expect(alertAction(item, room: AlertRoomStatus.ended), AlertAction.none);
       expect(
@@ -61,6 +85,364 @@ void main() {
       AlertAction.discussion,
     );
   });
+
+  testWidgets('checking an invite is on demand, read-only, and expires', (
+    tester,
+  ) async {
+    final response = Completer<http.Response>();
+    final checks = <http.Request>[];
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      switch (request.url.path) {
+        case '/api/v1/notifications':
+          return http.Response(
+            jsonEncode({
+              'content': [
+                {
+                  'id': 'notice',
+                  'type': 'ROOM_DIRECT_INVITE',
+                  'referenceId': 'unlisted',
+                  'createdAt': DateTime.now().toIso8601String(),
+                  'read': false,
+                  'title': 'Room invitation',
+                },
+              ],
+            }),
+            200,
+          );
+        case '/api/v1/notifications/unread-count':
+          return http.Response('{"count":1}', 200);
+        case '/api/v1/voice-rooms/unlisted':
+          checks.add(request);
+          expect(request.url.query, isEmpty);
+          return response.future;
+        default:
+          fail('Unexpected endpoint: ${request.url}');
+      }
+    });
+    addTearDown(client.close);
+    final api = ApiClient(
+      origin: Uri.https('service.test'),
+      client: client,
+      accessToken: () async => 'fixture',
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionProvider.overrideWith(_InviteAlertSession.new),
+          memberProfileProvider.overrideWith(_AlertViewer.new),
+          userClientProvider.overrideWithValue(api),
+          roomClientProvider.overrideWithValue(api),
+          inboxEventsProvider.overrideWith((_) => const Stream.empty()),
+          liveDirectoryProvider.overrideWith(
+            (_, _) => Stream.value(const LiveDirectoryUpdate([], {})),
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const LiveAlertsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final check = find.text('Check room');
+    expect(checks, isEmpty);
+    expect(find.text('Join room'), findsNothing);
+    await tester.tap(check);
+    await tester.pump();
+    expect(checks, hasLength(1));
+    expect(find.text('Checking room…'), findsOneWidget);
+    response.complete(
+      http.Response('{"id":"unlisted","status":"ACTIVE"}', 200),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Join room'), findsOneWidget);
+    expect(checks, hasLength(1));
+
+    await tester.pump(const Duration(seconds: 31));
+    await tester.pumpAndSettle();
+    expect(find.text('Join room'), findsNothing);
+    expect(check, findsOneWidget);
+    expect(checks, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
+    'room checks do not turn transient failures or mismatched data into live',
+    () async {
+      var status = 404;
+      final client = MockClient(
+        (_) async => http.Response(
+          status == 200 ? '{"id":"other","status":"ACTIVE"}' : '{}',
+          status,
+        ),
+      );
+      addTearDown(client.close);
+      final api = RoomApi(
+        ApiClient(
+          origin: Uri.https('service.test'),
+          client: client,
+          accessToken: () async => 'fixture',
+        ),
+      );
+
+      expect(
+        await checkInviteRoom(api, 'requested'),
+        AlertRoomStatus.unavailable,
+      );
+      status = 503;
+      await expectLater(
+        checkInviteRoom(api, 'requested'),
+        throwsA(isA<ApiFailure>()),
+      );
+      status = 200;
+      await expectLater(
+        checkInviteRoom(api, 'requested'),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test('alert messaging only accepts supported types and another member', () {
+    final follow = _item('follow', type: 'NEW_FOLLOWER');
+    final invite = _item('invite', type: 'ROOM_DIRECT_INVITE');
+    expect(canMessageAlert(follow, 'viewer'), isTrue);
+    expect(canMessageAlert(invite, 'viewer'), isTrue);
+    expect(canMessageAlert(follow, 'actor'), isFalse);
+    expect(canMessageAlert(follow, null), isFalse);
+    expect(canMessageAlert(_item('live'), 'viewer'), isFalse);
+  });
+
+  testWidgets(
+    'Message opens the authorized chat and only then reads the alert',
+    (tester) async {
+      var openCount = 0;
+      var readCount = 0;
+      final client = MockClient((request) async {
+        switch (request.url.path) {
+          case '/api/v1/notifications':
+            expect(request.method, 'GET');
+            return http.Response(
+              jsonEncode({
+                'content': [
+                  {
+                    'id': 'notice',
+                    'type': 'ROOM_DIRECT_INVITE',
+                    'actorId': 'host',
+                    'createdAt': DateTime.now().toIso8601String(),
+                    'read': readCount > 0,
+                    'title': 'Room invitation',
+                  },
+                ],
+              }),
+              200,
+            );
+          case '/api/v1/notifications/unread-count':
+            return http.Response(
+              jsonEncode({'count': readCount == 0 ? 1 : 0}),
+              200,
+            );
+          case '/api/v1/dm/conversations/host':
+            expect(request.method, 'POST');
+            if (++openCount == 1) return http.Response('', 403);
+            return http.Response(
+              jsonEncode({
+                'id': 'thread',
+                'peerId': 'host',
+                'state': 'ACTIVE',
+                'incomingRequest': false,
+                'lastMessageAt': '2026-12-19T12:00:00Z',
+                'muted': false,
+                'archived': false,
+                'unreadCount': 0,
+              }),
+              200,
+            );
+          case '/api/v1/notifications/notice/read':
+            expect(request.method, 'PATCH');
+            expect(openCount, 2);
+            readCount++;
+            return http.Response('', 204);
+          default:
+            fail('Unexpected request: ${request.method} ${request.url}');
+        }
+      });
+      addTearDown(client.close);
+      final api = ApiClient(
+        origin: Uri.https('service.test'),
+        client: client,
+        accessToken: () async => 'fixture',
+      );
+      final router = GoRouter(
+        initialLocation: '/alerts',
+        routes: [
+          GoRoute(path: '/alerts', builder: (_, _) => const LiveAlertsScreen()),
+          GoRoute(
+            path: '/chat/:id',
+            builder: (_, state) =>
+                Scaffold(body: Text('Opened ${state.pathParameters['id']}')),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sessionProvider.overrideWith(_InviteAlertSession.new),
+            memberProfileProvider.overrideWith(_AlertViewer.new),
+            userClientProvider.overrideWithValue(api),
+            roomClientProvider.overrideWithValue(api),
+            inboxEventsProvider.overrideWith((_) => const Stream.empty()),
+          ],
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final menu = find.descendant(
+        of: find.byKey(const ValueKey('notice')),
+        matching: find.byTooltip('More actions'),
+      );
+      Future<void> message() async {
+        await tester.tap(menu);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(MenuItemButton, 'Message'));
+        await tester.pumpAndSettle();
+      }
+
+      expect(openCount, 0);
+      await message();
+      expect(openCount, 1);
+      expect(readCount, 0);
+      expect(find.text('Opened thread'), findsNothing);
+      await message();
+      expect(openCount, 2);
+      expect(readCount, 1);
+      expect(find.text('Opened thread'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'Alerts opens its preferences directly and Back restores the inbox',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      var privateMessages = true;
+      final patches = <Object?>[];
+      final client = MockClient((request) async {
+        switch (request.url.path) {
+          case '/api/v1/notifications':
+            expect(request.method, 'GET');
+            return http.Response('{"content":[]}', 200);
+          case '/api/v1/notifications/unread-count':
+          case '/api/v1/dm/unread-count':
+            expect(request.method, 'GET');
+            return http.Response('{"count":0}', 200);
+          case '/api/v1/users/me/preferences':
+            if (request.method == 'PATCH') {
+              patches.add(jsonDecode(request.body));
+              privateMessages = false;
+            } else {
+              expect(request.method, 'GET');
+            }
+            return http.Response(
+              jsonEncode({
+                'theme': 'DARK',
+                'uiLanguage': 'ar',
+                'notifications': {'privateMessages': privateMessages},
+              }),
+              200,
+            );
+          default:
+            fail('Unexpected request: ${request.method} ${request.url}');
+        }
+      });
+      addTearDown(client.close);
+      final api = ApiClient(
+        origin: Uri.https('service.test'),
+        client: client,
+        accessToken: () async => 'fixture',
+      );
+      final container = ProviderContainer(
+        overrides: [
+          configurationProvider.overrideWithValue(
+            const MobileConfiguration(
+              'auth.test',
+              'fixture',
+              'https://service.test',
+              'https://service.test',
+              'https://rooms.test',
+            ),
+          ),
+          sessionProvider.overrideWith(_InviteAlertSession.new),
+          memberProfileProvider.overrideWith(_AlertViewer.new),
+          userClientProvider.overrideWithValue(api),
+          roomClientProvider.overrideWithValue(api),
+          inboxEventsProvider.overrideWith((_) => const Stream.empty()),
+        ],
+      );
+      addTearDown(container.dispose);
+      final router = container.read(liveRouterProvider);
+      router.go('/alerts');
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: SadaTheme.dark,
+            locale: const Locale('ar'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.6)),
+              child: child!,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final strings = tester.element(find.byType(LiveAlertsView)).l;
+      final unread = find.byKey(const ValueKey(NotificationFilter.unread));
+      await tester.ensureVisible(unread);
+      await tester.tap(unread);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(unread).selected, isTrue);
+      await tester.tap(find.byTooltip(strings.moreActions));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(strings.notificationSettings));
+      await tester.pumpAndSettle();
+      expect(find.text(strings.notificationSettings), findsOneWidget);
+      expect(find.text(strings.appearance), findsNothing);
+      expect(find.text(strings.settingsAccount), findsNothing);
+      expect(patches, isEmpty);
+      final messages = find.widgetWithText(
+        SwitchListTile,
+        strings.privateMessageAlerts,
+      );
+      await tester.tap(messages);
+      await tester.pumpAndSettle();
+      expect(tester.widget<SwitchListTile>(messages).value, isFalse);
+      expect(patches, [
+        {
+          'notifications': {'privateMessages': false},
+        },
+      ]);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveAlertsView), findsOneWidget);
+      expect(tester.widget<ChoiceChip>(unread).selected, isTrue);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   test('digests keep individual read state and invitations independent', () {
     final items = [
@@ -226,12 +608,86 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('alert swipe is reveal-only and shows only one RTL shortcut', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 700);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    String? open;
+    final removals = <String>[];
+    final items = [
+      _item('one', type: 'ROOM_DIRECT_INVITE'),
+      _item('two', type: 'ROOM_DIRECT_INVITE'),
+    ];
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          memberRelationshipProvider('actor').overrideWith((ref) async {
+            throw StateError('offline');
+          }),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          theme: SadaTheme.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: StatefulBuilder(
+            builder: (context, update) => _view(
+              items,
+              revealedAlertId: open,
+              onSwipeChanged: (id, revealed) => update(() {
+                if (revealed) {
+                  open = id;
+                } else if (open == id) {
+                  open = null;
+                }
+              }),
+              onRemove: (item) => removals.add(item.id),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final action = find.byTooltip('إزالة التنبيه');
+    final first = find.byKey(const ValueKey('alert-swipe-one'));
+    final second = find.byKey(const ValueKey('alert-swipe-two'));
+    expect(action, findsNothing);
+
+    await tester.drag(first, const Offset(-100, 0));
+    await tester.pumpAndSettle();
+    expect(action, findsNothing);
+
+    await tester.drag(first, const Offset(100, 0));
+    await tester.pumpAndSettle();
+    expect(action, findsOneWidget);
+    expect(open, 'one');
+    expect(removals, isEmpty);
+
+    await tester.drag(second, const Offset(100, 0));
+    await tester.pumpAndSettle();
+    expect(action, findsOneWidget);
+    expect(open, 'two');
+    expect(removals, isEmpty);
+
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+    expect(removals, ['two']);
+    expect(open, isNull);
+    expect(action, findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 LiveAlertsView _view(
   List<InboxItem> items, {
   AlertRoomStatus status = AlertRoomStatus.unknown,
   ValueChanged<InboxItem>? onFollowBack,
+  String? revealedAlertId,
+  void Function(String, bool)? onSwipeChanged,
+  ValueChanged<InboxItem>? onRemove,
 }) => LiveAlertsView(
   items: items,
   imageOrigin: Uri.parse('https://example.test'),
@@ -255,7 +711,9 @@ LiveAlertsView _view(
   onOpenProfile: (_) {},
   onMarkRead: (_) {},
   onMarkAllRead: () {},
-  onRemove: (_) {},
+  revealedAlertId: revealedAlertId,
+  onSwipeChanged: onSwipeChanged,
+  onRemove: onRemove ?? (_) {},
   onClearHistory: () {},
   onOpenSettings: () {},
   onRetry: () {},

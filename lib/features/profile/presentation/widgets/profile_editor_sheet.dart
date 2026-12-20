@@ -11,6 +11,7 @@ import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_editor.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_editor_form.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 class ProfileEditorSheet extends ConsumerStatefulWidget {
   const ProfileEditorSheet({required this.member, super.key});
@@ -267,7 +268,7 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet>
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
     child: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(Space.xl),
       child: ProfileEditorForm(
         nameController: _name.value,
         bioController: _bio.value,

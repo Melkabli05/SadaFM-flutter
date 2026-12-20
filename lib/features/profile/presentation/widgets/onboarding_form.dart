@@ -8,10 +8,10 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/models/language_matrix.dart';
-import 'package:sadafm_mobile/features/profile/models/profile_country_catalog.dart';
 import 'package:sadafm_mobile/features/profile/models/profile_creation.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_upload_control.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/onboarding_country_picker.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_detail_labels.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_editor.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
@@ -164,22 +164,18 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          leading: _step == 0
-              ? null
-              : IconButton(
-                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                  icon: const BackButtonIcon(),
-                  onPressed: _busy ? null : () => _goTo(_step - 1),
-                ),
           title: const Text('SadaFM'),
           titleTextStyle: context.text.brandTitle,
           actions: [
-            IconButton(
-              tooltip: context.l.signOut,
-              onPressed: _busy
-                  ? null
-                  : ref.read(sessionProvider.notifier).signOut,
-              icon: const Icon(Icons.logout),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: Space.sm),
+              child: TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                onPressed: _busy
+                    ? null
+                    : ref.read(sessionProvider.notifier).signOut,
+                child: Text(context.l.signOut),
+              ),
             ),
           ],
         ),
@@ -187,7 +183,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
           top: false,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
+              constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -199,18 +195,43 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       children: [
                         Semantics(
+                          header: true,
                           liveRegion: true,
                           label: '$progress. ${titles[_step]}',
                           child: ExcludeSemantics(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(progress, style: context.text.labelLarge),
-                                const SizedBox(height: Space.xs),
-                                LinearProgressIndicator(
-                                  value: (_step + 1) / _steps,
+                                Text(
+                                  progress,
+                                  style: context.text.labelMedium?.copyWith(
+                                    color: context.colors.onSurfaceVariant,
+                                  ),
                                 ),
-                                const SizedBox(height: Space.lg),
+                                const SizedBox(height: Space.xs),
+                                Row(
+                                  key: const ValueKey('onboarding-progress'),
+                                  spacing: Space.xs,
+                                  children: [
+                                    for (var index = 0; index < _steps; index++)
+                                      Expanded(
+                                        child: DecoratedBox(
+                                          decoration: ShapeDecoration(
+                                            color: index <= _step
+                                                ? context.colors.primary
+                                                : context
+                                                      .colors
+                                                      .surfaceContainerHighest,
+                                            shape: const StadiumBorder(),
+                                          ),
+                                          child: const SizedBox(
+                                            height: Space.xs,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: Space.md),
                                 Text(
                                   titles[_step],
                                   style: context.text.onboardingHeadline,
@@ -219,7 +240,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: Space.lg),
+                        const SizedBox(height: Space.md),
                         switch (_step) {
                           0 => _aboutStep(context),
                           1 => _languagesStep(context),
@@ -246,24 +267,22 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                       Space.lg,
                       Space.sm,
                     ),
-                    child: Flex(
-                      direction: tight ? Axis.vertical : Axis.horizontal,
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: tight
-                          ? CrossAxisAlignment.stretch
-                          : CrossAxisAlignment.center,
-                      children: [
-                        if (canSkip)
-                          TextButton(
-                            onPressed: () => _save(skipPreferences: true),
-                            child: Text(context.l.onboardingSkip),
+                    child: tight
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_step > 0)
+                                _secondaryActions(context, canSkip),
+                              _primary(context),
+                            ],
+                          )
+                        : Row(
+                            children: [
+                              if (_step > 0)
+                                _secondaryActions(context, canSkip),
+                              Expanded(child: _primary(context)),
+                            ],
                           ),
-                        if (tight)
-                          _primary(context)
-                        else
-                          Expanded(child: _primary(context)),
-                      ],
-                    ),
                   ),
                 ],
               ),
@@ -274,9 +293,24 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
     );
   }
 
+  Widget _secondaryActions(BuildContext context, bool canSkip) => Wrap(
+    children: [
+      IconButton(
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        icon: const BackButtonIcon(),
+        onPressed: _busy ? null : () => _goTo(_step - 1),
+      ),
+      if (canSkip)
+        TextButton(
+          onPressed: () => _save(skipPreferences: true),
+          child: Text(context.l.onboardingSkip),
+        ),
+    ],
+  );
+
   Widget _primary(BuildContext context) => FilledButton(
     key: const ValueKey('onboarding-primary'),
-    style: FilledButton.styleFrom(minimumSize: const Size(48, 56)),
+    style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
     onPressed: _busy ? null : (_step == 2 ? () => _save() : _continue),
     child: _busy
         ? SizedBox.square(
@@ -303,21 +337,27 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
           runSpacing: Space.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            if (_avatar case final photo?)
-              ClipOval(
-                child: Image.memory(
-                  photo.bytes,
-                  width: 56,
-                  height: 56,
-                  fit: BoxFit.cover,
-                  excludeFromSemantics: true,
-                  errorBuilder: (_, _, _) =>
-                      const Icon(Icons.person_outline, size: 48),
-                ),
-              ),
             AvatarUploadControl(
               stageOnly: true,
               enabled: !_busy,
+              onboardingAvatar: switch (_avatar) {
+                final photo? => ClipOval(
+                  child: Image.memory(
+                    photo.bytes,
+                    width: 64,
+                    height: 64,
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) =>
+                        const PersonAvatar('', radius: 32),
+                  ),
+                ),
+                null => ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _name,
+                  builder: (context, name, _) =>
+                      PersonAvatar(name.text.trim(), radius: 32),
+                ),
+              },
               upload: (bytes, contentType) async {
                 if (mounted) {
                   setState(
@@ -343,6 +383,9 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
           controller: _name,
           maxLength: ProfileCreation.maxNameLength,
           textCapitalization: TextCapitalization.words,
+          autofillHints: const [AutofillHints.name],
+          textInputAction: TextInputAction.next,
+          buildCounter: _counterNearLimit(ProfileCreation.maxNameLength),
           decoration: InputDecoration(labelText: context.l.displayName),
           validator: (v) {
             final value = v?.trim() ?? '';
@@ -352,6 +395,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                 : null;
           },
         ),
+        const SizedBox(height: Space.sm),
         FormField<String>(
           initialValue: _gender,
           validator: (value) => value == null ? context.l.chooseOption : null,
@@ -369,13 +413,18 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                     ('MALE', context.l.male),
                   ])
                     ChoiceChip(
+                      avatar: Icon(
+                        code == 'FEMALE' ? Icons.female : Icons.male,
+                      ),
                       label: Text(title),
                       selected: _gender == code,
-                      onSelected: (selected) {
-                        if (!selected) return;
-                        field.didChange(code);
-                        setState(() => _gender = code);
-                      },
+                      onSelected: _busy
+                          ? null
+                          : (selected) {
+                              if (!selected) return;
+                              field.didChange(code);
+                              setState(() => _gender = code);
+                            },
                     ),
                 ],
               ),
@@ -390,55 +439,32 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
             ],
           ),
         ),
-        ExpansionTile(
-          title: Text(context.l.onboardingMoreAbout),
-          childrenPadding: const EdgeInsets.only(bottom: Space.sm),
-          maintainState: true,
-          children: [
-            _countryField(context),
-            const SizedBox(height: Space.sm),
-            TextFormField(
-              controller: _bio,
-              maxLength: ProfileCreation.maxBioLength,
-              minLines: 2,
-              maxLines: 4,
-              decoration: InputDecoration(labelText: context.l.bio),
-              validator: (value) =>
-                  (value?.trim().length ?? 0) > ProfileCreation.maxBioLength
-                  ? context.l.onboardingTextLimit(ProfileCreation.maxBioLength)
-                  : null,
-            ),
-          ],
+        const SizedBox(height: Space.md),
+        OnboardingCountryPicker(
+          countryCode: _country,
+          enabled: !_busy,
+          onChanged: (value) => setState(() => _country = value),
+        ),
+        const SizedBox(height: Space.md),
+        TextFormField(
+          controller: _bio,
+          maxLength: ProfileCreation.maxBioLength,
+          minLines: 2,
+          maxLines: 4,
+          buildCounter: _counterNearLimit(ProfileCreation.maxBioLength),
+          decoration: InputDecoration(labelText: context.l.bio),
+          validator: (value) =>
+              (value?.trim().length ?? 0) > ProfileCreation.maxBioLength
+              ? context.l.onboardingTextLimit(ProfileCreation.maxBioLength)
+              : null,
         ),
       ],
     ),
   );
 
-  Widget _countryField(BuildContext context) {
-    final locale = Localizations.localeOf(context).languageCode;
-    final countries =
-        profileCountries
-            .map(
-              (entry) =>
-                  (code: entry.$1, label: profileCountryName(entry, locale)),
-            )
-            .toList()
-          ..sort((a, b) => a.label.compareTo(b.label));
-    return DropdownMenu<String>(
-      key: ValueKey(_country),
-      expandedInsets: EdgeInsets.zero,
-      initialSelection: _country ?? '',
-      enableFilter: true,
-      requestFocusOnTap: true,
-      label: Text(context.l.onboardingCountry),
-      dropdownMenuEntries: [
-        DropdownMenuEntry(value: '', label: context.l.onboardingNoCountry),
-        for (final entry in countries)
-          DropdownMenuEntry(value: entry.code, label: entry.label),
-      ],
-      onSelected: (code) => setState(() => _country = code == '' ? null : code),
-    );
-  }
+  InputCounterWidgetBuilder _counterNearLimit(int limit) =>
+      (context, {required currentLength, required isFocused, maxLength}) =>
+          currentLength < limit - 10 ? null : Text('$currentLength / $limit');
 
   Widget _languagesStep(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

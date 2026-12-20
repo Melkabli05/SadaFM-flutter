@@ -32,7 +32,6 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   final RestorableBool _languageChosen = RestorableBool(false);
   final RestorableDouble _scrollOffset = RestorableDouble(0);
   final RestorableInt _promptRotation = RestorableInt(0);
-  final RestorableStringN _dismissedPromptDay = RestorableStringN(null);
   final RestorableBool _forYouOnly = RestorableBool(false);
   final RestorableBool _searchOpen = RestorableBool(false);
   final RestorableTextEditingController _search =
@@ -68,7 +67,6 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     registerForRestoration(_languageChosen, 'language_chosen');
     registerForRestoration(_scrollOffset, 'scroll_offset');
     registerForRestoration(_promptRotation, 'prompt_rotation');
-    registerForRestoration(_dismissedPromptDay, 'dismissed_prompt_day');
     registerForRestoration(_forYouOnly, 'for_you_only');
     registerForRestoration(_searchOpen, 'search_open');
     registerForRestoration(_search, 'room_search');
@@ -90,7 +88,6 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     _languageChosen.dispose();
     _scrollOffset.dispose();
     _promptRotation.dispose();
-    _dismissedPromptDay.dispose();
     _forYouOnly.dispose();
     _searchOpen.dispose();
     _search.dispose();
@@ -467,7 +464,6 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
         profile?.nativeLanguage ??
         'en';
     final now = DateTime.now();
-    final promptDay = DateUtils.dateOnly(now).toIso8601String();
     final serverPrompt = _promptRotation.value == 0
         ? profile?.dailyDiscovery?.forLanguage(promptLanguage, now)
         : null;
@@ -618,9 +614,6 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
           selectedLanguage: language,
           prompt: prompt,
           featuredRoom: featured,
-          promptDismissed: _dismissedPromptDay.value == promptDay,
-          onDismissPrompt: () =>
-              setState(() => _dismissedPromptDay.value = promptDay),
           recommendedRooms: recommendedRooms,
           otherRooms: otherRooms,
           hasRooms: visibleRooms.isNotEmpty,

@@ -137,23 +137,65 @@ class RoomDiscoveryCard extends StatelessWidget {
     final canShowPeople =
         onOpenProfile != null &&
         (room.hostId != null || room.speakerProfiles.isNotEmpty);
-    final hostLine = Row(
-      children: [
-        PersonAvatar(
-          host,
-          radius: Space.md,
-          imageUrl: room.hostAvatarUrl,
-          imageOrigin: imageOrigin,
-        ),
-        const SizedBox(width: Space.xs),
-        Expanded(
-          child: Text(
-            room.host == null ? host : context.l.roomHostedBy(host),
-            style: context.text.bodyMedium?.copyWith(color: titleColor),
-          ),
-        ),
-      ],
+    final attendance = context.l.roomAttendance(room.count);
+    final avatar = PersonAvatar(
+      host,
+      radius: Space.md,
+      imageUrl: room.hostAvatarUrl,
+      imageOrigin: imageOrigin,
     );
+    final hostId = room.hostId;
+    final hostProfile = onOpenProfile;
+    final hostLine = room.host == null
+        ? Text(
+            attendance,
+            style: context.text.bodySmall?.copyWith(color: foreground),
+          )
+        : Row(
+            children: [
+              if (hostId != null && hostProfile != null)
+                IconButton(
+                  onPressed: () => hostProfile(hostId),
+                  tooltip: context.l.roomHostedBy(host),
+                  icon: avatar,
+                )
+              else ...[
+                avatar,
+                const SizedBox(width: Space.xs),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      availabilityUnknown ? context.l.roomHostedBy(host) : host,
+                      style: context.text.titleSmall?.copyWith(
+                        color: titleColor,
+                      ),
+                    ),
+                    Text(
+                      availabilityUnknown || ended
+                          ? attendance
+                          : room.count == 1
+                          ? context.l.host
+                          : '${context.l.host} · $attendance',
+                      semanticsLabel:
+                          !availabilityUnknown && !ended && room.count == 1
+                          ? '${context.l.host} · $attendance'
+                          : null,
+                      style: context.text.bodySmall?.copyWith(
+                        color: foreground,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+    final participants = {
+      for (final speaker in room.speakerProfiles)
+        if (speaker.id != hostId) speaker.id: speaker,
+    }.values.take(5);
     final action = FilledButton.tonal(
       style: context.tonalActionStyle,
       onPressed: joining || ended || joinBlocked ? null : onAction,
@@ -206,22 +248,10 @@ class RoomDiscoveryCard extends StatelessWidget {
                               color: foreground,
                             ),
                           ),
-                          if (!ended && !availabilityUnknown)
-                            SadaStatusCue(
-                              icon: Icons.sensors,
-                              label: context.l.roomAttendance(room.count),
-                              color: SadaAccent.coral
-                                  .colors(context.colors)
-                                  .ink,
-                            )
-                          else
-                            Text(
-                              context.l.roomAttendance(room.count),
-                              style: context.text.bodySmall?.copyWith(
-                                color: foreground,
-                              ),
-                            ),
-                          if (followedHost || recommended)
+                          if (!availabilityUnknown &&
+                              !ended &&
+                              !currentRoom &&
+                              (followedHost || recommended))
                             Text(
                               followedHost
                                   ? context.l.roomRecommendationFollowedHost
@@ -344,6 +374,22 @@ class RoomDiscoveryCard extends StatelessWidget {
                 );
               },
             ),
+            if (hostProfile != null && participants.isNotEmpty && !ended)
+              Wrap(
+                children: [
+                  for (final speaker in participants)
+                    IconButton(
+                      tooltip: speaker.name ?? context.l.participant,
+                      onPressed: () => hostProfile(speaker.id),
+                      icon: PersonAvatar(
+                        speaker.name ?? context.l.participant,
+                        radius: Space.md,
+                        imageUrl: speaker.avatarUrl,
+                        imageOrigin: imageOrigin,
+                      ),
+                    ),
+                ],
+              ),
           ],
         ),
       ),

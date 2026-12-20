@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/achievements/models/engagement_progress.dart';
 import 'package:sadafm_mobile/features/achievements/presentation/providers/earned_badges.dart';
+import 'package:sadafm_mobile/features/achievements/presentation/widgets/achievement_icon.dart';
 
 class EarnedBadgesScreen extends ConsumerStatefulWidget {
   const EarnedBadgesScreen({super.key});
@@ -35,7 +36,7 @@ class _EarnedBadgesScreenState extends ConsumerState<EarnedBadgesScreen>
   Widget build(BuildContext context) {
     final progress = ref.watch(earnedProgressProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(context.l.achievements)),
+      appBar: AppBar(title: Text(context.l.profileYourProgress)),
       body: SafeArea(
         child: progress.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -91,8 +92,13 @@ class EarnedBadgesView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _ProgressSummary(progress: progress),
-        const SizedBox(height: Space.lg),
-        _PracticeMetrics(progress: progress),
+        if (progress.wordSolvesCount > 0 ||
+            progress.quizCorrectCount > 0 ||
+            progress.activitiesParticipatedCount > 0 ||
+            progress.activeDaysCount > 0) ...[
+          const SizedBox(height: Space.lg),
+          _PracticeMetrics(progress: progress),
+        ],
         const SizedBox(height: Space.lg),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -117,7 +123,30 @@ class EarnedBadgesView extends StatelessWidget {
             text: context.l.noBadges,
           )
         else
-          for (final badge in badges) _AchievementRow(badge: badge),
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final columns =
+                  SadaLayout.stacksForLargeText(context) ||
+                      bounds.maxWidth < 320
+                  ? 1
+                  : bounds.maxWidth >= 660
+                  ? 3
+                  : 2;
+              final width =
+                  (bounds.maxWidth - (columns - 1) * Space.sm) / columns;
+              return Wrap(
+                spacing: Space.sm,
+                runSpacing: Space.sm,
+                children: [
+                  for (final badge in badges)
+                    SizedBox(
+                      width: width,
+                      child: _AchievementTile(badge: badge),
+                    ),
+                ],
+              );
+            },
+          ),
       ],
     );
   }
@@ -140,34 +169,70 @@ class _ProgressSummary extends StatelessWidget {
       shape: SadaShapes.large,
       child: Padding(
         padding: const EdgeInsets.all(Space.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.l.earnedAchievements(
-                summary.unlockedCount,
-                summary.totalCount,
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final ratio = SizedBox.square(
+              dimension: 92,
+              child: ExcludeSemantics(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    CircularProgressIndicator(value: fraction),
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(Space.sm),
+                        child: Text(
+                          '${summary.unlockedCount}/${summary.totalCount}',
+                          textAlign: TextAlign.center,
+                          style: context.text.labelLarge,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              style: context.text.titleLarge,
-            ),
-            const SizedBox(height: Space.sm),
-            LinearProgressIndicator(value: fraction),
-            const SizedBox(height: Space.md),
-            Row(
+            );
+            final labels = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.stars_outlined, color: context.colors.tertiary),
-                const SizedBox(width: Space.sm),
-                Text('${progress.totalPoints}', style: context.text.titleLarge),
-                const SizedBox(width: Space.xs),
                 Text(
-                  context.l.totalPoints,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: context.colors.onSurfaceVariant,
+                  context.l.earnedAchievements(
+                    summary.unlockedCount,
+                    summary.totalCount,
                   ),
+                  style: context.text.titleLarge,
+                ),
+                const SizedBox(height: Space.sm),
+                Wrap(
+                  spacing: Space.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Icon(Icons.stars_outlined, color: context.colors.tertiary),
+                    Text(
+                      '${progress.totalPoints}',
+                      style: context.text.titleMedium,
+                    ),
+                    Text(context.l.totalPoints, style: context.text.bodyMedium),
+                  ],
                 ),
               ],
-            ),
-          ],
+            );
+            if (bounds.maxWidth < 244 ||
+                SadaLayout.stacksForLargeText(context)) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Space.sm,
+                children: [labels, ratio],
+              );
+            }
+            return Row(
+              spacing: Space.md,
+              children: [
+                Expanded(child: labels),
+                ratio,
+              ],
+            );
+          },
         ),
       ),
     );
@@ -180,17 +245,36 @@ class _PracticeMetrics extends StatelessWidget {
   final EngagementProgress progress;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: Space.lg,
-    runSpacing: Space.md,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: Space.sm,
     children: [
-      _Metric(value: progress.wordSolvesCount, label: context.l.wordsSolved),
-      _Metric(value: progress.quizCorrectCount, label: context.l.quizAnswers),
-      _Metric(
-        value: progress.activitiesParticipatedCount,
-        label: context.l.activitiesJoined,
+      Semantics(
+        header: true,
+        child: Text(
+          context.l.profilePracticeSoFar,
+          style: context.text.titleMedium,
+        ),
       ),
-      _Metric(value: progress.activeDaysCount, label: context.l.daysActive),
+      Wrap(
+        spacing: Space.lg,
+        runSpacing: Space.md,
+        children: [
+          _Metric(
+            value: progress.wordSolvesCount,
+            label: context.l.wordsSolved,
+          ),
+          _Metric(
+            value: progress.quizCorrectCount,
+            label: context.l.quizAnswers,
+          ),
+          _Metric(
+            value: progress.activitiesParticipatedCount,
+            label: context.l.activitiesJoined,
+          ),
+          _Metric(value: progress.activeDaysCount, label: context.l.daysActive),
+        ],
+      ),
     ],
   );
 }
@@ -219,89 +303,119 @@ class _Metric extends StatelessWidget {
   );
 }
 
-class _AchievementRow extends StatelessWidget {
-  const _AchievementRow({required this.badge});
+class _AchievementTile extends StatelessWidget {
+  const _AchievementTile({required this.badge});
 
   final AchievementBadge badge;
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final unlocked = badge.unlocked;
-    final icon = unlocked ? _badgeIcon(badge.icon) : Icons.lock_outline;
-    final category = badge.category == 'word_clues'
-        ? context.l.words
-        : context.l.room;
-    return ListTile(
-      contentPadding: const EdgeInsetsDirectional.symmetric(vertical: Space.xs),
-      minVerticalPadding: Space.sm,
-      leading: Container(
-        width: 56,
-        height: 56,
-        decoration: ShapeDecoration(
-          color: unlocked
-              ? context.colors.tertiaryContainer
-              : context.colors.surfaceContainerHigh,
-          shape: unlocked ? SadaShapes.badge : SadaShapes.extraExtraLarge,
-        ),
-        alignment: Alignment.center,
-        child: Icon(
-          icon,
-          color: unlocked
-              ? context.colors.onTertiaryContainer
-              : context.colors.onSurfaceVariant,
-        ),
-      ),
-      title: Text(
-        badge.title,
-        style: context.text.titleMedium?.copyWith(
-          color: unlocked
-              ? context.colors.onSurface
-              : context.colors.onSurfaceVariant,
-        ),
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(badge.description),
-          const SizedBox(height: Space.xs),
-          Text(
-            unlocked
-                ? context.l.earned
-                : context.l.achievementProgressCount(
-                    badge.current,
-                    badge.target,
+    return Material(
+      color: colors.surfaceContainerLow,
+      shape: SadaShapes.large,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          useSafeArea: true,
+          isScrollControlled: true,
+          constraints: const BoxConstraints(
+            maxWidth: SadaBreakpoints.modalMaxWidth,
+          ),
+          builder: (context) => SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(Space.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: Space.sm,
+                children: [
+                  Text(
+                    badge.category == 'word_clues'
+                        ? context.l.words
+                        : context.l.room,
+                    style: context.text.labelLarge,
                   ),
-            style: context.text.labelMedium,
-          ),
-          if (!unlocked) ...[
-            const SizedBox(height: Space.xs),
-            LinearProgressIndicator(
-              value: (badge.progressPercent / 100).clamp(0.0, 1.0),
-            ),
-          ],
-          const SizedBox(height: Space.xs),
-          Text(
-            category,
-            style: context.text.labelSmall?.copyWith(
-              color: context.colors.onSurfaceVariant,
+                  Semantics(
+                    header: true,
+                    child: Text(badge.title, style: context.text.titleLarge),
+                  ),
+                  Text(badge.description),
+                  _AchievementStatus(badge: badge),
+                ],
+              ),
             ),
           ),
-        ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.sm,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: ShapeDecoration(
+                  color: unlocked
+                      ? colors.tertiaryContainer
+                      : colors.surfaceContainerHigh,
+                  shape: unlocked
+                      ? SadaShapes.badge
+                      : SadaShapes.extraExtraLarge,
+                ),
+                alignment: Alignment.center,
+                child: ExcludeSemantics(
+                  child: Icon(
+                    achievementIcon(badge.icon),
+                    color: unlocked
+                        ? colors.onTertiaryContainer
+                        : colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              Text(badge.title, style: context.text.titleMedium),
+              Text(badge.description),
+              _AchievementStatus(badge: badge),
+            ],
+          ),
+        ),
       ),
     );
   }
+}
 
-  IconData _badgeIcon(String name) => switch (name) {
-    'spellcheck' => Icons.spellcheck,
-    'bolt' => Icons.bolt,
-    'trending_up' => Icons.trending_up,
-    'menu_book' => Icons.menu_book,
-    'quiz' => Icons.quiz,
-    'psychology' => Icons.psychology,
-    'forum' => Icons.forum,
-    'how_to_vote' => Icons.how_to_vote,
-    'edit_note' => Icons.edit_note,
-    'calendar_month' => Icons.calendar_month,
-    _ => Icons.workspace_premium,
-  };
+class _AchievementStatus extends StatelessWidget {
+  const _AchievementStatus({required this.badge});
+
+  final AchievementBadge badge;
+
+  @override
+  Widget build(BuildContext context) {
+    if (badge.unlocked) {
+      return SadaStatusCue(
+        icon: Icons.check_circle_outline,
+        label: context.l.earned,
+        color: SadaAccent.positive.colors(context.colors).ink,
+      );
+    }
+    final label = context.l.achievementProgressCount(
+      badge.current,
+      badge.target,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.xs,
+      children: [
+        LinearProgressIndicator(
+          value: (badge.progressPercent / 100).clamp(0.0, 1.0),
+          semanticsLabel: "${badge.title}, $label",
+        ),
+        ExcludeSemantics(child: Text(label, style: context.text.labelMedium)),
+      ],
+    );
+  }
 }

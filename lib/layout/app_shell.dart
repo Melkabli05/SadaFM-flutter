@@ -22,13 +22,7 @@ class AppShell extends ConsumerWidget {
         .length;
     final alerts = ref.watch(alertsProvider).length;
     final destinations = [
-      (
-        Icons.spatial_audio_off_outlined,
-        Icons.graphic_eq,
-        context.l.rooms,
-        0,
-        null,
-      ),
+      (Icons.graphic_eq, Icons.graphic_eq, context.l.rooms, 0, null),
       (Icons.people_outline, Icons.people, context.l.people, 0, null),
       (
         Icons.chat_bubble_outline,
@@ -46,8 +40,12 @@ class AppShell extends ConsumerWidget {
       ),
       (Icons.person_outline, Icons.person, context.l.profile, 0, null),
     ];
-    Widget icon(IconData i, int count) =>
-        sadaNavigationBadge(context, i, count);
+    Widget icon(IconData i, int count) => sadaNavigationBadge(
+      context,
+      i,
+      count,
+      communication: i == Icons.chat_bubble_outline || i == Icons.chat_bubble,
+    );
     void create() => createDemoRoom(context, ref);
     void select(int index) => shell.goBranch(index, initialLocation: false);
     return DisplayFeatureSubScreen(
@@ -95,6 +93,7 @@ class AppShell extends ConsumerWidget {
             bottomNavigationBar: wide || keyboard
                 ? null
                 : SadaExpressiveNavigation(
+                    showCreate: shell.currentIndex != 2,
                     createLabel: context.l.createRoom,
                     onCreate: create,
                     selectedIndex: shell.currentIndex,

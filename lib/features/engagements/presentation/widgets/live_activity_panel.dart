@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/notebook_save_word_button.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_standings_sheet.dart';
@@ -202,12 +203,8 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
               child: TextButton.icon(
                 icon: const Icon(Icons.leaderboard_outlined),
                 label: Text(c.l.roomStandings),
-                onPressed: () => showRoomStandings(
-                  c,
-                  voice,
-                  me,
-                  initialMode: RoomStandingMode.quiz,
-                ),
+                onPressed: () =>
+                    showRoomStandings(c, voice, me, quizResults: true),
               ),
             ),
         ],
@@ -277,6 +274,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                 for (var i = 0; i < options.length; i++)
                                   if (revealedOption is int)
                                     _RevealedAnswer(
+                                      key: ValueKey('revealed-answer-$i'),
                                       text: options[i] as String,
                                       correct: revealedOption == i,
                                       chosenWrong:
@@ -284,16 +282,17 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                           revealedOption != i,
                                     )
                                   else
-                                    ChoiceChip(
-                                      label: Text(options[i] as String),
+                                    _AnswerOption(
+                                      index: i,
+                                      text: options[i] as String,
                                       selected: selectedOption == i,
-                                      onSelected:
+                                      onPressed:
                                           enabled &&
                                               !hasAnswer &&
                                               !missingFlag &&
                                               (type != 'TWO_TRUTHS' ||
                                                   a['authorId'] != me)
-                                          ? (_) => actions.guess(
+                                          ? () => actions.guess(
                                               a['id'] as String,
                                               i,
                                             )
@@ -304,6 +303,18 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                           ),
                         if (a['answerText'] is String)
                           Text(a['answerText'] as String),
+                        if (a['answerText'] case final String word
+                            when type == 'WORD_CHALLENGE' &&
+                                word.trim().isNotEmpty)
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: NotebookSaveWordButton(
+                              key: ValueKey((me, room.room.id, a['id'], word)),
+                              word: word,
+                              clue: a['prompt'] as String? ?? '',
+                              languageCode: room.room.language,
+                            ),
+                          ),
                         if ((type == 'QUIZ_ROUND' && hasAnswer
                                 ? a['explanation']
                                 : null)
@@ -452,14 +463,7 @@ class _QuizFlagClue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labels = context.l;
-    final description = switch (country) {
-      'us' => labels.quizFlagClueUs,
-      'ca' => labels.quizFlagClueCa,
-      'mx' => labels.quizFlagClueMx,
-      'gt' => labels.quizFlagClueGt,
-      'cu' => labels.quizFlagClueCu,
-      _ => labels.quizFlagClue,
-    };
+    final description = quizFlagDescription(labels, country);
     return Semantics(
       image: true,
       label: description,
@@ -475,11 +479,64 @@ class _QuizFlagClue extends StatelessWidget {
   }
 }
 
+/// Full-width native answer target; choice is confirmed by the room snapshot.
+class _AnswerOption extends StatelessWidget {
+  const _AnswerOption({
+    required this.index,
+    required this.text,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final int index;
+  final String text;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        key: ValueKey('activity-answer-$index'),
+        onPressed: onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: selected
+              ? colors.primaryContainer
+              : colors.surfaceContainerLow,
+          foregroundColor: selected
+              ? colors.onPrimaryContainer
+              : colors.onSurface,
+          side: BorderSide(
+            color: selected ? colors.primary : colors.outlineVariant,
+          ),
+          shape: SadaShapes.medium,
+          alignment: AlignmentDirectional.centerStart,
+          minimumSize: const Size(0, 48),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.md,
+            vertical: Space.sm,
+          ),
+        ),
+        child: Row(
+          spacing: Space.sm,
+          children: [
+            Expanded(child: Text(text)),
+            if (selected) const Icon(Icons.check, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _RevealedAnswer extends StatelessWidget {
   const _RevealedAnswer({
     required this.text,
     required this.correct,
     required this.chosenWrong,
+    super.key,
   });
 
   final String text;
@@ -500,23 +557,36 @@ class _RevealedAnswer extends StatelessWidget {
         : chosenWrong
         ? colors.onErrorContainer
         : colors.onSurfaceVariant;
-    return Chip(
-      backgroundColor: background,
-      labelStyle: context.text.labelLarge?.copyWith(color: foreground),
-      avatar: correct || chosenWrong
-          ? Icon(
-              correct ? Icons.check : Icons.close,
-              color: foreground,
-              size: 18,
-            )
-          : null,
-      label: Text(
-        text,
-        semanticsLabel: correct
-            ? '$text, ${context.l.correctAnswer}'
-            : chosenWrong
-            ? '$text, ${context.l.incorrectAnswer}'
-            : text,
+    return Material(
+      color: background,
+      shape: SadaShapes.medium,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.sm,
+        ),
+        child: Row(
+          spacing: Space.sm,
+          children: [
+            Expanded(
+              child: Text(
+                text,
+                style: context.text.labelLarge?.copyWith(color: foreground),
+                semanticsLabel: correct
+                    ? '$text, ${context.l.correctAnswer}'
+                    : chosenWrong
+                    ? '$text, ${context.l.incorrectAnswer}'
+                    : text,
+              ),
+            ),
+            if (correct || chosenWrong)
+              Icon(
+                correct ? Icons.check : Icons.close,
+                color: foreground,
+                size: 20,
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="room_audio_channel">Salons audio en direct</string>
+    <string name="room_audio_title">SadaFM audio en direct</string>
+    <string name="room_audio_open">Appuyez pour revenir à SadaFM</string>
+</resources>

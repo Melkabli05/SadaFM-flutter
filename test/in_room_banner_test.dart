@@ -196,6 +196,53 @@ final _leave = find.byKey(const ValueKey('mini-room-leave'));
 final _return = find.byKey(const ValueKey('mini-room-return'));
 
 void main() {
+  testWidgets('web banner uses a low surface and a tonal chat variant', (
+    tester,
+  ) async {
+    _size(tester, const Size(390, 844));
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final voice = _voice(tester);
+    final router = await _pump(tester, voice);
+    final surface = find.byKey(const ValueKey('room-player-surface'));
+    final wave = find.byKey(const ValueKey('room-player-waveform'));
+    final scheme = Theme.of(tester.element(surface)).colorScheme;
+    final card = tester.widget<Material>(surface);
+    expect(card.color, scheme.surfaceContainerLowest);
+    expect(card.elevation, 1);
+    expect(
+      (card.shape! as RoundedRectangleBorder).side.color,
+      scheme.outlineVariant,
+    );
+    expect(tester.widget<AnimatedContainer>(wave).duration, Duration.zero);
+    expect(tester.getCenter(wave).dx, lessThan(tester.getCenter(_host).dx));
+    expect(tester.getCenter(_host).dx, lessThan(tester.getCenter(_return).dx));
+
+    final micBefore = tester.getRect(_mic);
+    await tester.tap(_mic);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_mic), micBefore);
+    expect(
+      tester.widget<IconButton>(_mic).style!.backgroundColor!.resolve({}),
+      scheme.primaryContainer,
+    );
+    expect(
+      tester.widget<IconButton>(_leave).style!.backgroundColor!.resolve({}),
+      scheme.surfaceContainerHigh,
+    );
+
+    router.go('/chat/thread');
+    await tester.pumpAndSettle();
+    expect(tester.widget<Material>(surface).color, scheme.primaryContainer);
+    expect(tester.widget<Material>(surface).elevation, 0);
+    expect(wave, findsOneWidget);
+    expect(_host, findsNothing);
+    expect(_mic, findsOneWidget);
+    expect(_leave, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a host leaving from the banner must select a successor', (
     tester,
   ) async {

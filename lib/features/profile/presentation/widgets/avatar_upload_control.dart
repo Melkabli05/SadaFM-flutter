@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 typedef AvatarUpload = Future<void> Function(
   List<int> bytes,
@@ -16,12 +17,16 @@ class AvatarUploadControl extends StatefulWidget {
     required this.upload,
     this.createPicker = ImagePicker.new,
     this.stageOnly = false,
+    this.onboardingAvatar,
+    this.ownerAvatar,
     this.enabled = true,
     super.key,
   });
   final AvatarUpload upload;
   final ImagePicker Function() createPicker;
   final bool stageOnly;
+  final Widget? onboardingAvatar;
+  final Widget? ownerAvatar;
   final bool enabled;
 
   @override
@@ -99,21 +104,78 @@ class _AvatarUploadControlState extends State<AvatarUploadControl> {
   }
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: busy || !widget.enabled ? null : _choose,
-    icon: busy
+  Widget build(BuildContext context) {
+    final onPressed = busy || !widget.enabled ? null : _choose;
+    final progress = busy
         ? const SizedBox.square(
             dimension: 18,
             child: CircularProgressIndicator(strokeWidth: 2),
           )
-        : const Icon(Icons.photo_library_outlined),
-    label: Text(
-      widget.stageOnly
-          ? context.l.onboardingPhoto
-          : busy
-          ? context.l.uploadingAvatar
-          : context.l.changeAvatar,
-    ),
+        : null;
+    if (widget.ownerAvatar case final avatar?) {
+      final label = busy ? context.l.uploadingAvatar : context.l.changeAvatar;
+      return Tooltip(
+        message: label,
+        child: TextButton(
+          style: TextButton.styleFrom(
+            shape: const CircleBorder(),
+            padding: EdgeInsets.zero,
+          ),
+          onPressed: onPressed,
+          child: ExcludeSemantics(child: _avatarMark(avatar, progress)),
+        ),
+      );
+    }
+    if (widget.onboardingAvatar case final avatar?) {
+      return TextButton.icon(
+        style: TextButton.styleFrom(
+          padding: const EdgeInsetsDirectional.only(end: Space.sm),
+          alignment: AlignmentDirectional.centerStart,
+        ),
+        onPressed: onPressed,
+        icon: ExcludeSemantics(child: _avatarMark(avatar, progress)),
+        label: Text(context.l.onboardingPhoto),
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: progress ?? const Icon(Icons.photo_library_outlined),
+      label: Text(
+        widget.stageOnly
+            ? context.l.onboardingPhoto
+            : busy
+            ? context.l.uploadingAvatar
+            : context.l.changeAvatar,
+      ),
+    );
+  }
+
+  Widget _avatarMark(Widget avatar, Widget? progress) => Stack(
+    children: [
+      avatar,
+      PositionedDirectional(
+        bottom: 0,
+        end: 0,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: context.colors.surfaceContainerHigh,
+            shape: const CircleBorder(),
+          ),
+          child: SizedBox.square(
+            dimension: Space.xxl,
+            child: Center(
+              child:
+                  progress ??
+                  Icon(
+                    Icons.photo_camera_outlined,
+                    size: 16,
+                    color: context.colors.onSurface,
+                  ),
+            ),
+          ),
+        ),
+      ),
+    ],
   );
 }
 

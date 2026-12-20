@@ -128,6 +128,12 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
                 ),
               ),
             ),
+          ],
+          if (!commentsFocus && !activityFocus) ...[
+            if (hasActivity) const SizedBox(height: Space.xs),
+            activity,
+          ],
+          if (showStageTools)
             StagePeople(
               voice: widget.voice,
               room: room,
@@ -135,7 +141,6 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               imageOrigin: widget.imageOrigin,
               compact: compactStage,
             ),
-          ],
           if (activityFocus)
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -147,9 +152,10 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
                 label: Text(context.l.roomFocusConversation),
               ),
             ),
-          if (!commentsFocus && (hasActivity || activityFocus))
+          if (!commentsFocus && activityFocus) ...[
             const SizedBox(height: Space.xs),
-          if (!commentsFocus) activity,
+            activity,
+          ],
         ],
       );
       final fullComments = wide || !activityFocus;

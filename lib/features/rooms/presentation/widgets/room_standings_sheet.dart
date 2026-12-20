@@ -1,22 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
+import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
-/// Opens a read-only view of the existing room snapshot. It shares the live
-/// session and dismisses with it; no new request or subscription is started.
+/// Displays standings from the existing room snapshot, without reconnecting.
+/// The completed-quiz entry can hand off to the existing game picker.
 Future<void> showRoomStandings(
   BuildContext context,
   LiveVoice voice,
   String currentUserId, {
-  RoomStandingMode initialMode = RoomStandingMode.overall,
+  bool quizResults = false,
 }) async {
   final joined = voice.joined;
   if (joined == null || joined.standings.isEmpty) return;
   final wide = SadaLayout.windowMode(context) != SadaWindowMode.compact;
-  await showRoomSessionSheet<void>(
+  final chooseNext = await showRoomSessionSheet<bool>(
     context: context,
     voice: voice,
     asDialog: wide,
@@ -30,7 +33,7 @@ Future<void> showRoomStandings(
           voice: voice,
           roomId: joined.room.id,
           currentUserId: currentUserId,
-          initialMode: initialMode,
+          quizResults: quizResults,
         ),
       );
       return wide
@@ -38,7 +41,22 @@ Future<void> showRoomStandings(
           : SafeArea(top: false, child: content);
     },
   );
+  final current = voice.joined;
+  if (chooseNext == true &&
+      context.mounted &&
+      current != null &&
+      _canChooseNextGame(voice, joined.room.id, current)) {
+    await showRoomActivityPicker(context, voice, current);
+  }
 }
+
+bool _canChooseNextGame(LiveVoice voice, String roomId, JoinedRoom room) =>
+    voice.roomId == roomId &&
+    room.room.id == roomId &&
+    voice.fresh &&
+    !voice.busy &&
+    room.canManage &&
+    room.activity == null;
 
 String _modeLabel(BuildContext context, RoomStandingMode mode) =>
     switch (mode) {
@@ -49,22 +67,32 @@ String _modeLabel(BuildContext context, RoomStandingMode mode) =>
       RoomStandingMode.story => context.l.storyChain,
     };
 
+IconData _modeIcon(RoomStandingMode mode) => switch (mode) {
+  RoomStandingMode.overall => Icons.emoji_events_outlined,
+  RoomStandingMode.quiz => activityIcon('QUIZ_ROUND'),
+  RoomStandingMode.word => activityIcon('WORD_CHALLENGE'),
+  RoomStandingMode.truths => activityIcon('TWO_TRUTHS'),
+  RoomStandingMode.story => activityIcon('FINISH_SENTENCE'),
+};
+
 class _RoomStandings extends StatelessWidget {
   const _RoomStandings({
     required this.voice,
     required this.roomId,
     required this.currentUserId,
-    required this.initialMode,
+    required this.quizResults,
   });
 
   final LiveVoice voice;
   final String roomId, currentUserId;
-  final RoomStandingMode initialMode;
+  final bool quizResults;
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
     length: RoomStandingMode.values.length,
-    initialIndex: initialMode.index,
+    initialIndex: quizResults
+        ? RoomStandingMode.quiz.index
+        : RoomStandingMode.overall.index,
     child: ListenableBuilder(
       listenable: voice,
       builder: (context, _) {
@@ -89,9 +117,22 @@ class _RoomStandings extends StatelessWidget {
               ),
               child: Row(
                 children: [
+                  SadaAccentIcon(
+                    icon: _modeIcon(
+                      quizResults
+                          ? RoomStandingMode.quiz
+                          : RoomStandingMode.overall,
+                    ),
+                    accent: quizResults
+                        ? SadaAccent.lavender
+                        : SadaAccent.ocean,
+                  ),
+                  const SizedBox(width: Space.sm),
                   Expanded(
                     child: Text(
-                      context.l.roomStandings,
+                      quizResults
+                          ? context.l.roomQuizStandings
+                          : context.l.roomStandings,
                       style: context.text.titleLarge,
                     ),
                   ),
@@ -106,9 +147,28 @@ class _RoomStandings extends StatelessWidget {
             TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: Space.sm,
+              ),
+              labelPadding: const EdgeInsetsDirectional.symmetric(
+                horizontal: Space.md,
+              ),
+              indicatorSize: TabBarIndicatorSize.tab,
+              indicatorPadding: const EdgeInsets.all(Space.xs),
+              indicator: ShapeDecoration(
+                shape: SadaShapes.large,
+                color: context.colors.primaryContainer,
+              ),
+              labelColor: context.colors.onPrimaryContainer,
+              unselectedLabelColor: context.colors.onSurfaceVariant,
+              dividerColor: context.colors.outlineVariant,
               tabs: [
                 for (final mode in RoomStandingMode.values)
-                  Tab(text: _modeLabel(context, mode)),
+                  Tab(
+                    icon: Icon(_modeIcon(mode), size: 18),
+                    text: _modeLabel(context, mode),
+                    iconMargin: const EdgeInsets.only(bottom: Space.xs),
+                  ),
               ],
             ),
             Expanded(
@@ -125,6 +185,27 @@ class _RoomStandings extends StatelessWidget {
                 ],
               ),
             ),
+            if (quizResults && _canChooseNextGame(voice, roomId, room)) ...[
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.lg,
+                  vertical: Space.sm,
+                ),
+                child: FilledButton.icon(
+                  key: const ValueKey('room-next-game'),
+                  onPressed: () {
+                    final current = voice.joined;
+                    if (current != null &&
+                        _canChooseNextGame(voice, roomId, current)) {
+                      Navigator.of(context).pop(true);
+                    }
+                  },
+                  icon: const Icon(Icons.sports_esports_outlined),
+                  label: Text(context.l.roomChooseNextGame),
+                ),
+              ),
+            ],
           ],
         );
       },
@@ -166,14 +247,14 @@ class _StandingRows extends StatelessWidget {
       final entry = standings[index - (stale ? 1 : 0)];
       final isMe = entry.userId == currentUserId;
       final ink = isMe
-          ? context.colors.onSecondaryContainer
+          ? context.colors.onPrimaryContainer
           : context.colors.onSurface;
       return Padding(
         key: ValueKey(entry.userId),
         padding: const EdgeInsets.only(bottom: Space.xs),
         child: Material(
           color: isMe
-              ? context.colors.secondaryContainer
+              ? context.colors.primaryContainer
               : context.colors.surfaceContainer,
           shape: SadaShapes.large,
           child: ListTile(

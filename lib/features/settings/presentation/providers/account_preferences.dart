@@ -5,10 +5,82 @@ import 'package:sadafm_mobile/features/settings/data/preferences_api.dart';
 
 enum RoomInvitePolicy { everyone, following, nobody }
 
+enum MessagingPreference {
+  noOne('OFF'),
+  mutualFollowers('MUTUALS'),
+  everyone('ALLOW_REQUESTS');
+
+  const MessagingPreference(this.code);
+  final String code;
+}
+
+typedef ActivityPreferences = ({
+  bool personalizationEnabled,
+  List<String> preferredCategories,
+});
+
+ActivityPreferences? _parseActivityPreferences(Object? input) {
+  if (input is! Map ||
+      input['personalizationEnabled'] is! bool ||
+      input['preferredCategories'] is! List) {
+    return null;
+  }
+  return (
+    personalizationEnabled: input['personalizationEnabled'] as bool,
+    preferredCategories: List.unmodifiable(
+      (input['preferredCategories'] as List).whereType<String>().toSet(),
+    ),
+  );
+}
+
+typedef QuietHours = ({TimeOfDay start, TimeOfDay end, String timezone});
+
+QuietHours? _parseQuietHours(Object? json) {
+  if (json is! Map) return null;
+  final start = _parseTime(json['start']);
+  final end = _parseTime(json['end']);
+  final timezone = json['timezone'];
+  if (start == null || end == null || timezone is! String || timezone.isEmpty) {
+    return null;
+  }
+  return (start: start, end: end, timezone: timezone);
+}
+
+TimeOfDay? _parseTime(Object? input) {
+  if (input is! String) return null;
+  final match = RegExp(r'^([0-9]{2}):([0-9]{2})(?::[0-9]{2}(?:\.[0-9]+)?)?$')
+      .firstMatch(input);
+  if (match == null) return null;
+  final hour = int.parse(match[1]!);
+  final minute = int.parse(match[2]!);
+  return hour < 24 && minute < 60
+      ? TimeOfDay(hour: hour, minute: minute)
+      : null;
+}
+
+String _wireTime(TimeOfDay time) =>
+    '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+
 class AccountPreferences {
   AccountPreferences.fromJson(Map<String, dynamic> data, this.etag)
     : theme = ThemeMode.values.byName((data['theme'] as String).toLowerCase()),
       locale = Locale(data['uiLanguage'] as String),
+      engagement = _parseActivityPreferences(data['engagement']),
+      stageHandRaiseSound = _boolSetting(data, 'stageHandRaiseSound'),
+      stageHandRaiseVibration = _boolSetting(data, 'stageHandRaiseVibration'),
+      quietHours = _parseQuietHours(
+        (data['notifications'] as Map?)?['quietHours'],
+      ),
+      messagingPreference = MessagingPreference.values
+          .where(
+            (choice) =>
+                choice.code ==
+                (data['privacy'] as Map?)?['messagingContactPolicy'],
+          )
+          .firstOrNull,
+      showReadReceipts = (data['privacy'] as Map?)?['showReadReceipts'] is bool
+          ? (data['privacy'] as Map)['showReadReceipts'] as bool
+          : null,
       showOnlineStatus =
           ((data['privacy'] as Map?)?['showOnlineStatus'] as bool?) ?? true,
       invitePolicy = RoomInvitePolicy.values.byName(
@@ -34,6 +106,15 @@ class AccountPreferences {
           true;
   final ThemeMode theme;
   final Locale locale;
+  final QuietHours? quietHours;
+  final ActivityPreferences? engagement;
+  final bool? stageHandRaiseSound, stageHandRaiseVibration;
+
+  static bool? _boolSetting(Map<String, dynamic> data, String key) {
+    final value = (data['notifications'] as Map?)?[key];
+    return value is bool ? value : null;
+  }
+
   final bool showOnlineStatus,
       hostWentLive,
       roomDirectInvite,
@@ -42,6 +123,8 @@ class AccountPreferences {
       privateMessages,
       messageRequests;
   final RoomInvitePolicy invitePolicy;
+  final MessagingPreference? messagingPreference;
+  final bool? showReadReceipts;
   final String? etag;
 }
 
@@ -50,6 +133,42 @@ final accountPreferencesProvider =
       AccountPreferenceController,
       AccountPreferences
     >(AccountPreferenceController.new, retry: (_, _) => null);
+
+final preferredActivityTopicsProvider = Provider.autoDispose<List<String>>((
+  ref,
+) {
+  final engagement = ref
+      .watch(accountPreferencesProvider)
+      .asData
+      ?.value
+      .engagement;
+  return engagement?.personalizationEnabled == true
+      ? engagement!.preferredCategories
+      : const [];
+});
+
+final _receiptWritesProvider = NotifierProvider<_ReceiptWrites, int>(
+  _ReceiptWrites.new,
+);
+
+// Keep the saved appearance/language visible while a privacy write is pending.
+class _ReceiptWrites extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void start() => state++;
+  void finish() {
+    if (ref.mounted) state--;
+  }
+}
+
+final readReceiptSharingProvider = Provider.autoDispose<bool>((ref) {
+  final writing = ref.watch(_receiptWritesProvider) > 0;
+  final value = ref.watch(accountPreferencesProvider);
+  return !writing &&
+      !value.isLoading &&
+      value.asData?.value.showReadReceipts == true;
+});
 
 class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
   late PreferencesApi api;
@@ -68,24 +187,59 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
     ThemeMode? theme,
     String? language,
     bool? showOnlineStatus,
+    bool? showReadReceipts,
     RoomInvitePolicy? invitePolicy,
+    MessagingPreference? messagingPreference,
     String? notification,
     bool? enabled,
+    bool? personalizeActivities,
+    List<String>? preferredActivityTopics,
+  }) => _update({
+    if (theme != null) 'theme': theme.name.toUpperCase(),
+    'uiLanguage': ?language,
+    if (showOnlineStatus != null ||
+        showReadReceipts != null ||
+        invitePolicy != null ||
+        messagingPreference != null)
+      'privacy': {
+        'showOnlineStatus': ?showOnlineStatus,
+        'showReadReceipts': ?showReadReceipts,
+        'allowRoomInvites': ?invitePolicy?.name.toUpperCase(),
+        'messagingContactPolicy': ?messagingPreference?.code,
+      },
+    if (personalizeActivities != null || preferredActivityTopics != null)
+      'engagement': {
+        'personalizationEnabled': ?personalizeActivities,
+        'preferredCategories': ?preferredActivityTopics,
+      },
+    if (notification != null && enabled != null)
+      'notifications': {notification: enabled},
+  }, receiptWrite: showReadReceipts != null);
+
+  Future<void> saveQuietHours(QuietHours? value) => _update({
+    'notifications': {
+      'quietHours': value == null
+          ? null
+          : {
+              'start': _wireTime(value.start),
+              'end': _wireTime(value.end),
+              'timezone': value.timezone,
+            },
+    },
+  });
+
+  Future<void> _update(
+    Map<String, Object?> changes, {
+    bool receiptWrite = false,
   }) async {
     if (_saving) return;
     _saving = true;
+    final receiptWrites = receiptWrite
+        ? ref.read(_receiptWritesProvider.notifier)
+        : null;
+    receiptWrites?.start();
     try {
-      final result = await api.update({
-        if (theme != null) 'theme': theme.name.toUpperCase(),
-        'uiLanguage': ?language,
-        if (showOnlineStatus != null || invitePolicy != null)
-          'privacy': {
-            'showOnlineStatus': ?showOnlineStatus,
-            'allowRoomInvites': ?invitePolicy?.name.toUpperCase(),
-          },
-        if (notification != null && enabled != null)
-          'notifications': {notification: enabled},
-      });
+      final result = await api.update(changes);
       if (ref.mounted) {
         state = AsyncData(
           AccountPreferences.fromJson(
@@ -99,12 +253,15 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
       rethrow;
     } finally {
       _saving = false;
+      receiptWrites?.finish();
     }
   }
 
   Future<void> resetPreferences() async {
     if (_saving) return;
     _saving = true;
+    final receiptWrites = ref.read(_receiptWritesProvider.notifier);
+    receiptWrites.start();
     try {
       final result = await api.reset();
       if (ref.mounted) {
@@ -120,6 +277,7 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
       rethrow;
     } finally {
       _saving = false;
+      receiptWrites.finish();
     }
   }
 }

@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Space {
+  static const xxs = 2.0;
   static const xs = 4.0;
+  static const compact = 6.0;
   static const sm = 8.0;
   static const md = 12.0;
   static const lg = 16.0;
@@ -34,45 +37,71 @@ abstract final class SadaLayout {
   static SadaWindowMode windowMode(BuildContext context) =>
       modeForWidth(MediaQuery.sizeOf(context).width);
 
+  /// Web mobile uses 12 px side gutters. Keep the same optical density in
+  /// Flutter while centering content on expanded native windows.
+  static double pageInset(double width) {
+    final gutter = width < SadaBreakpoints.medium ? Space.md : Space.lg;
+    return width > SadaBreakpoints.contentMaxWidth + 2 * gutter
+        ? (width - SadaBreakpoints.contentMaxWidth) / 2
+        : gutter;
+  }
+
   static bool stacksForLargeText(BuildContext context, {double at = 24}) {
     final scaler = MediaQuery.textScalerOf(context);
     return scaler.scale(at) / at >= 1.3;
   }
 }
 
+abstract final class SadaRadii {
+  static const indicator = 2.0;
+  static const extraSmall = 4.0;
+  static const joinedBubble = 6.0;
+  static const small = 8.0;
+  static const medium = 12.0;
+  static const commentBubble = 14.0;
+  static const large = 16.0;
+  static const textField = 20.0;
+  static const messageBubble = 20.0;
+  static const surface = 24.0;
+  static const extraLarge = 28.0;
+  static const extraExtraLarge = 32.0;
+}
+
 abstract final class SadaShapes {
   static const pill = StadiumBorder();
   static const extraSmall = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(4)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.extraSmall)),
   );
   static const small = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(8)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.small)),
   );
   static const medium = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(12)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.medium)),
   );
   static const large = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(16)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.large)),
   );
   static const extraLarge = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(28)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.extraLarge)),
   );
   static const extraExtraLarge = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(32)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.extraExtraLarge)),
   );
   static const surface = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(24)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.surface)),
   );
   static const expressiveSurface = RoundedRectangleBorder(
     borderRadius: BorderRadiusDirectional.only(
-      topStart: Radius.circular(32),
-      topEnd: Radius.circular(16),
-      bottomStart: Radius.circular(16),
-      bottomEnd: Radius.circular(32),
+      topStart: Radius.circular(SadaRadii.extraExtraLarge),
+      topEnd: Radius.circular(SadaRadii.large),
+      bottomStart: Radius.circular(SadaRadii.large),
+      bottomEnd: Radius.circular(SadaRadii.extraExtraLarge),
     ),
   );
   static const sheet = RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+    borderRadius: BorderRadius.vertical(
+      top: Radius.circular(SadaRadii.extraExtraLarge),
+    ),
   );
   static final badge = MaterialShapeBorder(shape: MaterialShapes.gem);
   static final voiceGlyph = MaterialShapeBorder(shape: MaterialShapes.fan);
@@ -117,6 +146,7 @@ extension SadaTypography on TextTheme {
 /// Selection always uses Material primaryContainer, never a decorative accent.
 enum SadaAccent {
   ocean,
+  dailyBlue,
   coral,
   lavender,
   positive,
@@ -132,6 +162,11 @@ enum SadaAccent {
         ink: scheme.primary,
         container: scheme.primaryContainer,
         onContainer: scheme.onPrimaryContainer,
+      ),
+      dailyBlue => (
+        ink: Color(dark ? 0xff92ccf8 : 0xff2568a1),
+        container: Color(dark ? 0xff173a56 : 0xffcee7ff),
+        onContainer: Color(dark ? 0xffd5edff : 0xff143955),
       ),
       coral => (
         ink: scheme.secondary,
@@ -177,10 +212,27 @@ enum SadaAccent {
   LinearGradient? wash(BuildContext context) {
     if (MediaQuery.highContrastOf(context)) return null;
     final scheme = Theme.of(context).colorScheme;
+    if (this == dailyBlue) {
+      final tone = colors(scheme);
+      final dark = scheme.brightness == Brightness.dark;
+      return LinearGradient(
+        begin: AlignmentDirectional.topStart,
+        end: AlignmentDirectional.bottomEnd,
+        colors: [
+          Color.lerp(tone.container, scheme.surface, dark ? .18 : .28)!,
+          Color.lerp(tone.container, tone.ink, dark ? .16 : .22)!,
+          Color.lerp(
+            tone.container,
+            const Color(0xff90d8ff),
+            dark ? .18 : .50,
+          )!,
+        ],
+      );
+    }
     final neighbor = switch (this) {
-      ocean => scheme.primaryFixedDim,
-      coral => scheme.secondaryFixedDim,
-      lavender => scheme.tertiaryFixedDim,
+      ocean => const Color(0xff7ad9f1),
+      coral => const Color(0xfff6a5b1),
+      lavender => const Color(0xffb4b9fa),
       featuredRoom => const Color(0xffffd17d),
       _ => null,
     };
@@ -194,80 +246,134 @@ enum SadaAccent {
   }
 }
 
+enum SadaContrast { standard, medium, high }
+
 abstract final class SadaTheme {
   static final light = build(Brightness.light);
   static final dark = build(Brightness.dark);
+  static final mediumContrastLight = build(
+    Brightness.light,
+    contrast: SadaContrast.medium,
+  );
+  static final mediumContrastDark = build(
+    Brightness.dark,
+    contrast: SadaContrast.medium,
+  );
   static final highContrastLight = build(Brightness.light, highContrast: true);
   static final highContrastDark = build(Brightness.dark, highContrast: true);
 
-  static ThemeData build(Brightness brightness, {bool highContrast = false}) {
+  static ThemeData build(
+    Brightness brightness, {
+    bool highContrast = false,
+    SadaContrast contrast = SadaContrast.standard,
+  }) {
     final dark = brightness == Brightness.dark;
-    final generatedScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xff005e79),
+    final level = highContrast
+        ? 1.0
+        : switch (contrast) {
+            SadaContrast.standard => 0.0,
+            SadaContrast.medium => 0.5,
+            SadaContrast.high => 1.0,
+          };
+    ColorScheme fromSeed(Color seed) => ColorScheme.fromSeed(
+      seedColor: seed,
       brightness: brightness,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-      contrastLevel: highContrast ? 1 : 0,
+      contrastLevel: level,
     );
-    // Keep the approved web identity in normal appearance. For high contrast,
-    // let Material strengthen the neutral surfaces, boundaries and error roles.
+    final generatedScheme = fromSeed(const Color(0xff006a70));
+    // Keep the approved web palette at standard contrast. At elevated contrast,
+    // derive paired roles from each brand seed rather than changing ink alone.
     final scheme = generatedScheme.copyWith(
-      primary: Color(dark ? 0xff7ad9f1 : 0xff005e79),
-      onPrimary: Color(dark ? 0xff003547 : 0xffffffff),
-      primaryContainer: Color(dark ? 0xff144c60 : 0xffb8ecfc),
-      onPrimaryContainer: Color(dark ? 0xffb8ecfc : 0xff003547),
-      secondary: Color(dark ? 0xfff6a5b1 : 0xffa23e5b),
-      onSecondary: Color(dark ? 0xff591e33 : 0xffffffff),
-      secondaryContainer: Color(dark ? 0xff77334a : 0xffffdbe4),
-      onSecondaryContainer: Color(dark ? 0xffffdbe4 : 0xff5e2338),
-      tertiary: Color(dark ? 0xffb4b9fa : 0xff544c9a),
-      onTertiary: Color(dark ? 0xff28265f : 0xffffffff),
-      tertiaryContainer: Color(dark ? 0xff3d3978 : 0xffe4e2ff),
-      onTertiaryContainer: Color(dark ? 0xffe4e2ff : 0xff28265f),
-      surfaceTint: Color(dark ? 0xff7ad9f1 : 0xff005e79),
-      inversePrimary: Color(dark ? 0xff005e79 : 0xff7ad9f1),
-      primaryFixed: const Color(0xffb8ecfc),
-      primaryFixedDim: const Color(0xff7ad9f1),
-      onPrimaryFixed: const Color(0xff003547),
-      onPrimaryFixedVariant: const Color(0xff144c60),
-      secondaryFixed: const Color(0xffffdbe4),
-      secondaryFixedDim: const Color(0xfff6a5b1),
-      onSecondaryFixed: const Color(0xff5e2338),
-      onSecondaryFixedVariant: const Color(0xff77334a),
-      tertiaryFixed: const Color(0xffe4e2ff),
-      tertiaryFixedDim: const Color(0xffb4b9fa),
-      onTertiaryFixed: const Color(0xff28265f),
-      onTertiaryFixedVariant: const Color(0xff3d3978),
+      primary: Color(dark ? 0xff78d5da : 0xff006a70),
+      onPrimary: Color(dark ? 0xff00363a : 0xffffffff),
+      primaryContainer: Color(dark ? 0xff004f55 : 0xffb9eff0),
+      onPrimaryContainer: Color(dark ? 0xffb9eff0 : 0xff00363a),
+      secondary: Color(dark ? 0xffffb4a3 : 0xffa14c38),
+      onSecondary: Color(dark ? 0xff5b2117 : 0xffffffff),
+      secondaryContainer: Color(dark ? 0xff76382a : 0xffffdbd1),
+      onSecondaryContainer: Color(dark ? 0xffffdbd1 : 0xff612719),
+      tertiary: Color(dark ? 0xffcdbdfa : 0xff65558f),
+      onTertiary: Color(dark ? 0xff34255c : 0xffffffff),
+      tertiaryContainer: Color(dark ? 0xff4d3d74 : 0xffe8ddff),
+      onTertiaryContainer: Color(dark ? 0xffe8ddff : 0xff34255c),
+      surfaceTint: Color(dark ? 0xff78d5da : 0xff006a70),
+      inversePrimary: Color(dark ? 0xff006a70 : 0xff78d5da),
+      primaryFixed: const Color(0xffb9eff0),
+      primaryFixedDim: const Color(0xff78d5da),
+      onPrimaryFixed: const Color(0xff00363a),
+      onPrimaryFixedVariant: const Color(0xff004f55),
+      secondaryFixed: const Color(0xffffdbd1),
+      secondaryFixedDim: const Color(0xffffb4a3),
+      onSecondaryFixed: const Color(0xff612719),
+      onSecondaryFixedVariant: const Color(0xff76382a),
+      tertiaryFixed: const Color(0xffe8ddff),
+      tertiaryFixedDim: const Color(0xffcdbdfa),
+      onTertiaryFixed: const Color(0xff34255c),
+      onTertiaryFixedVariant: const Color(0xff4d3d74),
     );
-    final effectiveScheme = highContrast
-        ? scheme
+    final coral = level > 0 ? fromSeed(const Color(0xffa14c38)) : null;
+    final lavender = level > 0 ? fromSeed(const Color(0xff65558f)) : null;
+    final effectiveScheme = level > 0
+        ? generatedScheme.copyWith(
+            // Distinguish selected surfaces from filled actions even in the
+            // elevated-contrast schemes. Generated accent/container tones can
+            // converge; retain the approved brand containers and use the
+            // contrast-adjusted surface foreground against them.
+            primaryContainer: scheme.primaryContainer,
+            onPrimaryContainer: generatedScheme.onSurface,
+            secondary: coral!.primary,
+            onSecondary: coral.onPrimary,
+            secondaryContainer: scheme.secondaryContainer,
+            onSecondaryContainer: generatedScheme.onSurface,
+            secondaryFixed: coral.primaryFixed,
+            secondaryFixedDim: coral.primaryFixedDim,
+            onSecondaryFixed: coral.onPrimaryFixed,
+            onSecondaryFixedVariant: coral.onPrimaryFixedVariant,
+            tertiary: lavender!.primary,
+            onTertiary: lavender.onPrimary,
+            tertiaryContainer: scheme.tertiaryContainer,
+            onTertiaryContainer: generatedScheme.onSurface,
+            tertiaryFixed: lavender.primaryFixed,
+            tertiaryFixedDim: lavender.primaryFixedDim,
+            onTertiaryFixed: lavender.onPrimaryFixed,
+            onTertiaryFixedVariant: lavender.onPrimaryFixedVariant,
+          )
         : scheme.copyWith(
-            surface: Color(dark ? 0xff101820 : 0xfff6f8fc),
-            onSurface: Color(dark ? 0xffe1ebf4 : 0xff18242e),
-            surfaceDim: Color(dark ? 0xff101820 : 0xffdce6ee),
-            surfaceBright: Color(dark ? 0xff3b4650 : 0xffffffff),
-            surfaceContainerLowest: Color(dark ? 0xff0b131a : 0xffffffff),
-            surfaceContainerLow: Color(dark ? 0xff16202a : 0xfff0f4f9),
-            surfaceContainer: Color(dark ? 0xff1b2630 : 0xffeaf0f6),
-            surfaceContainerHigh: Color(dark ? 0xff2a3843 : 0xffdce7ef),
-            surfaceContainerHighest: Color(dark ? 0xff35444f : 0xffd3e1eb),
-            onSurfaceVariant: Color(dark ? 0xffb9cbd9 : 0xff435766),
-            outline: Color(dark ? 0xff8d9eac : 0xff70818e),
-            outlineVariant: Color(dark ? 0xff425563 : 0xffb8c9d5),
+            surface: Color(dark ? 0xff101819 : 0xfff5fafa),
+            onSurface: Color(dark ? 0xffe1ebea : 0xff192324),
+            surfaceDim: Color(dark ? 0xff101819 : 0xffdde7e7),
+            surfaceBright: Color(dark ? 0xff3a4546 : 0xffffffff),
+            surfaceContainerLowest: Color(dark ? 0xff0b1314 : 0xffffffff),
+            surfaceContainerLow: Color(dark ? 0xff162122 : 0xffeff5f5),
+            surfaceContainer: Color(dark ? 0xff202c2d : 0xffe7f0f0),
+            surfaceContainerHigh: Color(dark ? 0xff293637 : 0xffdee8e9),
+            surfaceContainerHighest: Color(dark ? 0xff344243 : 0xffd5e1e2),
+            onSurfaceVariant: Color(dark ? 0xffbacbcd : 0xff465a5c),
+            outline: Color(dark ? 0xff8b9d9f : 0xff758688),
+            outlineVariant: Color(dark ? 0xff405254 : 0xffbccbcc),
             error: Color(dark ? 0xffffb4ab : 0xffba1a1a),
             onError: Color(dark ? 0xff690005 : 0xffffffff),
             errorContainer: Color(dark ? 0xff93000a : 0xffffdad6),
             onErrorContainer: Color(dark ? 0xffffdad6 : 0xff410002),
-            inverseSurface: Color(dark ? 0xffe1ebf4 : 0xff2a3843),
-            onInverseSurface: Color(dark ? 0xff253340 : 0xffedf4f9),
+            inverseSurface: Color(dark ? 0xffe1ebea : 0xff293637),
+            onInverseSurface: Color(dark ? 0xff263233 : 0xffecf3f3),
             // Keep the deprecated compatibility roles coherent as well.
             // ignore: deprecated_member_use
-            background: Color(dark ? 0xff101820 : 0xfff6f8fc),
+            background: Color(dark ? 0xff101819 : 0xfff5fafa),
             // ignore: deprecated_member_use
-            onBackground: Color(dark ? 0xffe1ebf4 : 0xff18242e),
+            onBackground: Color(dark ? 0xffe1ebea : 0xff192324),
             // ignore: deprecated_member_use
-            surfaceVariant: Color(dark ? 0xff35444f : 0xffdce7ef),
+            surfaceVariant: Color(dark ? 0xff344243 : 0xffdee8e9),
           );
-    final base = ThemeData(useMaterial3: true, colorScheme: effectiveScheme);
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: effectiveScheme,
+      typography: Typography.material2025(
+        platform: defaultTargetPlatform,
+        colorScheme: effectiveScheme,
+      ),
+    );
     final text = base.textTheme.copyWith(
       displaySmall: base.textTheme.displaySmall?.copyWith(
         fontWeight: FontWeight.w700,
@@ -379,23 +485,23 @@ abstract final class SadaTheme {
           vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SadaRadii.textField),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SadaRadii.textField),
           borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SadaRadii.textField),
           borderSide: BorderSide(color: effectiveScheme.primary, width: 2),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SadaRadii.textField),
           borderSide: BorderSide(color: effectiveScheme.error, width: 1.5),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(SadaRadii.textField),
           borderSide: BorderSide(color: effectiveScheme.error, width: 2),
         ),
       ),
@@ -423,7 +529,10 @@ abstract final class SadaTheme {
           ),
         ),
       ),
-      textButtonTheme: TextButtonThemeData(style: accessibleButton),
+      textButtonTheme: TextButtonThemeData(
+        variant: StyleVariant.material3Expressive,
+        style: accessibleButton,
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         variant: StyleVariant.material3Expressive,
         style: accessibleButton,
@@ -471,17 +580,17 @@ abstract final class SadaTheme {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
+        variant: StyleVariant.material3Expressive,
         backgroundColor: effectiveScheme.primary,
         foregroundColor: effectiveScheme.onPrimary,
         extendedTextStyle: text.labelLarge,
-        extendedPadding: const EdgeInsets.symmetric(horizontal: 24),
-        shape: SadaShapes.pill,
+        extendedPadding: const EdgeInsets.symmetric(horizontal: Space.xl),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: effectiveScheme.primary,
         linearTrackColor: effectiveScheme.surfaceContainerHigh,
         linearMinHeight: 4,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(SadaRadii.small),
         strokeCap: StrokeCap.round,
       ),
       dividerTheme: DividerThemeData(

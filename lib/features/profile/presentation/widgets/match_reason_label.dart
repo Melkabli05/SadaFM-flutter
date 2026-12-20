@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_detail_labels.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 class MatchReasonLabel extends StatelessWidget {
   const MatchReasonLabel(this.reason, {super.key});
@@ -22,7 +23,7 @@ class MatchReasonLabel extends StatelessWidget {
             size: 16,
             color: Theme.of(context).colorScheme.primary,
           ),
-          const SizedBox(width: 4),
+          const SizedBox(width: Space.xs),
           Expanded(child: Text(text, style: context.text.bodySmall)),
         ],
       ),

@@ -24,6 +24,8 @@ class LiveAlertRow extends ConsumerStatefulWidget {
     required this.onFollowBack,
     required this.onUnfollow,
     required this.onToggleLiveAlerts,
+    this.onMessage,
+    this.messageBusy = false,
     this.compact = false,
     this.first = true,
     this.last = true,
@@ -33,10 +35,11 @@ class LiveAlertRow extends ConsumerStatefulWidget {
   final InboxItem item;
   final String title;
   final Uri imageOrigin;
-  final bool busy, relationshipBusy, compact, first, last;
+  final bool busy, relationshipBusy, compact, first, last, messageBusy;
   final AlertAction action;
   final AlertRoomStatus roomStatus;
   final VoidCallback onOpen, onOpenProfile, onMarkRead, onRemove;
+  final VoidCallback? onMessage;
   final VoidCallback onFollowBack, onUnfollow;
   final ValueChanged<bool> onToggleLiveAlerts;
 
@@ -227,6 +230,14 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                           onPressed: widget.onMarkRead,
                           child: Text(context.l.markOneRead),
                         ),
+                      if (canOpenProfile && widget.onMessage != null)
+                        MenuItemButton(
+                          onPressed: widget.messageBusy
+                              ? null
+                              : widget.onMessage,
+                          leadingIcon: const Icon(Icons.chat_bubble_outline),
+                          child: Text(context.l.message),
+                        ),
                       if (canOpenProfile)
                         MenuItemButton(
                           onPressed: widget.onOpenProfile,
@@ -283,7 +294,25 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                               : widget.onFollowBack,
                           child: Text(context.l.alertFollowBack),
                         ),
-                      if (actionLabel != null && action != AlertAction.profile)
+                      if (action == AlertAction.checkRoom ||
+                          action == AlertAction.checkingRoom)
+                        TextButton.icon(
+                          onPressed:
+                              widget.busy || action == AlertAction.checkingRoom
+                              ? null
+                              : widget.onOpen,
+                          icon: action == AlertAction.checkingRoom
+                              ? const SizedBox.square(
+                                  dimension: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.refresh),
+                          label: Text(actionLabel!),
+                        )
+                      else if (actionLabel != null &&
+                          action != AlertAction.profile)
                         FilledButton.tonal(
                           style: context.tonalActionStyle,
                           onPressed:
@@ -306,6 +335,8 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
 String? alertActionLabel(BuildContext context, AlertAction action) =>
     switch (action) {
       AlertAction.none => null,
+      AlertAction.checkRoom => context.l.alertCheckRoom,
+      AlertAction.checkingRoom => context.l.alertCheckingRoom,
       AlertAction.join => context.l.join,
       AlertAction.joining => context.l.joining,
       AlertAction.returnToRoom => context.l.returnRoom,

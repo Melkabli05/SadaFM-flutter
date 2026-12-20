@@ -3,11 +3,15 @@ import 'package:flag/flag.dart';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
+import 'package:sadafm_mobile/features/engagements/models/ready_game_pack.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/engagements/data/quiz_rotation.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
 import 'package:sadafm_mobile/features/engagements/models/ready_quiz_pack.dart';
@@ -92,6 +96,12 @@ ApiClient _api(http.Client transport) => ApiClient(
   accessToken: () async => 'token',
 );
 
+class _QuizSession extends AccountSession {
+  @override
+  Future<String?> build() async => 'quiz-account-a';
+  void switchAccount(String account) => state = AsyncData(account);
+}
+
 class _ConnectedVoice extends LiveVoice {
   _ConnectedVoice(super.api);
 
@@ -109,6 +119,20 @@ Widget _app(Widget child, {Locale locale = const Locale('en')}) =>
       ),
     );
 
+class _ReadyGameTestBundle extends CachingAssetBundle {
+  _ReadyGameTestBundle(this.source);
+  final String source;
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async =>
+      key == 'assets/activities/ready_game_packs_en.json'
+      ? source
+      : rootBundle.loadString(key, cache: cache);
+
+  @override
+  Future<ByteData> load(String key) => rootBundle.load(key);
+}
+
 void main() {
   test(
     'ready-made quiz packs match the practice language without fallback',
@@ -124,6 +148,41 @@ void main() {
         for (final pack in packs) {
           expect(pack.questionIds.toSet(), hasLength(5));
           expect(pack.startFields.keys, ['type', 'quizPackSelection']);
+        }
+      }
+    },
+  );
+
+  test(
+    'the complete catalog allows exact difficulty ranges and unique reshuffles',
+    () {
+      for (final tag in ['en', 'fr', 'ar']) {
+        for (final pack in ReadyQuizPack.forLanguage(tag)) {
+          final all = pack.availableIds(QuizPackDifficulty.all);
+          final easy = pack.availableIds(QuizPackDifficulty.easy);
+          final medium = pack.availableIds(QuizPackDifficulty.medium);
+          final hard = pack.availableIds(QuizPackDifficulty.hard);
+          expect(all, [for (var n = 1; n <= 100; n++) '${pack.id}-$n']);
+          expect([easy.length, medium.length, hard.length], [34, 33, 33]);
+          expect([...easy, ...medium, ...hard], all);
+          for (final count in ReadyQuizPack.lengths) {
+            final first = pack.preview(
+              count: count,
+              difficulty: QuizPackDifficulty.hard,
+            );
+            final next = pack.preview(
+              count: count,
+              difficulty: QuizPackDifficulty.hard,
+              previous: first,
+            );
+            expect(first.toSet(), hasLength(count));
+            expect(next.toSet(), hasLength(count));
+            expect(hard, containsAll(next));
+            expect(
+              next.toSet().difference(first.toSet()),
+              hasLength(count.clamp(0, 33 - count)),
+            );
+          }
         }
       }
     },
@@ -153,6 +212,54 @@ void main() {
     }
   });
 
+  test('each flag has a distinct, localized design-only clue', () {
+    for (final locale in AppLocalizations.supportedLocales) {
+      final labels = lookupAppLocalizations(locale);
+      final descriptions = [
+        for (var n = 1; n <= 100; n++)
+          quizFlagDescription(
+            labels,
+            quizFlagCountry('flag-${n.toString().padLeft(3, '0')}')!,
+          ),
+      ];
+      expect(descriptions.toSet(), hasLength(100));
+      expect(descriptions, isNot(contains(labels.quizFlagClue)));
+      expect(
+        descriptions.every((description) => description.trim().length > 15),
+        isTrue,
+      );
+      expect(quizFlagDescription(labels, 'unknown'), labels.quizFlagClue);
+    }
+    expect(
+      quizFlagDescription(lookupAppLocalizations(const Locale('en')), 'ma'),
+      'Red field with a green outlined five-pointed star in the centre.',
+    );
+  });
+
+  test('quiz rotation prefers unseen IDs and isolates difficulty cycles', () {
+    final pack = ReadyQuizPack.forLanguage('en').first;
+    const difficulty = QuizPackDifficulty.easy;
+    var state = const QuizRotation();
+    // Reopening after each confirmed run must not repeat an earlier set.
+    for (var run = 0; run < 6; run++) {
+      final ids = state.preview(pack, 5, difficulty);
+      expect(ids.toSet(), hasLength(5));
+      expect(pack.availableIds(difficulty), containsAll(ids));
+      expect(ids.toSet().intersection(state.used), isEmpty);
+      state = state.confirmed(pack, difficulty, ids);
+    }
+    final hardIds = state.preview(pack, 5, QuizPackDifficulty.hard);
+    state = state.confirmed(pack, QuizPackDifficulty.hard, hardIds);
+    final next = state.preview(pack, 5, difficulty);
+    final reset = state.confirmed(pack, difficulty, next);
+    expect(reset.used, containsAll(hardIds));
+    expect(reset.last, next.toSet());
+    expect(QuizRotation.key('a:b', 'c'), isNot(QuizRotation.key('a', 'b:c')));
+    final wide = state.preview(pack, 20, difficulty, excluded: next);
+    expect(wide.toSet(), hasLength(20));
+    expect(wide.toSet().intersection(next.toSet()), isEmpty);
+  });
+
   testWidgets('flag quiz shows a clue without naming the answer', (
     tester,
   ) async {
@@ -180,6 +287,14 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    final answers = [
+      for (var i = 0; i < 2; i++) find.byKey(ValueKey('activity-answer-$i')),
+    ];
+    bool enabled(Finder finder) {
+      expect(finder, findsOneWidget);
+      return tester.widget<OutlinedButton>(finder).onPressed != null;
+    }
+
     await render('flag-001');
     expect(find.byType(Flag), findsOneWidget);
     expect(
@@ -188,12 +303,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(
-      tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .every((chip) => chip.onSelected != null),
-      isTrue,
-    );
+    expect(answers.every(enabled), isTrue);
     await render('flag-002');
     expect(
       find.bySemanticsLabel(
@@ -201,25 +311,126 @@ void main() {
       ),
       findsOneWidget,
     );
+    await render('flag-060');
+    expect(
+      find.bySemanticsLabel(
+        'Red field with a green outlined five-pointed star in the centre.',
+      ),
+      findsOneWidget,
+    );
     await render('flag-999');
     expect(find.byType(Flag), findsNothing);
     expect(find.text('Flag unavailable for this question.'), findsOneWidget);
-    expect(
-      tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .every((chip) => chip.onSelected == null),
-      isTrue,
-    );
+    expect(answers.every((answer) => !enabled(answer)), isTrue);
     await render(null);
     expect(find.text('Flag unavailable for this question.'), findsNothing);
-    expect(
-      tester
-          .widgetList<ChoiceChip>(find.byType(ChoiceChip))
-          .every((chip) => chip.onSelected != null),
-      isTrue,
-    );
+    expect(answers.every(enabled), isTrue);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'quiz history persists after confirmed starts, not previews or refused starts',
+    (tester) async {
+      final history = <String, Map<String, Object?>>{};
+      final writes = <String>[];
+      const channel = MethodChannel('sadafm/quiz_rotation');
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        if (call.method == 'read') return history[call.arguments] ?? {};
+        final args = Map<String, Object?>.from(call.arguments as Map);
+        final key = args.remove('key') as String;
+        writes.add(key);
+        history[key] = args;
+        return null;
+      });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          null,
+        ),
+      );
+      final starts = <Set<String>>[];
+      var refuse = false;
+      final transport = MockClient((request) async {
+        if (request.method == 'POST') {
+          final body = jsonDecode(request.body) as Map;
+          final selection = body['quizPackSelection'] as Map;
+          starts.add((selection['questionIds'] as List).cast<String>().toSet());
+          return http.Response('{}', refuse ? 400 : 200);
+        }
+        return http.Response(jsonEncode(_snapshot()), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..fresh = true;
+      addTearDown(voice.dispose);
+      final session = _QuizSession();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [sessionProvider.overrideWith(() => session)],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) {
+                  if (!ref.watch(sessionProvider).hasValue) {
+                    return const SizedBox();
+                  }
+                  return FilledButton(
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => ActivityEditor(voice, [
+                        RoomActivity.quiz,
+                      ], roomLanguage: 'en'),
+                    ),
+                    child: const Text('Open quiz'),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> open() async {
+        await tester.tap(find.text('Open quiz'));
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> start() async {
+        await tester.tap(find.text('Start an activity'));
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      expect(writes, isEmpty);
+      await start();
+      expect(writes, ['quiz-account-a:capital-cities']);
+      await open();
+      refuse = true;
+      await start();
+      expect(writes, hasLength(1));
+      expect(starts[1].intersection(starts[0]), isEmpty);
+      refuse = false;
+      await start();
+      expect(writes, hasLength(2));
+      expect(
+        starts[2],
+        starts[1],
+      ); // A failed submission keeps exactly the selected draft.
+      session.switchAccount('quiz-account-b');
+      await tester.pumpAndSettle();
+      await open();
+      await start();
+      expect(writes.last, 'quiz-account-b:capital-cities');
+      expect(starts.last, starts.first);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('ready-made quiz posts only the selected pack and question IDs', (
     tester,
@@ -268,6 +479,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Capital cities'));
     await tester.pumpAndSettle();
+    expect(find.text('Browse question packs'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'Flags');
+    await tester.pumpAndSettle();
+    expect(find.text('Landmark trail'), findsNothing);
     await tester.tap(find.text('Flags & countries').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start an activity'));
@@ -282,6 +497,73 @@ void main() {
       },
     });
   });
+
+  testWidgets(
+    'ready quiz changes length and difficulty, shuffles, and sends only valid IDs',
+    (tester) async {
+      final requests = <http.Request>[];
+      final transport = MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'POST') return http.Response('{}', 200);
+        return http.Response(jsonEncode(_snapshot()), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..fresh = true;
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => FilledButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => ActivityEditor(voice, [
+                  RoomActivity.quiz,
+                ], roomLanguage: 'en'),
+              ),
+              child: const Text('Open editor'),
+            ),
+          ),
+        ),
+      );
+      Future<void> tapVisible(Finder finder) async {
+        await tester.ensureVisible(finder);
+        await tester.tap(finder);
+        await tester.pumpAndSettle();
+      }
+
+      await tapVisible(find.text('Open editor'));
+      await tapVisible(find.text('Quiz options'));
+      await tapVisible(find.text('20'));
+      await tapVisible(find.text('Hard'));
+      expect(find.text('20 questions'), findsOneWidget);
+      await tapVisible(find.text('Shuffle questions'));
+      expect(find.text('New question set ready'), findsOneWidget);
+      expect(requests, isEmpty);
+      await tapVisible(find.text('Start an activity'));
+      final start = requests.singleWhere((request) => request.method == 'POST');
+      final payload = jsonDecode(start.body) as Map;
+      expect(payload.keys, ['type', 'quizPackSelection']);
+      expect(payload['type'], 'QUIZ_ROUND');
+      final selected = payload['quizPackSelection'] as Map;
+      expect(selected['packId'], 'capital-cities');
+      final ids = (selected['questionIds'] as List).cast<String>();
+      expect(ids.toSet(), hasLength(20));
+      expect(
+        ReadyQuizPack.forLanguage('en').first
+            .availableIds(QuizPackDifficulty.hard),
+        containsAll(ids),
+      );
+      expect(
+        ids.toSet().difference({
+          for (var n = 68; n <= 87; n++) 'capital-cities-$n',
+        }),
+        hasLength(13),
+      );
+    },
+  );
 
   testWidgets(
     'custom quiz sends questions in order and validates each answer',
@@ -445,15 +727,21 @@ void main() {
       addTearDown(voice.dispose);
       Widget app() => _app(LiveActivityPanel(voice, voice.joined!, 'speaker'));
       await tester.pumpWidget(app());
-      expect(find.byType(ChoiceChip), findsNWidgets(3));
-      final answers = find.byType(ChoiceChip);
+      final answers = [
+        for (var i = 0; i < 3; i++) find.byKey(ValueKey('activity-answer-$i')),
+      ];
+      for (final answer in answers) {
+        expect(answer, findsOneWidget);
+        expect(tester.getSize(answer).width, greaterThan(200));
+        expect(tester.getSize(answer).height, greaterThanOrEqualTo(48));
+      }
       expect(
-        tester.getTopLeft(answers.at(0)).dy,
-        lessThan(tester.getTopLeft(answers.at(1)).dy),
+        tester.getTopLeft(answers[0]).dy,
+        lessThan(tester.getTopLeft(answers[1]).dy),
       );
       expect(
-        tester.getSize(answers.at(0)).width,
-        tester.getSize(answers.at(1)).width,
+        tester.getSize(answers[0]).width,
+        tester.getSize(answers[1]).width,
       );
       expect(find.text('Question 2 of 5'), findsOneWidget);
       expect(find.byIcon(Icons.close), findsNothing);
@@ -466,18 +754,20 @@ void main() {
       await tester.pumpWidget(app());
       await tester.pumpAndSettle();
 
-      expect(find.byType(ChoiceChip), findsNothing);
-      Chip chip(String label) => tester.widget<Chip>(
-        find.ancestor(of: find.text(label), matching: find.byType(Chip)),
+      for (final answer in answers) {
+        expect(answer, findsNothing);
+      }
+      Material surface(int index) => tester.widget<Material>(
+        find.descendant(
+          of: find.byKey(ValueKey('revealed-answer-$index')),
+          matching: find.byType(Material),
+        ),
       );
       final context = tester.element(find.byType(LiveActivityPanel));
       final colors = Theme.of(context).colorScheme;
-      expect(
-        chip('Horse').backgroundColor,
-        SadaAccent.positive.colors(colors).container,
-      );
-      expect(chip('Cat').backgroundColor, colors.errorContainer);
-      expect(chip('Dog').backgroundColor, colors.surfaceContainer);
+      expect(surface(0).color, SadaAccent.positive.colors(colors).container);
+      expect(surface(1).color, colors.errorContainer);
+      expect(surface(2).color, colors.surfaceContainer);
       expect(
         tester.widget<Text>(find.text('Horse')).semanticsLabel,
         'Horse, Correct answer',
@@ -499,6 +789,154 @@ void main() {
       await tester.tap(find.text('Room standings'));
       await tester.pumpAndSettle();
       expect(find.text('12 pts'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test(
+    'ready-made non-quiz packs retain all web modes and language variants',
+    () async {
+      final ids = <String>{};
+      var itemCount = 0;
+      for (final tag in ['en', 'fr-CA', 'ar_MA']) {
+        for (final mode in RoomActivity.values.where(
+          (mode) => mode != RoomActivity.quiz,
+        )) {
+          final packs = await ReadyGamePack.load(
+            rootBundle,
+            mode: mode.code,
+            language: tag,
+          );
+          expect(packs, hasLength(4));
+          for (final pack in packs) {
+            expect(ids.add(pack.id), isTrue);
+            expect(pack.categoryId, isNotEmpty);
+            expect(
+              pack.items.map((item) => item.difficulty).toSet(),
+              GamePackDifficulty.values.toSet(),
+            );
+            for (final item in pack.items) {
+              itemCount++;
+              final limits = switch (mode) {
+                RoomActivity.hotSeat => [200],
+                RoomActivity.story => [160],
+                RoomActivity.word => [200, 120],
+                RoomActivity.truths => [140, 140, 140],
+                RoomActivity.poll => [140, 60, 60],
+                _ => throw StateError('Unexpected mode'),
+              };
+              expect(item.fields.length, limits.length);
+              for (final (index, field) in item.fields.indexed) {
+                expect(field.trim(), isNotEmpty);
+                expect(field.length, lessThanOrEqualTo(limits[index]));
+              }
+              if (mode == RoomActivity.truths) {
+                expect(item.oddIndex, inInclusiveRange(0, 2));
+              }
+            }
+          }
+        }
+      }
+      expect(ids, hasLength(60));
+      expect(itemCount, 540);
+      expect(
+        await ReadyGamePack.load(rootBundle, mode: 'POLL', language: 'es'),
+        isEmpty,
+      );
+    },
+  );
+
+  testWidgets(
+    'word pack asks before replacing a draft and starts five curated clues',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 720);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final source = await tester.runAsync(
+        () =>
+            rootBundle.loadString('assets/activities/ready_game_packs_en.json'),
+      );
+      final bundle = _ReadyGameTestBundle(source!);
+      final packs = await ReadyGamePack.load(
+        bundle,
+        mode: 'WORD_CHALLENGE',
+        language: 'en',
+      );
+      final items = packs.first.items.take(5).toList();
+      final requests = <http.Request>[];
+      final transport = MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'POST') return http.Response('{}', 200);
+        return http.Response(jsonEncode(_snapshot(activity: _activity())), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..fresh = true;
+      addTearDown(voice.dispose);
+
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => FilledButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => DefaultAssetBundle(
+                  bundle: bundle,
+                  child: ActivityEditor(voice, [
+                    RoomActivity.word,
+                  ], roomLanguage: 'en'),
+                ),
+              ),
+              child: const Text('Open editor'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open editor'));
+      await tester.pumpAndSettle();
+      final firstInput = find.byType(TextFormField).first;
+      await tester.enterText(firstInput, 'Keep my draft');
+      final browse = find.text('Browse activity packs');
+      Future<void> choose() async {
+        await tester.ensureVisible(browse);
+        await tester.tap(browse);
+        await tester.pumpAndSettle();
+        final tile = find.text(packs.first.title).hitTestable().last;
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Use five clues').hitTestable());
+        await tester.pumpAndSettle();
+      }
+
+      await choose();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keep my draft'), findsOneWidget);
+      expect(requests, isEmpty);
+      await choose();
+      await tester.tap(find.widgetWithText(FilledButton, 'Use pack'));
+      await tester.pumpAndSettle();
+      expect(find.text(items.first.fields.first), findsOneWidget);
+      expect(requests, isEmpty);
+      await tester.tap(find.text('Start an activity'));
+      await tester.pumpAndSettle();
+      final start = requests.singleWhere((request) => request.method == 'POST');
+      expect(start.url.path, '/api/v1/voice-rooms/room-1/activity');
+      expect(jsonDecode(start.body), {
+        'type': 'WORD_CHALLENGE',
+        'prompt': items.first.fields[0],
+        'answerText': items.first.fields[1],
+        'wordChain': {
+          'categoryLabel': packs.first.title,
+          'items': [
+            for (final item in items.skip(1))
+              {'prompt': item.fields[0], 'answerText': item.fields[1]},
+          ],
+        },
+      });
       expect(tester.takeException(), isNull);
     },
   );

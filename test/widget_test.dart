@@ -4,13 +4,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/daily_conversation_card.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/message_bubble.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/preferences_provider.dart';
 
 void main() {
   testWidgets('starter opens room discovery', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
     await tester.pumpAndSettle();
-    expect(find.text('SadaFM'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Rooms'), findsOneWidget);
+    expect(find.text('Happening now'), findsOneWidget);
     expect(find.text('English practice'), findsOneWidget);
   });
   testWidgets('navigation exposes all five destinations', (tester) async {
@@ -30,6 +33,10 @@ void main() {
         tester.widget<SadaExpressiveNavigation>(dock).selectedIndex,
         index,
       );
+      expect(
+        find.byKey(const ValueKey('sada-nav-create')),
+        index == 2 ? findsNothing : findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
     }
   });
@@ -45,9 +52,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('New chat'), findsOneWidget);
-    expect(find.text('New chat'), findsNothing);
-    await tester.tap(find.byTooltip('New chat'));
+    expect(find.text('New chat'), findsOneWidget);
+    expect(find.byTooltip('New chat'), findsNothing);
+    final search = find.byKey(const ValueKey('chat-inbox-search'));
+    final all = find.byKey(const ValueKey('chat-inbox-tab-0'));
+    expect(
+      tester.getBottomLeft(search).dy,
+      lessThan(tester.getTopLeft(all).dy),
+    );
+    await tester.tap(find.text('New chat'));
     await tester.pumpAndSettle();
     expect(find.text('New chat'), findsOneWidget);
     expect(find.byTooltip('New chat'), findsNothing);
@@ -84,7 +97,8 @@ void main() {
       await tester.ensureVisible(find.text('Save'));
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
-      expect(find.text('Learning · Advanced'), findsOneWidget);
+      expect(find.text('Advanced'), findsOneWidget);
+      expect(find.text('I’m learning'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -202,12 +216,20 @@ void main() {
 
     await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
     await tester.pumpAndSettle();
-    await Scrollable.ensureVisible(
-      tester.element(find.text('Join room').first),
-      alignment: .35,
+    final joinEnglish = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text && widget.semanticsLabel == 'Join English practice',
+    );
+    await tester.scrollUntilVisible(
+      joinEnglish,
+      160,
+      scrollable: find.byWidgetPredicate(
+        (widget) =>
+            widget is Scrollable && widget.axisDirection == AxisDirection.down,
+      ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Join room').first);
+    await tester.tap(joinEnglish);
     await tester.pumpAndSettle();
     expect(find.byTooltip('Unmute'), findsOneWidget);
     await tester.tap(find.byTooltip('Unmute'));
@@ -262,7 +284,14 @@ void main() {
     await tester.tap(find.text('Chadia'));
     await tester.pumpAndSettle();
     const original = 'Salut ! On pratique demain ?';
-    final more = find.byTooltip('More actions');
+    final bubble = find.ancestor(
+      of: find.text(original),
+      matching: find.byType(MessageBubble),
+    );
+    final more = find.descendant(
+      of: bubble,
+      matching: find.byTooltip('More actions'),
+    );
     expect(
       tester.getCenter(more).dy,
       closeTo(tester.getCenter(find.text(original)).dy, 8),
@@ -352,9 +381,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('SadaFM'), findsOneWidget, reason: '$size, $locale');
+      expect(
+        find.byKey(const ValueKey('preview-rooms-header')),
+        findsOneWidget,
+        reason: '$size, $locale',
+      );
       final scaledTextSize = MediaQuery.textScalerOf(
-        tester.element(find.text('SadaFM')),
+        tester.element(find.byKey(const ValueKey('preview-rooms-header'))),
       ).scale(16);
       expect(scaledTextSize, greaterThanOrEqualTo(16));
       if (textScale > 1) expect(scaledTextSize, greaterThan(16));
@@ -401,17 +434,26 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final context = tester.element(find.text('SadaFM'));
+    final context = tester.element(
+      find.byKey(const ValueKey('preview-rooms-header')),
+    );
     expect(Directionality.of(context), TextDirection.rtl);
     expect(Theme.of(context).brightness, Brightness.dark);
+    final banner = tester.widget<DailyConversationCard>(
+      find.byType(DailyConversationCard),
+    );
+    expect(
+      tester.widget<Text>(find.text(banner.prompt.topic)).textDirection,
+      TextDirection.ltr,
+    );
     expect(tester.takeException(), isNull);
   });
   test('Ocean and Coral theme uses designated semantic colors', () {
-    expect(SadaTheme.light.colorScheme.primary, const Color(0xff005e79));
-    expect(SadaTheme.dark.colorScheme.primary, const Color(0xff7ad9f1));
+    expect(SadaTheme.light.colorScheme.primary, const Color(0xff006a70));
+    expect(SadaTheme.dark.colorScheme.primary, const Color(0xff78d5da));
     expect(
       SadaTheme.light.colorScheme.secondaryContainer,
-      const Color(0xffffdbe4),
+      const Color(0xffffdbd1),
     );
   });
 }

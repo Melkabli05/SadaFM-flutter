@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:sadafm_mobile/core/network/api_client.dart';
@@ -9,15 +10,60 @@ class ServerEvent {
   final String? id;
 }
 
+// Room/notification events contain metadata, never binary audio. Bound both
+// incomplete lines and multiline events before UTF-8 decoding/concatenation.
+const _maxLineBytes = 256 * 1024;
+const _maxEventBytes = 1024 * 1024;
+
+Stream<(String, int)> _boundedLines(Stream<List<int>> body) async* {
+  final buffer = BytesBuilder(copy: false);
+  var skipLf = false;
+  var first = true;
+  await for (final chunk in body) {
+    for (final byte in chunk) {
+      if (skipLf) {
+        skipLf = false;
+        if (byte == 10) continue;
+      }
+      if (byte == 10 || byte == 13) {
+        final bytes = buffer.takeBytes();
+        var line = utf8.decode(bytes);
+        // SSE allows exactly one initial UTF-8 BOM.
+        if (!first &&
+            bytes.length >= 3 &&
+            bytes[0] == 0xef &&
+            bytes[1] == 0xbb &&
+            bytes[2] == 0xbf) {
+          line = '\ufeff$line';
+        }
+        first = false;
+        skipLf = byte == 13;
+        yield (line, bytes.length);
+      } else {
+        if (buffer.length >= _maxLineBytes) {
+          throw const FormatException('Event stream line exceeds limit');
+        }
+        buffer.addByte(byte);
+      }
+    }
+  }
+  // Validate a truncated final line, but never dispatch an incomplete event.
+  if (buffer.isNotEmpty) utf8.decode(buffer.takeBytes());
+}
+
 Stream<ServerEvent> decodeEvents(Stream<List<int>> body) async* {
-  final lines = body.transform(utf8.decoder).transform(const LineSplitter());
+  final lines = _boundedLines(body);
+  var dataBytes = 0;
   final data = <String>[];
   String name = 'message';
   String? id;
-  await for (final line in lines) {
+  await for (final (line, bytes) in lines) {
     if (line.isEmpty) {
-      if (data.isNotEmpty) yield ServerEvent(name, data.join('\n'), id);
+      if (data.isNotEmpty) {
+        yield ServerEvent(name.isEmpty ? 'message' : name, data.join('\n'), id);
+      }
       data.clear();
+      dataBytes = 0;
       name = 'message';
       continue;
     }
@@ -27,6 +73,10 @@ Stream<ServerEvent> decodeEvents(Stream<List<int>> body) async* {
     if (value.startsWith(' ')) value = value.substring(1);
     switch (field) {
       case 'data':
+        dataBytes += bytes + 1;
+        if (dataBytes > _maxEventBytes) {
+          throw const FormatException('Event stream event exceeds limit');
+        }
         data.add(value);
       case 'event':
         name = value;

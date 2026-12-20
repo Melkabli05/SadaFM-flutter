@@ -676,7 +676,7 @@ class _CommentItemState extends State<_CommentItem> {
                   color: widget.selected
                       ? context.colors.surfaceContainerHigh
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(SadaRadii.commentBubble),
                 ),
                 child: Padding(
                   padding: const EdgeInsetsDirectional.only(bottom: Space.sm),
@@ -874,7 +874,9 @@ class _CommentItemState extends State<_CommentItem> {
                                 padding: const EdgeInsets.all(Space.sm),
                                 decoration: BoxDecoration(
                                   color: context.colors.surfaceContainerLow,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(
+                                    SadaRadii.medium,
+                                  ),
                                 ),
                                 child: Text(widget.translatedText!),
                               ),
@@ -1057,7 +1059,7 @@ class _CorrectionCard extends StatelessWidget {
     padding: const EdgeInsets.all(Space.sm),
     decoration: BoxDecoration(
       color: context.colors.tertiaryContainer,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(SadaRadii.commentBubble),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1135,7 +1137,7 @@ class _GifComment extends StatelessWidget {
         child: AspectRatio(
           aspectRatio: ratio,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(SadaRadii.medium),
             child: InkWell(
               onTap: onOpenActions,
               child: Semantics(
@@ -1399,7 +1401,7 @@ class _CorrectionComposerState extends State<_CorrectionComposer> {
               padding: const EdgeInsets.all(Space.md),
               decoration: BoxDecoration(
                 color: context.colors.tertiaryContainer,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(SadaRadii.large),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

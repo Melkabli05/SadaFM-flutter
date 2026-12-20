@@ -177,13 +177,7 @@ class PageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
-      const maxContentWidth = SadaBreakpoints.contentMaxWidth;
-      final horizontalPadding =
-          bounds.maxWidth > maxContentWidth + 2 * Space.page
-          ? (bounds.maxWidth - maxContentWidth) / 2
-          : bounds.maxWidth < SadaBreakpoints.extraCompact
-          ? Space.lg
-          : Space.page;
+      final horizontalPadding = SadaLayout.pageInset(bounds.maxWidth);
       return ListView(
         controller: scrollController,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -291,7 +285,7 @@ class DemoNote extends StatelessWidget {
           size: 16,
           color: context.colors.onSurfaceVariant,
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: Space.sm),
         Expanded(
           child: Text(
             context.l.demo,

@@ -18,49 +18,71 @@ These are design hypotheses for SadaFM. The Google studies report faster discove
 
 ## Brand and themes
 
-Ocean & Coral is the mobile identity: Ocean blue and Sky for communication, Coral and Rose for social energy, Lavender and Periwinkle for language learning and creative moments, and cool slate-neutral surfaces. The source for the palette and semantic redesign is the web `design/expressive-state-cues` branch; the implementation is native Material 3, not an Angular layout port. Keep the existing SadaFM mark. Start in Light when there is no saved preference; honor explicit Light, Dark and System choices.
+Ocean & Coral is the mobile identity: Ocean teal for communication, Coral salmon for social energy, Lavender for language learning and creative moments, and cool teal-neutral surfaces. Normal Material roles match web main `src/styles/_theme.scss` (blob `208b27ba4f7fa539c6080edda0d0b50c2c5364ec`); the earlier `design/expressive-state-cues` branch remains the expressive design foundation; Flutter matches the mobile web layout and action hierarchy with native Material 3 components, rather than porting CSS or changing server behavior. Keep the existing SadaFM mark. Start in Light when there is no saved preference; honor explicit Light, Dark and System choices.
 
 `lib/design_system/theme.dart` owns the complete light/dark Material `ColorScheme`, fixed roles and supporting surfaces; normal appearance pins the approved web roles. High contrast retains the brand pairs and delegates supporting neutral surfaces, error roles and boundaries to Flutter's fidelity scheme at contrast level 1. Native text scaling and device preferences remain authoritative.
 
 | Role                                         | Light                             | Dark                              | Intended use                                           |
 | -------------------------------------------- | --------------------------------- | --------------------------------- | ------------------------------------------------------ |
-| Background / on-background                   | `#F6F8FC` / `#18242E`             | `#101820` / `#E1EBF4`             | App canvas and its text                                |
-| Surface / on-surface                         | `#F6F8FC` / `#18242E`             | `#101820` / `#E1EBF4`             | Content and overlay surfaces                           |
-| Surface dim                                  | `#DCE6EE`                         | `#101820`                         | Lowest lit surface / darkest dark surface              |
-| Surface bright                               | `#FFFFFF`                         | `#3B4650`                         | Brightest surface in each scheme                       |
-| Surface container lowest                     | `#FFFFFF`                         | `#0B131A`                         | Raised content on dark or light canvas                 |
-| Surface container low                        | `#F0F4F9`                         | `#16202A`                         | Subtle grouped content                                 |
-| Surface container                            | `#EAF0F6`                         | `#1B2630`                         | Grouped panels and input surroundings                  |
-| Surface container high                       | `#DCE7EF`                         | `#2A3843`                         | Emphasized nested surface                              |
-| Surface container highest / surface variant  | `#D3E1EB` / `#DCE7EF`             | `#35444F` / `#35444F`             | Strongest neutral container / variant                  |
-| On-surface variant                           | `#435766`                         | `#B9CBD9`                         | Supporting text and secondary icons                    |
-| Outline / outline variant                    | `#70818E` / `#B8C9D5`             | `#8D9EAC` / `#425563`             | Functional boundaries / quiet dividers                 |
-| Primary / on-primary                         | `#005E79` / `#FFFFFF`             | `#7AD9F1` / `#003547`             | Communication, navigation, microphone                  |
-| Primary container / on-primary-container     | `#B8ECFC` / `#003547`             | `#144C60` / `#B8ECFC`             | Selected state, spoken-language information and tonal actions        |
-| Primary fixed / fixed dim                    | `#B8ECFC` / `#7AD9F1`             | Same                              | Fixed primary role pair across schemes                 |
-| On-primary-fixed / fixed variant             | `#003547` / `#144C60`             | Same                              | Text on fixed primary roles                            |
-| Secondary / on-secondary                     | `#A23E5B` / `#FFFFFF`             | `#F6A5B1` / `#591E33`             | Social emphasis and conversation starters              |
-| Secondary container / on-secondary-container | `#FFDBE4` / `#5E2338`             | `#77334A` / `#FFDBE4`             | Coral social accents and tonal social activities only — never selected state |
-| Secondary fixed / fixed dim                  | `#FFDBE4` / `#F6A5B1`             | Same                              | Fixed secondary role pair across schemes               |
-| On-secondary-fixed / fixed variant           | `#5E2338` / `#77334A`             | Same                              | Text on fixed secondary roles                          |
-| Tertiary / on-tertiary                       | `#544C9A` / `#FFFFFF`             | `#B4B9FA` / `#28265F`             | Creative activities and learning-language accents      |
-| Tertiary container / on-tertiary-container   | `#E4E2FF` / `#28265F`             | `#3D3978` / `#E4E2FF`             | Learning-language information and tonal activity state |
-| Tertiary fixed / fixed dim                   | `#E4E2FF` / `#B4B9FA`             | Same                              | Fixed tertiary role pair across schemes                |
-| On-tertiary-fixed / fixed variant            | `#28265F` / `#3D3978`             | Same                              | Text on fixed tertiary roles                           |
+| Background / on-background                   | `#F5FAFA` / `#192324`             | `#101819` / `#E1EBEA`             | App canvas and its text                                |
+| Surface / on-surface                         | `#F5FAFA` / `#192324`             | `#101819` / `#E1EBEA`             | Content and overlay surfaces                           |
+| Surface dim                                  | `#DDE7E7`                         | `#101819`                         | Lowest lit surface / darkest dark surface              |
+| Surface bright                               | `#FFFFFF`                         | `#3A4546`                         | Brightest surface in each scheme                       |
+| Surface container lowest                     | `#FFFFFF`                         | `#0B1314`                         | Raised content on dark or light canvas                 |
+| Surface container low                        | `#EFF5F5`                         | `#162122`                         | Subtle grouped content                                 |
+| Surface container                            | `#E7F0F0`                         | `#202C2D`                         | Grouped panels and input surroundings                  |
+| Surface container high                       | `#DEE8E9`                         | `#293637`                         | Emphasized nested surface                              |
+| Surface container highest / surface variant  | `#D5E1E2` / `#DEE8E9`             | `#344243` / `#344243`             | Strongest neutral container / variant                  |
+| On-surface variant                           | `#465a5c`                         | `#BACBCD`                         | Supporting text and secondary icons                    |
+| Outline / outline variant                    | `#758688` / `#BCCBCC`             | `#8B9D9F` / `#405254`             | Functional boundaries / quiet dividers                 |
+| Primary / on-primary                         | `#006A70` / `#FFFFFF`             | `#78D5DA` / `#00363a`             | Communication, navigation, microphone                  |
+| Primary container / on-primary-container     | `#B9EFF0` / `#00363a`             | `#004F55` / `#B9EFF0`             | Selected state, spoken-language information and tonal actions        |
+| Primary fixed / fixed dim                    | `#B9EFF0` / `#78D5DA`             | Same                              | Fixed primary role pair across schemes                 |
+| On-primary-fixed / fixed variant             | `#00363a` / `#004F55`             | Same                              | Text on fixed primary roles                            |
+| Secondary / on-secondary                     | `#A14C38` / `#FFFFFF`             | `#FFB4A3` / `#5B2117`             | Social emphasis and conversation starters              |
+| Secondary container / on-secondary-container | `#FFDBD1` / `#612719`             | `#76382A` / `#FFDBD1`             | Coral social accents and tonal social activities only — never selected state |
+| Secondary fixed / fixed dim                  | `#FFDBD1` / `#FFB4A3`             | Same                              | Fixed secondary role pair across schemes               |
+| On-secondary-fixed / fixed variant           | `#612719` / `#76382A`             | Same                              | Text on fixed secondary roles                          |
+| Tertiary / on-tertiary                       | `#65558F` / `#FFFFFF`             | `#CDBDFA` / `#34255C`             | Creative activities and learning-language accents      |
+| Tertiary container / on-tertiary-container   | `#E8DDFF` / `#34255C`             | `#4D3D74` / `#E8DDFF`             | Learning-language information and tonal activity state |
+| Tertiary fixed / fixed dim                   | `#E8DDFF` / `#CDBDFA`             | Same                              | Fixed tertiary role pair across schemes                |
+| On-tertiary-fixed / fixed variant            | `#34255C` / `#4D3D74`             | Same                              | Text on fixed tertiary roles                           |
 | Error / on-error                             | `#BA1A1A` / `#FFFFFF`             | `#FFB4AB` / `#690005`             | Errors and destructive states                          |
 | Error container / on-error-container         | `#FFDAD6` / `#410002`             | `#93000A` / `#FFDAD6`             | Error messages and destructive tonal surfaces          |
-| Inverse surface / inverse on-surface         | `#2A3843` / `#EDF4F9`             | `#E1EBF4` / `#253340`             | Inverse transient surfaces                             |
-| Inverse primary                              | `#7AD9F1`                         | `#005E79`                         | Inverse emphasis                                       |
-| Surface tint / scrim / shadow                | `#005E79` / `#000000` / `#000000` | `#7AD9F1` / `#000000` / `#000000` | Elevation tint and overlays                            |
+| Inverse surface / inverse on-surface         | `#293637` / `#ECF3F3`             | `#E1EBEA` / `#263233`             | Inverse transient surfaces                             |
+| Inverse primary                              | `#78D5DA`                         | `#006A70`                         | Inverse emphasis                                       |
+| Surface tint / scrim / shadow                | `#006A70` / `#000000` / `#000000` | `#78D5DA` / `#000000` / `#000000` | Elevation tint and overlays                            |
 
 ### Conversation energy and state cues
 
-- Use the Ocean → Sky, Coral → Rose and Lavender → Periwinkle families only as restrained background washes on the daily discovery card, language-choice cards and small event/feature marks. A verified featured live room uses the distinct orange → apricot background; joining switches to Ocean. The native light orange ink is slightly deeper (#984411) to preserve contrast on neutral surfaces. Solid paired foreground roles remain readable. High contrast removes the wash. No continuous decorative motion or gradient on the app canvas.
+- Use Ocean → Sky, Coral → Rose and Lavender → Periwinkle only as restrained decorative washes on language-choice cards and small event/feature marks. Their endpoint colors are separate from the canonical Material fixed roles; the daily discovery card retains its distinct daily-blue wash. A verified featured live room uses the distinct orange → apricot background; joining switches to Ocean. The native light orange ink is slightly deeper (#984411) to preserve contrast on neutral surfaces. Solid paired foreground roles remain readable. High contrast removes the wash. No continuous decorative motion or gradient on the app canvas.
 - Selected states and normal tonal actions use the primary container and its ink. Coral identifies social content only, not generic selection. Spoken/native language uses Ocean and learning-language context uses Lavender. Neutral surfaces group routine content.
-- Confirmed live directory attendance uses a small Coral cue with an icon and count. Speaking and correct-answer state use green (`SadaAccent.positive`), with a recognizable icon or label. Connected audio uses an Ocean sensors icon and label. Unknown availability, reconnecting, ended and muted states stay distinguishable and never masquerade as live/success. Use neutral containment for Leave; reserve Material error roles for confirmed failures, incorrect chosen answers after a reveal, and destructive actions.
+- Confirmed participation appears beside the host metadata, not on a duplicate status line. The featured live banner uses its orange accent; stale counts are never shown as confirmed live. Speaking and correct-answer state use green (`SadaAccent.positive`), with a recognizable icon or label. Connected audio uses an Ocean sensors icon and label. Unknown availability, reconnecting, ended and muted states stay distinguishable and never masquerade as live/success. Use neutral containment for Leave; reserve Material error roles for confirmed failures, incorrect chosen answers after a reveal, and destructive actions.
 - Activity accents: Hot Seat uses Coral, Quiz Lavender, Word Clue Ocean; Two Truths uses Rose, Story Chain Periwinkle and Poll Amber. These extra paired tokens live only in `SadaAccent` and are not global selection colors. Result chips use actual revealed answer indices and current server-provided choice, not inferred results or scores.
 - Alerts preserve actor identity and a small event mark: Ocean for room activity, Coral for invitations/follows, Lavender for comments. Read/unread rows are neutral with explicit unread labeling, a dot, and text emphasis. Connection and availability remain separate.
 - Keep native ripples, safe areas, keyboard insets, system back, adaptive dialogs and modal sheets. Use the existing bounded Flutter motion rather than porting CSS keyframes. A static state must remain meaningful when reduced motion is active.
+
+### Mobile web parity
+
+Use Angular mobile as the reference for page structure, component hierarchy and action placement. Keep Flutter-native gestures, focus, back navigation and keyboard handling. Use the same Flutter presentation in the signed-in app and preview when the capability matches. Keep unsupported or unverified actions out of the signed-in app.
+
+| Web surface | Flutter layout |
+| --- | --- |
+| Rooms | Discovery banner first, then Happening now, language filters and title-first room cards. Keep host and participant controls close to Join or Return. The daily card uses its own soft blue wash, a short Today eyebrow and adjacent Start a room / Another idea actions. Another idea changes the topic without opening setup; Start prefills the editable room form. Fade only the changing headline, never the controls, and disable the transition for reduced motion. |
+| Room setup and pickers | Room title, paired language choices and expandable room settings above Open room. Search stays above scrolling results. Use a phone bottom sheet, a full-screen language route only when space is too tight, and a wide dialog. |
+| Voice room | Title and room metadata together, invitation action in the header, stage above conversation, and docked composer and participation controls. Keep the independent mini-player and native audio controls. |
+| Chats | One New chat action, search above the inbox filters, and time/unread cues aligned beside identity. Use neutral grouped bubbles, a compact room-invite shortcut in the header, and the same slot for idle mic and Send. Inbox swipes reveal Mute and Archive without applying them; a message swipe adds a reply quote without sending or taking keyboard focus. Keep menu alternatives for both. |
+| People, Profile, Alerts and Settings | Show people and languages before secondary actions, keep state controls quiet, group alerts by their type, and make appearance choices preview their respective themes. Phones use a settings category index and dedicated detail routes. The Chats dock omits Create room while keeping the New chat action and any in-room player. |
+| Entry and onboarding | Keep a single Sign in action, step progress and one primary continuation action. Use searchable sheet pickers for mobile and do not simulate public-room or login state. |
+
+Verify each screen and its component interactions separately. Similarity of a layout is not evidence that backend, device, or browser-only features are at parity.
+
+### My profile
+
+- Put the avatar beside the name, handle and saved country. Use compact Ocean and Lavender language labels, then connection counts, Edit profile, and the read-only public preview. Change the photo from the avatar control. The private Notebook opens the same saved words as web; add vocabulary only from a revealed Word Clue answer.
+- Show a green room summary only for the confirmed owner of a connected, fresh room; the CTA returns to that session without reconnecting. The mini-player remains available separately.
+- Put full-width spoken-language tiles above paired learning tiles and their accessible proficiency labels. Stack the pair on tight screens or at large text. Keep language edits on the existing picker and proficiency actions.
+- Use quiet interests and learning goals. The availability summary describes the saved weekly schedule, not online presence; the weekly sheet preserves the recorded timezone. Earned badges come from the server, with at most three in the profile and a link to the gallery. Never fill empty sections with invented data.
 
 ### Preview parity and visual review
 
@@ -80,7 +102,7 @@ No font asset or font dependency is bundled. The app uses Material/platform font
 
 ## Spacing and shapes
 
-Use the 4 dp spacing rhythm in `Space`: 4, 8, 12, 16, 20, 24, 32, 40 and 48 dp. Page margins are 16 dp on compact windows and 20 dp on regular phone widths; content is capped at 840 dp on wide windows. Controls keep at least 48 dp targets.
+Use the 4 dp spacing rhythm in `Space`: 4, 8, 12, 16, 20, 24, 32, 40 and 48 dp. Page margins are 12 dp on compact windows and 16 dp on medium windows; content is capped at 840 dp on wide windows. Controls keep at least 48 dp targets.
 
 Use `SadaShapes` by purpose:
 
@@ -112,15 +134,17 @@ Live-room listeners and speakers can explicitly switch between speaker and phone
 
 ## Flutter compatibility
 
-The project uses Flutter 3.50.3 and Flutter team's `material_ui` 1.13.0, already present in `pubspec.yaml` and the lockfile. The package is the official Flutter Material library.
+The project uses Flutter 3.50.3 and Flutter team's `material_ui` 1.14.0, already present in `pubspec.yaml` and the lockfile. The package is the official Flutter Material library.
 
 | Capability | Current implementation |
 |---|---|
 | Expressive `FilledButton` and tonal variants | Enabled in the app theme |
-| Expressive `OutlinedButton`, `ElevatedButton` and `IconButton` variants | Enabled in the app theme |
+| Expressive `OutlinedButton`, `ElevatedButton`, `TextButton`, `IconButton` and `FloatingActionButton` variants | Enabled in the app theme |
 | Expressive selectable icon-button states | Use native `isSelected`/`selectedIcon` where that interaction is genuinely a toggle |
 | Material shape catalog and morphable `MaterialShapeBorder` | Used for the voice mark and achievements; otherwise prefer standard shapes |
-| Material Expressive physics-based spring system | Marked unavailable for Flutter in the official Material motion documentation; use supported Flutter transitions and built-in component feedback |
+| Material Expressive physics-based spring system | Official `Springs` tokens are available from 1.11; existing bounded transitions remain until targeted reduced-motion/device verification |
+| Material Expressive emphasized type | Official `Typography.material2025` enabled; existing compact semantic text roles preserved |
+| Material Expressive loading | Official `LoadingIndicator` available from 1.14; targeted adoption requires reduced-motion and layout checks |
 | Search, segmented selection, navigation, sheets, dialogs, chips, progress and forms | Use native `material_ui` widgets and standard component theming |
 | Expressive button groups, split buttons and expressive toolbars | No matching stable component is used in this app; use simple native actions and standard selection/menu patterns |
 
@@ -138,13 +162,13 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 | Achievements | Distinctive server-backed progress summary, practice metrics, category filters and badge progress; render server-owned totals without local scoring |
 | Private messages | Native Chats tab; tonal incoming/outgoing messages, native request actions, composer and retry, compact voice-note playback and a contextual native recording sheet, read-only highlighted reply context, compact and readable at enlarged text |
 | Notifications | Quiet server-backed inbox with All, Unread, Rooms and Social filters, cursor paging and empty-state actions |
-| Settings | Restrained forms and native switches; theme/language selections reflect saved preferences |
+| Settings | Compact category index grouped by Experience and Your account; dedicated native appearance, notification, privacy and account routes; wider layout retains the existing expandable overview |
 
 ## Rooms discovery and participation
 
 Rooms discovery uses a pinned native app bar, the live/audio heading, preferred-language chips, and lazy room groups. Browseable rooms come first. When a loaded directory has no visible rooms and the user can start one, a reviewed local topic is chosen by day and can be changed manually or dismissed for that day within the restored discovery session. Profile interest and learning-objective codes select matching topic categories when those preferences exist. Prompts are localized in English, French and Arabic, with English topic text for other exchange languages. Starting from the prompt opens the existing native room form with the topic and language prefilled; both remain editable. A room card shows server title, language, participant count and host. Its named Join action uses the existing authorized, muted route. Pull-to-refresh retains the current feed on request failure. On success it starts a fresh REST page and reconnects to the language-scoped discovery feed for a new snapshot.
 
-The navigation shell owns the **Start a room** action beside phone navigation and in the navigation rail on wider windows; it hides that action while a voice session is active or starting so it never covers room cards. The Rooms prompt and quiet-state recovery still open the same editable room form. The shell also owns the persistent in-room banner (mini-player). Its room title returns to the current session without rejoining, and its host avatar opens the confirmed current host's profile. Show the explicit joining, connected, reconnecting, disconnected or failed-audio cue and, when known, listening, microphone or host-muted state. Listeners have no microphone control; a host-muted speaker sees a disabled control. Unmute requires a connected session, fresh roster, confirmed stage membership and publication permission; an already-on microphone can be muted even during a connection or permission transition. Leave uses the existing confirmation and host-successor handoff. Keep the banner on tab and detail routes, compact it in Chats, with the keyboard open or under narrow/large-text constraints, and omit it on the active room itself because that screen already owns stage controls. Compact mode retains the room title, status and essential controls while omitting redundant host/waveform decoration. Discovery has no verified global search endpoint, complete Following room dataset or activity field in its room-list DTO, so those states are not presented as if authoritative. Pin and hide remain reversible, screen-local preferences.
+The navigation shell owns the **Start a room** action beside phone navigation and in the navigation rail on wider windows; it hides that action while a voice session is active or starting so it never covers room cards. The Rooms prompt and quiet-state recovery still open the same editable room form. The shell also owns the persistent in-room banner (mini-player). Its room title returns to the current session without rejoining, and its host avatar opens the confirmed current host's profile. Show the explicit joining, connected, reconnecting, disconnected or failed-audio cue and, when known, listening, microphone or host-muted state. Listeners have no microphone control; a host-muted speaker sees a disabled control. Unmute requires a connected session, fresh roster, confirmed stage membership and publication permission; an already-on microphone can be muted even during a connection or permission transition. Leave uses the existing confirmation and host-successor handoff. Keep the banner on tab and detail routes, and omit it on the active room itself because that screen already owns stage controls. Match the web player: the regular variant uses the lowest surface, a quiet outline and one elevation step; the compact Chats and keyboard variant uses the Ocean container with no shadow. The waveform uses a restrained Ocean wash in the regular variant, then a neutral tile in compact. The optional host avatar is separate from the title, as are the 48 dp mic and neutral Leave controls. At narrow widths and large text, omit decoration first, let the title use two lines and keep essential controls reachable. State transitions honor reduced motion; the banner itself does not pulse or loop. Discovery has no verified global search endpoint, complete Following room dataset or activity field in its room-list DTO, so those states are not presented as if authoritative. Pin and hide remain reversible, screen-local preferences.
 
 The first learning language is the default; users can switch to All or choose another language in a native sheet. Discovery requests 20 rooms per language-scoped page and appends paired-cursor pages as the user approaches the end of the feed. The same language scopes the existing discovery SSE subscription. Refresh keeps loaded rows visible on failure, and language, scroll position and manual prompt rotation restore with the screen. An empty language result names the selected language and offers an All languages action. Loading, retry and live-status uncertainty stay visible. The searchable language sheet applies one verified server language at a time; the short language row stays visible under the app bar while browsing. The separate “Search loaded rooms” field filters titles, topics, hosts and languages in the current loaded directory only; it neither claims global results nor requests additional pages while typing. Query, mode and scroll position restore with the screen.
 

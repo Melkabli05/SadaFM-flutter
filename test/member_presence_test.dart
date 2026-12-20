@@ -12,7 +12,10 @@ import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
+import 'package:sadafm_mobile/features/connections/presentation/screens/blocked_members_screen.dart';
 import 'package:sadafm_mobile/features/people/presentation/screens/member_directory_screen.dart';
+import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
 import 'package:sadafm_mobile/features/profile/models/language_matrix.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
@@ -42,6 +45,7 @@ Widget _app({
   Locale locale = const Locale('en'),
   String initialLocation = '/people',
   double scale = 1,
+  LiveDirectoryUpdate? directory,
 }) {
   final router = GoRouter(
     restorationScopeId: 'router',
@@ -54,6 +58,20 @@ Widget _app({
       GoRoute(
         path: '/following',
         builder: (_, _) => const Scaffold(body: Text('Following route')),
+      ),
+      GoRoute(path: '/blocks', builder: (_, _) => const BlockedMembersScreen()),
+      GoRoute(
+        path: '/followers',
+        builder: (_, _) => Consumer(
+          builder: (_, ref, _) => ref
+              .watch(memberProfileProvider)
+              .when(
+                data: (_) => const MemberDirectoryScreen(list: 'followers'),
+                loading: () =>
+                    const Scaffold(body: CircularProgressIndicator()),
+                error: (error, _) => Text('$error'),
+              ),
+        ),
       ),
       GoRoute(
         path: '/room/:id',
@@ -71,6 +89,10 @@ Widget _app({
     overrides: [
       userClientProvider.overrideWithValue(userApi),
       roomClientProvider.overrideWithValue(roomApi),
+      liveDirectoryProvider(null).overrideWith(
+        (_) =>
+            directory == null ? const Stream.empty() : Stream.value(directory),
+      ),
       publicMemberProvider.overrideWith(
         (_, _) async => (
           member: const MemberProfile(
@@ -84,6 +106,7 @@ Widget _app({
           ),
           following: false,
           followers: 3,
+          followsMe: true,
           liveRoomId: 'room-live',
         ),
       ),
@@ -512,6 +535,192 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'connection tabs switch real lists and search loaded rows locally',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final calls = <String>[];
+      final userTransport = MockClient((request) async {
+        calls.add(request.url.path);
+        if (request.url.path == '/api/v1/notifications') {
+          expect(request.method, 'GET');
+          return http.Response(
+            jsonEncode({
+              'content': [
+                {
+                  'id': 'new',
+                  'type': 'NEW_FOLLOWER',
+                  'createdAt': '2026-12-19T12:00:00Z',
+                  'actorId': 'member-1',
+                  'read': false,
+                },
+                {
+                  'id': 'previously-read',
+                  'type': 'NEW_FOLLOWER',
+                  'createdAt': '2026-12-18T12:00:00Z',
+                  'actorId': 'member-2',
+                  'read': true,
+                },
+              ],
+            }),
+            200,
+          );
+        }
+        final isFollowing = request.url.path.endsWith('/following');
+        return http.Response(
+          jsonEncode({
+            'content': [
+              if (isFollowing)
+                {
+                  ..._member,
+                  'id': 'member-2',
+                  'displayName': 'Yuki',
+                  'username': 'yuki',
+                  'followedByMe': true,
+                  'followsMe': true,
+                  'countryCode': 'JP',
+                }
+              else
+                {..._member, 'followsMe': true, 'countryCode': 'FR'},
+            ],
+            'total': 1,
+          }),
+          200,
+        );
+      });
+      final roomTransport = MockClient((_) async => http.Response('[]', 200));
+      addTearDown(userTransport.close);
+      addTearDown(roomTransport.close);
+      await tester.pumpWidget(
+        _app(
+          userApi: _api(userTransport),
+          roomApi: _api(roomTransport),
+          initialLocation: '/followers',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Connections'), findsOneWidget);
+      expect(find.text('Hana'), findsOneWidget);
+      expect(find.text('France'), findsOneWidget);
+      expect(find.text('Follows you'), findsOneWidget);
+      expect(find.text('Follow back'), findsOneWidget);
+      expect(find.text('New follower'), findsOneWidget);
+      final tabs = find.byType(SegmentedButton<String>);
+      expect(tester.widget<SegmentedButton<String>>(tabs).selected, {
+        'followers',
+      });
+      await tester.enterText(find.byType(SearchBar), 'France');
+      await tester.pumpAndSettle();
+      expect(find.text('Hana'), findsOneWidget);
+      await tester.enterText(find.byType(SearchBar), 'x');
+      await tester.pumpAndSettle();
+      expect(find.text('Hana'), findsNothing);
+      expect(calls, ['/api/v1/users/me/followers', '/api/v1/notifications']);
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: tabs, matching: find.text('Following')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Yuki'), findsOneWidget);
+      expect(find.text('Japan'), findsOneWidget);
+      expect(find.text('You follow each other'), findsOneWidget);
+      expect(find.text('New follower'), findsNothing);
+      expect(calls, [
+        '/api/v1/users/me/followers',
+        '/api/v1/notifications',
+        '/api/v1/users/me/following',
+      ]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('blocked people use local name, username and language search', (
+    tester,
+  ) async {
+    final calls = <String>[];
+    final transport = MockClient((request) async {
+      calls.add(request.url.path);
+      return http.Response(
+        jsonEncode([
+          {..._member, 'countryCode': 'FR'},
+          {
+            ..._member,
+            'id': 'member-2',
+            'displayName': 'Yuki',
+            'username': 'yuki',
+            'nativeLanguage': 'ja',
+          },
+        ]),
+        200,
+      );
+    });
+    addTearDown(transport.close);
+    await tester.pumpWidget(
+      _app(
+        userApi: _api(transport),
+        roomApi: _api(transport),
+        initialLocation: '/blocks',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hana'), findsOneWidget);
+    expect(find.text('Yuki'), findsOneWidget);
+    for (final query in ['@hana', 'French', 'France']) {
+      await tester.enterText(find.byType(SearchBar), query);
+      await tester.pumpAndSettle();
+      expect(find.text('Hana'), findsOneWidget);
+      expect(find.text('Yuki'), findsNothing);
+    }
+    await tester.enterText(find.byType(SearchBar), 'absent');
+    await tester.pumpAndSettle();
+    expect(find.text('Hana'), findsNothing);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yuki'), findsOneWidget);
+    expect(calls, ['/api/v1/users/me/blocks']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'blocked people keep identity readable on a narrow enlarged RTL window',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final transport = MockClient(
+        (_) async => http.Response(jsonEncode([_member]), 200),
+      );
+      addTearDown(transport.close);
+      await tester.pumpWidget(
+        _app(
+          userApi: _api(transport),
+          roomApi: _api(transport),
+          initialLocation: '/blocks',
+          locale: const Locale('ar'),
+          scale: 2,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final name = find.text('Hana');
+      final button = find.widgetWithText(
+        TextButton,
+        lookupAppLocalizations(const Locale('ar')).unblock,
+      );
+      expect(name, findsOneWidget);
+      expect(tester.getRect(name).height, lessThan(60));
+      expect(
+        tester.getRect(button).top,
+        greaterThan(tester.getRect(name).bottom),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('a public profile can be joined while its owner is live', (
     tester,
   ) async {
@@ -523,15 +732,44 @@ void main() {
         userApi: _api(transport),
         roomApi: _api(transport),
         initialLocation: '/people/member-1',
+        directory: const LiveDirectoryUpdate([
+          ListedRoom('unrelated', 'Unrelated room', '', 'fr', null, 99),
+          ListedRoom('room-live', 'Evening French practice', '', 'fr', null, 2),
+        ], {}),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Hana'), findsOneWidget);
+    expect(find.text('Follow back'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Join live room'), 160);
     expect(find.text('Join live room'), findsOneWidget);
+    expect(find.text('Evening French practice'), findsOneWidget);
+    expect(find.text('2 participants'), findsOneWidget);
+    expect(find.text('Unrelated room'), findsNothing);
     await tester.tap(find.text('Join live room'));
     await tester.pumpAndSettle();
     expect(find.text('Room room-live'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an explicit room closure hides the public profile room action', (
+    tester,
+  ) async {
+    final transport = MockClient((_) async => http.Response('', 404));
+    addTearDown(transport.close);
+    await tester.pumpWidget(
+      _app(
+        userApi: _api(transport),
+        roomApi: _api(transport),
+        initialLocation: '/people/member-1',
+        directory: const LiveDirectoryUpdate([], {'room-live'}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Hana'), findsOneWidget);
+    expect(find.text('Join live room'), findsNothing);
+    expect(find.text('Live'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -613,7 +851,11 @@ void main() {
             'learningLanguages': [],
             'bio': '',
             'avatarUrl': null,
-            'socialStats': {'followedByMe': false, 'followerCount': 3},
+            'socialStats': {
+              'followedByMe': false,
+              'followsMe': true,
+              'followerCount': 3,
+            },
           }),
           200,
         );
@@ -644,6 +886,7 @@ void main() {
       );
 
       expect(profile.liveRoomId, 'room-live');
+      expect(profile.followsMe, isTrue);
       expect(
         requests.map((request) => '${request.method} ${request.url.path}'),
         contains('GET /api/v1/voice-rooms/presence/member-1'),

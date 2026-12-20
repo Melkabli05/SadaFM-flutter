@@ -35,6 +35,61 @@ class RoomContextHeader extends StatelessWidget {
   );
 }
 
+/// The room identity shares one compact title stack with its session metadata.
+class RoomHeaderTitle extends StatelessWidget {
+  const RoomHeaderTitle({
+    required this.title,
+    required this.language,
+    required this.count,
+    this.status,
+    this.connectionAnnouncement,
+    super.key,
+  });
+
+  final String title;
+  final String language;
+  final int count;
+  final Widget? status;
+  final String? connectionAnnouncement;
+
+  static double toolbarHeight(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    return (scaler.scale(22) * 1.25 + scaler.scale(12) * 1.4 + Space.sm)
+        .clamp(56.0, double.infinity)
+        .toDouble();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(
+        container: true,
+        label: connectionAnnouncement ?? title,
+        liveRegion: connectionAnnouncement != null,
+        excludeSemantics: true,
+        child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
+      status ??
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: languageLabel(context, language)),
+                const TextSpan(text: ' · '),
+                TextSpan(text: context.l.roomAttendance(count)),
+              ],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodySmall?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+    ],
+  );
+}
+
 class _RoomContextItem extends StatelessWidget {
   const _RoomContextItem({required this.icon, required this.label});
 

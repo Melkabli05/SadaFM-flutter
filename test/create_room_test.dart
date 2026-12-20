@@ -304,8 +304,29 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('practice-language-choice')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(LanguagePickerScreen), findsOneWidget);
-    expect(find.text('I want to practise'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('language-picker-bottom-sheet')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('language-picker-bottom-sheet')),
+        matching: find.text('I want to practise'),
+      ),
+      findsOneWidget,
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    await tester.pumpAndSettle();
+    final list = find.byKey(const ValueKey('language-picker-list'));
+    expect(
+      tester.getBottomLeft(list).dy,
+      lessThanOrEqualTo(
+        tester.view.physicalSize.height / tester.view.devicePixelRatio - 260,
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
     expect(find.text('Your languages'), findsOneWidget);
     for (final (code, countryCode) in [
       ('fr', 'fr'),
@@ -361,7 +382,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('language-option-de')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(LanguagePickerScreen), findsNothing);
+    expect(find.byType(LanguagePickerContent), findsNothing);
     expect(
       tester
           .widget<TextFormField>(
@@ -398,7 +419,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('practice-language-choice')));
     await tester.pumpAndSettle();
 
-    expect(find.byType(LanguagePickerScreen), findsNothing);
+    expect(find.byType(Dialog), findsOneWidget);
     expect(
       find.byKey(const ValueKey('language-picker-search')),
       findsOneWidget,
@@ -506,7 +527,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('speaker-language-choice')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('language-picker-bottom-sheet')),
+        matching: find.byTooltip('Close'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(

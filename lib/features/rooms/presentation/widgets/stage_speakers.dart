@@ -74,7 +74,9 @@ class _StageSpeakersState extends State<StageSpeakers> {
       );
       const spacing = Space.xs;
       final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
-      final avatarRadius = (width * .36).clamp(24.0, 32.0).toDouble();
+      final avatarRadius = speakers.length == 1
+          ? 38.0
+          : (width * .32).clamp(24.0, 30.0).toDouble();
       final previewLimit = columns * 2;
 
       Widget tiles(Iterable<RoomSpeaker> visible) => Wrap(
@@ -186,7 +188,7 @@ class _CompactStageSummary extends StatelessWidget {
         label: [name, ?role, ?status, ?turn, presence].join(', '),
         child: InkWell(
           key: ValueKey('room-speaker-profile-${speaker.id}'),
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(SadaRadii.extraLarge),
           onTap: () => showRoomParticipantQuickSheet(
             context,
             voice: voice,
@@ -206,7 +208,7 @@ class _CompactStageSummary extends StatelessWidget {
                     curve: SadaMotion.effectsCurve,
                     width: 44,
                     height: 44,
-                    padding: const EdgeInsets.all(2),
+                    padding: const EdgeInsets.all(Space.xxs),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: speaking
@@ -427,7 +429,7 @@ class _StageParticipant extends StatelessWidget {
                         curve: SadaMotion.effectsCurve,
                         width: avatarSize + Space.xs,
                         height: avatarSize + Space.xs,
-                        padding: const EdgeInsets.all(2),
+                        padding: const EdgeInsets.all(Space.xxs),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: speaking

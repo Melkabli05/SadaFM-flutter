@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
@@ -15,6 +16,7 @@ import 'package:sadafm_mobile/features/discovery/presentation/providers/live_dir
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/account_profile_view.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_language_tile.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class TestLogin implements NativeAuth {
@@ -458,7 +460,12 @@ Future<void> accountJourney(WidgetTester tester) async {
     await tapText('Remove');
   }
 
-  await openAlertActions();
+  final inviteSwipe = find.byKey(const ValueKey('alert-swipe-invite'));
+  await tester.drag(inviteSwipe, const Offset(-110, 0));
+  await tester.pumpAndSettle();
+  expect(deleted, isEmpty);
+  await tester.tap(find.byTooltip('Remove alert'));
+  await tester.pumpAndSettle();
   await tapText('Cancel');
   expect(deleted, isEmpty);
   await openAlertActions();
@@ -585,7 +592,12 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('language-option-de')));
   await tester.pumpAndSettle();
-  await waitFor(find.text('German'));
+  await waitFor(
+    find.descendant(
+      of: find.byType(ProfileLanguageTile),
+      matching: find.text('German'),
+    ),
+  );
   expect(profile!['learningLanguages'].single['languageCode'], 'de');
   final languageMenu = find.byTooltip('Manage learning language');
   await tester.ensureVisible(languageMenu);
@@ -600,48 +612,65 @@ Future<void> accountJourney(WidgetTester tester) async {
   expect(profile!['learningLanguages'], isEmpty);
   await tester.tap(find.byTooltip('Settings'));
   await tester.pumpAndSettle();
-  final privacySettings = find
-      .byKey(const PageStorageKey('settings-privacy'))
-      .first;
+  final privacySettings = find.byKey(
+    const ValueKey('settings-category-privacy'),
+  );
   await waitFor(privacySettings);
   await tester.ensureVisible(privacySettings);
-  await tester.tap(find.text('Privacy & safety'));
+  await tester.tap(privacySettings);
   await tester.pumpAndSettle();
   await waitFor(find.text('Who can invite you'));
-  await tester.tap(find.text('Everyone').last);
-  await tester.pumpAndSettle();
-  await tapText('People you follow');
+  Future<void> selectInvitePolicy(String label) async {
+    final option = find.ancestor(
+      of: find.text(label),
+      matching: find.byType(RadioListTile<RoomInvitePolicy>),
+    );
+    await tester.ensureVisible(option);
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+  }
+
+  await selectInvitePolicy('People you follow');
+  await tester.ensureVisible(find.text('Show your online status'));
   await tester.tap(find.text('Show your online status'));
   await tester.pumpAndSettle();
   expect(preferences['privacy'], {
     'allowRoomInvites': 'FOLLOWING',
     'showOnlineStatus': false,
   });
-  await tester.tap(find.text('People you follow').last);
-  await tester.pumpAndSettle();
-  await tapText('Nobody');
+  await selectInvitePolicy('Nobody');
   expect(preferences['privacy']['allowRoomInvites'], 'NOBODY');
-  await tester.tap(find.text('Nobody').last);
-  await tester.pumpAndSettle();
-  await tapText('Everyone');
+  await selectInvitePolicy('Everyone');
   expect(preferences['privacy']['allowRoomInvites'], 'EVERYONE');
-  await tester.ensureVisible(find.text('Notifications'));
-  await tester.tap(find.text('Notifications'));
+  await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('Mentions'));
+  await tester.tap(
+    find.byKey(const ValueKey('settings-category-notifications')),
+  );
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Mentions'));
-  await tester.pumpAndSettle();
+  Future<void> toggleAlert(String label) async {
+    final tile = find.ancestor(
+      of: find.text(label),
+      matching: find.byType(SwitchListTile),
+    );
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    expect(tile.hitTestable(), findsOneWidget);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+  }
+
+  await toggleAlert('Mentions');
   expect(preferences['notifications']['commentMentions'], false);
   expect(preferenceWrites[0]['privacy'], {'allowRoomInvites': 'FOLLOWING'});
   expect(preferenceWrites[1]['privacy'], {'showOnlineStatus': false});
   expect(preferenceWrites[2]['privacy'], {'allowRoomInvites': 'NOBODY'});
   expect(preferenceWrites[3]['privacy'], {'allowRoomInvites': 'EVERYONE'});
   expect(preferenceWrites[4]['notifications'], {'commentMentions': false});
-  await tapText('Message request alerts');
+  await toggleAlert('Message request alerts');
   expect(preferences['notifications']['messageRequests'], false);
   expect(preferenceWrites[5]['notifications'], {'messageRequests': false});
-  await tapText('Private message alerts');
+  await toggleAlert('Private message alerts');
   expect(preferences['notifications']['privateMessages'], false);
   expect(preferenceWrites[6]['notifications'], {'privateMessages': false});
   final requestTile = find.ancestor(
@@ -650,10 +679,11 @@ Future<void> accountJourney(WidgetTester tester) async {
   );
   expect(tester.widget<SwitchListTile>(requestTile).onChanged, isNull);
   expect(preferences['notifications']['messageRequests'], false);
-  await tester.drag(find.byType(ListView).last, const Offset(0, -1100));
+  await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('Account'));
-  await tester.tap(find.text('Account'));
+  final account = find.byKey(const ValueKey('settings-category-account'));
+  await tester.ensureVisible(account);
+  await tester.tap(account);
   await tester.pumpAndSettle();
   final restore = find.text('Restore default settings');
   await tester.ensureVisible(restore);

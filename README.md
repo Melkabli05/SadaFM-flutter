@@ -95,7 +95,7 @@ flutter run --dart-define-from-file=config.local.json --dart-define=LOCAL_DEVELO
 
 The local HTTP exception is limited to Android debug builds and the loopback proxy on port 4200. Do not point the app directly at backend ports 8080 or 8081. For iOS local development, use an HTTPS tunnel or HTTPS frontend preview; local cleartext HTTP is not enabled for iOS.
 
-For a separate local preview with sample rooms, messages and achievements, run `flutter run -t lib/main_preview.dart`. The preview uses in-memory data. Private messages are confined to this preview because the available services expose no private-messaging contract.
+For a separate local preview with sample rooms, messages and achievements, run `flutter run -t lib/main_preview.dart`. The preview uses in-memory data. The signed-in app also uses the audited DM contract; preview chats never contact it.
 
 ## Verification
 
@@ -116,3 +116,25 @@ ARM64 native libraries and APK signature. It does not replace testing on a
 device or verifying a signed release build.
 
 Run `./scripts/verify.sh` for the local suite. With a native device or emulator connected, run `flutter test integration_test/account_journey_test.dart -d DEVICE_ID`. That runner test uses controlled account and service responses. Real identity, audio, interruptions and notification delivery require a staging environment and devices. The build log records observed results in [harness/build-log.md](harness/build-log.md). Run `python3 scripts/check_release.py` for the release audit.
+
+
+### Authenticated staging smoke test
+
+Build and install from the same commit on a physical Android phone and iPhone.
+Use the approved staging Auth0 native client and service origins in an untracked
+config file. Use two disposable staging accounts and an authorized non-production
+Firebase/APNs setup for push. Do not substitute production accounts or origins.
+
+- Sign in with each account. Create a test room, join muted, verify both audio
+  directions, then minimize, return and leave. Check interruption recovery and
+  that reconnect never unmutes by itself.
+- Open a profile and use the system share sheet. Cancel it, then use Copy link
+  and confirm it contains only the public profile link. Exercise both connection
+  lists and large type with TalkBack and VoiceOver.
+- Save Voice feedback and Activities preferences. Verify only foreground host
+  cues, select a ready-made pack, and check the same activity on both devices. Reopen a quiz and confirm new question IDs for the same account; check a flag clue with TalkBack/VoiceOver.
+- Send and accept a DM request, then send text and a voice note. With push
+  explicitly enabled, check each phone in the foreground and from a cold start.
+  Confirm the tap goes to the correct account and conversation. Send a room invitation, close the room or change access from another client, and confirm Join disappears without reopening the thread.
+- Record the commit, OS/device versions, exact failures and staging evidence.
+  A simulator build or fixture test does not count as an authenticated device pass.

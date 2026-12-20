@@ -215,10 +215,14 @@ class DmApi {
         accept ? 'accept' : 'decline',
       ]);
 
-  Future<void> read(String id, String messageId) async => http.request(
+  Future<void> read(
+    String id,
+    String messageId, {
+    bool shareReceipt = false,
+  }) async => http.request(
     'POST',
     ['dm', 'conversations', id, 'read'],
-    body: {'lastReadMessageId': messageId, 'shareReceipt': false},
+    body: {'lastReadMessageId': messageId, 'shareReceipt': shareReceipt},
   );
 
   Future<void> typing(String id) async =>

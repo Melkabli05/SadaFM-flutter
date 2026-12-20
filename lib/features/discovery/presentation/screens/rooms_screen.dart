@@ -12,7 +12,11 @@ import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
 
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/discovery/models/daily_conversation_prompt.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/daily_conversation_card.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/discovery_language_filters.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/room_discovery_card.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/live_discovery_view.dart';
 
 class RoomsScreen extends ConsumerStatefulWidget {
   const RoomsScreen({super.key});
@@ -21,7 +25,9 @@ class RoomsScreen extends ConsumerStatefulWidget {
 }
 
 class _RoomsScreenState extends ConsumerState<RoomsScreen> {
-  String filter = 'all', query = '';
+  String? filter;
+  String query = '';
+  int promptRotation = 0;
   @override
   Widget build(BuildContext context) {
     final local = ref.watch(roomSessionProvider).room;
@@ -29,13 +35,13 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
     final rooms = [...demoRooms, if (local?.owned == true) local!]
         .where(
           (r) =>
-              (filter == 'all' || r.language == filter) &&
+              (filter == null || r.language == filter) &&
               '${r.title} ${r.host} ${languageLabel(context, r.language)}'
                   .toLowerCase()
                   .contains(query.trim().toLowerCase()),
         )
         .toList();
-    if (filter == 'all' && query.trim().isEmpty) {
+    if (filter == null && query.trim().isEmpty) {
       final original = List.of(rooms);
       rooms.sort((a, b) {
         int rank(DemoRoom room) => room.id == local?.id
@@ -49,12 +55,29 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
             : order;
       });
     }
+    final prompt = DailyConversationPrompt.forLanguage(
+      filter ?? learning.keys.firstOrNull ?? 'en',
+      rotation: promptRotation,
+    );
     return Scaffold(
-      appBar: AppBar(title: const Text('SadaFM')),
+      appBar: AppBar(
+        key: const ValueKey('preview-rooms-header'),
+        title: Text(context.l.rooms),
+      ),
       body: PageBody(
         topPadding: Space.sm,
         children: [
           const DemoNote(),
+          if (local == null && query.trim().isEmpty) ...[
+            DailyConversationCard(
+              prompt: prompt,
+              onStartRoom: () => createDemoRoom(context, ref, prompt: prompt),
+              onRotatePrompt: () => setState(() => promptRotation++),
+            ),
+            const SizedBox(height: Space.md),
+          ],
+          DiscoveryDirectoryHeading(liveCount: rooms.length),
+          const SizedBox(height: Space.sm),
           TextField(
             onChanged: (value) => setState(() => query = value),
             decoration: InputDecoration(
@@ -63,22 +86,19 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
               isDense: true,
             ),
           ),
-          const SizedBox(height: 8),
-          SadaFilterRow(
-            children: [
-              for (final k in ['all', 'en', 'fr', 'ar'])
-                ChoiceChip(
-                  label: Text(
-                    k == 'all' ? context.l.all : languageLabel(context, k),
-                  ),
-                  selected: filter == k,
-                  onSelected: (_) => setState(() => filter = k),
-                ),
-            ],
+          const SizedBox(height: Space.sm),
+          DiscoveryLanguageFilters(
+            languages: {'en', 'fr', 'ar', ?local?.language}.toList(),
+            selectedLanguage: filter,
+            onSelected: (value) => setState(() => filter = value),
+            onMore: () => showDiscoveryLanguagePicker(
+              context,
+              selectedLanguage: filter,
+              preferredLanguages: learning.keys,
+              onSelected: (value) => setState(() => filter = value),
+            ),
           ),
-          const SizedBox(height: 20),
-          Text(context.l.liveConversations, style: context.text.titleLarge),
-          const SizedBox(height: 12),
+          const SizedBox(height: Space.md),
           if (rooms.isEmpty)
             EmptyContent(icon: Icons.search_off, text: context.l.noRooms),
           for (final room in rooms)
@@ -107,12 +127,18 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
   }
 }
 
-Future<void> createDemoRoom(BuildContext context, WidgetRef ref) async {
+Future<void> createDemoRoom(
+  BuildContext context,
+  WidgetRef ref, {
+  DailyConversationPrompt? prompt,
+}) async {
   final profile = ref.read(profileProvider);
   final active = ref.read(roomSessionProvider).room;
   final id = await showCreateRoomSheet(
     context,
     allowRoomSwitch: true,
+    initialTitle: prompt?.topic,
+    initialLanguage: prompt?.practiceLanguage,
     preview: (
       profile: MemberProfile(
         'preview-self',

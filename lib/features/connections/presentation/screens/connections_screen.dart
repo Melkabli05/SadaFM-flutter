@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/people/data/demo_people.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 class ConnectionsScreen extends ConsumerWidget {
   const ConnectionsScreen({super.key, this.blockedOnly = false});
@@ -16,7 +17,7 @@ class ConnectionsScreen extends ConsumerWidget {
     final blocks = ref.watch(blocksProvider);
     Widget list(Set<String> ids, String empty) => ListView(
       key: PageStorageKey(empty),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(Space.lg),
       children: [
         const DemoNote(),
         if (ids.isEmpty)

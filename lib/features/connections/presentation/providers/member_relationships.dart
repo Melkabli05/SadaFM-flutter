@@ -118,6 +118,7 @@ final publicMemberProvider = FutureProvider.autoDispose.family((
     member: MemberProfile.fromJson(data),
     following: stats['followedByMe'] as bool,
     followers: stats['followerCount'] as int,
+    followsMe: stats['followsMe'] == true,
     liveRoomId: liveRoomId,
   );
 }, retry: (_, _) => null);
@@ -128,6 +129,9 @@ final blockedMembersProvider = FutureProvider.autoDispose((ref) async {
       (
         id: m['id'] as String,
         name: m['displayName'] as String,
+        username: m['username'] as String?,
+        language: m['nativeLanguage'] as String?,
+        countryCode: m['countryCode'] as String?,
         avatarUrl: m['avatarUrl'] as String?,
       ),
   ];

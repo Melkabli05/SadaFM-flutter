@@ -45,6 +45,7 @@ class MemberDirectoryView extends StatelessWidget {
     required this.onBlock,
     required this.onJoinRoom,
     required this.onOpenProfileSetup,
+    this.newFollowerIds = const {},
     super.key,
   });
 
@@ -64,6 +65,7 @@ class MemberDirectoryView extends StatelessWidget {
   final Object? moreError;
   final MemberQuery? nextPage;
   final Set<String> busyMemberIds;
+  final Set<String> newFollowerIds;
   final ScrollController scrollController;
   final ValueChanged<String> onSearch;
   final VoidCallback onClearSearch;
@@ -86,6 +88,7 @@ class MemberDirectoryView extends StatelessWidget {
   final VoidCallback onOpenProfileSetup;
 
   bool get _isDirectory => list == 'matches' || list == 'explore';
+  bool get _isConnections => list == 'followers' || list == 'following';
   bool get _isForYou => view == 'for-you';
 
   @override
@@ -95,15 +98,27 @@ class MemberDirectoryView extends StatelessWidget {
         title: Text(title),
         actions: [
           if (_isDirectory) ...[
-            IconButton(
-              tooltip: context.l.partnerMatchInfoTitle,
-              onPressed: onOpenMatchInfo,
-              icon: const Icon(Icons.info_outline),
+            ListenableBuilder(
+              listenable: searchController,
+              builder: (context, _) =>
+                  _isForYou && searchController.text.trim().isEmpty
+                  ? IconButton(
+                      tooltip: context.l.partnerMatchInfoTitle,
+                      onPressed: onOpenMatchInfo,
+                      icon: const Icon(Icons.info_outline),
+                    )
+                  : const SizedBox.shrink(),
             ),
-            IconButton(
-              tooltip: context.l.refresh,
-              onPressed: isLoading ? null : onRefresh,
-              icon: const Icon(Icons.refresh),
+            PopupMenuButton<VoidCallback>(
+              tooltip: context.l.moreActions,
+              onSelected: (action) => action(),
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  enabled: !isLoading,
+                  value: onRefresh,
+                  child: Text(context.l.refresh),
+                ),
+              ],
             ),
           ],
         ],
@@ -203,6 +218,54 @@ class MemberDirectoryView extends StatelessWidget {
               ),
               const SizedBox(height: Space.md),
             ],
+            if (_isConnections) ...[
+              LayoutBuilder(
+                builder: (context, bounds) => SegmentedButton<String>(
+                  direction:
+                      MediaQuery.textScalerOf(context).scale(14) > 20 ||
+                          bounds.maxWidth < 220
+                      ? Axis.vertical
+                      : Axis.horizontal,
+                  segments: [
+                    ButtonSegment(
+                      value: 'followers',
+                      label: Text(context.l.followers),
+                    ),
+                    ButtonSegment(
+                      value: 'following',
+                      label: Text(context.l.following),
+                    ),
+                  ],
+                  selected: {view},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (selected) =>
+                      onSelectView(selected.single),
+                ),
+              ),
+              const SizedBox(height: Space.md),
+              ListenableBuilder(
+                listenable: searchController,
+                builder: (context, _) => SearchBar(
+                  controller: searchController,
+                  elevation: const WidgetStatePropertyAll(0),
+                  backgroundColor: WidgetStatePropertyAll(
+                    context.colors.surfaceContainer,
+                  ),
+                  hintText: context.l.searchConnections,
+                  leading: const Icon(Icons.search),
+                  trailing: [
+                    if (searchController.text.isNotEmpty)
+                      IconButton(
+                        tooltip: context.l.clearSearch,
+                        onPressed: onClearSearch,
+                        icon: const Icon(Icons.clear),
+                      ),
+                  ],
+                  onChanged: onSearch,
+                ),
+              ),
+              const SizedBox(height: Space.md),
+            ],
             if (error != null && members.isEmpty)
               _buildError(context, error!)
             else if (isLoading && members.isEmpty)
@@ -275,6 +338,16 @@ class MemberDirectoryView extends StatelessWidget {
 
   Widget _buildEmptyState(BuildContext context) {
     final term = searchController.text.trim();
+    if (_isConnections && term.isNotEmpty) {
+      return EmptyContent(
+        icon: Icons.person_search_outlined,
+        text: context.l.noPeopleFoundTryShorter,
+        action: TextButton(
+          onPressed: onClearSearch,
+          child: Text(context.l.clearSearch),
+        ),
+      );
+    }
     if (term.isNotEmpty && term.length < 2) {
       return EmptyContent(
         icon: Icons.search,
@@ -350,6 +423,7 @@ class MemberDirectoryView extends StatelessWidget {
     isMatchCard: _isDirectory && _isForYou,
     showLiveNotifications: list == 'following' && member.following,
     isBusy: busyMemberIds.contains(member.id),
+    isNewFollower: member.followsMe && newFollowerIds.contains(member.id),
     onOpenProfile: () => onOpenProfile(member),
     onToggleFollow: () => onToggleFollow(member),
     onOpenLiveNotifications: () => onOpenLiveNotifications(member),

@@ -12,7 +12,8 @@ class ChatComposerInput extends StatelessWidget {
     this.onChanged,
     this.enabled = true,
     this.retry = false,
-    this.leading = const [],
+    this.attachment,
+    this.idleAction,
     super.key,
   });
 
@@ -22,13 +23,12 @@ class ChatComposerInput extends StatelessWidget {
   final bool enabled, retry;
   final VoidCallback? onSend;
   final ValueChanged<String>? onChanged;
-  final List<Widget> leading;
+  final Widget? attachment, idleAction;
 
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.center,
     children: [
-      ...leading,
       Expanded(
         child: TextField(
           key: const ValueKey('dm-composer'),
@@ -43,17 +43,24 @@ class ChatComposerInput extends StatelessWidget {
             hintText: hint,
             counterText: '',
             isDense: true,
+            suffixIcon: attachment,
+            constraints: const BoxConstraints(minHeight: 48),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: Space.md,
+              vertical: Space.sm,
+            ),
           ),
           onChanged: onChanged,
         ),
       ),
       const SizedBox(width: Space.xs),
-      IconButton.filled(
-        key: const ValueKey('dm-send'),
-        tooltip: retry ? context.l.tryAgain : context.l.send,
-        icon: Icon(retry ? Icons.refresh : Icons.arrow_upward),
-        onPressed: onSend,
-      ),
+      idleAction ??
+          IconButton.filled(
+            key: const ValueKey('dm-send'),
+            tooltip: retry ? context.l.tryAgain : context.l.send,
+            icon: Icon(retry ? Icons.refresh : Icons.arrow_upward),
+            onPressed: onSend,
+          ),
     ],
   );
 }

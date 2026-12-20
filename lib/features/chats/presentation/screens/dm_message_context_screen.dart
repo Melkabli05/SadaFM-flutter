@@ -9,6 +9,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_message_bubble.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/room_availability_provider.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 
@@ -53,6 +54,7 @@ class DmMessageContextScreen extends ConsumerStatefulWidget {
 class _ContextState extends ConsumerState<DmMessageContextScreen> {
   final _anchor = GlobalKey();
   bool _positioned = false;
+  String? _priorityInvitation;
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +71,15 @@ class _ContextState extends ConsumerState<DmMessageContextScreen> {
           skipLoadingOnRefresh: false,
           skipLoadingOnReload: false,
           data: (value) {
+            final inviteScope = ModalRoute.of(context)?.isCurrent == false
+                ? null
+                : roomAvailabilityScope(
+                    value.items.reversed
+                        .where((message) => !message.deleted)
+                        .map((message) => message.invitation?.roomId)
+                        .whereType<String>(),
+                    priority: _priorityInvitation,
+                  );
             if (!_positioned) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (!mounted || _anchor.currentContext == null) return;
@@ -108,6 +119,9 @@ class _ContextState extends ConsumerState<DmMessageContextScreen> {
                         DmMessageBubble(
                           key: ValueKey(message.id),
                           message: message,
+                          invitationScope: inviteScope,
+                          onPrioritizeInvitation: (id) =>
+                              setState(() => _priorityInvitation = id),
                           own: message.senderId == me,
                           active: false,
                           highlighted: message.id == value.anchorId,

@@ -9,6 +9,8 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
+import 'package:sadafm_mobile/l10n/country_labels.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/live_notifications_sheet.dart';
@@ -32,7 +34,9 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
 
   Timer? _searchDebounce;
   final RestorableString _searchTerm = RestorableString('');
-  final RestorableString _directoryView = RestorableString('for-you');
+  late final RestorableString _directoryView = RestorableString(
+    _isConnections ? widget.list : 'for-you',
+  );
   final RestorableString _exploreDraft = RestorableString('');
   final RestorableString _spokenLanguageFilter = RestorableString('');
   final RestorableString _learningLanguageFilter = RestorableString('');
@@ -45,12 +49,17 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
   List<MemberQuery> get _nextPages =>
       _pagesByMode.putIfAbsent(_directoryView.value, () => []);
   RestorableDouble get _activeScrollOffset =>
-      _directoryView.value == 'explore' ? _exploreScrollOffset : _scrollOffset;
+      ['explore', 'following'].contains(_directoryView.value)
+      ? _exploreScrollOffset
+      : _scrollOffset;
   final Set<String> _membersBeingUpdated = {};
   bool _restoreScrollAfterData = false;
 
   @override
   String? get restorationId => 'member_directory_${widget.list}';
+
+  bool get _isConnections =>
+      widget.list == 'followers' || widget.list == 'following';
 
   String? get _spokenFilter =>
       _spokenLanguageFilter.value.isEmpty ? null : _spokenLanguageFilter.value;
@@ -73,7 +82,13 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
       _exploreDraft.value = _searchController.value.text;
       _directoryView.value = 'explore';
     }
-    if (_directoryView.value != 'explore') _directoryView.value = 'for-you';
+    if (_isConnections) {
+      if (!['followers', 'following'].contains(_directoryView.value)) {
+        _directoryView.value = widget.list;
+      }
+    } else if (_directoryView.value != 'explore') {
+      _directoryView.value = 'for-you';
+    }
     _restoreScrollAfterData = _activeScrollOffset.value > 0;
   }
 
@@ -99,14 +114,20 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
   }
 
   MemberQuery get _rootQuery => (
-    term: _searchTerm.value,
-    list: widget.list == 'matches'
+    term: _isConnections ? '' : _searchTerm.value,
+    list: _isConnections
+        ? _directoryView.value
+        : widget.list == 'matches'
         ? _directoryView.value == 'explore'
               ? 'explore'
               : 'matches'
         : widget.list,
-    spokenLanguage: _searchTerm.value.isEmpty ? _spokenFilter : null,
-    learningLanguage: _searchTerm.value.isEmpty ? _learningFilter : null,
+    spokenLanguage: !_isConnections && _searchTerm.value.isEmpty
+        ? _spokenFilter
+        : null,
+    learningLanguage: !_isConnections && _searchTerm.value.isEmpty
+        ? _learningFilter
+        : null,
     afterTime: null,
     afterId: null,
     page: 0,
@@ -158,7 +179,7 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
       isLoadingMore = isLoadingMore || pageState.isLoading;
     }
     for (final pageState in pageStates) {
-      nextPage = pageState.asData?.value.next ?? nextPage;
+      if (pageState.asData case final data?) nextPage = data.value.next;
     }
 
     final profile = ref.watch(memberProfileProvider).asData?.value;
@@ -177,6 +198,9 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
     );
     final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
 
+    final newFollowerIds = _rootQuery.list == 'followers' && members.isNotEmpty
+        ? ref.watch(unreadFollowerIdsProvider)
+        : const <String>{};
     return MemberDirectoryView(
       title: _pageTitle(context),
       list: _rootQuery.list,
@@ -186,7 +210,23 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
       learningOptions: learningOptions,
       spokenLanguage: _spokenFilter,
       learningLanguage: _learningFilter,
-      members: members,
+      members: _isConnections && _searchTerm.value.isNotEmpty
+          ? members.where((member) {
+              final query = _searchTerm.value.toLowerCase();
+              return [
+                member.name,
+                member.username,
+                '@${member.username}',
+                ?countryLabel(context, member.countryCode),
+                ...member.nativeLanguages.map(
+                  (code) => languageLabel(context, code),
+                ),
+                ...member.learningLanguages.map(
+                  (code) => languageLabel(context, code),
+                ),
+              ].any((value) => value.toLowerCase().contains(query));
+            }).toList()
+          : members,
       imageOrigin: imageOrigin,
       isLoading: rootState.isLoading,
       isLoadingMore: isLoadingMore,
@@ -194,6 +234,7 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
       moreError: moreError,
       nextPage: nextPage,
       busyMemberIds: _membersBeingUpdated,
+      newFollowerIds: newFollowerIds,
       scrollController: _scrollController,
       onSearch: _searchMembers,
       onClearSearch: _clearSearch,
@@ -220,8 +261,7 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
   }
 
   String _pageTitle(BuildContext context) => switch (widget.list) {
-    'following' => context.l.following,
-    'followers' => context.l.followers,
+    'following' || 'followers' => context.l.connections,
     _ => context.l.people,
   };
 
@@ -246,6 +286,10 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
       );
     }
     _searchDebounce?.cancel();
+    if (_isConnections) {
+      setState(() => _searchTerm.value = bounded.trim());
+      return;
+    }
     if (widget.list == 'matches' && _directoryView.value == 'explore') {
       _exploreDraft.value = bounded;
     }
@@ -280,6 +324,13 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
     if (view == _directoryView.value) return;
     _searchDebounce?.cancel();
     _captureScrollOffset();
+    if (_isConnections) {
+      setState(() {
+        _directoryView.value = view;
+        _restoreScrollAfterData = true;
+      });
+      return;
+    }
     if (_directoryView.value == 'explore') {
       _exploreDraft.value = _searchController.value.text;
     }
@@ -440,7 +491,8 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (_) => LiveNotificationsSheet(member: member),
+      builder: (_) =>
+          LiveNotificationsSheet(memberId: member.id, memberName: member.name),
     );
   }
 

@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_languages.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/account_profile_view.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_language_tile.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_live_room_card.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
@@ -17,7 +18,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      var followers = 0, following = 0;
+      var followers = 0, following = 0, returned = 0, previews = 0;
       final member = const MemberProfile(
         'me',
         'Salma',
@@ -58,10 +59,17 @@ void main() {
             appBar: AppBar(title: const Text('Profile')),
             body: AccountProfileView(
               member: member,
+              hasNewFollowers: true,
               imageOrigin: Uri.https('test.invalid'),
-              roomId: null,
+              roomId: 'live-room',
+              roomHighlight: ProfileLiveRoomCard(
+                title: 'English practice',
+                count: 1,
+                onReturnToRoom: () => returned++,
+              ),
               onUploadAvatar: (_, _) async {},
               onEditProfile: () {},
+              onPreviewProfile: () => previews++,
               onOpenFollowers: () => followers++,
               onOpenFollowing: () => following++,
               onOpenAchievements: () {},
@@ -74,12 +82,33 @@ void main() {
       await tester.pumpAndSettle();
       final left = find.byKey(const ValueKey('profile-followers'));
       final right = find.byKey(const ValueKey('profile-following'));
+      expect(
+        find.descendant(of: left, matching: find.text('New followers')),
+        findsOneWidget,
+      );
       expect(tester.getTopLeft(left).dy, tester.getTopLeft(right).dy);
       await tester.tap(left);
       await tester.tap(right);
       expect((followers, following), (1, 1));
+      await tester.tap(find.text('Preview profile'));
+      expect(previews, 1);
       expect(find.byType(ProfileLanguageTile), findsNWidgets(3));
-      final lastLanguage = find.byType(ProfileLanguageTile).last;
+      expect(find.text('ع'), findsOneWidget);
+      final tiles = find.byType(ProfileLanguageTile);
+      final lastLanguage = tiles.last;
+      expect(
+        tester.getTopLeft(tiles.at(1)).dy,
+        tester.getTopLeft(tiles.at(2)).dy,
+      );
+      expect(
+        tester.getTopLeft(tiles.at(1)).dx,
+        lessThan(tester.getTopLeft(tiles.at(2)).dx),
+      );
+      final live = find.widgetWithText(FilledButton, 'Return to room');
+      await tester.ensureVisible(live);
+      await tester.tap(live);
+      expect(returned, 1);
+      expect(find.text('You’re live'), findsOneWidget);
       final bio = find.text(member.bio);
       await tester.ensureVisible(bio);
       expect(
@@ -96,6 +125,21 @@ void main() {
       await tester.pumpAndSettle();
       await tester.ensureVisible(right);
       expect(tester.getTopLeft(left).dy, lessThan(tester.getTopLeft(right).dy));
+      Finder language(String code) => find.byWidgetPredicate(
+        (widget) => widget is ProfileLanguageTile && widget.code == code,
+      );
+      await tester.scrollUntilVisible(
+        language('fr'),
+        180,
+        scrollable: find
+            .descendant(of: list, matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(language('en')).dy,
+        lessThan(tester.getTopLeft(language('fr')).dy),
+      );
       expect(tester.takeException(), isNull);
     },
   );

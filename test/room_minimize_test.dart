@@ -16,6 +16,9 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_main_content.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comments.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
@@ -179,9 +182,43 @@ void main() {
       await tester.pumpWidget(_roomApp(api: api, voice: voice));
       await tester.pumpAndSettle();
 
+      expect(
+        tester
+            .widgetList(
+              find.byWidgetPredicate(
+                (node) =>
+                    node is StageSpeakers ||
+                    node is LiveActivityPanel ||
+                    node is StagePeople,
+              ),
+            )
+            .map((node) => node.runtimeType)
+            .toList(),
+        [StageSpeakers, LiveActivityPanel, StagePeople],
+      );
       final composer = find.descendant(
         of: find.byType(RoomCommentComposer),
         matching: find.byType(TextField),
+      );
+      final header = find.byType(AppBar);
+      final invite = find.byKey(const ValueKey('room-header-invite'));
+      expect(find.descendant(of: header, matching: invite), findsOneWidget);
+      expect(
+        find.descendant(
+          of: header,
+          matching: find.text('French · 1 participant', findRichText: true),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getRect(invite).size.shortestSide,
+        greaterThanOrEqualTo(48),
+      );
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const ValueKey('room-send-comment')))
+            .onPressed,
+        isNull,
       );
       await tester.enterText(composer, 'Keep this draft');
       expect(voice.draft, 'Keep this draft');
@@ -223,6 +260,7 @@ void main() {
       final commentsFocus = find.byKey(
         const ValueKey('room-toggle-comments-focus'),
       );
+      expect(find.text('Focus comments'), findsOneWidget);
       await tester.ensureVisible(commentsFocus);
       await tester.tap(commentsFocus);
       await tester.pumpAndSettle();
@@ -231,6 +269,7 @@ void main() {
         isTrue,
       );
       expect(find.text('Comment 5'), findsOneWidget);
+      expect(find.text('Back to room'), findsOneWidget);
       expect(find.byType(ExpansionTile), findsNothing);
       expect(
         find.byKey(const ValueKey('room-show-full-stage')),
@@ -250,6 +289,7 @@ void main() {
       );
       expect(find.text('Comment 5'), findsOneWidget);
       expect(find.byKey(const ValueKey('room-show-full-stage')), findsNothing);
+      expect(invite, findsNothing);
       expect(find.byKey(const ValueKey('room-play')), findsNothing);
       expect(find.byKey(const ValueKey('room-participation')), findsOneWidget);
       expect(find.byKey(const ValueKey('room-toolbar-leave')), findsOneWidget);

@@ -53,22 +53,21 @@ void main() {
     expect(requests, 2);
     expect(find.text('English'), findsOneWidget);
     expect(find.text('French'), findsOneWidget);
-    expect(find.text('Learning · Intermediate'), findsOneWidget);
+    expect(find.text('Intermediate'), findsOneWidget);
+    expect(find.text('I’m learning'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (widget) =>
-            widget is CircleAvatar &&
-            widget.backgroundColor ==
-                SadaTheme.light.colorScheme.primaryContainer,
+            widget is Material &&
+            widget.color == SadaTheme.light.colorScheme.primaryContainer,
       ),
       findsOneWidget,
     );
     expect(
       find.byWidgetPredicate(
         (widget) =>
-            widget is CircleAvatar &&
-            widget.backgroundColor ==
-                SadaTheme.light.colorScheme.tertiaryContainer,
+            widget is Material &&
+            widget.color == SadaTheme.light.colorScheme.tertiaryContainer,
       ),
       findsOneWidget,
     );

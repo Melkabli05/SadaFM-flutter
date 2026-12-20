@@ -40,14 +40,18 @@ internal class VoiceNoteAudio(
                     "startRecording" -> { startRecording(); result.success(null) }
                     "stopRecording" -> result.success(stopRecording())
                     "cancelRecording" -> { cancelRecording(); result.success(null) }
+                    "releaseForRoom" -> { releaseForRoom(); result.success(null) }
                     "play" -> play(call.arguments as ByteArray, result)
                     "stopPlayback" -> { finishPlayback(); result.success(null) }
                     else -> result.notImplemented()
                 }
             } catch (_: Exception) {
-                cancelRecording()
+                runCatching { cancelRecording() }
                 if (playbackResult === result) {
-                    finishPlayback("audio_unavailable")
+                    runCatching { finishPlayback("audio_unavailable") }.onFailure {
+                        playbackResult = null
+                        result.error("audio_unavailable", null, null)
+                    }
                 } else {
                     result.error("audio_unavailable", null, null)
                 }
@@ -73,7 +77,7 @@ internal class VoiceNoteAudio(
             setMaxDuration(120000)
             setMaxFileSize(maxBytes.toLong())
             setOutputFile(file.absolutePath)
-            setOnErrorListener { _, _, _ -> cancelRecording() }
+            setOnErrorListener { _, _, _ -> runCatching { cancelRecording() } }
             prepare()
             start()
         }
@@ -82,10 +86,14 @@ internal class VoiceNoteAudio(
     private fun stopRecording(): Map<String, Any> {
         val current = checkNotNull(recorder)
         val file = checkNotNull(recordingFile)
-        recorder = null
-        recordingFile = null
         try {
-            try { current.stop() } finally { current.release() }
+            try { current.stop() } finally {
+                // Retain the handle if release fails; a later room handoff
+                // must not acknowledge hardware that is still owned.
+                current.release()
+                recorder = null
+                recordingFile = null
+            }
             val retriever = MediaMetadataRetriever()
             val duration = try {
                 retriever.setDataSource(file.absolutePath)
@@ -102,10 +110,10 @@ internal class VoiceNoteAudio(
 
     private fun cancelRecording() {
         val current = recorder
-        recorder = null
         if (current != null) {
             runCatching { current.stop() }
-            runCatching { current.release() }
+            current.release()
+            recorder = null
         }
         recordingFile?.delete()
         recordingFile = null
@@ -125,7 +133,7 @@ internal class VoiceNoteAudio(
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
             .setAudioAttributes(attributes)
             .setOnAudioFocusChangeListener { change ->
-                if (change != AudioManager.AUDIOFOCUS_GAIN) finishPlayback()
+                if (change != AudioManager.AUDIOFOCUS_GAIN) finishPlaybackSafely()
             }.build()
         focus = request
         check(audioManager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
@@ -135,21 +143,29 @@ internal class VoiceNoteAudio(
         next.setDataSource(file.absolutePath)
         next.setOnPreparedListener {
             if (player === it) {
-                runCatching { it.start() }.onFailure { finishPlayback("playback_unavailable") }
+                runCatching { it.start() }.onFailure { finishPlaybackSafely("playback_unavailable") }
             }
         }
-        next.setOnCompletionListener { if (player === it) finishPlayback() }
+        next.setOnCompletionListener { if (player === it) finishPlaybackSafely() }
         next.setOnErrorListener { current, _, _ ->
-            if (player === current) finishPlayback("playback_unavailable")
+            if (player === current) finishPlaybackSafely("playback_unavailable")
             true
         }
         next.prepareAsync()
     }
 
+    private fun finishPlaybackSafely(error: String? = null) {
+        runCatching { finishPlayback(error) }.onFailure {
+            val result = playbackResult
+            playbackResult = null
+            result?.error("audio_unavailable", null, null)
+        }
+    }
+
     private fun finishPlayback(error: String? = null) {
         val current = player
-        player = null
         current?.release()
+        player = null
         focus?.let { audioManager.abandonAudioFocusRequest(it) }
         focus = null
         playbackFile?.delete()
@@ -159,9 +175,12 @@ internal class VoiceNoteAudio(
         if (error == null) result?.success(null) else result?.error(error, null, null)
     }
 
+    private fun releaseForRoom() {
+        try { cancelRecording() } finally { finishPlayback() }
+    }
+
     fun cancel() {
-        cancelRecording()
-        finishPlayback()
+        runCatching { releaseForRoom() }
     }
 
     fun dispose() {

@@ -162,10 +162,17 @@ class LiveInRoomBanner extends ConsumerWidget {
                       context.push(hostPath);
                     }
                   },
+                  style: IconButton.styleFrom(
+                    backgroundColor: context.colors.secondaryContainer,
+                    shape: CircleBorder(
+                      side: BorderSide(color: context.colors.outlineVariant),
+                    ),
+                    padding: EdgeInsets.zero,
+                  ),
                   icon: ExcludeSemantics(
                     child: PersonAvatar(
                       hostName,
-                      radius: 16,
+                      radius: Space.page,
                       imageUrl: hostAvatar,
                       imageOrigin: imageOrigin,
                     ),
@@ -194,9 +201,11 @@ class LiveInRoomBanner extends ConsumerWidget {
           ),
           actions: [
             if (showMic)
-              IconButton.filledTonal(
-                key: const ValueKey('mini-room-mic'),
+              RoomReturnAction(
+                buttonKey: const ValueKey('mini-room-mic'),
                 tooltip: micLabel,
+                icon: localMicOn ? Icons.mic : Icons.mic_off_outlined,
+                active: localMicOn,
                 onPressed: canToggleMic
                     ? () {
                         if (voice.roomId != roomId ||
@@ -206,21 +215,12 @@ class LiveInRoomBanner extends ConsumerWidget {
                         voice.microphone(!localMicOn);
                       }
                     : null,
-                style: IconButton.styleFrom(
-                  backgroundColor: localMicOn
-                      ? context.colors.primaryContainer
-                      : context.colors.surfaceContainerHigh,
-                  foregroundColor: localMicOn
-                      ? context.colors.onPrimaryContainer
-                      : context.colors.onSurface,
-                ),
-                icon: Icon(localMicOn ? Icons.mic : Icons.mic_off_outlined),
               ),
             if (myId != null)
-              IconButton(
-                key: const ValueKey('mini-room-leave'),
+              RoomReturnAction(
+                buttonKey: const ValueKey('mini-room-leave'),
                 tooltip: context.l.leave,
-                icon: const Icon(Icons.call_end_outlined),
+                icon: Icons.call_end_outlined,
                 onPressed: voice.busy
                     ? null
                     : () async {

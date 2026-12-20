@@ -11,6 +11,7 @@ class MemberProfile {
     this.bio,
     this.avatarUrl, {
     this.nativeLanguages = const [],
+    this.countryCode,
     this.details = const ProfileDetails(),
     this.matchExplanation,
     this.createdAt,
@@ -34,6 +35,9 @@ class MemberProfile {
       nativeLanguages:
           (data['nativeLanguages'] as List?)?.cast<String>() ??
           [nativeLanguage],
+      countryCode: data['countryCode'] is String
+          ? (data['countryCode'] as String).trim().toUpperCase()
+          : null,
       details: ProfileDetails.fromJson(data),
       matchExplanation: data['matchExplanation'] is Map<String, dynamic>
           ? MatchExplanation.fromJson(data['matchExplanation'])
@@ -48,6 +52,7 @@ class MemberProfile {
   }
   final String id, name, username, nativeLanguage, bio;
   final String? avatarUrl;
+  final String? countryCode;
   final List<String> nativeLanguages;
   final List<String> learning;
   final ProfileDetails details;
@@ -69,6 +74,7 @@ class MemberProfile {
       bio,
       avatarUrl,
       nativeLanguages: nativeLanguages,
+      countryCode: countryCode,
       details: details,
       matchExplanation: matchExplanation,
       createdAt: createdAt ?? previous.createdAt,

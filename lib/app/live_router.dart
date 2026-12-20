@@ -22,10 +22,12 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/people/presentation/screens/member_directory_screen.dart';
 import 'package:sadafm_mobile/features/people/presentation/providers/member_directory.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/account_profile_screen.dart';
+import 'package:sadafm_mobile/features/profile/presentation/screens/notebook_screen.dart';
 import 'package:sadafm_mobile/features/achievements/presentation/screens/earned_badges_screen.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/screens/live_alerts_screen.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/settings/presentation/screens/account_settings_screen.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 
 import 'package:sadafm_mobile/features/connections/presentation/screens/blocked_members_screen.dart';
@@ -87,9 +89,18 @@ final liveRouterProvider = Provider((ref) {
             builder: (c, s) => LiveRoomScreen(s.pathParameters['id']!),
           ),
           GoRoute(
+            path: '/profile/notebook',
+            builder: (c, s) => const NotebookScreen(),
+          ),
+          GoRoute(
             path: '/settings',
             builder: (c, s) => const AccountSettingsScreen(),
           ),
+          for (final section in SettingsCategory.values)
+            GoRoute(
+              path: '/settings/${section.name}',
+              builder: (c, s) => AccountSettingsScreen(category: section),
+            ),
           GoRoute(
             path: '/achievements',
             builder: (c, s) => const EarnedBadgesScreen(),
@@ -129,6 +140,7 @@ class _FrameState extends ConsumerState<_LiveFrame> {
   void initState() {
     super.initState();
     lifecycle = AppLifecycleListener(
+      onPause: () => unawaited(ref.read(liveVoiceProvider).suspendMicrophone()),
       onResume: () {
         ref.invalidate(liveDirectoryProvider);
         ref.invalidate(inboxEventsProvider);
@@ -256,7 +268,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
           (
             label: c.l.rooms,
             hint: null,
-            icon: const Icon(Icons.spatial_audio_off_outlined),
+            icon: const Icon(Icons.graphic_eq),
             selectedIcon: const Icon(Icons.graphic_eq),
           ),
           (
@@ -272,11 +284,13 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
               c,
               Icons.chat_bubble_outline,
               unreadChats,
+              communication: true,
             ),
             selectedIcon: sadaNavigationBadge(
               c,
               Icons.chat_bubble,
               unreadChats,
+              communication: true,
             ),
           ),
           (
@@ -362,6 +376,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
               : ListenableBuilder(
                   listenable: voice,
                   builder: (_, _) => SadaExpressiveNavigation(
+                    showCreate: shell.currentIndex != 2,
                     destinations: items,
                     selectedIndex: shell.currentIndex,
                     onSelect: select,

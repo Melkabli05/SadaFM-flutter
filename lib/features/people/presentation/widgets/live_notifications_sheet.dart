@@ -3,12 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
-import 'package:sadafm_mobile/features/people/models/member_page.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 
 class LiveNotificationsSheet extends ConsumerStatefulWidget {
-  const LiveNotificationsSheet({required this.member, super.key});
+  const LiveNotificationsSheet({
+    required this.memberId,
+    required this.memberName,
+    super.key,
+  });
 
-  final MemberSummary member;
+  final String memberId, memberName;
 
   @override
   ConsumerState<LiveNotificationsSheet> createState() =>
@@ -31,7 +35,7 @@ class _LiveNotificationsSheetState
   Future<bool> _readMutedPreference() async {
     return ref
         .read(memberRelationshipActionsProvider)
-        .liveNotificationsMuted(widget.member.id);
+        .liveNotificationsMuted(widget.memberId);
   }
 
   Future<void> _loadPreference() async {
@@ -58,7 +62,7 @@ class _LiveNotificationsSheetState
     try {
       await ref
           .read(memberRelationshipActionsProvider)
-          .setLiveNotificationsMuted(widget.member.id, muted: muted);
+          .setLiveNotificationsMuted(widget.memberId, muted: muted);
       if (mounted) setState(() => _muted = muted);
     } catch (error) {
       try {
@@ -100,7 +104,7 @@ class _LiveNotificationsSheetState
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(context.l.liveNotifications, style: context.text.titleLarge),
-      const SizedBox(height: 12),
+      const SizedBox(height: Space.md),
       const LinearProgressIndicator(),
     ],
   );
@@ -110,7 +114,7 @@ class _LiveNotificationsSheetState
         contentPadding: EdgeInsets.zero,
         title: Text(context.l.liveNotifications),
         subtitle: Text(
-          context.l.liveNotificationsDescription(widget.member.name),
+          context.l.liveNotificationsDescription(widget.memberName),
         ),
         value: !_muted!,
         onChanged: _isSaving ? null : (enabled) => _setMuted(!enabled),

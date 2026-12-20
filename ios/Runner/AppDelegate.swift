@@ -30,6 +30,35 @@ import UserNotifications
       guard let url = URL(string: "https://sadafm.com" + path) else { result(false); return }
       UIApplication.shared.open(url) { opened in result(opened) }
     }
+    let sharing = FlutterMethodChannel(name: "sadafm/profile_sharing",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    sharing.setMethodCallHandler { call, result in
+      guard call.method == "share" else { result(FlutterMethodNotImplemented); return }
+      guard let args = call.arguments as? [String: Any],
+            let id = args["profileId"] as? String,
+            id.range(of: "\\A[A-Za-z0-9_-]{1,128}\\z", options: .regularExpression) != nil,
+            let url = URL(string: "https://sadafm.com/people/" + id),
+            let presenter = UIApplication.shared.connectedScenes
+              .compactMap({ $0 as? UIWindowScene })
+              .filter({ $0.activationState == .foregroundActive })
+              .flatMap({ $0.windows })
+              .first(where: { $0.isKeyWindow })?.rootViewController,
+            presenter.presentedViewController == nil,
+            let view = presenter.viewIfLoaded, view.window != nil,
+            !view.bounds.isEmpty else { result(false); return }
+      let activity = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+      if let popover = activity.popoverPresentationController {
+        let x = (args["anchorX"] as? NSNumber)?.doubleValue ?? .nan
+        let y = (args["anchorY"] as? NSNumber)?.doubleValue ?? .nan
+        let point = CGPoint(x: x, y: y)
+        let bounds = view.bounds
+        let center = x.isFinite && y.isFinite && bounds.insetBy(dx: 1, dy: 1).contains(point)
+          ? point : CGPoint(x: bounds.midX, y: bounds.midY)
+        popover.sourceView = view
+        popover.sourceRect = CGRect(x: center.x, y: center.y, width: 1, height: 1)
+      }
+      presenter.present(activity, animated: true) { result(true) }
+    }
     let push = FlutterMethodChannel(name: "sadafm/push_consent",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
     push.setMethodCallHandler { call, result in
@@ -49,6 +78,55 @@ import UserNotifications
         result(nil)
       case "clearNotifications":
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        result(nil)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    let quizzes = FlutterMethodChannel(name: "sadafm/quiz_rotation",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    quizzes.setMethodCallHandler { call, result in
+      guard call.method == "read" || call.method == "write" else {
+        result(FlutterMethodNotImplemented); return
+      }
+      let args = call.arguments as? [String: Any]
+      let value = call.method == "read" ? call.arguments as? String : args?["key"] as? String
+      guard let key = value, !key.isEmpty, key.count <= 1024 else {
+        result(FlutterError(code: "invalid_key", message: nil, details: nil)); return
+      }
+      let storageKey = "sadafm.quizRotation." + key
+      if call.method == "read" {
+        result(UserDefaults.standard.dictionary(forKey: storageKey) ?? [:])
+      } else {
+        guard let used = args?["used"] as? [String], let last = args?["last"] as? [String],
+              used.count <= 100, last.count <= 20 else {
+          result(FlutterError(code: "invalid_history", message: nil, details: nil)); return
+        }
+        UserDefaults.standard.set(["used": used, "last": last], forKey: storageKey)
+        result(nil)
+      }
+    }
+    let pins = FlutterMethodChannel(name: "sadafm/dm_pins",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    pins.setMethodCallHandler { call, result in
+      let defaults = UserDefaults.standard
+      switch call.method {
+      case "read":
+        guard let account = call.arguments as? String, !account.isEmpty else {
+          result(FlutterError(code: "invalid_account", message: nil, details: nil)); return
+        }
+        result(defaults.stringArray(forKey: "sadafm.dmPins." + account) ?? [])
+      case "set":
+        guard let args = call.arguments as? [String: Any],
+              let account = args["account"] as? String, !account.isEmpty,
+              let conversation = args["conversation"] as? String, !conversation.isEmpty,
+              let pinned = args["pinned"] as? Bool else {
+          result(FlutterError(code: "invalid_pin", message: nil, details: nil)); return
+        }
+        let key = "sadafm.dmPins." + account
+        var next = Set(defaults.stringArray(forKey: key) ?? [])
+        if pinned { next.insert(conversation) } else { next.remove(conversation) }
+        defaults.set(Array(next), forKey: key)
         result(nil)
       default:
         result(FlutterMethodNotImplemented)
@@ -102,6 +180,10 @@ private final class VoiceNoteAudio: NSObject, AVAudioPlayerDelegate {
             throw AudioError.unavailable
           }
           try self.play(data.data, result: result)
+        case "releaseForRoom":
+          self.cancelAll()
+          try self.restoreSessionForRoom()
+          result(nil)
         case "stopPlayback":
           self.finishPlayback()
           result(nil)
@@ -137,6 +219,7 @@ private final class VoiceNoteAudio: NSObject, AVAudioPlayerDelegate {
 
   private func activate(_ category: AVAudioSession.Category) throws {
     let session = AVAudioSession.sharedInstance()
+    try restoreSessionForRoom()
     previousSession = (session.category, session.mode, session.categoryOptions)
     do {
       try session.setCategory(category, mode: .default)
@@ -148,11 +231,16 @@ private final class VoiceNoteAudio: NSObject, AVAudioPlayerDelegate {
   }
 
   private func restoreSession() {
+    try? restoreSessionForRoom()
+  }
+
+  private func restoreSessionForRoom() throws {
     guard let previous = previousSession else { return }
-    previousSession = nil
     let session = AVAudioSession.sharedInstance()
-    try? session.setActive(false, options: .notifyOthersOnDeactivation)
-    try? session.setCategory(previous.0, mode: previous.1, options: previous.2)
+    try session.setActive(false, options: .notifyOthersOnDeactivation)
+    try session.setCategory(previous.0, mode: previous.1, options: previous.2)
+    // Keep the snapshot on failure so the room handoff can retry, or fail closed.
+    previousSession = nil
   }
 
   private func startRecording() throws {
@@ -245,7 +333,9 @@ private final class VoiceNoteAudio: NSObject, AVAudioPlayerDelegate {
 
   @objc private func interruption(_ note: Notification) {
     if note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue {
-      cancelAll()
+      // AVAudioSession posts from system threads as well as the main thread.
+      // Serialize state changes with the Flutter method-channel handler.
+      DispatchQueue.main.async { [weak self] in self?.cancelAll() }
     }
   }
 }

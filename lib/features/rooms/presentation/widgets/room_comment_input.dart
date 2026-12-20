@@ -12,7 +12,7 @@ class RoomCommentInput extends StatelessWidget {
     required this.onChanged,
     required this.onSend,
     this.focusNode,
-    this.leading,
+    this.attachmentAction,
     super.key,
   });
 
@@ -21,7 +21,7 @@ class RoomCommentInput extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback? onSend;
   final FocusNode? focusNode;
-  final Widget? leading;
+  final Widget? attachmentAction;
 
   @override
   Widget build(BuildContext context) =>
@@ -30,31 +30,44 @@ class RoomCommentInput extends StatelessWidget {
         builder: (context, draft, _) => Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            ?leading,
             Expanded(
-              child: TextField(
-                key: fieldKey,
-                controller: controller,
-                focusNode: focusNode,
-                maxLength: roomCommentLimit,
-                minLines: 1,
-                maxLines: 3,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.newline,
-                onChanged: onChanged,
-                decoration: InputDecoration(
-                  labelText: context.l.roomWriteComment,
-                  counterText: draft.text.characters.length < 450 ? '' : null,
-                  isDense: true,
+              child: Semantics(
+                label: context.l.roomWriteComment,
+                child: TextField(
+                  key: fieldKey,
+                  controller: controller,
+                  focusNode: focusNode,
+                  maxLength: roomCommentLimit,
+                  minLines: 1,
+                  maxLines: 3,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.newline,
+                  textAlignVertical: TextAlignVertical.center,
+                  onChanged: onChanged,
+                  decoration: InputDecoration(
+                    hintText: context.l.roomWriteComment,
+                    constraints: const BoxConstraints(minHeight: Space.xxxxl),
+                    suffixIcon: attachmentAction,
+                    suffixIconConstraints: const BoxConstraints(
+                      minWidth: Space.xxxxl,
+                      minHeight: Space.xxxxl,
+                    ),
+                    counterText: draft.text.characters.length < 450 ? '' : null,
+                    isDense: true,
+                  ),
                 ),
               ),
             ),
             const SizedBox(width: Space.xs),
-            IconButton.filled(
+            IconButton(
               key: const ValueKey('room-send-comment'),
               tooltip: context.l.roomSendComment,
               onPressed: draft.text.trim().isEmpty ? null : onSend,
-              icon: const Icon(Icons.send),
+              icon: const Icon(Icons.arrow_upward),
+              style: IconButton.styleFrom(
+                foregroundColor: context.colors.primary,
+                minimumSize: const Size.square(Space.xxxxl),
+              ),
             ),
           ],
         ),

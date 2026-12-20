@@ -8,13 +8,26 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 
 /// The tab's semantic hint retains the count even when a numeric badge
 /// would obscure its icon with enlarged system text.
-Widget sadaNavigationBadge(BuildContext context, IconData icon, int count) {
+Widget sadaNavigationBadge(
+  BuildContext context,
+  IconData icon,
+  int count, {
+  bool communication = false,
+}) {
   final child = Icon(icon);
   if (count <= 0) return child;
+  final backgroundColor = communication ? context.colors.primary : null;
+  final textColor = communication ? context.colors.onPrimary : null;
   if (MediaQuery.textScalerOf(context).scale(12) >= 21) {
-    return Badge(child: child);
+    return Badge(backgroundColor: backgroundColor, child: child);
   }
-  return Badge.count(count: count, maxCount: 99, child: child);
+  return Badge.count(
+    count: count,
+    maxCount: 99,
+    backgroundColor: backgroundColor,
+    textColor: textColor,
+    child: child,
+  );
 }
 
 /// Presentation only. Branch selection and Create are owned by the app shell.
@@ -25,6 +38,7 @@ class SadaExpressiveNavigation extends StatelessWidget {
     required this.onSelect,
     required this.createLabel,
     required this.onCreate,
+    this.showCreate = true,
     super.key,
   });
 
@@ -34,10 +48,11 @@ class SadaExpressiveNavigation extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final String createLabel;
   final VoidCallback? onCreate;
+  final bool showCreate;
 
   static const createExtent = Space.xxxxl + Space.sm;
   static const createShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.all(Radius.circular(20)),
+    borderRadius: BorderRadius.all(Radius.circular(SadaRadii.textField)),
   );
 
   double _maxLabelWidth(BuildContext context, TextStyle? style) {
@@ -72,7 +87,7 @@ class SadaExpressiveNavigation extends StatelessWidget {
         rowHeight = 0;
       }
     }
-    return total + createExtent + Space.xs * 4 + Space.sm;
+    return total + (showCreate ? createExtent + Space.sm : 0) + Space.xs * 4;
   }
 
   @override
@@ -97,19 +112,20 @@ class SadaExpressiveNavigation extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(
-          Space.md,
+          Space.sm + Space.xs,
           Space.xs,
-          Space.md,
+          Space.sm + Space.xs,
           Space.sm,
         ),
         child: Center(
           heightFactor: 1,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 488),
+            constraints: const BoxConstraints(maxWidth: 448),
             child: LayoutBuilder(
               builder: (context, bounds) {
                 final fullWidth = bounds.maxWidth - Space.xs * 2;
-                final inlineWidth = fullWidth - createExtent - Space.sm;
+                final inlineWidth =
+                    fullWidth - (showCreate ? createExtent + Space.sm : 0);
                 final inline =
                     (inlineWidth - extra) / destinations.length >=
                     Space.xxxxl + 0.01;
@@ -151,7 +167,7 @@ class SadaExpressiveNavigation extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            create,
+                            if (showCreate) create,
                           ],
                         ),
                         const SizedBox(height: Space.xs),
@@ -178,11 +194,13 @@ class SadaExpressiveNavigation extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: create,
-                      ),
-                      const SizedBox(height: Space.xs),
+                      if (showCreate) ...[
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: create,
+                        ),
+                        const SizedBox(height: Space.xs),
+                      ],
                       Material(
                         color: context.colors.surfaceContainer,
                         shape: SadaShapes.surface,
@@ -245,16 +263,19 @@ class SadaExpressiveNavigation extends StatelessWidget {
                     ),
                   ),
                 );
+                if (!showCreate) return capsule;
                 if (!inline) {
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: create,
-                      ),
-                      const SizedBox(height: Space.xs),
+                      if (showCreate) ...[
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: create,
+                        ),
+                        const SizedBox(height: Space.xs),
+                      ],
                       capsule,
                     ],
                   );

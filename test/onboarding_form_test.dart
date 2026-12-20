@@ -25,6 +25,51 @@ class RecordingProfile extends MemberProfileController {
 }
 
 void main() {
+  testWidgets('country opens a searchable sheet above the phone keyboard', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: OnboardingForm(),
+        ),
+      ),
+    );
+    final trigger = find.byKey(const ValueKey('onboarding-country'));
+    final search = find.byKey(const ValueKey('onboarding-country-search'));
+    await tester.ensureVisible(trigger);
+    await tester.tap(trigger);
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.enterText(search, 'المغرب');
+    await tester.pumpAndSettle();
+    final option = find.byKey(const ValueKey('onboarding-country-option-MA'));
+    expect(option.hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(option).dy, lessThanOrEqualTo(360));
+    await tester.tap(option);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(OutlinedButton, 'Morocco'), findsOneWidget);
+    await tester.ensureVisible(trigger);
+    await tester.tap(trigger);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('onboarding-country-option-unset')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(OutlinedButton, 'No country'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('required fields, two learning languages, Back and retry', (
     tester,
   ) async {
@@ -54,6 +99,7 @@ void main() {
     await tester.tap(primary);
     await tester.pumpAndSettle();
     expect(find.text('About you'), findsOneWidget);
+    expect(find.text('Step 1 of 3'), findsOneWidget);
     expect(find.text('Name is required'), findsOneWidget);
 
     final name = find.byKey(const ValueKey('onboarding-name'));
@@ -64,6 +110,7 @@ void main() {
     await tester.tap(primary);
     await tester.pumpAndSettle();
     expect(find.text('Your languages'), findsOneWidget);
+    expect(find.text('Step 2 of 3'), findsOneWidget);
 
     Future<void> pick(Finder trigger, String label, String code) async {
       await tester.ensureVisible(trigger);
@@ -96,6 +143,7 @@ void main() {
     await tester.tap(primary);
     await tester.pumpAndSettle();
     expect(find.text('Make it yours'), findsOneWidget);
+    expect(find.text('Step 3 of 3'), findsOneWidget);
     final interest = find.widgetWithText(FilterChip, 'Music');
     await tester.ensureVisible(interest);
     await tester.pumpAndSettle();

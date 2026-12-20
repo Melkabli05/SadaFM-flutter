@@ -11,6 +11,13 @@ import 'package:sadafm_mobile/features/connections/presentation/providers/connec
 import 'package:sadafm_mobile/features/chats/presentation/providers/chat_provider.dart';
 import 'package:sadafm_mobile/features/chats/models/message.dart';
 
+bool _connectMessages(ChatMessage first, ChatMessage other) =>
+    first.mine == other.mine &&
+    first.createdAt != null &&
+    other.createdAt != null &&
+    first.createdAt!.millisecondsSinceEpoch ~/ 60000 ==
+        other.createdAt!.millisecondsSinceEpoch ~/ 60000;
+
 class ConversationScreen extends ConsumerStatefulWidget {
   const ConversationScreen({super.key, required this.id});
   final String id;
@@ -90,22 +97,26 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: 0,
         title: Row(
           children: [
-            PersonAvatar(p.name, radius: 18),
-            const SizedBox(width: 8),
+            PersonAvatar(p.name, radius: 19),
+            const SizedBox(width: Space.sm),
             Expanded(child: Text(p.name, overflow: TextOverflow.ellipsis)),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: s.muted.contains(p.id) ? context.l.unmute : context.l.mute,
-            onPressed: () => ref.read(chatProvider.notifier).toggleMute(p.id),
-            icon: Icon(
-              s.muted.contains(p.id)
-                  ? Icons.notifications_off
-                  : Icons.notifications_outlined,
-            ),
+          PopupMenuButton<bool>(
+            tooltip: context.l.moreActions,
+            onSelected: (_) => ref.read(chatProvider.notifier).toggleMute(p.id),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: true,
+                child: Text(
+                  s.muted.contains(p.id) ? context.l.unmute : context.l.mute,
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -124,10 +135,17 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                       padding: const EdgeInsets.all(Space.md),
                       itemCount: ms.length,
                       itemBuilder: (context, index) {
-                        final message = ms[ms.length - index - 1];
+                        final position = ms.length - index - 1;
+                        final message = ms[position];
                         return MessageBubble(
                           key: ObjectKey(message),
                           m: message,
+                          connectedBefore:
+                              position > 0 &&
+                              _connectMessages(message, ms[position - 1]),
+                          connectedAfter:
+                              position + 1 < ms.length &&
+                              _connectMessages(message, ms[position + 1]),
                           onReply:
                               !blocked &&
                                   !s.requests.contains(p.id) &&
@@ -140,14 +158,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             ),
             if (blocked || s.declined.contains(p.id))
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(Space.lg),
                 child: Text(
                   blocked ? context.l.blockedChat : context.l.requestDeclined,
                 ),
               )
             else if (s.requests.contains(p.id))
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(Space.lg),
                 child: Column(
                   children: [
                     Text(context.l.requestText),
@@ -164,7 +182,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                             child: Text(context.l.decline),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: Space.sm),
                         Expanded(
                           child: FilledButton(
                             onPressed: () =>

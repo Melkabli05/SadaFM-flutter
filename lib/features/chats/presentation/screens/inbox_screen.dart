@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_row.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_controls.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -57,45 +58,24 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         title: Text(filter == 3 ? context.l.newChat : context.l.chats),
         leading: filter == 3 ? BackButton(onPressed: () => _setMode(0)) : null,
         actions: [
-          if (filter != 3)
-            IconButton(
-              tooltip: context.l.newChat,
-              onPressed: () => _setMode(3),
-              icon: const Icon(Icons.edit_square),
-            ),
+          if (filter != 3) ChatComposeAction(onPressed: () => _setMode(3)),
         ],
       ),
       body: PageBody(
         topPadding: Space.sm,
         children: [
           const DemoNote(),
-          TextField(
+          ChatInboxControls(
             controller: searchController,
-            onChanged: (v) => setState(() => search = v),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: filter == 3
-                  ? context.l.searchPeople
-                  : context.l.searchChats,
-              isDense: true,
-            ),
+            onSearch: (value) => setState(() => search = value),
+            hint: filter == 3 ? context.l.searchPeople : context.l.searchChats,
+            filters: filter == 3
+                ? const []
+                : [context.l.all, context.l.unread, context.l.requests],
+            selected: filter,
+            onSelect: (index) => setState(() => filter = index),
           ),
-          const SizedBox(height: 8),
-          if (filter != 3)
-            SadaFilterRow(
-              children: [
-                for (final (i, label) in [
-                  context.l.all,
-                  context.l.unread,
-                  '${context.l.requests} (${s.requests.difference(blocked).length})',
-                ].indexed)
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: filter == i,
-                    onSelected: (_) => setState(() => filter = i),
-                  ),
-              ],
-            ),
+          const SizedBox(height: Space.xs),
           if (matches.isEmpty)
             EmptyContent(
               icon: Icons.chat_bubble_outline,
@@ -114,6 +94,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                     ? '${context.l.draftSaved}: ${drafts[p.id]?.text}'
                     : s.messages[p.id]?.lastOrNull?.text ?? '',
                 unread: s.unread.contains(p.id),
+                request: filter == 2,
                 muted: s.muted.contains(p.id),
                 onTap: () {
                   ref.read(chatProvider.notifier).open(p.id);

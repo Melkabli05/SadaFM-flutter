@@ -2,19 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show Bidi, DateFormat;
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_bubble_frame.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_message_actions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_voice_note.dart';
-import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/room_availability_provider.dart';
+import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 enum DmMessageAction {
   reply,
   copy,
   correct,
   edit,
-  react,
   removeSelf,
   removeEveryone,
   report,
@@ -26,22 +27,34 @@ class DmMessageBubble extends StatefulWidget {
     required this.own,
     required this.active,
     this.onAction,
+    this.allowSwipeReply = true,
     this.onReplyTap,
+    this.onReaction,
+    this.selectedReaction,
     this.highlighted = false,
+    this.connectedBefore = false,
+    this.connectedAfter = false,
+    this.seen = false,
+    this.invitationScope,
+    this.onPrioritizeInvitation,
     super.key,
   });
   final DmMessage message;
-  final bool own, active;
+  final String? invitationScope;
+  final ValueChanged<String>? onPrioritizeInvitation;
+  final bool own, active, allowSwipeReply;
   final ValueChanged<DmMessageAction>? onAction;
   final VoidCallback? onReplyTap;
-  final bool highlighted;
+  final ValueChanged<String>? onReaction;
+  final String? selectedReaction;
+  final bool highlighted, connectedBefore, connectedAfter, seen;
 
   @override
   State<DmMessageBubble> createState() => _DmMessageBubbleState();
 }
 
 class _DmMessageBubbleState extends State<DmMessageBubble> {
-  final menu = GlobalKey<PopupMenuButtonState<DmMessageAction>>();
+  final menu = MenuController();
 
   @override
   Widget build(BuildContext context) {
@@ -62,62 +75,87 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
           'static.klipy.com',
         ].contains(gif.host);
     final hasActions = !message.deleted && onAction != null;
+    final hasGif = !message.deleted && message.kind == 'GIF' && allowedGif;
+    final seen = widget.seen && own && active && !message.deleted;
+    final time = [
+      if (message.edited) context.l.dmEdited,
+      timestamp,
+      if (seen) context.l.dmSeen,
+    ].join(' · ');
+    final body = message.body ?? context.l.message;
     return ChatBubbleFrame(
       own: own,
       highlighted: widget.highlighted,
-      onLongPress: hasActions
-          ? () => menu.currentState?.showButtonMenu()
+      connectedBefore: widget.connectedBefore,
+      connectedAfter: widget.connectedAfter,
+      transparentMedia: hasGif,
+      accent: message.invitation != null && !message.deleted
+          ? SadaAccent.coral
+          : null,
+      maxBubbleWidth:
+          message.invitation != null &&
+              !message.deleted &&
+              !SadaLayout.stacksForLargeText(context, at: 16)
+          ? 300
+          : 520,
+      onLongPress: hasActions ? menu.open : null,
+      onSwipeReply:
+          hasActions &&
+              active &&
+              widget.allowSwipeReply &&
+              message.kind != 'VOICE_NOTE'
+          ? () => onAction(DmMessageAction.reply)
           : null,
       action: hasActions
-          ? KeyedSubtree(
+          ? ChatMessageActions<DmMessageAction>(
               key: ValueKey('dm-actions-${message.id}'),
-              child: PopupMenuButton<DmMessageAction>(
-                key: menu,
-                tooltip: context.l.moreActions,
-                icon: const Icon(Icons.more_horiz),
-                onSelected: onAction,
-                itemBuilder: (context) => [
-                  if (active)
-                    PopupMenuItem(
-                      value: DmMessageAction.reply,
-                      child: Text(context.l.reply),
-                    ),
-                  if (message.body != null)
-                    PopupMenuItem(
-                      value: DmMessageAction.copy,
-                      child: Text(context.l.dmCopy),
-                    ),
-                  if (active)
-                    PopupMenuItem(
-                      value: DmMessageAction.react,
-                      child: Text(context.l.dmReact),
-                    ),
-                  if (active && !own && message.kind == 'TEXT')
-                    PopupMenuItem(
-                      value: DmMessageAction.correct,
-                      child: Text(context.l.dmCorrection),
-                    ),
-                  if (active && own && message.kind == 'TEXT')
-                    PopupMenuItem(
-                      value: DmMessageAction.edit,
-                      child: Text(context.l.dmEdit),
-                    ),
-                  PopupMenuItem(
-                    value: DmMessageAction.removeSelf,
-                    child: Text(context.l.dmDeleteForMe),
+              controller: menu,
+              onReaction: active ? widget.onReaction : null,
+              selectedReaction: widget.selectedReaction,
+              onAction: onAction,
+              items: [
+                if (active)
+                  (
+                    value: DmMessageAction.reply,
+                    label: context.l.reply,
+                    icon: Icons.reply,
                   ),
-                  if (own && active)
-                    PopupMenuItem(
-                      value: DmMessageAction.removeEveryone,
-                      child: Text(context.l.dmDeleteEveryone),
-                    ),
-                  if (!own)
-                    PopupMenuItem(
-                      value: DmMessageAction.report,
-                      child: Text(context.l.dmReport),
-                    ),
-                ],
-              ),
+                if (message.body != null)
+                  (
+                    value: DmMessageAction.copy,
+                    label: context.l.dmCopy,
+                    icon: Icons.copy,
+                  ),
+                if (active && !own && message.kind == 'TEXT')
+                  (
+                    value: DmMessageAction.correct,
+                    label: context.l.dmCorrection,
+                    icon: Icons.spellcheck,
+                  ),
+                if (active && own && message.kind == 'TEXT')
+                  (
+                    value: DmMessageAction.edit,
+                    label: context.l.dmEdit,
+                    icon: Icons.edit_outlined,
+                  ),
+                if (!own)
+                  (
+                    value: DmMessageAction.report,
+                    label: context.l.dmReport,
+                    icon: Icons.flag_outlined,
+                  ),
+                (
+                  value: DmMessageAction.removeSelf,
+                  label: context.l.dmDeleteForMe,
+                  icon: Icons.delete_outline,
+                ),
+                if (own && active)
+                  (
+                    value: DmMessageAction.removeEveryone,
+                    label: context.l.dmDeleteEveryone,
+                    icon: Icons.delete_forever_outlined,
+                  ),
+              ],
             )
           : null,
       footer: !message.deleted && message.reactions.isNotEmpty
@@ -153,8 +191,12 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
               style: const TextStyle(fontStyle: FontStyle.italic),
             )
           else if (message.invitation case final invite?)
-            _InvitationCard(invitation: invite)
-          else if (message.kind == 'GIF' && allowedGif)
+            _InvitationCard(
+              invitation: invite,
+              scope: widget.invitationScope,
+              onPrioritize: widget.onPrioritizeInvitation,
+            )
+          else if (hasGif)
             ClipRRect(
               borderRadius: BorderRadius.circular(Space.sm),
               child: Image.network(
@@ -177,59 +219,106 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
             if (message.correctedBody case final corrected?) Text(corrected),
           ] else
             Text(
-              message.body ?? context.l.message,
-              textDirection:
-                  Bidi.detectRtlDirectionality(
-                    message.body ?? context.l.message,
-                  )
+              body,
+              semanticsLabel: widget.connectedAfter && !seen
+                  ? '$body, $time'
+                  : null,
+              textDirection: Bidi.detectRtlDirectionality(body)
                   ? TextDirection.rtl
                   : TextDirection.ltr,
             ),
-          const SizedBox(height: Space.xs),
-          Text(
-            message.edited ? '${context.l.dmEdited} · $timestamp' : timestamp,
-            style: context.text.labelSmall,
-          ),
+          if (!widget.connectedAfter || seen) ...[
+            const SizedBox(height: Space.xs),
+            Text(time, style: context.text.labelSmall),
+          ],
         ],
       ),
     );
   }
 }
 
-/// Uses the same live directory feed as Rooms and Alerts. No per-card requests,
-/// unknown availability never enables a Join action.
+/// Room presence comes only from the shared exact-ID subscription. Unknown
+/// and unavailable do not grant Join, and unavailable never reveals why.
 class _InvitationCard extends ConsumerWidget {
-  const _InvitationCard({required this.invitation});
+  const _InvitationCard({
+    required this.invitation,
+    required this.scope,
+    this.onPrioritize,
+  });
   final DmInvitation invitation;
+  final String? scope;
+  final ValueChanged<String>? onPrioritize;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final update = ref.watch(liveDirectoryProvider(null));
-    final data = update.asData?.value;
-    final ended = data?.closedRoomIds.contains(invitation.roomId) == true;
-    final live =
-        !update.isLoading &&
-        !update.hasError &&
-        !ended &&
-        data?.rooms.any((room) => room.id == invitation.roomId) == true;
+    final roomId = invitation.roomId.toLowerCase();
+    final subscribed = scope != null && scope!.split(',').contains(roomId);
+    final status = subscribed
+        ? ref.watch(
+            roomAvailabilityProvider(scope!).select(
+              (state) =>
+                  state.isLoading || state.hasError || state.asData == null
+                  ? (live: null, loading: state.isLoading)
+                  : (
+                      live: state.asData!.value.contains(roomId),
+                      loading: false,
+                    ),
+            ),
+          )
+        : (live: null, loading: false);
+    final live = status.live;
+    final ink = DefaultTextStyle.of(context).style.color;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.xs,
       children: [
-        Text(context.l.dmRoomInvite, style: context.text.labelLarge),
-        const SizedBox(height: Space.xs),
-        Text(invitation.title),
-        Text(
-          ended
-              ? context.l.roomEnded
-              : live
-              ? context.l.alertLiveNow
-              : context.l.dmAvailabilityUnknown,
+        Row(
+          spacing: Space.xs,
+          children: [
+            Icon(Icons.headphones_outlined, size: 20, color: ink),
+            Flexible(
+              child: Text(
+                context.l.dmRoomInvite,
+                style: context.text.labelLarge?.copyWith(color: ink),
+              ),
+            ),
+          ],
         ),
-        if (live)
-          FilledButton.tonal(
-            style: context.tonalActionStyle,
+        Text(
+          invitation.title,
+          style: context.text.titleMedium?.copyWith(color: ink),
+        ),
+        Text(
+          languageLabel(context, invitation.targetLanguage),
+          style: context.text.bodySmall?.copyWith(color: ink),
+        ),
+        Text(
+          live == true
+              ? context.l.alertLiveNow
+              : live == false
+              ? context.l.roomUnavailable
+              : context.l.dmAvailabilityUnknown,
+          style: context.text.bodySmall?.copyWith(color: ink),
+        ),
+        if (live == true)
+          FilledButton(
             onPressed: () =>
-                context.push('/room/${Uri.encodeComponent(invitation.roomId)}'),
+                context.push('/room/${Uri.encodeComponent(roomId)}'),
             child: Text(context.l.join),
+          )
+        else if (live == null &&
+            !status.loading &&
+            validAvailabilityRoomId(roomId) &&
+            (subscribed || onPrioritize != null))
+          TextButton(
+            onPressed: () {
+              if (subscribed) {
+                ref.invalidate(roomAvailabilityProvider(scope!));
+              } else {
+                onPrioritize?.call(roomId);
+              }
+            },
+            child: Text(context.l.alertCheckRoom),
           ),
       ],
     );
