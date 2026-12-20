@@ -31,29 +31,33 @@ class DiscoveryLanguageFilters extends StatelessWidget {
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
+              spacing: Space.sm,
               children: [
-                ChoiceChip(
-                  label: Text(context.l.all),
+                SadaExpressiveFilterChip(
+                  label: context.l.all,
                   selected: selectedLanguage == null,
-                  onSelected: (_) => onSelected(null),
+                  onTap: () => onSelected(null),
                 ),
-                for (final code in visibleLanguages) ...[
-                  const SizedBox(width: Space.xs),
-                  ChoiceChip(
-                    label: Text(languageLabel(context, code)),
+                for (final code in visibleLanguages)
+                  SadaExpressiveFilterChip(
+                    label: languageLabel(context, code),
+                    flagCountryCode: languageFlagCountryCodeFor(code),
                     selected: selectedLanguage == code,
-                    onSelected: (_) => onSelected(code),
+                    onTap: () => onSelected(code),
                   ),
-                ],
               ],
             ),
           ),
         ),
-        const SizedBox(width: Space.xs),
+        const SizedBox(width: Space.sm),
         IconButton.filledTonal(
           onPressed: onMore,
           tooltip: context.l.moreLanguages,
           style: context.tonalActionStyle,
+          constraints: const BoxConstraints(
+            minWidth: Space.xxxxl,
+            minHeight: Space.xxxxl,
+          ),
           icon: const Icon(Icons.translate),
         ),
       ],

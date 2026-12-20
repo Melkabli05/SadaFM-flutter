@@ -251,26 +251,19 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
           const DemoNote(),
           SadaFilterRow(
             children: [
-              _ExpressiveFilterChip(
+              SadaExpressiveFilterChip(
                 label: context.l.all,
                 selected: languageFilter == null,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  setState(() => languageFilter = null);
-                },
+                onTap: () => setState(() => languageFilter = null),
               ),
               for (final code in languages)
-                _ExpressiveFilterChip(
+                SadaExpressiveFilterChip(
                   label: languageLabel(context, code),
                   flagCountryCode: languageFlagCountryCodeFor(code),
                   selected: languageFilter == code,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(
-                      () =>
-                          languageFilter = languageFilter == code ? null : code,
-                    );
-                  },
+                  onTap: () => setState(
+                    () => languageFilter = languageFilter == code ? null : code,
+                  ),
                 ),
             ],
           ),
@@ -365,85 +358,6 @@ class _SectionHeader extends StatelessWidget {
       ),
     ],
   );
-}
-
-class _ExpressiveFilterChip extends StatelessWidget {
-  const _ExpressiveFilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.flagCountryCode,
-  });
-
-  final String label;
-  final String? flagCountryCode;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final reduceMotion = SadaMotion.shouldReduceMotion(context);
-    final shape = selected ? SadaShapes.pill : SadaShapes.large;
-    final flagCode = flagCountryCode;
-    return AnimatedContainer(
-      duration: reduceMotion ? Duration.zero : SadaMotion.standard,
-      curve: SadaMotion.spatialCurve,
-      decoration: ShapeDecoration(
-        color: selected
-            ? colors.primaryContainer
-            : colors.surfaceContainerLowest,
-        shape: shape,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          customBorder: shape,
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.xxxxl),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Space.md,
-                vertical: Space.compact,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: Space.xs,
-                children: [
-                  if (selected && flagCode == null)
-                    Icon(
-                      Icons.check_rounded,
-                      size: 16,
-                      color: colors.onPrimaryContainer,
-                    )
-                  else if (flagCode != null)
-                    Flag.fromString(
-                      flagCode.toLowerCase(),
-                      width: 15,
-                      height: 11,
-                      fit: BoxFit.fill,
-                      borderRadius: 2,
-                    ),
-                  Text(
-                    label,
-                    style: context.text.labelLarge?.copyWith(
-                      color: selected
-                          ? colors.onPrimaryContainer
-                          : colors.onSurfaceVariant,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _PresenceAvatar extends StatelessWidget {
