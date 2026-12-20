@@ -508,15 +508,21 @@ class _LanguageExchangePair extends StatelessWidget {
       spacing: Space.xs,
       runSpacing: Space.xs,
       children: [
-        _LanguageFlagPill(language: spoken),
-        if (learningCode != null) ...[
-          Icon(
-            Icons.swap_horiz_rounded,
-            size: 16,
-            color: context.colors.onSurfaceVariant,
-          ),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xs,
+          children: [
+            _LanguageFlagPill(language: spoken),
+            if (learningCode != null)
+              Icon(
+                Icons.swap_horiz_rounded,
+                size: 16,
+                color: context.colors.onSurfaceVariant,
+              ),
+          ],
+        ),
+        if (learningCode != null)
           _LanguageFlagPill(language: learningCode, secondary: true),
-        ],
       ],
     );
   }

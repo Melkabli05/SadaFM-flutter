@@ -21,6 +21,7 @@ class PeopleApi {
   );
 
   Future<ApiResponse> explore({
+    String? query,
     String? spokenLanguage,
     String? learningLanguage,
     String? afterTime,
@@ -30,6 +31,7 @@ class PeopleApi {
     ['users', 'explore'],
     query: {
       'size': '20',
+      'q': ?query,
       'spokenLang': ?spokenLanguage,
       'learningLang': ?learningLanguage,
       'afterCreatedAt': ?afterTime,
