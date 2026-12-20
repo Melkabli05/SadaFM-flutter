@@ -7,14 +7,22 @@ import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers
 
 /// Canonical server conversation resolution from a public member profile.
 class DmOpenButton extends ConsumerStatefulWidget {
-  const DmOpenButton({required this.peerId, super.key});
+  const DmOpenButton({
+    required this.peerId,
+    this.peerName,
+    this.offerGreeting = false,
+    this.hasKnownChat = false,
+    super.key,
+  }) : assert(!offerGreeting || peerName != null);
   final String peerId;
+  final String? peerName;
+  final bool offerGreeting, hasKnownChat;
   @override
   ConsumerState<DmOpenButton> createState() => _DmOpenState();
 }
 
 class _DmOpenState extends ConsumerState<DmOpenButton> {
-  bool _busy = false;
+  bool _busy = false, _opened = false;
 
   Future<void> _open() async {
     if (_busy) return;
@@ -22,6 +30,7 @@ class _DmOpenState extends ConsumerState<DmOpenButton> {
     try {
       final chat = await ref.read(dmApiProvider).open(widget.peerId);
       if (!mounted) return;
+      _opened = true;
       ref.invalidate(dmInboxProvider);
       context.push('/chat/${Uri.encodeComponent(chat.id)}');
     } catch (e) {
@@ -35,10 +44,25 @@ class _DmOpenState extends ConsumerState<DmOpenButton> {
   }
 
   @override
-  Widget build(BuildContext context) => FilledButton.tonalIcon(
-    style: context.tonalActionStyle,
-    onPressed: _busy ? null : _open,
-    icon: const Icon(Icons.chat_bubble_outline),
-    label: Text(context.l.message),
-  );
+  Widget build(BuildContext context) {
+    if (widget.offerGreeting) {
+      final greeting = !widget.hasKnownChat && !_opened;
+      return Tooltip(
+        message: greeting
+            ? context.l.peopleQuickHiTo(widget.peerName!)
+            : context.l.peopleMessagePerson(widget.peerName!),
+        child: FilledButton.tonal(
+          style: context.tonalActionStyle,
+          onPressed: _busy ? null : _open,
+          child: Text(greeting ? context.l.peopleQuickHi : context.l.message),
+        ),
+      );
+    }
+    return FilledButton.tonalIcon(
+      style: context.tonalActionStyle,
+      onPressed: _busy ? null : _open,
+      icon: const Icon(Icons.chat_bubble_outline),
+      label: Text(context.l.message),
+    );
+  }
 }

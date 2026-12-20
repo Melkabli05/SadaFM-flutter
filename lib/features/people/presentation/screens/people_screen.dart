@@ -275,7 +275,6 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final blocks = ref.watch(blocksProvider);
     final spokenOptions = [
       for (final code in {for (final p in demoPeople) p.language})
@@ -290,20 +289,15 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       if (blocks.contains(p.id)) return false;
       if (query.isNotEmpty) {
         if (query.characters.length < 2) return false;
-        return p.name.toLowerCase().contains(query) ||
-            '@${p.id}'.toLowerCase().contains(query);
+        if (!p.name.toLowerCase().contains(query) &&
+            !'@${p.id}'.toLowerCase().contains(query)) {
+          return false;
+        }
       }
       return (_spokenFilter == null || p.language == _spokenFilter) &&
           (_learningFilter == null ||
               _demoMeta[p.id]?.learning == _learningFilter);
     }).toList();
-
-    final onlineNow = visible
-        .where((p) => _demoMeta[p.id]?.online ?? false)
-        .toList();
-    final others = visible
-        .where((p) => !(_demoMeta[p.id]?.online ?? false))
-        .toList();
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l.people)),
@@ -323,6 +317,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               _search('');
             },
             onSelectView: _selectView,
+            onSearchAll: _clearFilters,
             onOpenFilters: () => _openFilters(spokenOptions, learningOptions),
             onSelectSpokenLanguage: (value) =>
                 setState(() => _spokenFilter = value),
@@ -339,102 +334,56 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               text: query.isNotEmpty
                   ? query.characters.length < 2
                         ? context.l.enterTwoCharactersToSearch
+                        : _hasFilters
+                        ? context.l.noPartnersMatchFilters
                         : context.l.noPeopleFoundTryShorter
                   : _spokenFilter != null || _learningFilter != null
                   ? context.l.noPartnersMatchFilters
                   : context.l.noPeople,
-              action:
-                  query.isEmpty &&
-                      (_spokenFilter != null || _learningFilter != null)
+              action: query.isEmpty && _hasFilters
                   ? TextButton(
-                      onPressed: () => setState(() {
-                        _spokenFilter = null;
-                        _learningFilter = null;
-                      }),
+                      onPressed: _clearFilters,
                       child: Text(context.l.clearFilters),
                     )
                   : null,
             )
-          else if (_view == 'explore') ...[
-            for (final p in visible) _personCard(p),
-          ] else ...[
-            if (onlineNow.isNotEmpty) ...[
-              _SectionHeader(
-                title: context.l.peopleActiveNow,
-                count: onlineNow.length,
-                dotColor: SadaAccent.positive.colors(colors).ink,
-              ),
-              const SizedBox(height: Space.sm),
-              for (final p in onlineNow) _personCard(p),
-            ],
-            if (others.isNotEmpty) ...[
-              if (onlineNow.isNotEmpty) const SizedBox(height: Space.sm),
-              _SectionHeader(
-                title: context.l.morePartners,
-                count: others.length,
-                dotColor: null,
-              ),
-              const SizedBox(height: Space.sm),
-              for (final p in others) _personCard(p),
-            ],
-          ],
+          else
+            for (final (index, person) in visible.indexed)
+              _personCard(person, index: index, count: visible.length),
         ],
       ),
     );
   }
 
-  Widget _personCard(Person person) => Padding(
-    padding: const EdgeInsets.only(bottom: Space.sm),
-    child: _PartnerCard(
-      person: person,
-      meta: _demoMeta[person.id],
-      liveRoom: _findLiveRoom(_demoMeta[person.id]?.liveRoomId),
-      onQuickHi: () => _sendQuickHi(person),
-      onOpenProfile: () => _openProfile(person),
-      onJoinRoom: (room) => joinDemoRoom(context, ref, room),
-    ),
-  );
-}
+  bool get _hasFilters => _spokenFilter != null || _learningFilter != null;
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.title,
-    required this.count,
-    required this.dotColor,
+  void _clearFilters() => setState(() {
+    _spokenFilter = null;
+    _learningFilter = null;
   });
 
-  final String title;
-  final int count;
-  final Color? dotColor;
-
-  @override
-  Widget build(BuildContext context) => Wrap(
-    crossAxisAlignment: WrapCrossAlignment.center,
-    spacing: Space.compact,
-    runSpacing: Space.xs,
-    children: [
-      if (dotColor case final color?)
-        DecoratedBox(
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          child: const SizedBox.square(dimension: Space.sm),
+  Widget _personCard(Person person, {required int index, required int count}) =>
+      Padding(
+        key: ValueKey(person.id),
+        padding: const EdgeInsets.only(bottom: Space.xxs),
+        child: _PartnerCard(
+          person: person,
+          meta: _demoMeta[person.id],
+          liveRoom: _findLiveRoom(_demoMeta[person.id]?.liveRoomId),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(
+                index == 0 ? SadaRadii.surface : SadaRadii.extraSmall,
+              ),
+              bottom: Radius.circular(
+                index == count - 1 ? SadaRadii.surface : SadaRadii.extraSmall,
+              ),
+            ),
+          ),
+          onQuickHi: () => _sendQuickHi(person),
+          onOpenProfile: () => _openProfile(person),
         ),
-      Text(
-        title,
-        style: context.text.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: context.colors.onSurface,
-        ),
-      ),
-      Text(
-        '$count',
-        style: context.text.labelMedium?.copyWith(
-          color: context.colors.onSurfaceVariant,
-          fontWeight: FontWeight.w600,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-      ),
-    ],
-  );
+      );
 }
 
 class _PresenceAvatar extends StatelessWidget {
@@ -499,7 +448,6 @@ class _PresenceAvatar extends StatelessWidget {
   }
 }
 
-/// HelloTalk-style mutual language pairing: `🇫🇷 French  ⇄  🇬🇧 English`.
 class _LiveRoomPeekButton extends StatelessWidget {
   const _LiveRoomPeekButton({
     required this.roomTitle,
@@ -527,62 +475,53 @@ class _PartnerCard extends StatelessWidget {
     required this.person,
     required this.meta,
     required this.liveRoom,
+    required this.shape,
     required this.onQuickHi,
     required this.onOpenProfile,
-    required this.onJoinRoom,
   });
 
   final Person person;
   final _PersonMeta? meta;
   final DemoRoom? liveRoom;
+  final ShapeBorder shape;
   final VoidCallback onQuickHi;
   final VoidCallback onOpenProfile;
-  final ValueChanged<DemoRoom> onJoinRoom;
 
   @override
   Widget build(BuildContext context) => Material(
     color: context.colors.surfaceContainerLow,
-    shape: SadaShapes.large,
+    shape: shape,
     clipBehavior: Clip.antiAlias,
     child: Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: Space.md,
         vertical: Space.xs,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          PeopleIdentityRow(
-            name: person.name,
-            avatarUrl: demoAvatarFor(person.name),
-            onOpenProfile: onOpenProfile,
-            supporting: PeopleLanguages(
+      child: PeopleIdentityRow(
+        name: person.name,
+        avatarUrl: demoAvatarFor(person.name),
+        onOpenProfile: onOpenProfile,
+        supporting: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xxs,
+          children: [
+            PeopleLanguages(
               spoken: [person.language],
               learning: [?meta?.learning],
             ),
-            actions: Tooltip(
-              message: context.l.peopleQuickHiTo(person.name),
-              child: FilledButton.tonalIcon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: context.colors.secondaryContainer,
-                  foregroundColor: context.colors.onSecondaryContainer,
-                ),
-                onPressed: onQuickHi,
-                icon: const Icon(Icons.waving_hand_outlined),
-                label: Text(context.l.peopleQuickHi),
-              ),
-            ),
+            if (liveRoom != null)
+              SadaStatusCue(icon: Icons.graphic_eq, label: context.l.live),
+          ],
+        ),
+        actions: Tooltip(
+          message: context.l.peopleQuickHiTo(person.name),
+          child: FilledButton.tonal(
+            style: context.tonalActionStyle,
+            onPressed: onQuickHi,
+            child: Text(context.l.peopleQuickHi),
           ),
-          if (liveRoom case final room?)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: _LiveRoomPeekButton(
-                roomTitle: room.title,
-                role: meta?.liveRoomRole,
-                onTap: () => onJoinRoom(room),
-              ),
-            ),
-        ],
+        ),
       ),
     ),
   );

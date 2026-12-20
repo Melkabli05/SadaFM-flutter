@@ -46,6 +46,7 @@ class MemberDirectoryView extends StatelessWidget {
     required this.onJoinRoom,
     required this.onOpenProfileSetup,
     this.newFollowerIds = const {},
+    this.knownChatPeers = const {},
     super.key,
   });
 
@@ -65,7 +66,7 @@ class MemberDirectoryView extends StatelessWidget {
   final Object? moreError;
   final MemberQuery? nextPage;
   final Set<String> busyMemberIds;
-  final Set<String> newFollowerIds;
+  final Set<String> newFollowerIds, knownChatPeers;
   final ScrollController scrollController;
   final ValueChanged<String> onSearch;
   final VoidCallback onClearSearch;
@@ -176,6 +177,7 @@ class MemberDirectoryView extends StatelessWidget {
           learningLanguage: learningLanguage,
           onSearch: onSearch,
           onClearSearch: onClearSearch,
+          onSearchAll: onClearFilters,
           onSelectView: onSelectView,
           onOpenFilters: onOpenFilters,
           onSelectSpokenLanguage: onSelectSpokenLanguage,
@@ -314,7 +316,9 @@ class MemberDirectoryView extends StatelessWidget {
         text: context.l.enterTwoCharactersToSearch,
       );
     }
-    if (term.length >= 2) {
+    if (term.length >= 2 &&
+        spokenLanguage == null &&
+        learningLanguage == null) {
       return EmptyContent(
         icon: Icons.person_search_outlined,
         text: context.l.noPeopleFoundTryShorter,
@@ -324,10 +328,12 @@ class MemberDirectoryView extends StatelessWidget {
       return EmptyContent(
         icon: Icons.filter_alt_off_outlined,
         text: context.l.noPartnersMatchFilters,
-        action: TextButton(
-          onPressed: onClearFilters,
-          child: Text(context.l.clearFilters),
-        ),
+        action: term.isEmpty
+            ? TextButton(
+                onPressed: onClearFilters,
+                child: Text(context.l.clearFilters),
+              )
+            : null,
       );
     }
     if (_isDirectory && _isForYou) {
@@ -354,27 +360,26 @@ class MemberDirectoryView extends StatelessWidget {
   Widget _buildMemberItem(int index) {
     final member = members[index];
     final match = _isDirectory && _isForYou;
-    final shape = match
-        ? SadaShapes.large
-        : RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(
-                index == 0 ? SadaRadii.surface : SadaRadii.extraSmall,
-              ),
-              bottom: Radius.circular(
-                index == members.length - 1
-                    ? SadaRadii.surface
-                    : SadaRadii.extraSmall,
-              ),
-            ),
-          );
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(
+          index == 0 ? SadaRadii.surface : SadaRadii.extraSmall,
+        ),
+        bottom: Radius.circular(
+          index == members.length - 1
+              ? SadaRadii.surface
+              : SadaRadii.extraSmall,
+        ),
+      ),
+    );
     return Padding(
       key: ValueKey(member.id),
-      padding: EdgeInsets.only(bottom: match ? Space.sm : Space.xxs),
+      padding: const EdgeInsets.only(bottom: Space.xxs),
       child: MemberDirectoryItem(
         member: member,
         imageOrigin: imageOrigin,
         isMatchCard: match,
+        hasKnownChat: knownChatPeers.contains(member.id),
         showConnectionActions: _isConnections,
         showLiveNotifications: list == 'following' && member.following,
         isBusy: busyMemberIds.contains(member.id),

@@ -1249,5 +1249,5 @@
   "@peopleMessagePerson": {"placeholders": {"name": {"type": "String"}}},
   "peopleJoinPersonRoom": "Join {name}’s room",
   "@peopleJoinPersonRoom": {"placeholders": {"name": {"type": "String"}}},
-  "peopleSearchAllHint": "Searching all people. Language filters are paused."
+  "peopleSearchAll": "Search all people"
 }

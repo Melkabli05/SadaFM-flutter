@@ -15,6 +15,7 @@ class PeopleBrowseHeader extends StatelessWidget {
     required this.learningLanguage,
     required this.onSearch,
     required this.onClearSearch,
+    this.onSearchAll,
     required this.onSelectView,
     required this.onOpenFilters,
     required this.onSelectSpokenLanguage,
@@ -29,6 +30,7 @@ class PeopleBrowseHeader extends StatelessWidget {
   final String? spokenLanguage, learningLanguage;
   final ValueChanged<String> onSearch, onSelectView;
   final VoidCallback onClearSearch, onOpenFilters;
+  final VoidCallback? onSearchAll;
   final ValueChanged<String?> onSelectSpokenLanguage;
   final VoidCallback onRemoveSpokenFilter, onRemoveLearningFilter;
 
@@ -98,28 +100,18 @@ class PeopleBrowseHeader extends StatelessWidget {
                   ),
                 ),
               ),
-              if (browsing) ...[
-                const SizedBox(width: Space.sm),
-                _FilterButton(
-                  selectedCount: filterCount,
-                  enabled:
-                      filterCount > 0 ||
-                      spokenOptions.isNotEmpty ||
-                      learningOptions.isNotEmpty,
-                  onPressed: onOpenFilters,
-                ),
-              ],
+              const SizedBox(width: Space.sm),
+              _FilterButton(
+                selectedCount: filterCount,
+                enabled:
+                    filterCount > 0 ||
+                    spokenOptions.isNotEmpty ||
+                    learningOptions.isNotEmpty,
+                onPressed: onOpenFilters,
+              ),
             ],
           ),
-          if (!browsing && filterCount > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.xs),
-              child: Text(
-                context.l.peopleSearchAllHint,
-                style: context.text.bodySmall,
-              ),
-            ),
-          if (browsing && (showAppliedSpoken || learningLanguage != null)) ...[
+          if (showAppliedSpoken || learningLanguage != null) ...[
             const SizedBox(height: Space.xs),
             Wrap(
               spacing: Space.sm,
@@ -137,6 +129,11 @@ class PeopleBrowseHeader extends StatelessWidget {
                     code: code,
                     spoken: false,
                     onRemove: onRemoveLearningFilter,
+                  ),
+                if (!browsing && onSearchAll != null)
+                  TextButton(
+                    onPressed: onSearchAll,
+                    child: Text(context.l.peopleSearchAll),
                   ),
               ],
             ),

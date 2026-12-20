@@ -143,52 +143,26 @@ class PeopleLanguages extends StatelessWidget {
   final List<String> spoken, learning;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: Space.sm,
-    runSpacing: Space.xs,
-    children: [
-      if (spoken.isNotEmpty)
-        _LanguageSummary(
-          label: context.l.theySpeak,
-          languages: spoken,
-          foreground: context.colors.primary,
-        ),
-      if (learning.isNotEmpty)
-        _LanguageSummary(
-          label: context.l.theyAreLearning,
-          languages: learning,
-          foreground: context.colors.tertiary,
-        ),
-    ],
-  );
-}
+  Widget build(BuildContext context) {
+    String names(List<String> codes) =>
+        codes.map((code) => languageLabel(context, code)).join(', ');
 
-class _LanguageSummary extends StatelessWidget {
-  const _LanguageSummary({
-    required this.label,
-    required this.languages,
-    required this.foreground,
-  });
-
-  final String label;
-  final List<String> languages;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) => Text.rich(
-    TextSpan(
-      style: context.text.bodySmall?.copyWith(
-        color: context.colors.onSurfaceVariant,
-      ),
+    final style = context.text.bodySmall;
+    return Wrap(
+      spacing: Space.sm,
+      runSpacing: Space.xxs,
       children: [
-        TextSpan(text: '$label '),
-        TextSpan(
-          text: languages
-              .map((code) => languageLabel(context, code))
-              .join(', '),
-          style: TextStyle(color: foreground, fontWeight: FontWeight.w600),
-        ),
+        if (spoken.isNotEmpty)
+          Text(
+            context.l.peopleSpeaksLabel(names(spoken)),
+            style: style?.copyWith(color: context.colors.primary),
+          ),
+        if (learning.isNotEmpty)
+          Text(
+            context.l.peopleLearningLabel(names(learning)),
+            style: style?.copyWith(color: context.colors.tertiary),
+          ),
       ],
-    ),
-  );
+    );
+  }
 }

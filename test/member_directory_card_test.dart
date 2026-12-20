@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -27,34 +28,41 @@ void main() {
               'values': ['en'],
             },
             {'code': 'SIMILAR_LEVEL', 'values': []},
+            {
+              'code': 'SHARED_INTERESTS',
+              'values': ['RUNNING'],
+            },
           ],
         },
       });
       await tester.pumpWidget(
-        MaterialApp(
-          theme: SadaTheme.light,
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: MemberDirectoryItem(
-              member: member,
-              imageOrigin: Uri.https('sadafm.example'),
-              isMatchCard: true,
-              showLiveNotifications: false,
-              isBusy: false,
-              onOpenProfile: () => opens++,
-              onToggleFollow: () {},
-              onOpenLiveNotifications: () {},
-              onBlock: () {},
-              onJoinRoom: () {},
+        ProviderScope(
+          child: MaterialApp(
+            theme: SadaTheme.light,
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: MemberDirectoryItem(
+                member: member,
+                imageOrigin: Uri.https('sadafm.example'),
+                isMatchCard: true,
+                showLiveNotifications: false,
+                isBusy: false,
+                onOpenProfile: () => opens++,
+                onToggleFollow: () {},
+                onOpenLiveNotifications: () {},
+                onBlock: () {},
+                onJoinRoom: () {},
+              ),
             ),
           ),
         ),
       );
 
       expect(find.text('Alex'), findsOneWidget);
-      expect(find.textContaining('similar level'), findsOneWidget);
+      expect(find.text('You both like running'), findsOneWidget);
+      expect(find.textContaining('similar level'), findsNothing);
       expect(find.text('55% fit'), findsNothing);
 
       expect(find.text('Match details'), findsNothing);

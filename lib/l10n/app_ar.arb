@@ -1010,5 +1010,5 @@
   "peopleFollowBackPerson": "رد متابعة {name}",
   "peopleMessagePerson": "راسل {name}",
   "peopleJoinPersonRoom": "انضم إلى غرفة {name}",
-  "peopleSearchAllHint": "البحث في جميع الأشخاص. فلاتر اللغة متوقفة مؤقتًا."
+  "peopleSearchAll": "البحث في جميع الأشخاص"
 }

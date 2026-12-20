@@ -21,6 +21,7 @@ class MemberDirectoryItem extends StatelessWidget {
     required this.onBlock,
     required this.onJoinRoom,
     this.isNewFollower = false,
+    this.hasKnownChat = false,
     this.showConnectionActions = false,
     this.shape = SadaShapes.large,
     super.key,
@@ -32,6 +33,7 @@ class MemberDirectoryItem extends StatelessWidget {
   final bool showLiveNotifications;
   final bool isBusy;
   final bool isNewFollower;
+  final bool hasKnownChat;
   final bool showConnectionActions;
   final ShapeBorder shape;
   final VoidCallback onOpenProfile;
@@ -43,56 +45,67 @@ class MemberDirectoryItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final actions = Wrap(
-      alignment: WrapAlignment.end,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        if (!member.following)
-          Tooltip(
-            message: member.followsMe
-                ? context.l.peopleFollowBackPerson(member.name)
-                : context.l.peopleFollowPerson(member.name),
-            child: isBusy
-                ? TextButton.icon(
-                    onPressed: null,
-                    icon: const SizedBox.square(
-                      dimension: Space.lg,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                    label: Text(
-                      member.followsMe
-                          ? context.l.alertFollowBack
-                          : context.l.follow,
-                    ),
-                  )
-                : TextButton(
-                    onPressed: onToggleFollow,
-                    child: Text(
-                      member.followsMe
-                          ? context.l.alertFollowBack
-                          : context.l.follow,
-                    ),
-                  ),
+    final connections = showConnectionActions || showLiveNotifications;
+    final actions = !connections
+        ? DmOpenButton(
+            key: ValueKey(member.id),
+            peerId: member.id,
+            peerName: member.name,
+            offerGreeting: true,
+            hasKnownChat: hasKnownChat,
           )
-        else
-          Tooltip(
-            message: context.l.peopleMessagePerson(member.name),
-            child: DmOpenButton(peerId: member.id),
-          ),
-        if (showLiveNotifications)
-          IconButton(
-            tooltip: context.l.liveNotifications,
-            onPressed: isBusy ? null : onOpenLiveNotifications,
-            icon: const Icon(Icons.notifications_active_outlined),
-          ),
-        if (showConnectionActions || showLiveNotifications) _menu(context),
-      ],
-    );
+        : Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              if (!member.following)
+                Tooltip(
+                  message: member.followsMe
+                      ? context.l.peopleFollowBackPerson(member.name)
+                      : context.l.peopleFollowPerson(member.name),
+                  child: isBusy
+                      ? TextButton.icon(
+                          onPressed: null,
+                          icon: const SizedBox.square(
+                            dimension: Space.lg,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                          label: Text(
+                            member.followsMe
+                                ? context.l.alertFollowBack
+                                : context.l.follow,
+                          ),
+                        )
+                      : TextButton(
+                          onPressed: onToggleFollow,
+                          child: Text(
+                            member.followsMe
+                                ? context.l.alertFollowBack
+                                : context.l.follow,
+                          ),
+                        ),
+                )
+              else
+                Tooltip(
+                  message: context.l.peopleMessagePerson(member.name),
+                  child: DmOpenButton(peerId: member.id),
+                ),
+              if (showLiveNotifications)
+                IconButton(
+                  tooltip: context.l.liveNotifications,
+                  onPressed: isBusy ? null : onOpenLiveNotifications,
+                  icon: const Icon(Icons.notifications_active_outlined),
+                ),
+              if (showConnectionActions || showLiveNotifications)
+                _menu(context),
+            ],
+          );
     final matchReason = member.matchExplanation?.reasons
         .where(
           (reason) =>
-              reason.code != 'NATIVE_TARGET_MATCH' &&
-              reason.code != 'TARGET_NATIVE_MATCH' &&
+              (reason.code == 'SHARED_INTERESTS' ||
+                  reason.code == 'SHARED_OBJECTIVES') &&
+              reason.values.isNotEmpty &&
               matchReasonText(context, reason).isNotEmpty,
         )
         .firstOrNull;
@@ -106,20 +119,32 @@ class MemberDirectoryItem extends StatelessWidget {
       name: member.name,
       avatarUrl: member.avatarUrl,
       imageOrigin: imageOrigin,
-      username: member.username,
-      country: countryLabel(context, member.countryCode),
-      relationship: switch ((member.following, member.followsMe)) {
-        (true, true) => context.l.connectionMutual,
-        (false, true) => context.l.connectionFollowsYou,
-        (true, false) => context.l.connectionYouFollow,
-        _ => null,
-      },
+      username: connections ? member.username : null,
+      country: connections ? countryLabel(context, member.countryCode) : null,
+      relationship: !connections
+          ? null
+          : switch ((member.following, member.followsMe)) {
+              (true, true) => context.l.connectionMutual,
+              (false, true) => context.l.connectionFollowsYou,
+              (true, false) => context.l.connectionYouFollow,
+              _ => null,
+            },
       relationshipIcon: member.following && member.followsMe
           ? Icons.sync_alt
           : Icons.person_outline,
       badge: isNewFollower ? context.l.connectionNewFollower : null,
       onOpenProfile: onOpenProfile,
-      supporting: languages,
+      supporting: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        spacing: Space.xxs,
+        children: [
+          languages,
+          if (isMatchCard && matchReason != null) MatchReasonLabel(matchReason),
+          if (!connections && member.liveRoomId != null)
+            SadaStatusCue(icon: Icons.graphic_eq, label: context.l.live),
+        ],
+      ),
       actions: actions,
     );
     return Material(
@@ -136,9 +161,7 @@ class MemberDirectoryItem extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             identity,
-            if (isMatchCard && matchReason != null)
-              MatchReasonLabel(matchReason),
-            if (member.liveRoomId != null)
+            if (connections && member.liveRoomId != null)
               Align(
                 alignment: AlignmentDirectional.centerStart,
                 child: Tooltip(

@@ -1010,5 +1010,5 @@
   "peopleFollowBackPerson": "Suivre {name} en retour",
   "peopleMessagePerson": "Envoyer un message à {name}",
   "peopleJoinPersonRoom": "Rejoindre le salon de {name}",
-  "peopleSearchAllHint": "Recherche dans tous les profils. Les filtres de langue sont en pause."
+  "peopleSearchAll": "Rechercher tous les profils"
 }

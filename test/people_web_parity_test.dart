@@ -8,6 +8,7 @@ import 'package:sadafm_mobile/features/people/presentation/screens/people_screen
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_item.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/people_browse_header.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
+import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 void main() {
   testWidgets('People keeps language context before the primary action', (
@@ -51,7 +52,8 @@ void main() {
                       'followedByMe': followed,
                     }),
                     imageOrigin: Uri.https('test.invalid'),
-                    isMatchCard: true,
+                    isMatchCard: false,
+                    showConnectionActions: true,
                     showLiveNotifications: followed,
                     isBusy: false,
                     onOpenProfile: () => opens++,
@@ -117,7 +119,6 @@ void main() {
       ],
       'followedByMe': false,
     }).withLiveRoom('confirmed-room');
-    var joined = 0;
     var followed = 0;
     for (final (locale, theme, scale) in [
       (const Locale('en'), SadaTheme.light, 1.0),
@@ -149,7 +150,7 @@ void main() {
                     onToggleFollow: () => followed++,
                     onOpenLiveNotifications: () {},
                     onBlock: () {},
-                    onJoinRoom: () => joined++,
+                    onJoinRoom: () => fail('Discovery joins from the profile'),
                   ),
                 ],
               ),
@@ -158,15 +159,14 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final labels = AppLocalizations.of(
-        tester.element(find.byType(MemberDirectoryItem)),
-      )!;
+      final context = tester.element(find.byType(MemberDirectoryItem));
+      final labels = AppLocalizations.of(context)!;
       expect(
-        find.textContaining(labels.theySpeak, findRichText: true),
+        find.text(labels.peopleSpeaksLabel(languageLabel(context, 'fr'))),
         findsOneWidget,
       );
       expect(
-        find.textContaining(labels.theyAreLearning, findRichText: true),
+        find.text(labels.peopleLearningLabel(languageLabel(context, 'ar'))),
         findsOneWidget,
       );
       expect(find.byType(PopupMenuButton<String>), findsNothing);
@@ -175,12 +175,14 @@ void main() {
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
-      await tester.tap(find.text(labels.follow));
-      await tester.tap(find.text(labels.joinLiveRoom));
+      expect(find.text(labels.peopleQuickHi), findsOneWidget);
+      expect(find.text(labels.follow), findsNothing);
+      expect(find.text(labels.live), findsOneWidget);
+      expect(find.text(labels.joinLiveRoom), findsNothing);
       expect(tester.takeException(), isNull);
     }
     semantics.dispose();
-    expect((followed, joined), (2, 2));
+    expect(followed, 0);
   });
 
   testWidgets(
@@ -299,16 +301,17 @@ void main() {
       await tester.ensureVisible(search);
       await tester.enterText(search, 'Omar');
       await tester.pumpAndSettle();
-      expect(filter, findsNothing);
+      expect(filter, findsOneWidget);
+      expect(find.text('Search all people'), findsOneWidget);
       expect(
-        find.text('Searching all people. Language filters are paused.'),
+        find.byKey(const ValueKey('people-applied-spoken')),
         findsOneWidget,
       );
       expect(
         find.byWidgetPredicate(
           (widget) => widget is Text && widget.data == 'Omar',
         ),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('Chadia'), findsNothing);
       await tester.tap(forYou);
@@ -334,6 +337,19 @@ void main() {
         find.byKey(const ValueKey('people-applied-spoken')),
         findsOneWidget,
       );
+      await tester.ensureVisible(search);
+      await tester.enterText(search, 'Omar');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search all people'));
+      await tester.pumpAndSettle();
+      expect(
+        find.byWidgetPredicate(
+          (widget) => widget is Text && widget.data == 'Omar',
+        ),
+        findsOneWidget,
+      );
+      expect(tester.widget<SearchBar>(search).controller!.text, 'Omar');
+      expect(find.byKey(const ValueKey('people-applied-spoken')), findsNothing);
       expect(tester.takeException(), isNull);
       semantics.dispose();
     },

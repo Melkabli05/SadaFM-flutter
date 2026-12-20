@@ -7,6 +7,8 @@ import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
+import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
@@ -122,12 +124,8 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
               ? 'explore'
               : 'matches'
         : widget.list,
-    spokenLanguage: !_isConnections && _searchTerm.value.isEmpty
-        ? _spokenFilter
-        : null,
-    learningLanguage: !_isConnections && _searchTerm.value.isEmpty
-        ? _learningFilter
-        : null,
+    spokenLanguage: _isConnections ? null : _spokenFilter,
+    learningLanguage: _isConnections ? null : _learningFilter,
     afterTime: null,
     afterId: null,
     page: 0,
@@ -201,7 +199,18 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
     final newFollowerIds = _rootQuery.list == 'followers' && members.isNotEmpty
         ? ref.watch(unreadFollowerIdsProvider)
         : const <String>{};
+    final knownChatPeers = <String>{};
+    if (!_isConnections && members.isNotEmpty) {
+      // Reuse inbox pages already loaded by Chats; never start lookups per row.
+      for (final tab in DmInboxTab.values) {
+        final inbox = dmInboxProvider((tab: tab, cursor: null));
+        if (!ref.watch(inbox.exists)) continue;
+        final chats = ref.watch(inbox).asData?.value.page.items ?? [];
+        knownChatPeers.addAll(chats.map((chat) => chat.peerId));
+      }
+    }
     return MemberDirectoryView(
+      knownChatPeers: knownChatPeers,
       title: _pageTitle(context),
       list: _rootQuery.list,
       view: _directoryView.value,
@@ -358,7 +367,17 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
 
   void _setLanguageFilters(String? spoken, String? learning) {
     if (_spokenFilter == spoken && _learningFilter == learning) return;
+    _searchDebounce?.cancel();
+    final term = _searchController.value.text.trim();
+    if (term.isNotEmpty && _directoryView.value != 'explore') {
+      _captureScrollOffset();
+    }
     setState(() {
+      if (term.isNotEmpty) {
+        _directoryView.value = 'explore';
+        _searchTerm.value = term;
+        _exploreDraft.value = _searchController.value.text;
+      }
       _spokenLanguageFilter.value = spoken ?? '';
       _learningLanguageFilter.value = learning ?? '';
       _pagesByMode.clear();

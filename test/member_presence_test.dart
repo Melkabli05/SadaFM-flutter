@@ -70,6 +70,11 @@ Widget _app({
         ),
       ),
       GoRoute(
+        path: '/chat/:id',
+        builder: (_, state) =>
+            Scaffold(body: Text('Chat ${state.pathParameters['id']}')),
+      ),
+      GoRoute(
         path: '/room/:id',
         builder: (_, state) =>
             Scaffold(body: Text('Room ${state.pathParameters['id']}')),
@@ -290,6 +295,151 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Say hi opens a conversation without sending a message', (
+    tester,
+  ) async {
+    final writes = <http.Request>[];
+    final userTransport = MockClient((request) async {
+      if (request.method == 'POST') {
+        writes.add(request);
+        return http.Response(
+          jsonEncode({
+            'id': 'hana-thread',
+            'peerId': 'member-1',
+            'state': 'PENDING_REQUEST',
+            'incomingRequest': false,
+            'lastMessageAt': '2026-12-01T10:00:00Z',
+            'muted': false,
+            'archived': false,
+            'unreadCount': 0,
+          }),
+          200,
+        );
+      }
+      return http.Response(
+        jsonEncode({
+          'content': [
+            {
+              ..._member,
+              'matchExplanation': {
+                'score': 95,
+                'reasons': [
+                  {
+                    'code': 'NATIVE_TARGET_MATCH',
+                    'values': ['fr'],
+                  },
+                  {
+                    'code': 'SHARED_INTERESTS',
+                    'values': ['RUNNING'],
+                  },
+                  {
+                    'code': 'SHARED_OBJECTIVES',
+                    'values': ['TRAVEL'],
+                  },
+                ],
+              },
+            },
+          ],
+          'hasNext': false,
+        }),
+        200,
+      );
+    });
+    final roomTransport = MockClient((_) async => http.Response('[]', 200));
+    addTearDown(userTransport.close);
+    addTearDown(roomTransport.close);
+    await tester.pumpWidget(
+      _app(userApi: _api(userTransport), roomApi: _api(roomTransport)),
+    );
+    await tester.pumpAndSettle();
+    expect(writes, isEmpty);
+    expect(find.text('Follow'), findsNothing);
+    expect(find.text('You both like running'), findsOneWidget);
+    expect(find.textContaining('Learning for the same reason'), findsNothing);
+    await tester.tap(find.text('Say hi'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chat hana-thread'), findsOneWidget);
+    expect(writes.map((request) => request.url.path), [
+      '/api/v1/dm/conversations/member-1',
+    ]);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Message'), findsOneWidget);
+  });
+
+  testWidgets('Explore sends the search and filters together on every page', (
+    tester,
+  ) async {
+    final exploreRequests = <Uri>[];
+    final userTransport = MockClient((request) async {
+      final uri = request.url;
+      if (uri.path.endsWith('/explore')) exploreRequests.add(uri);
+      final firstFilteredPage =
+          uri.queryParameters['q'] == 'Hana' &&
+          uri.queryParameters['spokenLang'] == 'fr' &&
+          !uri.queryParameters.containsKey('afterId');
+      return http.Response(
+        jsonEncode({
+          'content': [
+            uri.queryParameters.containsKey('afterId')
+                ? {..._member, 'id': 'member-2', 'displayName': 'Hana 2'}
+                : _member,
+          ],
+          'hasNext': firstFilteredPage,
+          if (firstFilteredPage) ...{
+            'nextAfterId': 'member-1',
+            'nextAfterCreatedAt': '2026-12-01T10:00:00Z',
+          },
+        }),
+        200,
+      );
+    });
+    final roomTransport = MockClient((_) async => http.Response('[]', 200));
+    addTearDown(userTransport.close);
+    addTearDown(roomTransport.close);
+    await tester.pumpWidget(
+      _app(userApi: _api(userTransport), roomApi: _api(roomTransport)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilterChip, 'French'));
+    await tester.pumpAndSettle();
+    final search = find.descendant(
+      of: find.byKey(const ValueKey('people-search')),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(search, 'Hana');
+    await tester.pump(const Duration(milliseconds: 301));
+    await tester.pumpAndSettle();
+    expect(exploreRequests.last.queryParameters, containsPair('q', 'Hana'));
+    expect(
+      exploreRequests.last.queryParameters,
+      containsPair('spokenLang', 'fr'),
+    );
+    final more = find.text('More partners');
+    await tester.ensureVisible(more);
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(
+      exploreRequests.last.queryParameters,
+      containsPair('afterId', 'member-1'),
+    );
+    expect(exploreRequests.last.queryParameters, containsPair('q', 'Hana'));
+    expect(
+      exploreRequests.last.queryParameters,
+      containsPair('spokenLang', 'fr'),
+    );
+
+    final all = find.text('Search all people');
+    await tester.ensureVisible(all);
+    await tester.tap(all);
+    await tester.pumpAndSettle();
+    expect(exploreRequests.last.queryParameters, containsPair('q', 'Hana'));
+    expect(exploreRequests.last.queryParameters['spokenLang'], isNull);
+    expect(exploreRequests.last.queryParameters['afterId'], isNull);
+    expect(tester.widget<TextField>(search).controller!.text, 'Hana');
+  });
+
   testWidgets('people search is restored and queried again after restart', (
     tester,
   ) async {
@@ -310,9 +460,7 @@ void main() {
     final requests = <http.Request>[];
     final userTransport = MockClient((request) async {
       requests.add(request);
-      final response = request.url.path.endsWith('/search')
-          ? members
-          : {'content': members, 'hasNext': false};
+      final response = {'content': members, 'hasNext': false};
       return http.Response(jsonEncode(response), 200);
     });
     final roomTransport = MockClient((request) async {
@@ -337,7 +485,7 @@ void main() {
     expect(
       requests.where(
         (request) =>
-            request.url.path == '/api/v1/users/search' &&
+            request.url.path == '/api/v1/users/explore' &&
             request.url.queryParameters['q'] == 'Hana',
       ),
       hasLength(1),
@@ -371,7 +519,7 @@ void main() {
     final searchesBeforeRestart = requests
         .where(
           (request) =>
-              request.url.path.endsWith('/search') &&
+              request.url.path.endsWith('/explore') &&
               request.url.queryParameters['q'] == 'Hana',
         )
         .length;
@@ -393,7 +541,7 @@ void main() {
     expect(
       requests.where(
         (request) =>
-            request.url.path == '/api/v1/users/search' &&
+            request.url.path == '/api/v1/users/explore' &&
             request.url.queryParameters['q'] == 'Hana',
       ),
       hasLength(searchesBeforeRestart + 1),
@@ -499,7 +647,7 @@ void main() {
     expect(value?.spokenLanguage, 'ja');
   });
 
-  testWidgets('a visible live room can be joined from the people list', (
+  testWidgets('a live discovery row opens the profile to join its room', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -535,12 +683,16 @@ void main() {
         userApi: _api(userTransport),
         roomApi: _api(roomTransport),
         locale: const Locale('ar'),
+        directory: const LiveDirectoryUpdate([
+          ListedRoom('room-live', 'Evening French practice', '', 'fr', null, 2),
+        ], {}),
       ),
     );
     await tester.pumpAndSettle();
 
     expect(find.text('Hana'), findsOneWidget);
-    expect(find.text('انضم إلى الغرفة المباشرة'), findsOneWidget);
+    expect(find.text('مباشر'), findsOneWidget);
+    expect(find.text('انضم إلى الغرفة المباشرة'), findsNothing);
     final presenceRequest = requests.singleWhere(
       (request) => request.url.path.endsWith('/voice-rooms/presence/batch'),
     );
@@ -550,7 +702,14 @@ void main() {
     });
     expect(presenceRequest.headers['authorization'], 'Bearer token');
 
-    await tester.tap(find.text('انضم إلى الغرفة المباشرة'));
+    await tester.tap(find.text('Hana'));
+    await tester.pumpAndSettle();
+    expect(find.byType(PublicMemberScreen), findsOneWidget);
+    final join = find.text('انضم إلى الغرفة المباشرة');
+    await tester.scrollUntilVisible(join, 140);
+    await tester.ensureVisible(join);
+    await tester.pumpAndSettle();
+    await tester.tap(join);
     await tester.pumpAndSettle();
     expect(find.text('Room room-live'), findsOneWidget);
     expect(tester.takeException(), isNull);

@@ -1,3 +1,4 @@
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
@@ -34,13 +35,13 @@ final memberPageProvider = FutureProvider.autoDispose
             page: q.page + 1,
           );
         }
-      } else if (q.term.trim().length >= (q.list == 'search' ? 1 : 2)) {
-        rows = (await api.search(q.term)).data as List;
-      } else if (q.term.trim().isNotEmpty) {
+      } else if (q.term.isNotEmpty &&
+          q.term.characters.length < (q.list == 'search' ? 1 : 2)) {
         return MemberPage(const [], null);
       } else if (q.list == 'explore') {
         final page =
             (await api.explore(
+                  query: q.term.isEmpty ? null : q.term,
                   spokenLanguage: q.spokenLanguage,
                   learningLanguage: q.learningLanguage,
                   afterTime: q.afterTime,
@@ -50,7 +51,7 @@ final memberPageProvider = FutureProvider.autoDispose
         rows = page['content'] as List;
         if (page['hasNext'] == true) {
           next = (
-            term: '',
+            term: q.term,
             list: q.list,
             spokenLanguage: q.spokenLanguage,
             learningLanguage: q.learningLanguage,
@@ -59,6 +60,8 @@ final memberPageProvider = FutureProvider.autoDispose
             page: 0,
           );
         }
+      } else if (q.term.isNotEmpty) {
+        rows = (await api.search(q.term)).data as List;
       } else {
         final page =
             (await api.matches(
