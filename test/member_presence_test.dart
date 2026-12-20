@@ -226,7 +226,14 @@ void main() {
       isTrue,
     );
 
-    expect(find.byType(InputChip), findsNWidgets(2));
+    expect(find.byType(InputChip), findsOneWidget);
+    expect(
+      tester
+          .widget<FilterChip>(find.widgetWithText(FilterChip, 'French'))
+          .selected,
+      isTrue,
+    );
+    expect(find.byKey(const ValueKey('people-applied-spoken')), findsNothing);
     final appliedLearning = find.byKey(
       const ValueKey('people-applied-learning'),
     );

@@ -1001,5 +1001,13 @@
   "useActivityPack": "استخدام الحزمة",
   "useFiveClues": "استخدام خمسة تلميحات",
   "activityPacksUnavailable": "تعذر تحميل الحزم. يمكنك كتابة نشاطك الخاص.",
-  "noActivityPacks": "لا توجد حزم أنشطة بلغة هذه الغرفة."
+  "noActivityPacks": "لا توجد حزم أنشطة بلغة هذه الغرفة.",
+  "peopleQuickHi": "إلقاء التحية",
+  "peopleQuickHiTo": "إلقاء التحية على {name}",
+  "peopleActiveNow": "نشطون الآن",
+  "peopleFollowPerson": "تابع {name}",
+  "peopleFollowBackPerson": "رد متابعة {name}",
+  "peopleMessagePerson": "راسل {name}",
+  "peopleJoinPersonRoom": "انضم إلى غرفة {name}",
+  "peopleSearchAllHint": "البحث في جميع الأشخاص. فلاتر اللغة متوقفة مؤقتًا."
 }

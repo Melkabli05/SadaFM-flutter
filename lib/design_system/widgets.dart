@@ -235,15 +235,17 @@ class SadaExpressiveFilterChip extends StatelessWidget {
                         fit: BoxFit.fill,
                         borderRadius: 2,
                       ),
-                    Text(
-                      label,
-                      style: context.text.labelLarge?.copyWith(
-                        color: selected
-                            ? colors.onPrimaryContainer
-                            : colors.onSurfaceVariant,
-                        fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w500,
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: context.text.labelLarge?.copyWith(
+                          color: selected
+                              ? colors.onPrimaryContainer
+                              : colors.onSurfaceVariant,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -264,24 +266,49 @@ class PageBody extends StatelessWidget {
     this.scrollController,
     this.topPadding = Space.md,
     this.bottomPadding = Space.xl,
-  });
+  }) : itemCount = null,
+       itemBuilder = null;
+
+  const PageBody.builder({
+    super.key,
+    required this.itemCount,
+    required this.itemBuilder,
+    this.scrollController,
+    this.topPadding = Space.md,
+    this.bottomPadding = Space.xl,
+  }) : children = const [];
+
   final List<Widget> children;
+  final int? itemCount;
+  final IndexedWidgetBuilder? itemBuilder;
   final ScrollController? scrollController;
   final double topPadding;
   final double bottomPadding;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final horizontalPadding = SadaLayout.pageInset(bounds.maxWidth);
+      final padding = EdgeInsets.fromLTRB(
+        horizontalPadding,
+        topPadding,
+        horizontalPadding,
+        bottomPadding,
+      );
+      if (itemBuilder case final builder?) {
+        return ListView.builder(
+          controller: scrollController,
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: padding,
+          physics: const AlwaysScrollableScrollPhysics(),
+          itemCount: itemCount,
+          itemBuilder: builder,
+        );
+      }
       return ListView(
         controller: scrollController,
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: EdgeInsets.fromLTRB(
-          horizontalPadding,
-          topPadding,
-          horizontalPadding,
-          bottomPadding,
-        ),
+        padding: padding,
         children: children,
       );
     },

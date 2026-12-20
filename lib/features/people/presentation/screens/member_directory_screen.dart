@@ -448,9 +448,15 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
     if (mounted && location != null) context.push(location);
   }
 
-  void _refresh() {
+  Future<void> _refresh() async {
     setState(_nextPages.clear);
-    ref.invalidate(memberPageProvider(_rootQuery));
+    try {
+      await ref
+          .refresh(memberPageProvider(_rootQuery).future)
+          .then<void>((_) {});
+    } catch (_) {
+      // The watched provider displays the existing retry state.
+    }
   }
 
   void _retry() {

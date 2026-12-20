@@ -76,7 +76,7 @@ class MemberDirectoryView extends StatelessWidget {
   final VoidCallback onClearFilters;
   final VoidCallback onRemoveSpokenFilter;
   final VoidCallback onRemoveLearningFilter;
-  final VoidCallback onRefresh;
+  final Future<void> Function() onRefresh;
   final VoidCallback onRetry;
   final ValueChanged<MemberQuery> onLoadMore;
   final VoidCallback onOpenMatchInfo;
@@ -98,21 +98,21 @@ class MemberDirectoryView extends StatelessWidget {
         title: Text(title),
         actions: [
           if (_isDirectory) ...[
-            ListenableBuilder(
-              listenable: searchController,
-              builder: (context, _) =>
-                  _isForYou && searchController.text.trim().isEmpty
-                  ? IconButton(
-                      tooltip: context.l.partnerMatchInfoTitle,
-                      onPressed: onOpenMatchInfo,
-                      icon: const Icon(Icons.info_outline),
-                    )
-                  : const SizedBox.shrink(),
+            IconButton(
+              key: const ValueKey('people-mode-2'),
+              tooltip: context.l.connections,
+              onPressed: onOpenConnections,
+              icon: const Icon(Icons.people_outline),
             ),
             PopupMenuButton<VoidCallback>(
               tooltip: context.l.moreActions,
               onSelected: (action) => action(),
               itemBuilder: (context) => [
+                if (_isForYou && searchController.text.trim().isEmpty)
+                  PopupMenuItem(
+                    value: onOpenMatchInfo,
+                    child: Text(context.l.partnerMatchInfoTitle),
+                  ),
                 PopupMenuItem(
                   enabled: !isLoading,
                   value: onRefresh,
@@ -124,198 +124,248 @@ class MemberDirectoryView extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        child: PageBody(
-          scrollController: scrollController,
-          topPadding: Space.sm,
-          children: [
-            if (_isDirectory) ...[
-              _PeopleModes(
-                view: view,
-                onSelectView: onSelectView,
-                onOpenConnections: onOpenConnections,
-              ),
-              const SizedBox(height: Space.md),
-              ListenableBuilder(
-                listenable: searchController,
-                builder: (context, _) {
-                  final browsing = searchController.text.trim().isEmpty;
-                  final filterCount =
-                      (spokenLanguage == null ? 0 : 1) +
-                      (learningLanguage == null ? 0 : 1);
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final contentWidth =
+                bounds.maxWidth - 2 * SadaLayout.pageInset(bounds.maxWidth);
+            final columns =
+                _isDirectory &&
+                    _isForYou &&
+                    contentWidth >= SadaBreakpoints.discoveryGrid &&
+                    !SadaLayout.stacksForLargeText(context, at: 16)
+                ? 2
+                : 1;
+            final resultRows = (members.length + columns - 1) ~/ columns;
+            final footer = _buildFooter(context);
+            return RefreshIndicator.adaptive(
+              onRefresh: onRefresh,
+              child: PageBody.builder(
+                scrollController: scrollController,
+                topPadding: Space.sm,
+                itemCount: 1 + resultRows + footer.length,
+                itemBuilder: (context, index) {
+                  if (index == 0) return _buildControls(context);
+                  final row = index - 1;
+                  if (row >= resultRows) return footer[row - resultRows];
+                  final first = row * columns;
+                  if (columns == 1) return _buildMemberItem(first);
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Space.sm,
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: SearchBar(
-                              controller: searchController,
-                              elevation: const WidgetStatePropertyAll(0),
-                              backgroundColor: WidgetStatePropertyAll(
-                                context.colors.surfaceContainer,
-                              ),
-                              hintText: context.l.searchPeople,
-                              leading: const Icon(Icons.search),
-                              trailing: [
-                                if (searchController.text.isNotEmpty)
-                                  IconButton(
-                                    tooltip: context.l.clearSearch,
-                                    onPressed: onClearSearch,
-                                    icon: const Icon(Icons.clear),
-                                  ),
-                              ],
-                              onChanged: onSearch,
-                            ),
-                          ),
-                          if (browsing) ...[
-                            const SizedBox(width: Space.sm),
-                            _FilterButton(
-                              selectedCount: filterCount,
-                              enabled:
-                                  filterCount > 0 ||
-                                  spokenOptions.isNotEmpty ||
-                                  learningOptions.isNotEmpty,
-                              onPressed: onOpenFilters,
-                            ),
-                          ],
-                        ],
+                      Expanded(child: _buildMemberItem(first)),
+                      Expanded(
+                        child: first + 1 < members.length
+                            ? _buildMemberItem(first + 1)
+                            : const SizedBox.shrink(),
                       ),
-                      if (browsing && filterCount > 0) ...[
-                        const SizedBox(height: Space.xs),
-                        Wrap(
-                          spacing: Space.sm,
-                          children: [
-                            if (spokenLanguage case final code?)
-                              _AppliedLanguage(
-                                options: spokenOptions,
-                                code: code,
-                                spoken: true,
-                                onRemove: onRemoveSpokenFilter,
-                              ),
-                            if (learningLanguage case final code?)
-                              _AppliedLanguage(
-                                options: learningOptions,
-                                code: code,
-                                spoken: false,
-                                onRemove: onRemoveLearningFilter,
-                              ),
-                          ],
-                        ),
-                      ],
-                      if (browsing &&
-                          _isForYou &&
-                          spokenOptions.isNotEmpty) ...[
-                        const SizedBox(height: Space.sm),
-                        _QuickLanguageFilters(
-                          options: spokenOptions.take(3).toList(),
-                          value: spokenLanguage,
-                          onChanged: onSelectSpokenLanguage,
-                        ),
-                      ],
                     ],
                   );
                 },
               ),
-              const SizedBox(height: Space.md),
-            ],
-            if (_isConnections) ...[
-              LayoutBuilder(
-                builder: (context, bounds) => SegmentedButton<String>(
-                  direction:
-                      MediaQuery.textScalerOf(context).scale(14) > 20 ||
-                          bounds.maxWidth < 220
-                      ? Axis.vertical
-                      : Axis.horizontal,
-                  segments: [
-                    ButtonSegment(
-                      value: 'followers',
-                      label: Text(context.l.followers),
-                    ),
-                    ButtonSegment(
-                      value: 'following',
-                      label: Text(context.l.following),
-                    ),
-                  ],
-                  selected: {view},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (selected) =>
-                      onSelectView(selected.single),
-                ),
-              ),
-              const SizedBox(height: Space.md),
-              ListenableBuilder(
-                listenable: searchController,
-                builder: (context, _) => SearchBar(
-                  controller: searchController,
-                  elevation: const WidgetStatePropertyAll(0),
-                  backgroundColor: WidgetStatePropertyAll(
-                    context.colors.surfaceContainer,
-                  ),
-                  hintText: context.l.searchConnections,
-                  leading: const Icon(Icons.search),
-                  trailing: [
-                    if (searchController.text.isNotEmpty)
-                      IconButton(
-                        tooltip: context.l.clearSearch,
-                        onPressed: onClearSearch,
-                        icon: const Icon(Icons.clear),
-                      ),
-                  ],
-                  onChanged: onSearch,
-                ),
-              ),
-              const SizedBox(height: Space.md),
-            ],
-            if (error != null && members.isEmpty)
-              _buildError(context, error!)
-            else if (isLoading && members.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: Space.xxl),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (members.isEmpty)
-              _buildEmptyState(context)
-            else ...[
-              _buildMemberList(),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.md),
-                  child: RequestFeedback(error!, onRetry),
-                ),
-            ],
-            if (isLoading && members.isNotEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: Space.sm),
-                child: LinearProgressIndicator(),
-              ),
-            if (moreError != null)
-              Padding(
-                padding: const EdgeInsets.only(top: Space.md),
-                child: RequestFeedback(moreError!, onRetry),
-              ),
-            if (nextPage != null)
-              Padding(
-                padding: const EdgeInsets.only(top: Space.md),
-                child: Center(
-                  child: OutlinedButton.icon(
-                    onPressed: isLoadingMore
-                        ? null
-                        : () => onLoadMore(nextPage!),
-                    icon: isLoadingMore
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.expand_more),
-                    label: Text(context.l.morePartners),
-                  ),
-                ),
-              ),
-          ],
+            );
+          },
         ),
       ),
     );
   }
+
+  Widget _buildControls(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (_isDirectory) ...[
+        ListenableBuilder(
+          listenable: searchController,
+          builder: (context, _) {
+            final browsing = searchController.text.trim().isEmpty;
+            final filterCount =
+                (spokenLanguage == null ? 0 : 1) +
+                (learningLanguage == null ? 0 : 1);
+            final quickOptions = spokenOptions.take(3).toList();
+            final showQuick = browsing && _isForYou && quickOptions.isNotEmpty;
+            final showAppliedSpoken =
+                spokenLanguage != null &&
+                (!showQuick ||
+                    !quickOptions.any(
+                      (option) => option.code == spokenLanguage,
+                    ));
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: SearchBar(
+                        controller: searchController,
+                        elevation: const WidgetStatePropertyAll(0),
+                        backgroundColor: WidgetStatePropertyAll(
+                          context.colors.surfaceContainer,
+                        ),
+                        hintText: context.l.peopleSearchPlaceholder,
+                        leading: const Icon(Icons.search),
+                        trailing: [
+                          if (searchController.text.isNotEmpty)
+                            IconButton(
+                              tooltip: context.l.clearSearch,
+                              onPressed: onClearSearch,
+                              icon: const Icon(Icons.clear),
+                            ),
+                        ],
+                        onChanged: onSearch,
+                      ),
+                    ),
+                    if (browsing) ...[
+                      const SizedBox(width: Space.sm),
+                      _FilterButton(
+                        selectedCount: filterCount,
+                        enabled:
+                            filterCount > 0 ||
+                            spokenOptions.isNotEmpty ||
+                            learningOptions.isNotEmpty,
+                        onPressed: onOpenFilters,
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: Space.sm),
+                _PeopleModes(view: view, onSelectView: onSelectView),
+                if (!browsing && filterCount > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.xs),
+                    child: Text(
+                      context.l.peopleSearchAllHint,
+                      style: context.text.bodySmall,
+                    ),
+                  ),
+                if (browsing &&
+                    (showAppliedSpoken || learningLanguage != null)) ...[
+                  const SizedBox(height: Space.xs),
+                  Wrap(
+                    spacing: Space.sm,
+                    children: [
+                      if (showAppliedSpoken)
+                        _AppliedLanguage(
+                          options: spokenOptions,
+                          code: spokenLanguage!,
+                          spoken: true,
+                          onRemove: onRemoveSpokenFilter,
+                        ),
+                      if (learningLanguage case final code?)
+                        _AppliedLanguage(
+                          options: learningOptions,
+                          code: code,
+                          spoken: false,
+                          onRemove: onRemoveLearningFilter,
+                        ),
+                    ],
+                  ),
+                ],
+                if (showQuick) ...[
+                  const SizedBox(height: Space.sm),
+                  _QuickLanguageFilters(
+                    options: quickOptions,
+                    value: spokenLanguage,
+                    onChanged: onSelectSpokenLanguage,
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: Space.sm),
+      ],
+      if (_isConnections) ...[
+        LayoutBuilder(
+          builder: (context, bounds) => SegmentedButton<String>(
+            direction:
+                MediaQuery.textScalerOf(context).scale(14) > 20 ||
+                    bounds.maxWidth < 220
+                ? Axis.vertical
+                : Axis.horizontal,
+            segments: [
+              ButtonSegment(
+                value: 'followers',
+                label: Text(context.l.followers),
+              ),
+              ButtonSegment(
+                value: 'following',
+                label: Text(context.l.following),
+              ),
+            ],
+            selected: {view},
+            showSelectedIcon: false,
+            onSelectionChanged: (selected) => onSelectView(selected.single),
+          ),
+        ),
+        const SizedBox(height: Space.sm),
+        ListenableBuilder(
+          listenable: searchController,
+          builder: (context, _) => SearchBar(
+            controller: searchController,
+            elevation: const WidgetStatePropertyAll(0),
+            backgroundColor: WidgetStatePropertyAll(
+              context.colors.surfaceContainer,
+            ),
+            hintText: context.l.searchConnections,
+            leading: const Icon(Icons.search),
+            trailing: [
+              if (searchController.text.isNotEmpty)
+                IconButton(
+                  tooltip: context.l.clearSearch,
+                  onPressed: onClearSearch,
+                  icon: const Icon(Icons.clear),
+                ),
+            ],
+            onChanged: onSearch,
+          ),
+        ),
+        const SizedBox(height: Space.sm),
+      ],
+    ],
+  );
+
+  List<Widget> _buildFooter(BuildContext context) => [
+    if (error != null && members.isEmpty)
+      _buildError(context, error!)
+    else if (isLoading && members.isEmpty)
+      const Padding(
+        padding: EdgeInsets.symmetric(vertical: Space.xxl),
+        child: Center(child: CircularProgressIndicator()),
+      )
+    else if (members.isEmpty)
+      _buildEmptyState(context)
+    else if (error != null)
+      Padding(
+        padding: const EdgeInsets.only(top: Space.md),
+        child: RequestFeedback(error!, onRetry),
+      ),
+    if (isLoading && members.isNotEmpty)
+      const Padding(
+        padding: EdgeInsets.symmetric(vertical: Space.sm),
+        child: LinearProgressIndicator(),
+      ),
+    if (moreError != null)
+      Padding(
+        padding: const EdgeInsets.only(top: Space.md),
+        child: RequestFeedback(moreError!, onRetry),
+      ),
+    if (nextPage != null)
+      Padding(
+        padding: const EdgeInsets.only(top: Space.md),
+        child: Center(
+          child: OutlinedButton.icon(
+            onPressed: isLoadingMore ? null : () => onLoadMore(nextPage!),
+            icon: isLoadingMore
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.expand_more),
+            label: Text(context.l.morePartners),
+          ),
+        ),
+      ),
+  ];
 
   Widget _buildError(BuildContext context, Object error) {
     if (_isForYou &&
@@ -391,57 +441,50 @@ class MemberDirectoryView extends StatelessWidget {
     );
   }
 
-  Widget _buildMemberList() {
-    if (!_isDirectory || !_isForYou) {
-      return Column(
-        children: [for (final member in members) _buildMemberItem(member)],
-      );
-    }
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth < 700) {
-          return Column(
-            children: [for (final member in members) _buildMemberItem(member)],
+  Widget _buildMemberItem(int index) {
+    final member = members[index];
+    final match = _isDirectory && _isForYou;
+    final shape = match
+        ? SadaShapes.large
+        : RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(
+                index == 0 ? SadaRadii.surface : SadaRadii.extraSmall,
+              ),
+              bottom: Radius.circular(
+                index == members.length - 1
+                    ? SadaRadii.surface
+                    : SadaRadii.extraSmall,
+              ),
+            ),
           );
-        }
-        final itemWidth = (constraints.maxWidth - Space.sm) / 2;
-        return Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.sm,
-          children: [
-            for (final member in members)
-              SizedBox(width: itemWidth, child: _buildMemberItem(member)),
-          ],
-        );
-      },
+    return Padding(
+      key: ValueKey(member.id),
+      padding: EdgeInsets.only(bottom: match ? Space.sm : Space.xxs),
+      child: MemberDirectoryItem(
+        member: member,
+        imageOrigin: imageOrigin,
+        isMatchCard: match,
+        showConnectionActions: _isConnections,
+        showLiveNotifications: list == 'following' && member.following,
+        isBusy: busyMemberIds.contains(member.id),
+        isNewFollower: member.followsMe && newFollowerIds.contains(member.id),
+        shape: shape,
+        onOpenProfile: () => onOpenProfile(member),
+        onToggleFollow: () => onToggleFollow(member),
+        onOpenLiveNotifications: () => onOpenLiveNotifications(member),
+        onBlock: () => onBlock(member),
+        onJoinRoom: () => onJoinRoom(member),
+      ),
     );
   }
-
-  Widget _buildMemberItem(MemberSummary member) => MemberDirectoryItem(
-    member: member,
-    imageOrigin: imageOrigin,
-    isMatchCard: _isDirectory && _isForYou,
-    showLiveNotifications: list == 'following' && member.following,
-    isBusy: busyMemberIds.contains(member.id),
-    isNewFollower: member.followsMe && newFollowerIds.contains(member.id),
-    onOpenProfile: () => onOpenProfile(member),
-    onToggleFollow: () => onToggleFollow(member),
-    onOpenLiveNotifications: () => onOpenLiveNotifications(member),
-    onBlock: () => onBlock(member),
-    onJoinRoom: () => onJoinRoom(member),
-  );
 }
 
 class _PeopleModes extends StatelessWidget {
-  const _PeopleModes({
-    required this.view,
-    required this.onSelectView,
-    required this.onOpenConnections,
-  });
+  const _PeopleModes({required this.view, required this.onSelectView});
 
   final String view;
   final ValueChanged<String> onSelectView;
-  final VoidCallback onOpenConnections;
 
   @override
   Widget build(BuildContext context) {
@@ -453,7 +496,6 @@ class _PeopleModes extends StatelessWidget {
         label: context.l.explorePeopleTab,
         action: () => onSelectView('explore'),
       ),
-      (label: context.l.connections, action: onOpenConnections),
     ];
 
     Widget item(int index, {required bool stacked}) {
@@ -502,7 +544,10 @@ class _PeopleModes extends StatelessWidget {
               children: [
                 Positioned.fill(
                   child: AnimatedAlign(
-                    alignment: AlignmentDirectional(selectedIndex - 1.0, 0),
+                    alignment: AlignmentDirectional(
+                      selectedIndex == 0 ? -1 : 1,
+                      0,
+                    ),
                     duration: SadaMotion.duration(context, SadaMotion.standard),
                     curve: SadaMotion.spatialCurve,
                     child: FractionallySizedBox(
@@ -553,7 +598,7 @@ class _FilterButton extends StatelessWidget {
     final label = active
         ? context.l.peopleFilterCount(selectedCount)
         : context.l.peopleFilters;
-    final ink = active ? colors.onPrimary : colors.onPrimaryContainer;
+    final ink = active ? colors.onPrimaryContainer : colors.onSurfaceVariant;
 
     return Tooltip(
       message: label,
@@ -660,8 +705,7 @@ class _QuickLanguageFilters extends StatelessWidget {
   final ValueChanged<String?> onChanged;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: Space.xs,
+  Widget build(BuildContext context) => SadaFilterRow(
     children: [
       FilterChip(
         label: Text(context.l.all),

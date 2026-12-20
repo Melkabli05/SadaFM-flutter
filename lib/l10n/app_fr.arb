@@ -1001,5 +1001,13 @@
   "useActivityPack": "Utiliser le pack",
   "useFiveClues": "Utiliser cinq indices",
   "activityPacksUnavailable": "Impossible de charger les packs. Vous pouvez écrire votre propre activité.",
-  "noActivityPacks": "Aucun pack d’activités pour la langue de cette salle."
+  "noActivityPacks": "Aucun pack d’activités pour la langue de cette salle.",
+  "peopleQuickHi": "Dire bonjour",
+  "peopleQuickHiTo": "Dire bonjour à {name}",
+  "peopleActiveNow": "Actifs maintenant",
+  "peopleFollowPerson": "Suivre {name}",
+  "peopleFollowBackPerson": "Suivre {name} en retour",
+  "peopleMessagePerson": "Envoyer un message à {name}",
+  "peopleJoinPersonRoom": "Rejoindre le salon de {name}",
+  "peopleSearchAllHint": "Recherche dans tous les profils. Les filtres de langue sont en pause."
 }

@@ -1235,5 +1235,18 @@
   "useActivityPack": "Use pack",
   "useFiveClues": "Use five clues",
   "activityPacksUnavailable": "Activity packs could not load. You can still write your own.",
-  "noActivityPacks": "No activity packs for this room language."
+  "noActivityPacks": "No activity packs for this room language.",
+  "peopleQuickHi": "Say hi",
+  "peopleQuickHiTo": "Say hi to {name}",
+  "@peopleQuickHiTo": {"placeholders": {"name": {"type": "String"}}},
+  "peopleActiveNow": "Active now",
+  "peopleFollowPerson": "Follow {name}",
+  "@peopleFollowPerson": {"placeholders": {"name": {"type": "String"}}},
+  "peopleFollowBackPerson": "Follow {name} back",
+  "@peopleFollowBackPerson": {"placeholders": {"name": {"type": "String"}}},
+  "peopleMessagePerson": "Message {name}",
+  "@peopleMessagePerson": {"placeholders": {"name": {"type": "String"}}},
+  "peopleJoinPersonRoom": "Join {name}’s room",
+  "@peopleJoinPersonRoom": {"placeholders": {"name": {"type": "String"}}},
+  "peopleSearchAllHint": "Searching all people. Language filters are paused."
 }

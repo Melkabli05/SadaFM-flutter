@@ -137,11 +137,6 @@ class _MemberDirectoryFilterSheetState
               child: Text(context.l.resetPeopleFilters),
             );
             final apply = FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: context.colors.inverseSurface,
-                foregroundColor: context.colors.onInverseSurface,
-                shape: SadaShapes.pill,
-              ),
               onPressed: () => Navigator.pop<PeopleFiltersSelection>(context, (
                 spokenLanguage: _spokenLanguage,
                 learningLanguage: _learningLanguage,

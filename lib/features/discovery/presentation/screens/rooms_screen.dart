@@ -9,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/join_demo_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
@@ -40,8 +41,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
 
   bool _onScroll(ScrollNotification notification) {
     if (_suspended) return false;
-    if (notification.depth != 0 ||
-        notification.metrics.axis != Axis.vertical) {
+    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
       return false;
     }
     final notifier = ref.read(roomsNavTuckProvider.notifier);
@@ -97,9 +97,10 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
   Widget build(BuildContext context) {
     final local = ref.watch(roomSessionProvider).room;
     final learning = ref.watch(profileProvider).learning;
-    final rooms = [...demoRooms, if (local?.owned == true) local!]
-        .where((r) => filter == null || r.language == filter)
-        .toList();
+    final rooms = [
+      ...demoRooms,
+      if (local?.owned == true) local!,
+    ].where((r) => filter == null || r.language == filter).toList();
     if (filter == null) {
       final original = List.of(rooms);
       rooms.sort((a, b) {
@@ -249,25 +250,4 @@ Future<void> createDemoRoom(
     ),
   );
   if (context.mounted && id != null) context.push('/room/$id');
-}
-
-Future<void> joinDemoRoom(
-  BuildContext context,
-  WidgetRef ref,
-  DemoRoom room,
-) async {
-  final current = ref.read(roomSessionProvider).room;
-  if (current != null &&
-      current.id != room.id &&
-      !await confirmAction(
-        context,
-        context.l.switchConfirm,
-        description: context.l.switchDetails,
-        action: context.l.proceed,
-      )) {
-    return;
-  }
-  if (!context.mounted) return;
-  ref.read(roomSessionProvider.notifier).join(room);
-  context.push('/room/${room.id}');
 }
