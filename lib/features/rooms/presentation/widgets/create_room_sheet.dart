@@ -16,6 +16,18 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/language_excha
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 const _defaultRoomTopic = 'Just chatting';
+const _roomTopicOptions = [
+  'Just chatting',
+  'Daily life',
+  'Travel & culture',
+  'Food & cooking',
+  'Movies & books',
+  'Music & hobbies',
+  'Pronunciation',
+  'Grammar & vocabulary',
+  'Work & study',
+  'News & ideas',
+];
 const _defaultStageSeats = 8;
 const _minimumStageSeats = 2;
 const _maximumStageSeats = 12;
@@ -96,11 +108,10 @@ class CreateRoomSheet extends ConsumerStatefulWidget {
 
 class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
   static const _maximumTitleLength = 80;
-  static const _maximumTopicLength = 255;
 
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _title;
-  late final TextEditingController _topic;
+  late String _selectedTopic;
   bool _submitting = false;
   bool _settingsExpanded = false;
   bool _suggestionsExpanded = false;
@@ -115,9 +126,10 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
   void initState() {
     super.initState();
     _title = TextEditingController(text: widget.initialTitle ?? '');
-    _topic = TextEditingController(
-      text: widget.initialTopic ?? _defaultRoomTopic,
-    );
+    final initial = widget.initialTopic?.trim();
+    _selectedTopic = (initial != null && initial.isNotEmpty)
+        ? initial
+        : _defaultRoomTopic;
     _maxStageSeats = _validSeatCount(widget.initialMaxStageSeats)
         ? widget.initialMaxStageSeats!
         : _defaultStageSeats;
@@ -126,7 +138,6 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
   @override
   void dispose() {
     _title.dispose();
-    _topic.dispose();
     super.dispose();
   }
 
@@ -357,9 +368,10 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
   }
 
   Widget _roomSettings(BuildContext context, {required bool enabled}) {
-    final topic = _topic.text.trim().isEmpty
-        ? _defaultRoomTopic
-        : _topic.text.trim();
+    final topic = _selectedTopic;
+    final topicOptions = _roomTopicOptions.contains(topic)
+        ? _roomTopicOptions
+        : [topic, ..._roomTopicOptions];
     final summaryTopic = topic.runes.length > 26
         ? '${String.fromCharCodes(topic.runes.take(25))}…'
         : topic;
@@ -455,21 +467,30 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                         const SizedBox(height: Space.sm),
                         Semantics(
                           label: context.l.createRoomTopic,
-                          child: TextFormField(
+                          child: Wrap(
                             key: const ValueKey('create-room-topic'),
-                            controller: _topic,
-                            enabled: enabled,
-                            maxLength: _maximumTopicLength,
-                            maxLines: 2,
-                            minLines: 1,
-                            textCapitalization: TextCapitalization.sentences,
-                            onChanged: (_) => setState(() {}),
-                            buildCounter: _topicCounter,
-                            decoration: _roomInputDecoration(
-                              context,
-                              shape: SadaShapes.extraLarge,
-                              hint: _defaultRoomTopic,
-                            ),
+                            spacing: Space.xs,
+                            runSpacing: Space.xs,
+                            children: [
+                              for (final option in topicOptions)
+                                ChoiceChip(
+                                  key: ValueKey('create-room-topic-$option'),
+                                  label: Text(option),
+                                  selected: option == _selectedTopic,
+                                  selectedColor: colors.primaryContainer,
+                                  shape: SadaShapes.pill,
+                                  side: BorderSide(
+                                    color: option == _selectedTopic
+                                        ? colors.primary
+                                        : colors.outlineVariant,
+                                  ),
+                                  onSelected: enabled
+                                      ? (_) => setState(
+                                          () => _selectedTopic = option,
+                                        )
+                                      : null,
+                                ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: Space.md),
@@ -807,21 +828,6 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
           ),
         );
 
-  Widget? _topicCounter(
-    BuildContext context, {
-    required int currentLength,
-    required bool isFocused,
-    required int? maxLength,
-  }) => currentLength < _maximumTopicLength - 20
-      ? const SizedBox.shrink()
-      : Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: Text(
-            context.l.roomTitleCount(currentLength, _maximumTopicLength),
-            style: context.text.labelSmall,
-          ),
-        );
-
   String? _validateTitle(String? value) {
     final title = value?.trim() ?? '';
     if (title.isEmpty) return context.l.startRoomTitleRequired;
@@ -955,9 +961,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
         }
       }
       final title = _title.text.trim();
-      final topic = _topic.text.trim().isEmpty
-          ? _defaultRoomTopic
-          : _topic.text.trim();
+      final topic = _selectedTopic;
       final id = preview != null
           ? preview.open(
               title: title,

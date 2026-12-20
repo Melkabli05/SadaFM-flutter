@@ -621,11 +621,13 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('create-room-settings-toggle')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('create-room-topic')));
-    await tester.enterText(
-      find.byKey(const ValueKey('create-room-topic')),
-      'Travel stories',
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('create-room-topic-Travel & culture')),
     );
+    await tester.tap(
+      find.byKey(const ValueKey('create-room-topic-Travel & culture')),
+    );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(
       find.byKey(const ValueKey('create-room-stage-seats')),
     );
@@ -646,7 +648,7 @@ void main() {
 
     expect(voice.calls.single, (
       'Coffee and travel',
-      'Travel stories',
+      'Travel & culture',
       'fr',
       'en',
       12,
@@ -771,11 +773,13 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('create-room-settings-toggle')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('create-room-topic')));
-    await tester.enterText(
-      find.byKey(const ValueKey('create-room-topic')),
-      'Food and travel',
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('create-room-topic-Food & cooking')),
     );
+    await tester.tap(
+      find.byKey(const ValueKey('create-room-topic-Food & cooking')),
+    );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(
       find.byKey(const ValueKey('create-room-stage-seats')),
     );
@@ -799,12 +803,11 @@ void main() {
     );
     expect(
       tester
-          .widget<TextFormField>(
-            find.byKey(const ValueKey('create-room-topic')),
+          .widget<ChoiceChip>(
+            find.byKey(const ValueKey('create-room-topic-Food & cooking')),
           )
-          .controller!
-          .text,
-      'Food and travel',
+          .selected,
+      isTrue,
     );
     expect(
       find.descendant(
@@ -819,8 +822,8 @@ void main() {
     await tester.tap(find.text('Open room'));
     await tester.pumpAndSettle();
     expect(voice.calls, [
-      ('A retryable room', 'Food and travel', 'fr', 'ar', 10),
-      ('A retryable room', 'Food and travel', 'fr', 'ar', 10),
+      ('A retryable room', 'Food & cooking', 'fr', 'ar', 10),
+      ('A retryable room', 'Food & cooking', 'fr', 'ar', 10),
     ]);
   });
 
