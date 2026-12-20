@@ -1,0 +1,25 @@
+name: Flutter dependency audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  outdated:
+    name: Inspect stable direct dependencies (read only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - name: Report stable package updates
+        run: flutter pub outdated --json --no-prereleases --no-transitive

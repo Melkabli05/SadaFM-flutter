@@ -134,15 +134,17 @@ Live-room listeners and speakers can explicitly switch between speaker and phone
 
 ## Flutter compatibility
 
-The project uses Flutter 3.50.3 and Flutter team's `material_ui` 1.13.0, already present in `pubspec.yaml` and the lockfile. The package is the official Flutter Material library.
+The project uses Flutter 3.50.3 and Flutter team's `material_ui` 1.14.0, already present in `pubspec.yaml` and the lockfile. The package is the official Flutter Material library.
 
 | Capability | Current implementation |
 |---|---|
 | Expressive `FilledButton` and tonal variants | Enabled in the app theme |
-| Expressive `OutlinedButton`, `ElevatedButton` and `IconButton` variants | Enabled in the app theme |
+| Expressive `OutlinedButton`, `ElevatedButton`, `TextButton`, `IconButton` and `FloatingActionButton` variants | Enabled in the app theme |
 | Expressive selectable icon-button states | Use native `isSelected`/`selectedIcon` where that interaction is genuinely a toggle |
 | Material shape catalog and morphable `MaterialShapeBorder` | Used for the voice mark and achievements; otherwise prefer standard shapes |
-| Material Expressive physics-based spring system | Marked unavailable for Flutter in the official Material motion documentation; use supported Flutter transitions and built-in component feedback |
+| Material Expressive physics-based spring system | Official `Springs` tokens are available from 1.11; existing bounded transitions remain until targeted reduced-motion/device verification |
+| Material Expressive emphasized type | Official `Typography.material2025` enabled; existing compact semantic text roles preserved |
+| Material Expressive loading | Official `LoadingIndicator` available from 1.14; targeted adoption requires reduced-motion and layout checks |
 | Search, segmented selection, navigation, sheets, dialogs, chips, progress and forms | Use native `material_ui` widgets and standard component theming |
 | Expressive button groups, split buttons and expressive toolbars | No matching stable component is used in this app; use simple native actions and standard selection/menu patterns |
 

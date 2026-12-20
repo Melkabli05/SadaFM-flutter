@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 abstract final class Space {
@@ -299,7 +300,14 @@ abstract final class SadaTheme {
             // ignore: deprecated_member_use
             surfaceVariant: Color(dark ? 0xff344243 : 0xffdee8e9),
           );
-    final base = ThemeData(useMaterial3: true, colorScheme: effectiveScheme);
+    final base = ThemeData(
+      useMaterial3: true,
+      colorScheme: effectiveScheme,
+      typography: Typography.material2025(
+        platform: defaultTargetPlatform,
+        colorScheme: effectiveScheme,
+      ),
+    );
     final text = base.textTheme.copyWith(
       displaySmall: base.textTheme.displaySmall?.copyWith(
         fontWeight: FontWeight.w700,
@@ -455,7 +463,10 @@ abstract final class SadaTheme {
           ),
         ),
       ),
-      textButtonTheme: TextButtonThemeData(style: accessibleButton),
+      textButtonTheme: TextButtonThemeData(
+        variant: StyleVariant.material3Expressive,
+        style: accessibleButton,
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         variant: StyleVariant.material3Expressive,
         style: accessibleButton,
@@ -503,11 +514,11 @@ abstract final class SadaTheme {
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
+        variant: StyleVariant.material3Expressive,
         backgroundColor: effectiveScheme.primary,
         foregroundColor: effectiveScheme.onPrimary,
         extendedTextStyle: text.labelLarge,
-        extendedPadding: const EdgeInsets.symmetric(horizontal: 24),
-        shape: SadaShapes.pill,
+        extendedPadding: const EdgeInsets.symmetric(horizontal: Space.xl),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: effectiveScheme.primary,

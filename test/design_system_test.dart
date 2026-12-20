@@ -29,6 +29,13 @@ void main() {
         StyleVariant.material3Expressive,
       );
       expect(theme.iconButtonTheme.variant, StyleVariant.material3Expressive);
+      expect(theme.textButtonTheme.variant, StyleVariant.material3Expressive);
+      expect(
+        theme.floatingActionButtonTheme.variant,
+        StyleVariant.material3Expressive,
+      );
+      expect(theme.typography.englishLike.titleMediumEmphasized, isNotNull);
+      expect(theme.typography.tall.bodyMediumEmphasized, isNotNull);
     }
   });
 

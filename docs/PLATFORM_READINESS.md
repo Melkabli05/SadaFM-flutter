@@ -75,7 +75,7 @@ Quiz rotation uses a separate private platform channel and native SharedPreferen
 - [Flutter platform adaptations](https://docs.flutter.dev/ui/adaptive-responsive/platform-adaptations)
 - [Flutter accessibility](https://docs.flutter.dev/ui/accessibility)
 - [Flutter state restoration on Android](https://docs.flutter.dev/platform-integration/android/restore-state-android)
-- [go_router state restoration](https://pub.dev/documentation/go_router/latest/topics/State%20restoration-topic.html) (the implementation is checked against locked go_router 17.5.0 and its included restoration example)
+- [go_router state restoration](https://pub.dev/documentation/go_router/latest/topics/State%20restoration-topic.html) (the implementation is checked against locked go_router 18.2.1 and its included restoration example)
 - [LiveKit Flutter SDK](https://docs.livekit.io/transport/sdk-platforms/flutter/)
 - [Apple App Store Review Guidelines](https://developer.apple.com/app-store/review/guidelines/)
 - [Google Play account-deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)
