@@ -126,9 +126,12 @@ class SadaExpressiveNavigation extends StatefulWidget {
 }
 
 class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
+  static const _flickVelocity = 300.0;
+
   final _capsuleKey = GlobalKey();
   int? _previewIndex;
-  double _dragTotalDelta = 0;
+  double _dragTotalDx = 0;
+  double _dragTotalDy = 0;
   bool _dragCancelled = false;
 
   void _commitSelection(int index) {
@@ -149,7 +152,8 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
   void _onDragStart(DragStartDetails details) {
     final box = _capsuleKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
-    _dragTotalDelta = 0;
+    _dragTotalDx = 0;
+    _dragTotalDy = 0;
     _dragCancelled = false;
     final index = _indexAtLocalDx(details.localPosition.dx, box.size.width);
     if (_previewIndex != index) {
@@ -160,10 +164,14 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
   void _onDragUpdate(DragUpdateDetails details) {
     final box = _capsuleKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
-    _dragTotalDelta += details.delta.dx;
+    _dragTotalDx += details.delta.dx;
+    _dragTotalDy += details.delta.dy;
     final pos = details.localPosition;
-    // Cancel if the finger drifts off the bar vertically or horizontally.
-    if (pos.dy < -Space.xl ||
+    // Cancel if the finger drifts off the bar or if vertical travel competes.
+    final verticalCompetes =
+        _dragTotalDy.abs() > 8 && _dragTotalDx.abs() < _dragTotalDy.abs() * 1.4;
+    if (verticalCompetes ||
+        pos.dy < -Space.xl ||
         pos.dy > box.size.height + Space.xl ||
         pos.dx < -Space.md ||
         pos.dx > box.size.width + Space.md) {
@@ -189,18 +197,40 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
         _previewIndex = null;
       });
     }
-    _dragTotalDelta = 0;
+    _dragTotalDx = 0;
+    _dragTotalDy = 0;
   }
 
   void _onDragEnd(DragEndDetails details) {
-    final target = _previewIndex;
-    final deliberate = _dragTotalDelta.abs() >= SadaExpressiveNavigation._minCommitDrag;
+    final count = widget.destinations.length;
+    final deliberate =
+        _dragTotalDx.abs() >= SadaExpressiveNavigation._minCommitDrag;
+    final vx = details.primaryVelocity ?? 0;
+    int? target = _previewIndex;
+    // Quick flick that clears the horizontal threshold moves one adjacent tab
+    // in the visual direction without wrapping around first/last.
+    if (!_dragCancelled &&
+        deliberate &&
+        vx.abs() >= _flickVelocity &&
+        (target == null || target == widget.selectedIndex) &&
+        count > 0) {
+      final isRtl = Directionality.of(context) == TextDirection.rtl;
+      final step = (vx > 0 ? 1 : -1) * (isRtl ? -1 : 1);
+      final candidate = widget.selectedIndex + step;
+      if (candidate >= 0 && candidate < count) {
+        target = candidate;
+      }
+    }
     final shouldCommit =
-        !_dragCancelled && deliberate && target != null && target != widget.selectedIndex;
+        !_dragCancelled &&
+        deliberate &&
+        target != null &&
+        target != widget.selectedIndex;
     setState(() {
       _previewIndex = null;
       _dragCancelled = false;
-      _dragTotalDelta = 0;
+      _dragTotalDx = 0;
+      _dragTotalDy = 0;
     });
     if (shouldCommit) {
       _commitSelection(target);
@@ -617,53 +647,54 @@ class _NavDestinationTileState extends State<_NavDestinationTile> {
       textAlign: TextAlign.center,
     );
 
-    final content = AnimatedScale(
-      scale: _pressed && !reduceMotion ? 0.94 : 1.0,
+    // Only the glyph compresses slightly on press; bounds & label stay still.
+    final pressedIcon = AnimatedScale(
+      scale: _pressed && !reduceMotion ? 0.92 : 1.0,
       duration: reduceMotion
           ? Duration.zero
           : SadaExpressiveNavigation._pressDuration,
       curve: SadaMotion.spatialCurve,
-      child: widget.labeled
-          ? Padding(
-              padding: const EdgeInsets.all(Space.xs),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  iconWidget,
-                  const SizedBox(height: Space.xs),
-                  label,
-                ],
-              ),
-            )
-          : SizedBox(
-              height: Space.xxxxl,
-              child: Row(
-                children: [
-                  Expanded(child: Center(child: iconWidget)),
-                  if (widget.labelProgress > 0)
-                    SizedBox(
-                      width: widget.labelWidth * widget.labelProgress,
-                      child: ClipRect(
-                        child: OverflowBox(
-                          alignment: AlignmentDirectional.centerStart,
-                          minWidth: widget.labelWidth,
-                          maxWidth: widget.labelWidth,
-                          child: Opacity(
-                            opacity: widget.labelProgress
-                                .clamp(0, 1)
-                                .toDouble(),
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: label,
-                            ),
+      child: iconWidget,
+    );
+
+    final content = widget.labeled
+        ? Padding(
+            padding: const EdgeInsets.all(Space.xs),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                pressedIcon,
+                const SizedBox(height: Space.xs),
+                label,
+              ],
+            ),
+          )
+        : SizedBox(
+            height: Space.xxxxl,
+            child: Row(
+              children: [
+                Expanded(child: Center(child: pressedIcon)),
+                if (widget.labelProgress > 0)
+                  SizedBox(
+                    width: widget.labelWidth * widget.labelProgress,
+                    child: ClipRect(
+                      child: OverflowBox(
+                        alignment: AlignmentDirectional.centerStart,
+                        minWidth: widget.labelWidth,
+                        maxWidth: widget.labelWidth,
+                        child: Opacity(
+                          opacity: widget.labelProgress.clamp(0, 1).toDouble(),
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: label,
                           ),
                         ),
                       ),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
-    );
+          );
 
     return Semantics(
       key: ValueKey('sada-nav-destination-${widget.index}'),
