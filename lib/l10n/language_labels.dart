@@ -15,6 +15,13 @@ export 'package:sadafm_mobile/l10n/language_catalog.dart'
 String baseLanguageCode(String code) =>
     code.trim().split('-').first.toLowerCase();
 
+/// Compact title-cased code for flag-paired pills (e.g. `fr` → `Fr`, `en` → `En`).
+String shortLanguageCode(String code) {
+  final base = baseLanguageCode(code);
+  if (base.isEmpty) return code;
+  return '${base[0].toUpperCase()}${base.substring(1)}';
+}
+
 LanguageOption? languageOption(String code) =>
     languageByCode[baseLanguageCode(code)];
 

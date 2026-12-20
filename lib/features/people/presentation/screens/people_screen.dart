@@ -786,47 +786,52 @@ class _LanguageFlagPill extends StatelessWidget {
     final fg = secondary ? lavender.onContainer : ocean.onContainer;
     final ink = secondary ? lavender.ink : ocean.ink;
     final flagCode = languageFlagCountryCodeFor(language);
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: bg,
-        shape: SadaShapes.pill,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.sm,
-          vertical: Space.xxs,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: Space.xs,
-          children: [
-            if (flagCode == null)
-              Icon(
-                secondary ? Icons.school_outlined : Icons.language_rounded,
-                size: 13,
-                color: ink,
-              )
-            else
-              Flag.fromString(
-                flagCode.toLowerCase(),
-                width: 15,
-                height: 11,
-                fit: BoxFit.fill,
-                borderRadius: 2,
-                replacement: Icon(
+    final fullLabel = languageLabel(context, language);
+    final compactLabel = flagCode != null
+        ? shortLanguageCode(language)
+        : fullLabel;
+    return Semantics(
+      label: fullLabel,
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(color: bg, shape: SadaShapes.pill),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.sm,
+            vertical: Space.xxs,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: Space.xs,
+            children: [
+              if (flagCode == null)
+                Icon(
                   secondary ? Icons.school_outlined : Icons.language_rounded,
                   size: 13,
                   color: ink,
+                )
+              else
+                Flag.fromString(
+                  flagCode.toLowerCase(),
+                  width: 15,
+                  height: 11,
+                  fit: BoxFit.fill,
+                  borderRadius: 2,
+                  replacement: Icon(
+                    secondary ? Icons.school_outlined : Icons.language_rounded,
+                    size: 13,
+                    color: ink,
+                  ),
+                ),
+              Text(
+                compactLabel,
+                style: context.text.labelMedium?.copyWith(
+                  color: fg,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            Text(
-              languageLabel(context, language),
-              style: context.text.labelMedium?.copyWith(
-                color: fg,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

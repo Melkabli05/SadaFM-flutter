@@ -317,7 +317,10 @@ class RoomDiscoveryCard extends StatelessWidget {
                 ),
               ),
             Text(
-              languageLabel(context, room.language),
+              flagCode != null
+                  ? shortLanguageCode(room.language)
+                  : languageLabel(context, room.language),
+              semanticsLabel: languageLabel(context, room.language),
               style: context.text.labelMedium?.copyWith(
                 color: ocean.onContainer,
                 fontWeight: FontWeight.w600,
