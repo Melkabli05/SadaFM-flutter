@@ -165,6 +165,12 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                     room.language,
                     room.host,
                     room.count,
+                    null,
+                    [
+                      for (final name in room.speakers)
+                        if (name != room.host)
+                          RoomSpeakerPreview('speaker-$name', name, null),
+                    ],
                   ),
                   imageOrigin: Uri(),
                   currentRoom: room.id == local?.id,
