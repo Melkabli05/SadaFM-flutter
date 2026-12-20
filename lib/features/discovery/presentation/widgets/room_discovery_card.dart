@@ -1,3 +1,4 @@
+import 'package:flag/flag.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -261,6 +262,7 @@ class RoomDiscoveryCard extends StatelessWidget {
             ),
     );
 
+    final flagCode = languageFlagCountryCodeFor(room.language);
     final languagePill = DecoratedBox(
       decoration: ShapeDecoration(
         color: ocean.container,
@@ -283,7 +285,21 @@ class RoomDiscoveryCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: Space.xs,
           children: [
-            Icon(Icons.language_rounded, size: 14, color: ocean.ink),
+            if (flagCode == null)
+              Icon(Icons.language_rounded, size: 14, color: ocean.ink)
+            else
+              Flag.fromString(
+                flagCode.toLowerCase(),
+                width: 16,
+                height: 12,
+                fit: BoxFit.fill,
+                borderRadius: 2,
+                replacement: Icon(
+                  Icons.language_rounded,
+                  size: 14,
+                  color: ocean.ink,
+                ),
+              ),
             Text(
               languageLabel(context, room.language),
               style: context.text.labelMedium?.copyWith(
