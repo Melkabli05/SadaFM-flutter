@@ -174,21 +174,6 @@ class RoomDiscoveryCard extends StatelessWidget {
                   tooltip: context.l.roomHostedBy(host),
                   icon: avatar,
                 )
-              else if (speakerAvatars.isNotEmpty && !ended)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(end: Space.sm),
-                  child: _SpeakerAvatarStack(
-                    host: host,
-                    hostAvatarUrl: room.hostAvatarUrl,
-                    speakers: speakerAvatars,
-                    imageOrigin: imageOrigin,
-                    cutoutColor: currentRoom
-                        ? colors.surfaceContainerLowest
-                        : ended
-                        ? colors.surfaceContainerLow
-                        : colors.surfaceContainer,
-                  ),
-                )
               else ...[
                 avatar,
                 const SizedBox(width: Space.sm),
@@ -222,6 +207,20 @@ class RoomDiscoveryCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (hostProfile == null &&
+                  speakerAvatars.isNotEmpty &&
+                  !ended) ...[
+                const SizedBox(width: Space.sm),
+                _SpeakerAvatarStack(
+                  speakers: speakerAvatars,
+                  imageOrigin: imageOrigin,
+                  cutoutColor: currentRoom
+                      ? colors.surfaceContainerLowest
+                      : ended
+                      ? colors.surfaceContainerLow
+                      : colors.surfaceContainer,
+                ),
+              ],
             ],
           );
     final action = currentRoom
@@ -546,38 +545,32 @@ _ActivityPresentation? _activityPresentation(
 
 class _SpeakerAvatarStack extends StatelessWidget {
   const _SpeakerAvatarStack({
-    required this.host,
-    required this.hostAvatarUrl,
     required this.speakers,
     required this.imageOrigin,
     required this.cutoutColor,
   });
 
-  final String host;
-  final String? hostAvatarUrl;
   final List<RoomSpeakerPreview> speakers;
   final Uri imageOrigin;
   final Color cutoutColor;
 
   @override
   Widget build(BuildContext context) {
-    const hostRadius = 16.0;
     const speakerRadius = 13.0;
-    const hostDiameter = hostRadius * 2;
     const speakerDiameter = speakerRadius * 2;
     const step = 18.0;
-    final totalWidth = hostDiameter + step * speakers.length;
+    final totalWidth = speakerDiameter + step * (speakers.length - 1);
 
     return SizedBox(
       width: totalWidth,
-      height: hostDiameter,
+      height: speakerDiameter,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           for (var i = speakers.length - 1; i >= 0; i--)
             PositionedDirectional(
-              start: hostDiameter - 8 + i * step,
-              top: (hostDiameter - speakerDiameter) / 2,
+              start: i * step,
+              top: 0,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -591,22 +584,6 @@ class _SpeakerAvatarStack extends StatelessWidget {
                 ),
               ),
             ),
-          PositionedDirectional(
-            start: 0,
-            top: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: cutoutColor, width: 2),
-              ),
-              child: PersonAvatar(
-                host,
-                radius: hostRadius - 2,
-                imageUrl: hostAvatarUrl,
-                imageOrigin: imageOrigin,
-              ),
-            ),
-          ),
         ],
       ),
     );
