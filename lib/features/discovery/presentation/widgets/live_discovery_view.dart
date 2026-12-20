@@ -113,13 +113,7 @@ class LiveDiscoveryView extends StatelessWidget {
     body: SafeArea(
       child: LayoutBuilder(
         builder: (context, bounds) {
-          const maxContentWidth = SadaBreakpoints.contentMaxWidth;
-          final horizontalPadding =
-              bounds.maxWidth > maxContentWidth + 2 * Space.page
-              ? (bounds.maxWidth - maxContentWidth) / 2
-              : bounds.maxWidth < SadaBreakpoints.extraCompact
-              ? Space.lg
-              : Space.page;
+          final horizontalPadding = SadaLayout.pageInset(bounds.maxWidth);
           final contentWidth = bounds.maxWidth - 2 * horizontalPadding;
           final isLoading = !hasRooms && (loading || liveDirectoryLoading);
           final showPrompt =

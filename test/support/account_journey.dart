@@ -612,12 +612,12 @@ Future<void> accountJourney(WidgetTester tester) async {
   expect(profile!['learningLanguages'], isEmpty);
   await tester.tap(find.byTooltip('Settings'));
   await tester.pumpAndSettle();
-  final privacySettings = find
-      .byKey(const PageStorageKey('settings-privacy'))
-      .first;
+  final privacySettings = find.byKey(
+    const ValueKey('settings-category-privacy'),
+  );
   await waitFor(privacySettings);
   await tester.ensureVisible(privacySettings);
-  await tester.tap(find.text('Privacy & safety'));
+  await tester.tap(privacySettings);
   await tester.pumpAndSettle();
   await waitFor(find.text('Who can invite you'));
   Future<void> selectInvitePolicy(String label) async {
@@ -642,8 +642,11 @@ Future<void> accountJourney(WidgetTester tester) async {
   expect(preferences['privacy']['allowRoomInvites'], 'NOBODY');
   await selectInvitePolicy('Everyone');
   expect(preferences['privacy']['allowRoomInvites'], 'EVERYONE');
-  await tester.ensureVisible(find.text('Notifications'));
-  await tester.tap(find.text('Notifications'));
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
+  await tester.tap(
+    find.byKey(const ValueKey('settings-category-notifications')),
+  );
   await tester.pumpAndSettle();
   Future<void> toggleAlert(String label) async {
     final tile = find.ancestor(
@@ -676,10 +679,11 @@ Future<void> accountJourney(WidgetTester tester) async {
   );
   expect(tester.widget<SwitchListTile>(requestTile).onChanged, isNull);
   expect(preferences['notifications']['messageRequests'], false);
-  await tester.drag(find.byType(ListView).last, const Offset(0, -1100));
+  await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('Account'));
-  await tester.tap(find.text('Account'));
+  final account = find.byKey(const ValueKey('settings-category-account'));
+  await tester.ensureVisible(account);
+  await tester.tap(account);
   await tester.pumpAndSettle();
   final restore = find.text('Restore default settings');
   await tester.ensureVisible(restore);

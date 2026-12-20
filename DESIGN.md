@@ -18,44 +18,44 @@ These are design hypotheses for SadaFM. The Google studies report faster discove
 
 ## Brand and themes
 
-Ocean & Coral is the mobile identity: Ocean blue and Sky for communication, Coral and Rose for social energy, Lavender and Periwinkle for language learning and creative moments, and cool slate-neutral surfaces. The source for the palette and semantic redesign is the web `design/expressive-state-cues` branch; Flutter matches the mobile web layout and action hierarchy with native Material 3 components, rather than porting CSS or changing server behavior. Keep the existing SadaFM mark. Start in Light when there is no saved preference; honor explicit Light, Dark and System choices.
+Ocean & Coral is the mobile identity: Ocean teal for communication, Coral salmon for social energy, Lavender for language learning and creative moments, and cool teal-neutral surfaces. Normal Material roles match web main `src/styles/_theme.scss` (blob `208b27ba4f7fa539c6080edda0d0b50c2c5364ec`); the earlier `design/expressive-state-cues` branch remains the expressive design foundation; Flutter matches the mobile web layout and action hierarchy with native Material 3 components, rather than porting CSS or changing server behavior. Keep the existing SadaFM mark. Start in Light when there is no saved preference; honor explicit Light, Dark and System choices.
 
 `lib/design_system/theme.dart` owns the complete light/dark Material `ColorScheme`, fixed roles and supporting surfaces; normal appearance pins the approved web roles. High contrast retains the brand pairs and delegates supporting neutral surfaces, error roles and boundaries to Flutter's fidelity scheme at contrast level 1. Native text scaling and device preferences remain authoritative.
 
 | Role                                         | Light                             | Dark                              | Intended use                                           |
 | -------------------------------------------- | --------------------------------- | --------------------------------- | ------------------------------------------------------ |
-| Background / on-background                   | `#F6F8FC` / `#18242E`             | `#101820` / `#E1EBF4`             | App canvas and its text                                |
-| Surface / on-surface                         | `#F6F8FC` / `#18242E`             | `#101820` / `#E1EBF4`             | Content and overlay surfaces                           |
-| Surface dim                                  | `#DCE6EE`                         | `#101820`                         | Lowest lit surface / darkest dark surface              |
-| Surface bright                               | `#FFFFFF`                         | `#3B4650`                         | Brightest surface in each scheme                       |
-| Surface container lowest                     | `#FFFFFF`                         | `#0B131A`                         | Raised content on dark or light canvas                 |
-| Surface container low                        | `#F0F4F9`                         | `#16202A`                         | Subtle grouped content                                 |
-| Surface container                            | `#EAF0F6`                         | `#1B2630`                         | Grouped panels and input surroundings                  |
-| Surface container high                       | `#DCE7EF`                         | `#2A3843`                         | Emphasized nested surface                              |
-| Surface container highest / surface variant  | `#D3E1EB` / `#DCE7EF`             | `#35444F` / `#35444F`             | Strongest neutral container / variant                  |
-| On-surface variant                           | `#435766`                         | `#B9CBD9`                         | Supporting text and secondary icons                    |
-| Outline / outline variant                    | `#70818E` / `#B8C9D5`             | `#8D9EAC` / `#425563`             | Functional boundaries / quiet dividers                 |
-| Primary / on-primary                         | `#005E79` / `#FFFFFF`             | `#7AD9F1` / `#003547`             | Communication, navigation, microphone                  |
-| Primary container / on-primary-container     | `#B8ECFC` / `#003547`             | `#144C60` / `#B8ECFC`             | Selected state, spoken-language information and tonal actions        |
-| Primary fixed / fixed dim                    | `#B8ECFC` / `#7AD9F1`             | Same                              | Fixed primary role pair across schemes                 |
-| On-primary-fixed / fixed variant             | `#003547` / `#144C60`             | Same                              | Text on fixed primary roles                            |
-| Secondary / on-secondary                     | `#A23E5B` / `#FFFFFF`             | `#F6A5B1` / `#591E33`             | Social emphasis and conversation starters              |
-| Secondary container / on-secondary-container | `#FFDBE4` / `#5E2338`             | `#77334A` / `#FFDBE4`             | Coral social accents and tonal social activities only — never selected state |
-| Secondary fixed / fixed dim                  | `#FFDBE4` / `#F6A5B1`             | Same                              | Fixed secondary role pair across schemes               |
-| On-secondary-fixed / fixed variant           | `#5E2338` / `#77334A`             | Same                              | Text on fixed secondary roles                          |
-| Tertiary / on-tertiary                       | `#544C9A` / `#FFFFFF`             | `#B4B9FA` / `#28265F`             | Creative activities and learning-language accents      |
-| Tertiary container / on-tertiary-container   | `#E4E2FF` / `#28265F`             | `#3D3978` / `#E4E2FF`             | Learning-language information and tonal activity state |
-| Tertiary fixed / fixed dim                   | `#E4E2FF` / `#B4B9FA`             | Same                              | Fixed tertiary role pair across schemes                |
-| On-tertiary-fixed / fixed variant            | `#28265F` / `#3D3978`             | Same                              | Text on fixed tertiary roles                           |
+| Background / on-background                   | `#F5FAFA` / `#192324`             | `#101819` / `#E1EBEA`             | App canvas and its text                                |
+| Surface / on-surface                         | `#F5FAFA` / `#192324`             | `#101819` / `#E1EBEA`             | Content and overlay surfaces                           |
+| Surface dim                                  | `#DDE7E7`                         | `#101819`                         | Lowest lit surface / darkest dark surface              |
+| Surface bright                               | `#FFFFFF`                         | `#3A4546`                         | Brightest surface in each scheme                       |
+| Surface container lowest                     | `#FFFFFF`                         | `#0B1314`                         | Raised content on dark or light canvas                 |
+| Surface container low                        | `#EFF5F5`                         | `#162122`                         | Subtle grouped content                                 |
+| Surface container                            | `#E7F0F0`                         | `#202C2D`                         | Grouped panels and input surroundings                  |
+| Surface container high                       | `#DEE8E9`                         | `#293637`                         | Emphasized nested surface                              |
+| Surface container highest / surface variant  | `#D5E1E2` / `#DEE8E9`             | `#344243` / `#344243`             | Strongest neutral container / variant                  |
+| On-surface variant                           | `#465a5c`                         | `#BACBCD`                         | Supporting text and secondary icons                    |
+| Outline / outline variant                    | `#758688` / `#BCCBCC`             | `#8B9D9F` / `#405254`             | Functional boundaries / quiet dividers                 |
+| Primary / on-primary                         | `#006A70` / `#FFFFFF`             | `#78D5DA` / `#00363a`             | Communication, navigation, microphone                  |
+| Primary container / on-primary-container     | `#B9EFF0` / `#00363a`             | `#004F55` / `#B9EFF0`             | Selected state, spoken-language information and tonal actions        |
+| Primary fixed / fixed dim                    | `#B9EFF0` / `#78D5DA`             | Same                              | Fixed primary role pair across schemes                 |
+| On-primary-fixed / fixed variant             | `#00363a` / `#004F55`             | Same                              | Text on fixed primary roles                            |
+| Secondary / on-secondary                     | `#A14C38` / `#FFFFFF`             | `#FFB4A3` / `#5B2117`             | Social emphasis and conversation starters              |
+| Secondary container / on-secondary-container | `#FFDBD1` / `#612719`             | `#76382A` / `#FFDBD1`             | Coral social accents and tonal social activities only — never selected state |
+| Secondary fixed / fixed dim                  | `#FFDBD1` / `#FFB4A3`             | Same                              | Fixed secondary role pair across schemes               |
+| On-secondary-fixed / fixed variant           | `#612719` / `#76382A`             | Same                              | Text on fixed secondary roles                          |
+| Tertiary / on-tertiary                       | `#65558F` / `#FFFFFF`             | `#CDBDFA` / `#34255C`             | Creative activities and learning-language accents      |
+| Tertiary container / on-tertiary-container   | `#E8DDFF` / `#34255C`             | `#4D3D74` / `#E8DDFF`             | Learning-language information and tonal activity state |
+| Tertiary fixed / fixed dim                   | `#E8DDFF` / `#CDBDFA`             | Same                              | Fixed tertiary role pair across schemes                |
+| On-tertiary-fixed / fixed variant            | `#34255C` / `#4D3D74`             | Same                              | Text on fixed tertiary roles                           |
 | Error / on-error                             | `#BA1A1A` / `#FFFFFF`             | `#FFB4AB` / `#690005`             | Errors and destructive states                          |
 | Error container / on-error-container         | `#FFDAD6` / `#410002`             | `#93000A` / `#FFDAD6`             | Error messages and destructive tonal surfaces          |
-| Inverse surface / inverse on-surface         | `#2A3843` / `#EDF4F9`             | `#E1EBF4` / `#253340`             | Inverse transient surfaces                             |
-| Inverse primary                              | `#7AD9F1`                         | `#005E79`                         | Inverse emphasis                                       |
-| Surface tint / scrim / shadow                | `#005E79` / `#000000` / `#000000` | `#7AD9F1` / `#000000` / `#000000` | Elevation tint and overlays                            |
+| Inverse surface / inverse on-surface         | `#293637` / `#ECF3F3`             | `#E1EBEA` / `#263233`             | Inverse transient surfaces                             |
+| Inverse primary                              | `#78D5DA`                         | `#006A70`                         | Inverse emphasis                                       |
+| Surface tint / scrim / shadow                | `#006A70` / `#000000` / `#000000` | `#78D5DA` / `#000000` / `#000000` | Elevation tint and overlays                            |
 
 ### Conversation energy and state cues
 
-- Use the Ocean → Sky, Coral → Rose and Lavender → Periwinkle families only as restrained background washes on the daily discovery card, language-choice cards and small event/feature marks. A verified featured live room uses the distinct orange → apricot background; joining switches to Ocean. The native light orange ink is slightly deeper (#984411) to preserve contrast on neutral surfaces. Solid paired foreground roles remain readable. High contrast removes the wash. No continuous decorative motion or gradient on the app canvas.
+- Use Ocean → Sky, Coral → Rose and Lavender → Periwinkle only as restrained decorative washes on language-choice cards and small event/feature marks. Their endpoint colors are separate from the canonical Material fixed roles; the daily discovery card retains its distinct daily-blue wash. A verified featured live room uses the distinct orange → apricot background; joining switches to Ocean. The native light orange ink is slightly deeper (#984411) to preserve contrast on neutral surfaces. Solid paired foreground roles remain readable. High contrast removes the wash. No continuous decorative motion or gradient on the app canvas.
 - Selected states and normal tonal actions use the primary container and its ink. Coral identifies social content only, not generic selection. Spoken/native language uses Ocean and learning-language context uses Lavender. Neutral surfaces group routine content.
 - Confirmed participation appears beside the host metadata, not on a duplicate status line. The featured live banner uses its orange accent; stale counts are never shown as confirmed live. Speaking and correct-answer state use green (`SadaAccent.positive`), with a recognizable icon or label. Connected audio uses an Ocean sensors icon and label. Unknown availability, reconnecting, ended and muted states stay distinguishable and never masquerade as live/success. Use neutral containment for Leave; reserve Material error roles for confirmed failures, incorrect chosen answers after a reveal, and destructive actions.
 - Activity accents: Hot Seat uses Coral, Quiz Lavender, Word Clue Ocean; Two Truths uses Rose, Story Chain Periwinkle and Poll Amber. These extra paired tokens live only in `SadaAccent` and are not global selection colors. Result chips use actual revealed answer indices and current server-provided choice, not inferred results or scores.
@@ -72,7 +72,7 @@ Use Angular mobile as the reference for page structure, component hierarchy and 
 | Room setup and pickers | Room title, paired language choices and expandable room settings above Open room. Search stays above scrolling results. Use a phone bottom sheet, a full-screen language route only when space is too tight, and a wide dialog. |
 | Voice room | Title and room metadata together, invitation action in the header, stage above conversation, and docked composer and participation controls. Keep the independent mini-player and native audio controls. |
 | Chats | One New chat action, search above the inbox filters, and time/unread cues aligned beside identity. Use neutral grouped bubbles, a compact room-invite shortcut in the header, and the same slot for idle mic and Send. Inbox swipes reveal Mute and Archive without applying them; a message swipe adds a reply quote without sending or taking keyboard focus. Keep menu alternatives for both. |
-| People, Profile, Alerts and Settings | Show people and languages before secondary actions, keep state controls quiet, group alerts by their type, and make appearance choices preview their respective themes. |
+| People, Profile, Alerts and Settings | Show people and languages before secondary actions, keep state controls quiet, group alerts by their type, and make appearance choices preview their respective themes. Phones use a settings category index and dedicated detail routes. The Chats dock omits Create room while keeping the New chat action and any in-room player. |
 | Entry and onboarding | Keep a single Sign in action, step progress and one primary continuation action. Use searchable sheet pickers for mobile and do not simulate public-room or login state. |
 
 Verify each screen and its component interactions separately. Similarity of a layout is not evidence that backend, device, or browser-only features are at parity.
@@ -102,7 +102,7 @@ No font asset or font dependency is bundled. The app uses Material/platform font
 
 ## Spacing and shapes
 
-Use the 4 dp spacing rhythm in `Space`: 4, 8, 12, 16, 20, 24, 32, 40 and 48 dp. Page margins are 16 dp on compact windows and 20 dp on regular phone widths; content is capped at 840 dp on wide windows. Controls keep at least 48 dp targets.
+Use the 4 dp spacing rhythm in `Space`: 4, 8, 12, 16, 20, 24, 32, 40 and 48 dp. Page margins are 12 dp on compact windows and 16 dp on medium windows; content is capped at 840 dp on wide windows. Controls keep at least 48 dp targets.
 
 Use `SadaShapes` by purpose:
 
@@ -160,7 +160,7 @@ The current Flutter package has partial Expressive support; setting `useMaterial
 | Achievements | Distinctive server-backed progress summary, practice metrics, category filters and badge progress; render server-owned totals without local scoring |
 | Private messages | Native Chats tab; tonal incoming/outgoing messages, native request actions, composer and retry, compact voice-note playback and a contextual native recording sheet, read-only highlighted reply context, compact and readable at enlarged text |
 | Notifications | Quiet server-backed inbox with All, Unread, Rooms and Social filters, cursor paging and empty-state actions |
-| Settings | Restrained forms and native switches; theme/language selections reflect saved preferences |
+| Settings | Compact category index grouped by Experience and Your account; dedicated native appearance, notification, privacy and account routes; wider layout retains the existing expandable overview |
 
 ## Rooms discovery and participation
 

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/daily_conversation_card.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/message_bubble.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/preferences_provider.dart';
 
@@ -31,6 +32,10 @@ void main() {
       expect(
         tester.widget<SadaExpressiveNavigation>(dock).selectedIndex,
         index,
+      );
+      expect(
+        find.byKey(const ValueKey('sada-nav-create')),
+        index == 2 ? findsNothing : findsOneWidget,
       );
       expect(tester.takeException(), isNull);
     }
@@ -434,14 +439,21 @@ void main() {
     );
     expect(Directionality.of(context), TextDirection.rtl);
     expect(Theme.of(context).brightness, Brightness.dark);
+    final banner = tester.widget<DailyConversationCard>(
+      find.byType(DailyConversationCard),
+    );
+    expect(
+      tester.widget<Text>(find.text(banner.prompt.topic)).textDirection,
+      TextDirection.ltr,
+    );
     expect(tester.takeException(), isNull);
   });
   test('Ocean and Coral theme uses designated semantic colors', () {
-    expect(SadaTheme.light.colorScheme.primary, const Color(0xff005e79));
-    expect(SadaTheme.dark.colorScheme.primary, const Color(0xff7ad9f1));
+    expect(SadaTheme.light.colorScheme.primary, const Color(0xff006a70));
+    expect(SadaTheme.dark.colorScheme.primary, const Color(0xff78d5da));
     expect(
       SadaTheme.light.colorScheme.secondaryContainer,
-      const Color(0xffffdbe4),
+      const Color(0xffffdbd1),
     );
   });
 }

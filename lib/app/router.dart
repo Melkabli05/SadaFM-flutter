@@ -13,6 +13,7 @@ import 'package:sadafm_mobile/features/notifications/presentation/screens/alerts
 import 'package:sadafm_mobile/features/profile/presentation/screens/profile_screen.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/edit_profile_screen.dart';
 import 'package:sadafm_mobile/features/settings/presentation/screens/settings_screen.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -56,6 +57,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         ('/connections', const ConnectionsScreen()),
         ('/blocks', const ConnectionsScreen(blockedOnly: true)),
         ('/settings', const SettingsScreen()),
+        for (final category in [
+          SettingsCategory.appearance,
+          SettingsCategory.privacy,
+        ])
+          ('/settings/${category.name}', SettingsScreen(category: category)),
         ('/edit-profile', const EditProfileScreen()),
       ])
         GoRoute(

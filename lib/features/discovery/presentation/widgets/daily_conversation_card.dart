@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:intl/intl.dart' show Bidi;
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/discovery/models/daily_conversation_prompt.dart';
@@ -98,9 +99,10 @@ class DailyConversationCard extends StatelessWidget {
                       liveRegion: true,
                       child: Text(
                         prompt.topic,
-                        textDirection: prompt.topicLanguage == 'ar'
+                        textDirection:
+                            Bidi.detectRtlDirectionality(prompt.topic)
                             ? TextDirection.rtl
-                            : null,
+                            : TextDirection.ltr,
                         style: context.text.titleLarge?.copyWith(
                           color: ink,
                           fontWeight: FontWeight.w600,
@@ -116,10 +118,9 @@ class DailyConversationCard extends StatelessWidget {
                 const SizedBox(height: Space.xs),
                 Text(
                   description,
-                  textDirection:
-                      prompt.discoveryCard?.descriptionLanguage == 'ar'
+                  textDirection: Bidi.detectRtlDirectionality(description)
                       ? TextDirection.rtl
-                      : null,
+                      : TextDirection.ltr,
                   style: context.text.bodyMedium?.copyWith(color: ink),
                 ),
               ],

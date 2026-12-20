@@ -93,6 +93,7 @@ class AppShell extends ConsumerWidget {
             bottomNavigationBar: wide || keyboard
                 ? null
                 : SadaExpressiveNavigation(
+                    showCreate: shell.currentIndex != 2,
                     createLabel: context.l.createRoom,
                     onCreate: create,
                     selectedIndex: shell.currentIndex,

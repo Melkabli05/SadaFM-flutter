@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/app/router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/preferences_provider.dart';
 import 'package:sadafm_mobile/features/settings/presentation/screens/settings_screen.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/edit_profile_screen.dart';
 
 void main() {
@@ -80,6 +81,22 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(SettingsScreen), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'settings');
+        for (final section in [
+          SettingsCategory.appearance,
+          SettingsCategory.privacy,
+        ]) {
+          final row = find.byKey(ValueKey('settings-category-${section.name}'));
+          await tester.ensureVisible(row);
+          await tester.tap(row);
+          await tester.pumpAndSettle();
+          expect(
+            tester.widget<SettingsScreen>(find.byType(SettingsScreen)).category,
+            section,
+          );
+          expect(tester.takeException(), isNull);
+          await tester.binding.handlePopRoute();
+          await tester.pumpAndSettle();
+        }
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
 

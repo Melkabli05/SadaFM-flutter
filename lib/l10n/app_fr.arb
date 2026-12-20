@@ -837,5 +837,7 @@
   "notebookRemove": "Supprimer cet élément ?",
   "notebookSave": "Enregistrer dans le carnet",
   "notebookSaved": "Enregistré dans le carnet",
-  "notebookSaveFailed": "Impossible d’enregistrer dans le carnet. Réessayez."
+  "notebookSaveFailed": "Impossible d’enregistrer dans le carnet. Réessayez.",
+  "settingsExperience": "Expérience",
+  "settingsYourAccount": "Votre compte"
 }

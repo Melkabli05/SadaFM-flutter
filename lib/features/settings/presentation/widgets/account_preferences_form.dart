@@ -3,6 +3,93 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 
+enum SettingsCategory { appearance, notifications, privacy, account }
+
+extension SettingsCategoryPresentation on SettingsCategory {
+  String title(BuildContext context) => switch (this) {
+    SettingsCategory.appearance => context.l.appearance,
+    SettingsCategory.notifications => context.l.alertPreferences,
+    SettingsCategory.privacy => context.l.privacy,
+    SettingsCategory.account => context.l.settingsAccount,
+  };
+  String summary(BuildContext context) => switch (this) {
+    SettingsCategory.appearance => context.l.settingsAppearanceSummary,
+    SettingsCategory.notifications => context.l.settingsNotificationsSummary,
+    SettingsCategory.privacy => context.l.settingsPrivacySummary,
+    SettingsCategory.account => context.l.settingsAccountSummary,
+  };
+  IconData get icon => switch (this) {
+    SettingsCategory.appearance => Icons.palette_outlined,
+    SettingsCategory.notifications => Icons.notifications_outlined,
+    SettingsCategory.privacy => Icons.shield_outlined,
+    SettingsCategory.account => Icons.person_outline,
+  };
+  Color tone(ColorScheme colors) => switch (this) {
+    SettingsCategory.notifications => colors.secondaryContainer,
+    SettingsCategory.privacy => colors.primaryContainer,
+    _ => colors.tertiaryContainer,
+  };
+  Color ink(ColorScheme colors) => switch (this) {
+    SettingsCategory.notifications => colors.onSecondaryContainer,
+    SettingsCategory.privacy => colors.onPrimaryContainer,
+    _ => colors.onTertiaryContainer,
+  };
+}
+
+/// Index rows correspond to web mobile settings navigation. Only categories
+/// backed by native preferences are shown; no inactive Voice/Activities links.
+class SettingsCategoryList extends StatelessWidget {
+  const SettingsCategoryList({
+    required this.categories,
+    required this.onOpen,
+    super.key,
+  });
+  final List<SettingsCategory> categories;
+  final ValueChanged<SettingsCategory> onOpen;
+  @override
+  Widget build(BuildContext context) => Column(
+    spacing: 3,
+    children: [
+      for (final (index, category) in categories.indexed)
+        Material(
+          color: context.colors.surfaceContainerLow,
+          shape: categories.length == 1
+              ? SadaShapes.surface
+              : index == 0
+              ? _topShape
+              : index == categories.length - 1
+              ? _bottomShape
+              : SadaShapes.extraSmall,
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            key: ValueKey('settings-category-${category.name}'),
+            contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
+            minTileHeight: 72,
+            leading: Container(
+              width: 44,
+              height: 44,
+              decoration: ShapeDecoration(
+                color: category.tone(context.colors),
+                shape: SadaShapes.large,
+              ),
+              child: Icon(category.icon, color: category.ink(context.colors)),
+            ),
+            title: Text(
+              category.title(context),
+              style: context.text.titleMedium,
+            ),
+            subtitle: Text(
+              category.summary(context),
+              style: context.text.bodySmall,
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => onOpen(category),
+          ),
+        ),
+    ],
+  );
+}
+
 typedef AccountPreferenceUpdate = Future<void> Function({
   ThemeMode? theme,
   String? language,
@@ -20,7 +107,7 @@ class AccountPreferencesForm extends StatelessWidget {
     required this.isSaving,
     required this.onUpdate,
     required this.onOpenBlocked,
-    this.notificationsOnly = false,
+    this.category,
     this.devicePush,
     this.quietHours,
     super.key,
@@ -30,14 +117,25 @@ class AccountPreferencesForm extends StatelessWidget {
   final bool isSaving;
   final AccountPreferenceUpdate onUpdate;
   final VoidCallback onOpenBlocked;
-  final bool notificationsOnly;
+  final SettingsCategory? category;
   final Widget? devicePush;
   final Widget? quietHours;
 
   @override
-  Widget build(BuildContext context) => notificationsOnly
-      ? _buildNotificationSection(context)
-      : _buildSections(context);
+  Widget build(BuildContext context) => switch (category) {
+    SettingsCategory.appearance => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildAppearanceSection(context),
+        const SizedBox(height: Space.lg),
+        _buildLanguageSection(context),
+      ],
+    ),
+    SettingsCategory.notifications => _buildNotificationSection(context),
+    SettingsCategory.privacy => _buildPrivacySection(context),
+    SettingsCategory.account => const SizedBox.shrink(),
+    null => _buildSections(context),
+  };
 
   Widget _buildSections(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

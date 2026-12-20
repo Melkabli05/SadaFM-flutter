@@ -34,6 +34,15 @@ abstract final class SadaLayout {
   static SadaWindowMode windowMode(BuildContext context) =>
       modeForWidth(MediaQuery.sizeOf(context).width);
 
+  /// Web mobile uses 12 px side gutters. Keep the same optical density in
+  /// Flutter while centering content on expanded native windows.
+  static double pageInset(double width) {
+    final gutter = width < SadaBreakpoints.medium ? Space.md : Space.lg;
+    return width > SadaBreakpoints.contentMaxWidth + 2 * gutter
+        ? (width - SadaBreakpoints.contentMaxWidth) / 2
+        : gutter;
+  }
+
   static bool stacksForLargeText(BuildContext context, {double at = 24}) {
     final scaler = MediaQuery.textScalerOf(context);
     return scaler.scale(at) / at >= 1.3;
@@ -201,9 +210,9 @@ enum SadaAccent {
       );
     }
     final neighbor = switch (this) {
-      ocean => scheme.primaryFixedDim,
-      coral => scheme.secondaryFixedDim,
-      lavender => scheme.tertiaryFixedDim,
+      ocean => const Color(0xff7ad9f1),
+      coral => const Color(0xfff6a5b1),
+      lavender => const Color(0xffb4b9fa),
       featuredRoom => const Color(0xffffd17d),
       _ => null,
     };
@@ -226,7 +235,7 @@ abstract final class SadaTheme {
   static ThemeData build(Brightness brightness, {bool highContrast = false}) {
     final dark = brightness == Brightness.dark;
     final generatedScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xff005e79),
+      seedColor: const Color(0xff006a70),
       brightness: brightness,
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
       contrastLevel: highContrast ? 1 : 0,
@@ -234,61 +243,61 @@ abstract final class SadaTheme {
     // Keep the approved web identity in normal appearance. For high contrast,
     // let Material strengthen the neutral surfaces, boundaries and error roles.
     final scheme = generatedScheme.copyWith(
-      primary: Color(dark ? 0xff7ad9f1 : 0xff005e79),
-      onPrimary: Color(dark ? 0xff003547 : 0xffffffff),
-      primaryContainer: Color(dark ? 0xff144c60 : 0xffb8ecfc),
-      onPrimaryContainer: Color(dark ? 0xffb8ecfc : 0xff003547),
-      secondary: Color(dark ? 0xfff6a5b1 : 0xffa23e5b),
-      onSecondary: Color(dark ? 0xff591e33 : 0xffffffff),
-      secondaryContainer: Color(dark ? 0xff77334a : 0xffffdbe4),
-      onSecondaryContainer: Color(dark ? 0xffffdbe4 : 0xff5e2338),
-      tertiary: Color(dark ? 0xffb4b9fa : 0xff544c9a),
-      onTertiary: Color(dark ? 0xff28265f : 0xffffffff),
-      tertiaryContainer: Color(dark ? 0xff3d3978 : 0xffe4e2ff),
-      onTertiaryContainer: Color(dark ? 0xffe4e2ff : 0xff28265f),
-      surfaceTint: Color(dark ? 0xff7ad9f1 : 0xff005e79),
-      inversePrimary: Color(dark ? 0xff005e79 : 0xff7ad9f1),
-      primaryFixed: const Color(0xffb8ecfc),
-      primaryFixedDim: const Color(0xff7ad9f1),
-      onPrimaryFixed: const Color(0xff003547),
-      onPrimaryFixedVariant: const Color(0xff144c60),
-      secondaryFixed: const Color(0xffffdbe4),
-      secondaryFixedDim: const Color(0xfff6a5b1),
-      onSecondaryFixed: const Color(0xff5e2338),
-      onSecondaryFixedVariant: const Color(0xff77334a),
-      tertiaryFixed: const Color(0xffe4e2ff),
-      tertiaryFixedDim: const Color(0xffb4b9fa),
-      onTertiaryFixed: const Color(0xff28265f),
-      onTertiaryFixedVariant: const Color(0xff3d3978),
+      primary: Color(dark ? 0xff78d5da : 0xff006a70),
+      onPrimary: Color(dark ? 0xff00363a : 0xffffffff),
+      primaryContainer: Color(dark ? 0xff004f55 : 0xffb9eff0),
+      onPrimaryContainer: Color(dark ? 0xffb9eff0 : 0xff00363a),
+      secondary: Color(dark ? 0xffffb4a3 : 0xffa14c38),
+      onSecondary: Color(dark ? 0xff5b2117 : 0xffffffff),
+      secondaryContainer: Color(dark ? 0xff76382a : 0xffffdbd1),
+      onSecondaryContainer: Color(dark ? 0xffffdbd1 : 0xff612719),
+      tertiary: Color(dark ? 0xffcdbdfa : 0xff65558f),
+      onTertiary: Color(dark ? 0xff34255c : 0xffffffff),
+      tertiaryContainer: Color(dark ? 0xff4d3d74 : 0xffe8ddff),
+      onTertiaryContainer: Color(dark ? 0xffe8ddff : 0xff34255c),
+      surfaceTint: Color(dark ? 0xff78d5da : 0xff006a70),
+      inversePrimary: Color(dark ? 0xff006a70 : 0xff78d5da),
+      primaryFixed: const Color(0xffb9eff0),
+      primaryFixedDim: const Color(0xff78d5da),
+      onPrimaryFixed: const Color(0xff00363a),
+      onPrimaryFixedVariant: const Color(0xff004f55),
+      secondaryFixed: const Color(0xffffdbd1),
+      secondaryFixedDim: const Color(0xffffb4a3),
+      onSecondaryFixed: const Color(0xff612719),
+      onSecondaryFixedVariant: const Color(0xff76382a),
+      tertiaryFixed: const Color(0xffe8ddff),
+      tertiaryFixedDim: const Color(0xffcdbdfa),
+      onTertiaryFixed: const Color(0xff34255c),
+      onTertiaryFixedVariant: const Color(0xff4d3d74),
     );
     final effectiveScheme = highContrast
         ? scheme
         : scheme.copyWith(
-            surface: Color(dark ? 0xff101820 : 0xfff6f8fc),
-            onSurface: Color(dark ? 0xffe1ebf4 : 0xff18242e),
-            surfaceDim: Color(dark ? 0xff101820 : 0xffdce6ee),
-            surfaceBright: Color(dark ? 0xff3b4650 : 0xffffffff),
-            surfaceContainerLowest: Color(dark ? 0xff0b131a : 0xffffffff),
-            surfaceContainerLow: Color(dark ? 0xff16202a : 0xfff0f4f9),
-            surfaceContainer: Color(dark ? 0xff1b2630 : 0xffeaf0f6),
-            surfaceContainerHigh: Color(dark ? 0xff2a3843 : 0xffdce7ef),
-            surfaceContainerHighest: Color(dark ? 0xff35444f : 0xffd3e1eb),
-            onSurfaceVariant: Color(dark ? 0xffb9cbd9 : 0xff435766),
-            outline: Color(dark ? 0xff8d9eac : 0xff70818e),
-            outlineVariant: Color(dark ? 0xff425563 : 0xffb8c9d5),
+            surface: Color(dark ? 0xff101819 : 0xfff5fafa),
+            onSurface: Color(dark ? 0xffe1ebea : 0xff192324),
+            surfaceDim: Color(dark ? 0xff101819 : 0xffdde7e7),
+            surfaceBright: Color(dark ? 0xff3a4546 : 0xffffffff),
+            surfaceContainerLowest: Color(dark ? 0xff0b1314 : 0xffffffff),
+            surfaceContainerLow: Color(dark ? 0xff162122 : 0xffeff5f5),
+            surfaceContainer: Color(dark ? 0xff202c2d : 0xffe7f0f0),
+            surfaceContainerHigh: Color(dark ? 0xff293637 : 0xffdee8e9),
+            surfaceContainerHighest: Color(dark ? 0xff344243 : 0xffd5e1e2),
+            onSurfaceVariant: Color(dark ? 0xffbacbcd : 0xff465a5c),
+            outline: Color(dark ? 0xff8b9d9f : 0xff758688),
+            outlineVariant: Color(dark ? 0xff405254 : 0xffbccbcc),
             error: Color(dark ? 0xffffb4ab : 0xffba1a1a),
             onError: Color(dark ? 0xff690005 : 0xffffffff),
             errorContainer: Color(dark ? 0xff93000a : 0xffffdad6),
             onErrorContainer: Color(dark ? 0xffffdad6 : 0xff410002),
-            inverseSurface: Color(dark ? 0xffe1ebf4 : 0xff2a3843),
-            onInverseSurface: Color(dark ? 0xff253340 : 0xffedf4f9),
+            inverseSurface: Color(dark ? 0xffe1ebea : 0xff293637),
+            onInverseSurface: Color(dark ? 0xff263233 : 0xffecf3f3),
             // Keep the deprecated compatibility roles coherent as well.
             // ignore: deprecated_member_use
-            background: Color(dark ? 0xff101820 : 0xfff6f8fc),
+            background: Color(dark ? 0xff101819 : 0xfff5fafa),
             // ignore: deprecated_member_use
-            onBackground: Color(dark ? 0xffe1ebf4 : 0xff18242e),
+            onBackground: Color(dark ? 0xffe1ebea : 0xff192324),
             // ignore: deprecated_member_use
-            surfaceVariant: Color(dark ? 0xff35444f : 0xffdce7ef),
+            surfaceVariant: Color(dark ? 0xff344243 : 0xffdee8e9),
           );
     final base = ThemeData(useMaterial3: true, colorScheme: effectiveScheme);
     final text = base.textTheme.copyWith(

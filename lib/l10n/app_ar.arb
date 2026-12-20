@@ -837,5 +837,7 @@
   "notebookRemove": "هل تريد إزالة العنصر المحفوظ؟",
   "notebookSave": "حفظ في دفتر الكلمات",
   "notebookSaved": "حُفظت في دفتر الكلمات",
-  "notebookSaveFailed": "تعذّر الحفظ في دفتر الكلمات. حاول مرة أخرى."
+  "notebookSaveFailed": "تعذّر الحفظ في دفتر الكلمات. حاول مرة أخرى.",
+  "settingsExperience": "التجربة",
+  "settingsYourAccount": "حسابك"
 }

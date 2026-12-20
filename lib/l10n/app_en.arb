@@ -1068,5 +1068,7 @@
   "notebookRemove": "Remove saved item?",
   "notebookSave": "Save to Notebook",
   "notebookSaved": "Saved to Notebook",
-  "notebookSaveFailed": "Couldn’t save to Notebook. Try again."
+  "notebookSaveFailed": "Couldn’t save to Notebook. Try again.",
+  "settingsExperience": "Experience",
+  "settingsYourAccount": "Your account"
 }

@@ -14,9 +14,9 @@ import 'package:sadafm_mobile/features/settings/presentation/widgets/quiet_hours
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/device_push_tile.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
-  const AccountSettingsScreen({this.notificationsOnly = false, super.key});
+  const AccountSettingsScreen({this.category, super.key});
 
-  final bool notificationsOnly;
+  final SettingsCategory? category;
 
   @override
   ConsumerState<AccountSettingsScreen> createState() => _SettingsState();
@@ -115,93 +115,101 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final notificationsOnly = widget.notificationsOnly;
-    final voice = notificationsOnly ? null : ref.watch(liveVoiceProvider);
+    final category = widget.category;
+    final compactIndex =
+        category == null &&
+        SadaLayout.windowMode(context) == SadaWindowMode.compact;
+    final voice = category == null || category == SettingsCategory.account
+        ? ref.watch(liveVoiceProvider)
+        : null;
     final preferencesState = ref.watch(accountPreferencesProvider);
+    if (compactIndex) {
+      return Scaffold(
+        appBar: AppBar(title: Text(context.l.settings)),
+        body: SafeArea(
+          child: PageBody(
+            children: [
+              Text(
+                context.l.settingsExperience,
+                style: context.text.labelLarge,
+              ),
+              const SizedBox(height: Space.sm),
+              SettingsCategoryList(
+                categories: const [
+                  SettingsCategory.appearance,
+                  SettingsCategory.notifications,
+                ],
+                onOpen: (category) =>
+                    context.push('/settings/${category.name}'),
+              ),
+              const SizedBox(height: Space.lg),
+              Text(
+                context.l.settingsYourAccount,
+                style: context.text.labelLarge,
+              ),
+              const SizedBox(height: Space.sm),
+              SettingsCategoryList(
+                categories: const [
+                  SettingsCategory.privacy,
+                  SettingsCategory.account,
+                ],
+                onOpen: (category) =>
+                    context.push('/settings/${category.name}'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          notificationsOnly
+          category == SettingsCategory.notifications
               ? context.l.notificationSettings
-              : context.l.settings,
+              : category?.title(context) ?? context.l.settings,
         ),
       ),
       body: SafeArea(
         child: PageBody(
           children: [
-            preferencesState.when(
-              loading: () => const LinearProgressIndicator(),
-              error: (e, _) => RequestFeedback(
-                e,
-                () => ref.invalidate(accountPreferencesProvider),
-              ),
-              data: (preferences) => AccountPreferencesForm(
-                preferences: preferences,
-                isSaving: saving,
-                notificationsOnly: notificationsOnly,
-                onUpdate: update,
-                onOpenBlocked: () => context.push('/blocks'),
-                devicePush: const DevicePushTile(),
-                quietHours: QuietHoursTile(
-                  value: preferences.quietHours,
-                  enabled: !saving && !preferencesState.isLoading,
+            if (category != SettingsCategory.account)
+              preferencesState.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (e, _) => RequestFeedback(
+                  e,
+                  () => ref.invalidate(accountPreferencesProvider),
+                ),
+                data: (preferences) => AccountPreferencesForm(
+                  preferences: preferences,
+                  isSaving: saving,
+                  category: category,
+                  onUpdate: update,
+                  onOpenBlocked: () => context.push('/blocks'),
+                  devicePush: const DevicePushTile(),
+                  quietHours: QuietHoursTile(
+                    value: preferences.quietHours,
+                    enabled: !saving && !preferencesState.isLoading,
+                  ),
                 ),
               ),
-            ),
             if (voice != null) ...[
               const SizedBox(height: Space.lg),
-              SettingsSection(
-                key: const PageStorageKey('settings-account'),
-                title: context.l.settingsAccount,
-                summary: context.l.settingsAccountSummary,
-                icon: Icons.person_outline,
-                tone: context.colors.tertiaryContainer,
-                onTone: context.colors.onTertiaryContainer,
-                children: [
-                  if (preferencesState.hasValue)
-                    ListTile(
-                      leading: const Icon(Icons.settings_backup_restore),
-                      title: Text(context.l.restorePreferences),
-                      onTap: saving ? null : restorePreferences,
-                    ),
-                  if (!preferencesState.hasValue)
-                    ListTile(
-                      leading: const Icon(Icons.block),
-                      title: Text(context.l.blockedPeople),
-                      onTap: () => context.push('/blocks'),
-                    ),
-                  ListenableBuilder(
-                    listenable: voice,
-                    builder: (context, _) {
-                      if (voice.roomId == null && !voice.busy) {
-                        return FilledButton.tonal(
-                          onPressed: saving ? null : deleteAccount,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: context.colors.errorContainer,
-                            foregroundColor: context.colors.onErrorContainer,
-                          ),
-                          child: Text(context.l.deleteAccount),
-                        );
-                      }
-                      return ListTile(
-                        leading: Icon(
-                          Icons.info_outline,
-                          color: context.colors.error,
-                        ),
-                        title: Text(context.l.leaveRoomBeforeAccountDelete),
-                        trailing: voice.roomId == null
-                            ? null
-                            : TextButton(
-                                onPressed: () => context.push(
-                                  '/room/${Uri.encodeComponent(voice.roomId!)}',
-                                ),
-                                child: Text(context.l.returnRoom),
-                              ),
-                      );
-                    },
+              if (category == SettingsCategory.account)
+                Card(
+                  child: Column(
+                    children: accountActions(context, preferencesState, voice),
                   ),
-                ],
-              ),
+                )
+              else
+                SettingsSection(
+                  key: const PageStorageKey('settings-account'),
+                  title: context.l.settingsAccount,
+                  summary: context.l.settingsAccountSummary,
+                  icon: Icons.person_outline,
+                  tone: context.colors.tertiaryContainer,
+                  onTone: context.colors.onTertiaryContainer,
+                  children: accountActions(context, preferencesState, voice),
+                ),
               const SizedBox(height: Space.lg),
               const Card(
                 child: Column(
@@ -224,4 +232,50 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
       ),
     );
   }
+
+  List<Widget> accountActions(
+    BuildContext context,
+    AsyncValue<AccountPreferences> preferencesState,
+    LiveVoice voice,
+  ) => [
+    if (preferencesState.hasValue)
+      ListTile(
+        leading: const Icon(Icons.settings_backup_restore),
+        title: Text(context.l.restorePreferences),
+        onTap: saving ? null : restorePreferences,
+      ),
+    if (!preferencesState.hasValue)
+      ListTile(
+        leading: const Icon(Icons.block),
+        title: Text(context.l.blockedPeople),
+        onTap: () => context.push('/blocks'),
+      ),
+    ListenableBuilder(
+      listenable: voice,
+      builder: (context, _) {
+        if (voice.roomId == null && !voice.busy) {
+          return FilledButton.tonal(
+            onPressed: saving ? null : deleteAccount,
+            style: FilledButton.styleFrom(
+              backgroundColor: context.colors.errorContainer,
+              foregroundColor: context.colors.onErrorContainer,
+            ),
+            child: Text(context.l.deleteAccount),
+          );
+        }
+        return ListTile(
+          leading: Icon(Icons.info_outline, color: context.colors.error),
+          title: Text(context.l.leaveRoomBeforeAccountDelete),
+          trailing: voice.roomId == null
+              ? null
+              : TextButton(
+                  onPressed: () => context.push(
+                    '/room/${Uri.encodeComponent(voice.roomId!)}',
+                  ),
+                  child: Text(context.l.returnRoom),
+                ),
+        );
+      },
+    ),
+  ];
 }

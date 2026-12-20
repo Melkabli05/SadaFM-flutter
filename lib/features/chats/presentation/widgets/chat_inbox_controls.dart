@@ -68,10 +68,19 @@ class ChatInboxControls extends StatelessWidget {
                 shape: SadaShapes.large,
               ),
               child: stack
-                  ? Wrap(
-                      alignment: WrapAlignment.center,
+                  ? Column(
                       children: [
-                        for (final (i, _) in filters.indexed) option(i),
+                        for (var start = 0; start < filters.length; start += 2)
+                          Row(
+                            children: [
+                              for (var column = 0; column < 2; column++)
+                                Expanded(
+                                  child: start + column < filters.length
+                                      ? option(start + column)
+                                      : const SizedBox.shrink(),
+                                ),
+                            ],
+                          ),
                       ],
                     )
                   : Row(

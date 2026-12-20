@@ -27,6 +27,7 @@ import 'package:sadafm_mobile/features/achievements/presentation/screens/earned_
 import 'package:sadafm_mobile/features/notifications/presentation/screens/live_alerts_screen.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/settings/presentation/screens/account_settings_screen.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 
 import 'package:sadafm_mobile/features/connections/presentation/screens/blocked_members_screen.dart';
@@ -95,11 +96,11 @@ final liveRouterProvider = Provider((ref) {
             path: '/settings',
             builder: (c, s) => const AccountSettingsScreen(),
           ),
-          GoRoute(
-            path: '/settings/notifications',
-            builder: (c, s) =>
-                const AccountSettingsScreen(notificationsOnly: true),
-          ),
+          for (final section in SettingsCategory.values)
+            GoRoute(
+              path: '/settings/${section.name}',
+              builder: (c, s) => AccountSettingsScreen(category: section),
+            ),
           GoRoute(
             path: '/achievements',
             builder: (c, s) => const EarnedBadgesScreen(),
@@ -374,6 +375,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
               : ListenableBuilder(
                   listenable: voice,
                   builder: (_, _) => SadaExpressiveNavigation(
+                    showCreate: shell.currentIndex != 2,
                     destinations: items,
                     selectedIndex: shell.currentIndex,
                     onSelect: select,
