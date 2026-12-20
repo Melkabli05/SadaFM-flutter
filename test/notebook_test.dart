@@ -146,6 +146,68 @@ void main() {
     },
   );
   testWidgets(
+    'notebook source and language filters combine without new HTTP calls',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final calls = <String>[];
+      final api = _api((request) async {
+        calls.add(request.method);
+        return http.Response(
+          jsonEncode([
+            {..._saved, 'reviewedAt': DateTime.now().millisecondsSinceEpoch},
+            {
+              ..._saved,
+              'id': 'other',
+              'word': 'Bonjour',
+              'clue': 'French greeting',
+              'languageCode': 'fr',
+              'categoryLabel': 'Conversation',
+              'reviewedAt': DateTime.now().millisecondsSinceEpoch,
+            },
+          ]),
+          200,
+        );
+      });
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            notebookApiProvider.overrideWithValue(api),
+            sessionProvider.overrideWith(_Session.new),
+          ],
+          child: MaterialApp(
+            theme: SadaTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const NotebookScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2 saved items'), findsOneWidget);
+      expect(find.text('All aboard'), findsOneWidget);
+      expect(find.text('Bonjour'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Conversation'));
+      await tester.pumpAndSettle();
+      expect(find.text('All aboard'), findsNothing);
+      expect(find.text('Bonjour'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'English'));
+      await tester.pumpAndSettle();
+      expect(find.text('No matches'), findsOneWidget);
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'passengers');
+      await tester.pumpAndSettle();
+      expect(find.text('All aboard'), findsOneWidget);
+      expect(find.text('Bonjour'), findsNothing);
+      expect(calls, ['GET']);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'account change removes the previous account’s editor and private notes',
     (tester) async {
       final calls = <String>[];

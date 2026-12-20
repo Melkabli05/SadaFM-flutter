@@ -27,3 +27,23 @@ This Flutter repository contains the native Android and iOS app. The earlier v0.
 Widget tests cover expressive theme variants and semantic color contrast, a 320 dp Arabic RTL high-contrast room-discovery layout at 200% text, Android/iOS tap-target sizes, tap labels and text contrast. Adaptive tests cover the 600 dp discovery grid, 700 dp rail, 840 dp content cap, split-display hinge selection and a landscape speaker stage. Motion tests cover Android remove-animations and iOS Reduce Motion. The active-room composer is checked above a simulated keyboard inset; source and device evidence, including screenshots, is recorded in `harness/build-log.md` after execution.
 
 Local tests and controlled integration responses are not staging or production evidence. `scripts/check_release.py` remains the release gate. Private messaging staging and device checks, remote push delivery, deployed-service authorization, comparative usability results and complete iOS physical-device verification remain outside the evidence recorded for this visual pass.
+
+## Web mobile layout comparison (Angular main 12f684c)
+
+The following is a route/component implementation map for draft PR #3, not a pixel-match or release certification. Compare the web's mobile composition first, then use native navigation, safe areas, accessible Material controls and adaptive presentation. Do not copy browser-only behavior or compute missing service data on the client.
+
+| Web surface | Native layout / component work | Remaining differences or validation |
+| --- | --- | --- |
+| App shell, Rooms | Floating destination dock, Create room, daily discovery banner, language filters, room cards and persistent in-room banner | Device font / navigation inset comparison and authenticated room discovery |
+| Room creation and room | Native language sheet, compact creation, header, speaker stage, activity before audience in conversation mode, comment dock, invitation and activity surfaces | Non-quiz ready-made packs, cross-session quiz rotation, remaining accessibility descriptions and physical audio |
+| People | For you / Explore, compact identity, language context and direct actions | Web-specific relationship and country details on directory rows |
+| Connections and blocked people | Shared follower/following segments, tonal search, local filtering, paged native rows; blocked search with identity and Unblock, stacked for large type | Search covers loaded results; web's additional new/mutual-follow badges and country labels are not fully mirrored |
+| Public member | Contained identity and contact/follow controls, follow-back from confirmed social stats, live alerts sheet, About, Languages, compatibility, conversation details, verified live-room action and membership | Native copy link instead of OS sharing; current presence response supplies room ID, not title/count; no new speculative endpoint |
+| My profile | Identity, profile actions, hosting, language details, conversation details, availability and earned achievements | Additional profile controls and latest full achievement gallery comparison |
+| Notebook | Count and daily review progress, tonal search, source/language chips, metadata-first rows, local filter combination, native editor and server-confirmed review/delete | Native edit sheet instead of inline web editing; authenticated vocabulary persistence test |
+| Chats and thread | Inbox filters, compact rows, local pinning, thread bubbles, composer, actions, invitations and voice notes | Realtime invitation availability, device keyboard/voice-note and delivery comparison beyond the tested fixture states |
+| Alerts | Grouped inbox, contextual actions, swipe remove, room checks and notification settings entry | Authenticated realtime/push delivery |
+| Settings | Compact category navigation, Appearance, Notifications, Privacy, Account and quiet hours | Voice feedback and Activities personalization/favorite topics |
+| Public entry and onboarding | Native sign-in and three-step onboarding | Browser-specific marketing landing controls intentionally separate; authenticated native sign-in and device onboarding verification |
+
+Reference templates: `public-profile-page.html` blob `a667e9f284bbc1b8baafdb83b279960b3dfe4599`, `profile-connections-page.html` blob `44009931beeae6e8850fbcde3a7404eaeb51601c`, `profile-notebook-page.html` blob `f1b94402dd45fb1d807fcec5b2ad98c76525c1ba`, and `room-page.html`. The current slice follows their ordering and existing backend contracts. All new visible strings are localized in English, French and Arabic.

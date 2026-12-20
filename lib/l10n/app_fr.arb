@@ -853,5 +853,16 @@
   "notebookSaved": "Enregistré dans le carnet",
   "notebookSaveFailed": "Impossible d’enregistrer dans le carnet. Réessayez.",
   "settingsExperience": "Expérience",
-  "settingsYourAccount": "Votre compte"
+  "settingsYourAccount": "Votre compte",
+  "searchConnections": "Rechercher dans les contacts chargés",
+  "profileCompatibility": "Compatibilité",
+  "profileMatchScore": "{score} %",
+  "notebookAllItems": "Tous les éléments",
+  "notebookFilterSource": "Filtrer par source",
+  "notebookFilterLanguage": "Filtrer par langue",
+  "notebookSavedCount": "{count, plural, one{1 élément enregistré} other{{count} éléments enregistrés}}",
+  "notebookReviewProgress": "{reviewed} sur {target} révisés",
+  "notebookThinkContext": "Pensez au sens ou au contexte.",
+  "notebookNoteLabel": "Ma note",
+  "searchBlockedPeople": "Rechercher des personnes bloquées"
 }

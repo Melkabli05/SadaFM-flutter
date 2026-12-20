@@ -16,6 +16,9 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_main_content.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comments.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
@@ -179,6 +182,20 @@ void main() {
       await tester.pumpWidget(_roomApp(api: api, voice: voice));
       await tester.pumpAndSettle();
 
+      expect(
+        tester
+            .widgetList(
+              find.byWidgetPredicate(
+                (node) =>
+                    node is StageSpeakers ||
+                    node is LiveActivityPanel ||
+                    node is StagePeople,
+              ),
+            )
+            .map((node) => node.runtimeType)
+            .toList(),
+        [StageSpeakers, LiveActivityPanel, StagePeople],
+      );
       final composer = find.descendant(
         of: find.byType(RoomCommentComposer),
         matching: find.byType(TextField),

@@ -853,5 +853,16 @@
   "notebookSaved": "حُفظت في دفتر الكلمات",
   "notebookSaveFailed": "تعذّر الحفظ في دفتر الكلمات. حاول مرة أخرى.",
   "settingsExperience": "التجربة",
-  "settingsYourAccount": "حسابك"
+  "settingsYourAccount": "حسابك",
+  "searchConnections": "البحث في العلاقات المحمّلة",
+  "profileCompatibility": "التوافق",
+  "profileMatchScore": "{score}٪",
+  "notebookAllItems": "كل العناصر",
+  "notebookFilterSource": "تصفية حسب المصدر",
+  "notebookFilterLanguage": "تصفية حسب اللغة",
+  "notebookSavedCount": "{count, plural, zero{لا عناصر محفوظة} one{عنصر محفوظ واحد} two{عنصران محفوظان} few{{count} عناصر محفوظة} many{{count} عنصرًا محفوظًا} other{{count} عنصر محفوظ}}",
+  "notebookReviewProgress": "تمت مراجعة {reviewed} من {target}",
+  "notebookThinkContext": "فكّر في المعنى أو السياق.",
+  "notebookNoteLabel": "ملاحظتي",
+  "searchBlockedPeople": "البحث عن الأشخاص المحظورين"
 }

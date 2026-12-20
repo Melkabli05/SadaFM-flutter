@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -37,7 +38,25 @@ class _NotebookPage extends StatefulWidget {
 
 class _NotebookPageState extends State<_NotebookPage> {
   late Future<List<NotebookEntry>> _entries = widget.api.list();
+  final _searchController = TextEditingController();
   String _search = '';
+  String? _source, _language;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearFilters() {
+    _searchController.clear();
+    setState(() {
+      _search = '';
+      _source = null;
+      _language = null;
+    });
+  }
+
   String? _revealed;
   bool _busy = false;
 
@@ -52,10 +71,17 @@ class _NotebookPageState extends State<_NotebookPage> {
       final changed = await update();
       if (!mounted) return;
       setState(() {
-        _entries = Future.value([
+        final updated = [
           for (final entry in entries)
             if (entry.id != id) entry else ?changed,
-        ]);
+        ];
+        _entries = Future.value(updated);
+        if (!updated.any((entry) => entry.categoryLabel == _source)) {
+          _source = null;
+        }
+        if (!updated.any((entry) => entry.languageCode == _language)) {
+          _language = null;
+        }
         _revealed = null;
       });
     } catch (error) {
@@ -102,6 +128,92 @@ class _NotebookPageState extends State<_NotebookPage> {
     });
   }
 
+  String _sourceLabel(BuildContext context, String source) =>
+      source == 'Word Clue' ? context.l.wordClue : source;
+
+  Widget _filters(BuildContext context, List<NotebookEntry> entries) {
+    final sources = entries
+        .map((entry) => entry.categoryLabel)
+        .nonNulls
+        .where((value) => value.isNotEmpty)
+        .toSet();
+    final languages = entries
+        .map((entry) => entry.languageCode)
+        .nonNulls
+        .where((value) => value.isNotEmpty)
+        .toSet();
+    return Column(
+      spacing: Space.sm,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            labelText: context.l.notebookSearch,
+            suffixIcon: _search.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: context.l.clearSearch,
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _search = '');
+                    },
+                    icon: const Icon(Icons.clear),
+                  ),
+          ),
+          onChanged: (value) => setState(() => _search = value),
+        ),
+        if (sources.isNotEmpty)
+          Semantics(
+            label: context.l.notebookFilterSource,
+            container: true,
+            child: Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.xs,
+              children: [
+                ChoiceChip(
+                  label: Text(context.l.notebookAllItems),
+                  selected: _source == null,
+                  onSelected: (_) => setState(() => _source = null),
+                ),
+                for (final source in sources)
+                  ChoiceChip(
+                    label: Text(_sourceLabel(context, source)),
+                    selected: _source == source,
+                    onSelected: (selected) =>
+                        setState(() => _source = selected ? source : null),
+                  ),
+              ],
+            ),
+          ),
+        if (languages.isNotEmpty)
+          Semantics(
+            label: context.l.notebookFilterLanguage,
+            container: true,
+            child: Wrap(
+              spacing: Space.sm,
+              runSpacing: Space.xs,
+              children: [
+                ChoiceChip(
+                  label: Text(context.l.allLanguages),
+                  selected: _language == null,
+                  onSelected: (_) => setState(() => _language = null),
+                ),
+                for (final language in languages)
+                  ChoiceChip(
+                    label: Text(languageLabel(context, language)),
+                    selected: _language == language,
+                    onSelected: (selected) =>
+                        setState(() => _language = selected ? language : null),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(context.l.myNotebook)),
@@ -121,30 +233,34 @@ class _NotebookPageState extends State<_NotebookPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (entries.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(Space.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.bookmark_border, color: context.colors.primary),
-                    const SizedBox(height: Space.sm),
-                    Text(
-                      context.l.notebookEmpty,
-                      style: context.text.titleLarge,
-                    ),
-                    const SizedBox(height: Space.sm),
-                    Text(
-                      context.l.notebookEmptyHint,
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
+            return PageBody(
+              children: [
+                EmptyContent(
+                  icon: Icons.bookmark_border,
+                  text: context.l.notebookEmpty,
+                  action: Column(
+                    spacing: Space.sm,
+                    children: [
+                      Text(
+                        context.l.notebookEmptyHint,
+                        textAlign: TextAlign.center,
+                      ),
+                      FilledButton.tonal(
+                        onPressed: () => context.go('/rooms'),
+                        child: Text(context.l.rooms),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
             );
           }
+          final query = _search.trim().toLowerCase();
           final filtered = entries.where((entry) {
-            final query = _search.trim().toLowerCase();
+            if (_source != null && entry.categoryLabel != _source) return false;
+            if (_language != null && entry.languageCode != _language) {
+              return false;
+            }
             return [
               entry.word,
               entry.clue,
@@ -153,88 +269,179 @@ class _NotebookPageState extends State<_NotebookPage> {
               entry.languageCode,
             ].any((text) => text?.toLowerCase().contains(query) ?? false);
           }).toList();
-          return CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.all(Space.lg),
-                sliver: SliverList.list(
-                  children: [
-                    _reviewCard(context, entries),
-                    const SizedBox(height: Space.lg),
-                    TextField(
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.search),
-                        labelText: context.l.notebookSearch,
-                      ),
-                      onChanged: (value) => setState(() => _search = value),
+          return LayoutBuilder(
+            builder: (context, bounds) {
+              final inset = SadaLayout.pageInset(bounds.maxWidth);
+              return CustomScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(
+                      inset,
+                      Space.sm,
+                      inset,
+                      Space.md,
                     ),
-                    if (filtered.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(Space.lg),
-                        child: Text(
-                          context.l.notebookNoMatches,
-                          textAlign: TextAlign.center,
+                    sliver: SliverList.list(
+                      children: [
+                        Text(
+                          context.l.notebookSavedCount(entries.length),
+                          style: context.text.bodyMedium?.copyWith(
+                            color: context.colors.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.lg,
-                  0,
-                  Space.lg,
-                  Space.lg,
-                ),
-                sliver: SliverList.builder(
-                  itemCount: filtered.length,
-                  itemBuilder: (context, index) {
-                    final entry = filtered[index];
-                    final metadata = [
-                      if (entry.languageCode case final language?
-                          when language.isNotEmpty)
-                        languageLabel(context, language),
-                      if (entry.categoryLabel case final category?
-                          when category.isNotEmpty)
-                        category == 'Word Clue' ? context.l.wordClue : category,
-                    ].join(' · ');
-                    return Card(
-                      child: ListTile(
-                        title: Text(entry.word),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        const SizedBox(height: Space.sm),
+                        _reviewCard(context, entries),
+                        const SizedBox(height: Space.md),
+                        _filters(context, entries),
+                        if (filtered.isEmpty)
+                          EmptyContent(
+                            icon: Icons.search_off,
+                            text: context.l.notebookNoMatches,
+                            action: TextButton(
+                              onPressed: _clearFilters,
+                              child: Text(context.l.clearFilters),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(inset, 0, inset, Space.xl),
+                    sliver: SliverList.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final entry = filtered[index];
+                        final muted = context.text.labelMedium?.copyWith(
+                          color: context.colors.onSurfaceVariant,
+                        );
+                        return Column(
                           children: [
-                            if (metadata.isNotEmpty)
-                              Text(metadata, style: context.text.labelMedium),
-                            if (entry.clue.isNotEmpty) Text(entry.clue),
-                            if (entry.personalNote case final note?
-                                when note.isNotEmpty)
-                              Text(note),
-                          ],
-                        ),
-                        trailing: PopupMenuButton<_EntryAction>(
-                          enabled: !_busy,
-                          onSelected: (action) => switch (action) {
-                            _EntryAction.edit => _edit(entries, entry),
-                            _EntryAction.remove => _remove(entries, entry),
-                          },
-                          itemBuilder: (context) => [
-                            PopupMenuItem(
-                              value: _EntryAction.edit,
-                              child: Text(context.l.notebookEdit),
+                            if (index > 0)
+                              Divider(
+                                height: 1,
+                                color: context.colors.outlineVariant,
+                              ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: Space.md,
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      spacing: Space.xs,
+                                      children: [
+                                        Wrap(
+                                          spacing: Space.sm,
+                                          runSpacing: Space.xs,
+                                          children: [
+                                            if (entry.categoryLabel
+                                                case final source?
+                                                when source.isNotEmpty)
+                                              Text(
+                                                _sourceLabel(context, source),
+                                                style: context.text.labelMedium
+                                                    ?.copyWith(
+                                                      color: context
+                                                          .colors
+                                                          .primary,
+                                                    ),
+                                              ),
+                                            if (entry.languageCode
+                                                case final language?
+                                                when language.isNotEmpty)
+                                              Text(
+                                                languageLabel(
+                                                  context,
+                                                  language,
+                                                ),
+                                                style: muted,
+                                              ),
+                                            Text(
+                                              MaterialLocalizations.of(
+                                                context,
+                                              ).formatShortMonthDay(
+                                                DateTime.fromMillisecondsSinceEpoch(
+                                                  entry.savedAt,
+                                                ),
+                                              ),
+                                              style: muted,
+                                            ),
+                                          ],
+                                        ),
+                                        Text(
+                                          entry.word,
+                                          style: context.text.titleMedium,
+                                        ),
+                                        if (entry.clue.isNotEmpty)
+                                          Text(
+                                            entry.clue,
+                                            style: context.text.bodyMedium
+                                                ?.copyWith(
+                                                  color: context
+                                                      .colors
+                                                      .onSurfaceVariant,
+                                                ),
+                                          ),
+                                        if (entry.personalNote case final note?
+                                            when note.isNotEmpty)
+                                          Text.rich(
+                                            TextSpan(
+                                              children: [
+                                                TextSpan(
+                                                  text:
+                                                      '${context.l.notebookNoteLabel}: ',
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                                TextSpan(text: note),
+                                              ],
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  PopupMenuButton<_EntryAction>(
+                                    tooltip: context.l.moreActions,
+                                    enabled: !_busy,
+                                    onSelected: (action) => switch (action) {
+                                      _EntryAction.edit => _edit(
+                                        entries,
+                                        entry,
+                                      ),
+                                      _EntryAction.remove => _remove(
+                                        entries,
+                                        entry,
+                                      ),
+                                    },
+                                    itemBuilder: (context) => [
+                                      PopupMenuItem(
+                                        value: _EntryAction.edit,
+                                        child: Text(context.l.notebookEdit),
+                                      ),
+                                      PopupMenuItem(
+                                        value: _EntryAction.remove,
+                                        child: Text(context.l.remove),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
-                            PopupMenuItem(
-                              value: _EntryAction.remove,
-                              child: Text(context.l.remove),
-                            ),
                           ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              );
+            },
           );
         },
       ),
@@ -260,7 +467,8 @@ class _NotebookPageState extends State<_NotebookPage> {
     final entry = reviewed == target ? null : pending.first;
     final revealed = entry != null && entry.id == _revealed;
     return Card(
-      color: context.colors.tertiaryContainer,
+      margin: EdgeInsets.zero,
+      color: context.colors.surfaceContainerLow,
       child: Padding(
         padding: const EdgeInsets.all(Space.lg),
         child: Column(
@@ -270,16 +478,27 @@ class _NotebookPageState extends State<_NotebookPage> {
               context.l.notebookTodayReview,
               style: context.text.titleMedium,
             ),
+            Text(
+              context.l.notebookReviewProgress(reviewed, target),
+              style: context.text.bodySmall,
+            ),
+            const SizedBox(height: Space.sm),
+            LinearProgressIndicator(
+              value: reviewed / target,
+              semanticsLabel: context.l.notebookTodayReview,
+            ),
             const SizedBox(height: Space.sm),
             if (entry == null)
               Text(context.l.notebookReviewComplete)
             else ...[
-              LinearProgressIndicator(
-                value: reviewed / target,
-                semanticsLabel: context.l.notebookTodayReview,
-              ),
-              const SizedBox(height: Space.sm),
               Text(entry.word, style: context.text.headlineSmall),
+              if (!revealed)
+                Text(
+                  context.l.notebookThinkContext,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ),
               if (revealed) ...[
                 if (entry.clue.isNotEmpty) Text(entry.clue),
                 if (entry.personalNote case final note? when note.isNotEmpty)
@@ -288,27 +507,25 @@ class _NotebookPageState extends State<_NotebookPage> {
                   Text(context.l.notebookMissingContext),
               ],
               const SizedBox(height: Space.sm),
-              FilledButton.tonal(
-                style: context.tonalActionStyle,
-                onPressed: _busy
-                    ? null
-                    : () async {
-                        if (revealed) {
-                          await _mutate(
-                            entries,
-                            entry.id,
-                            () => widget.api.review(entry.id),
-                          );
-                        } else {
-                          setState(() => _revealed = entry.id);
-                        }
-                      },
-                child: Text(
-                  revealed
-                      ? context.l.notebookMarkReviewed
-                      : context.l.notebookShowContext,
+              if (revealed)
+                FilledButton(
+                  onPressed: _busy
+                      ? null
+                      : () => _mutate(
+                          entries,
+                          entry.id,
+                          () => widget.api.review(entry.id),
+                        ),
+                  child: Text(context.l.notebookMarkReviewed),
+                )
+              else
+                FilledButton.tonal(
+                  style: context.tonalActionStyle,
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _revealed = entry.id),
+                  child: Text(context.l.notebookShowContext),
                 ),
-              ),
             ],
           ],
         ),

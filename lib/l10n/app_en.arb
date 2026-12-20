@@ -1084,5 +1084,19 @@
   "notebookSaved": "Saved to Notebook",
   "notebookSaveFailed": "Couldn’t save to Notebook. Try again.",
   "settingsExperience": "Experience",
-  "settingsYourAccount": "Your account"
+  "settingsYourAccount": "Your account",
+  "searchConnections": "Search loaded connections",
+  "profileCompatibility": "Compatibility",
+  "profileMatchScore": "{score}%",
+  "notebookAllItems": "All items",
+  "notebookFilterSource": "Filter by source",
+  "notebookFilterLanguage": "Filter by language",
+  "notebookSavedCount": "{count, plural, one{1 saved item} other{{count} saved items}}",
+  "notebookReviewProgress": "{reviewed} of {target} reviewed",
+  "notebookThinkContext": "Think of the meaning or context.",
+  "notebookNoteLabel": "My note",
+  "@profileMatchScore": {"placeholders": {"score": {"type": "int"}}},
+  "@notebookSavedCount": {"placeholders": {"count": {"type": "int"}}},
+  "@notebookReviewProgress": {"placeholders": {"reviewed": {"type": "int"}, "target": {"type": "int"}}},
+  "searchBlockedPeople": "Search blocked people"
 }
