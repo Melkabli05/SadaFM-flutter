@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/language_picker.dart';
@@ -28,6 +29,19 @@ const _roomTopicOptions = [
   'Work & study',
   'News & ideas',
 ];
+(IconData, SadaAccent) _topicStyle(String topic) => switch (topic) {
+  'Just chatting' => (Icons.chat_bubble_outline, SadaAccent.ocean),
+  'Daily life' => (Icons.wb_sunny_outlined, SadaAccent.amber),
+  'Travel & culture' => (Icons.flight_takeoff_outlined, SadaAccent.dailyBlue),
+  'Food & cooking' => (Icons.restaurant_outlined, SadaAccent.coral),
+  'Movies & books' => (Icons.menu_book_outlined, SadaAccent.lavender),
+  'Music & hobbies' => (Icons.music_note_outlined, SadaAccent.rose),
+  'Pronunciation' => (Icons.record_voice_over_outlined, SadaAccent.positive),
+  'Grammar & vocabulary' => (Icons.translate_outlined, SadaAccent.periwinkle),
+  'Work & study' => (Icons.school_outlined, SadaAccent.ocean),
+  'News & ideas' => (Icons.lightbulb_outline, SadaAccent.amber),
+  _ => (Icons.forum_outlined, SadaAccent.ocean),
+};
 const _defaultStageSeats = 8;
 const _minimumStageSeats = 2;
 const _maximumStageSeats = 12;
@@ -473,22 +487,15 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                             runSpacing: Space.xs,
                             children: [
                               for (final option in topicOptions)
-                                ChoiceChip(
+                                _ExpressiveTopicChip(
                                   key: ValueKey('create-room-topic-$option'),
-                                  label: Text(option),
+                                  label: option,
                                   selected: option == _selectedTopic,
-                                  selectedColor: colors.primaryContainer,
-                                  shape: SadaShapes.pill,
-                                  side: BorderSide(
-                                    color: option == _selectedTopic
-                                        ? colors.primary
-                                        : colors.outlineVariant,
-                                  ),
-                                  onSelected: enabled
-                                      ? (_) => setState(
-                                          () => _selectedTopic = option,
-                                        )
-                                      : null,
+                                  enabled: enabled,
+                                  onTap: () {
+                                    HapticFeedback.selectionClick();
+                                    setState(() => _selectedTopic = option);
+                                  },
                                 ),
                             ],
                           ),
@@ -992,4 +999,103 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       value != null &&
       value >= _minimumStageSeats &&
       value <= _maximumStageSeats;
+}
+
+class _ExpressiveTopicChip extends StatelessWidget {
+  const _ExpressiveTopicChip({
+    required this.label,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final (icon, accent) = _topicStyle(label);
+    final tone = accent.colors(colors);
+    final reduceMotion = SadaMotion.shouldReduceMotion(context);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(selected ? 999 : 14),
+      side: BorderSide(
+        color: selected
+            ? tone.ink
+            : colors.outlineVariant.withValues(alpha: 0.7),
+        width: selected ? 1.5 : 1,
+      ),
+    );
+    final duration = reduceMotion ? Duration.zero : SadaMotion.standard;
+    final foreground = selected ? tone.onContainer : colors.onSurfaceVariant;
+    final iconColor = selected ? tone.ink : tone.ink.withValues(alpha: 0.8);
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      label: label,
+      child: ExcludeSemantics(
+        child: AnimatedScale(
+          scale: selected && !reduceMotion ? 1.02 : 1.0,
+          duration: duration,
+          curve: SadaMotion.spatialCurve,
+          child: AnimatedContainer(
+            duration: duration,
+            curve: SadaMotion.spatialCurve,
+            decoration: ShapeDecoration(
+              color: selected ? tone.container : colors.surfaceContainerLowest,
+              shape: shape,
+            ),
+            child: Material(
+              color: Colors.transparent,
+              shape: shape,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                customBorder: shape,
+                onTap: enabled ? onTap : null,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: Space.xxxxl),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Space.md,
+                      vertical: Space.sm,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: Space.xs + 2,
+                      children: [
+                        Icon(
+                          selected ? Icons.check_rounded : icon,
+                          size: 18,
+                          color: iconColor,
+                        ),
+                        Flexible(
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.labelLarge?.copyWith(
+                              color: foreground,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

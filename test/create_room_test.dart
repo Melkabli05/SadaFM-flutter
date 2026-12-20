@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flag/flag.dart' as flag_package;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:ui' show Tristate;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -803,11 +804,12 @@ void main() {
     );
     expect(
       tester
-          .widget<ChoiceChip>(
+          .getSemantics(
             find.byKey(const ValueKey('create-room-topic-Food & cooking')),
           )
-          .selected,
-      isTrue,
+          .flagsCollection
+          .isSelected,
+      Tristate.isTrue,
     );
     expect(
       find.descendant(
