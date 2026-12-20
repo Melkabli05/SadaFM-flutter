@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/semantics.dart' show SemanticsRole;
+import 'package:flutter/services.dart' show HapticFeedback;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -88,7 +89,7 @@ class _OneShotBadgeEntranceState extends State<_OneShotBadgeEntrance>
 }
 
 /// Presentation only. Branch selection and Create are owned by the app shell.
-class SadaExpressiveNavigation extends StatelessWidget {
+class SadaExpressiveNavigation extends StatefulWidget {
   const SadaExpressiveNavigation({
     required this.destinations,
     required this.selectedIndex,
@@ -115,6 +116,105 @@ class SadaExpressiveNavigation extends StatelessWidget {
   static const createShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(SadaRadii.textField)),
   );
+  static const _pressDuration = Duration(milliseconds: 80);
+  static const _selectionDuration = Duration(milliseconds: 220);
+  static const _minCommitDrag = 12.0;
+
+  @override
+  State<SadaExpressiveNavigation> createState() =>
+      _SadaExpressiveNavigationState();
+}
+
+class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
+  final _capsuleKey = GlobalKey();
+  int? _previewIndex;
+  double _dragTotalDelta = 0;
+  bool _dragCancelled = false;
+
+  void _commitSelection(int index) {
+    if (index == widget.selectedIndex) return;
+    HapticFeedback.selectionClick();
+    widget.onSelect(index);
+  }
+
+  int? _indexAtLocalDx(double dx, double width) {
+    final count = widget.destinations.length;
+    if (count == 0 || width <= 0) return null;
+    final ratio = (dx / width).clamp(0.0, 0.9999);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final visualIndex = (ratio * count).floor();
+    return isRtl ? (count - 1 - visualIndex) : visualIndex;
+  }
+
+  void _onDragStart(DragStartDetails details) {
+    final box = _capsuleKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    _dragTotalDelta = 0;
+    _dragCancelled = false;
+    final index = _indexAtLocalDx(details.localPosition.dx, box.size.width);
+    if (_previewIndex != index) {
+      setState(() => _previewIndex = index);
+    }
+  }
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    final box = _capsuleKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    _dragTotalDelta += details.delta.dx;
+    final pos = details.localPosition;
+    // Cancel if the finger drifts off the bar vertically or horizontally.
+    if (pos.dy < -Space.xl ||
+        pos.dy > box.size.height + Space.xl ||
+        pos.dx < -Space.md ||
+        pos.dx > box.size.width + Space.md) {
+      if (!_dragCancelled || _previewIndex != null) {
+        setState(() {
+          _dragCancelled = true;
+          _previewIndex = null;
+        });
+      }
+      return;
+    }
+    _dragCancelled = false;
+    final index = _indexAtLocalDx(pos.dx, box.size.width);
+    if (_previewIndex != index) {
+      setState(() => _previewIndex = index);
+    }
+  }
+
+  void _onDragCancel() {
+    if (_previewIndex != null || !_dragCancelled) {
+      setState(() {
+        _dragCancelled = true;
+        _previewIndex = null;
+      });
+    }
+    _dragTotalDelta = 0;
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    final target = _previewIndex;
+    final deliberate = _dragTotalDelta.abs() >= SadaExpressiveNavigation._minCommitDrag;
+    final shouldCommit =
+        !_dragCancelled && deliberate && target != null && target != widget.selectedIndex;
+    setState(() {
+      _previewIndex = null;
+      _dragCancelled = false;
+      _dragTotalDelta = 0;
+    });
+    if (shouldCommit) {
+      _commitSelection(target);
+    }
+  }
+
+  List<({String label, String? hint, Widget icon, Widget selectedIcon})>
+  get destinations => widget.destinations;
+  int get selectedIndex => widget.selectedIndex;
+  String get createLabel => widget.createLabel;
+  VoidCallback? get onCreate => widget.onCreate;
+  bool get showCreate => widget.showCreate;
+  bool get capsuleTucked => widget.capsuleTucked;
+  ValueChanged<bool>? get onCapsuleFocusChanged => widget.onCapsuleFocusChanged;
 
   double _maxLabelWidth(BuildContext context, TextStyle? style) {
     var maxWidth = 0.0;
@@ -148,11 +248,10 @@ class SadaExpressiveNavigation extends StatelessWidget {
         rowHeight = 0;
       }
     }
-    return total + (showCreate ? createExtent + Space.sm : 0) + Space.xs * 4;
+    return total +
+        (showCreate ? SadaExpressiveNavigation.createExtent + Space.sm : 0) +
+        Space.xs * 4;
   }
-
-  static const _pressDuration = Duration(milliseconds: 80);
-  static const _selectionDuration = Duration(milliseconds: 220);
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +285,15 @@ class SadaExpressiveNavigation extends StatelessWidget {
                   ? Duration.zero
                   : Duration(milliseconds: effectiveTucked ? 140 : 200),
               curve: animCurve,
-              child: child,
+              child: GestureDetector(
+                key: _capsuleKey,
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragStart: _onDragStart,
+                onHorizontalDragUpdate: _onDragUpdate,
+                onHorizontalDragEnd: _onDragEnd,
+                onHorizontalDragCancel: _onDragCancel,
+                child: child,
+              ),
             ),
           ),
         ),
@@ -194,14 +301,14 @@ class SadaExpressiveNavigation extends StatelessWidget {
     );
 
     final create = SizedBox.square(
-      dimension: createExtent,
+      dimension: SadaExpressiveNavigation.createExtent,
       child: IconButton.filled(
         key: const ValueKey('sada-nav-create'),
         tooltip: createLabel,
         onPressed: onCreate,
         icon: const Icon(Icons.add, size: 28),
         style: IconButton.styleFrom(
-          shape: createShape,
+          shape: SadaExpressiveNavigation.createShape,
           backgroundColor: context.colors.primary,
           foregroundColor: context.colors.onPrimary,
         ),
@@ -227,7 +334,10 @@ class SadaExpressiveNavigation extends StatelessWidget {
                 final innerPadding = Space.xs * 2;
                 final fullWidth = bounds.maxWidth - innerPadding;
                 final inlineWidth =
-                    fullWidth - (showCreate ? createExtent + Space.sm : 0);
+                    fullWidth -
+                    (showCreate
+                        ? SadaExpressiveNavigation.createExtent + Space.sm
+                        : 0);
                 final inline =
                     (inlineWidth - extra) / destinations.length >=
                     Space.xxxl + Space.xs;
@@ -349,7 +459,7 @@ class SadaExpressiveNavigation extends StatelessWidget {
                               key: ValueKey('sada-nav-motion-$i'),
                               duration: SadaMotion.duration(
                                 context,
-                                _selectionDuration,
+                                SadaExpressiveNavigation._selectionDuration,
                               ),
                               curve: SadaMotion.spatialCurve,
                               tween: Tween(
@@ -420,7 +530,8 @@ class SadaExpressiveNavigation extends StatelessWidget {
     index: index,
     destination: destinations[index],
     selected: index == selectedIndex,
-    onSelect: onSelect,
+    previewed: _previewIndex == index && index != selectedIndex,
+    onSelect: _commitSelection,
     labeled: labeled,
     labelProgress: labelProgress,
     labelWidth: labelWidth,
@@ -433,6 +544,7 @@ class _NavDestinationTile extends StatefulWidget {
     required this.destination,
     required this.selected,
     required this.onSelect,
+    this.previewed = false,
     this.labeled = false,
     this.labelProgress = 0,
     this.labelWidth = 0,
@@ -442,6 +554,7 @@ class _NavDestinationTile extends StatefulWidget {
   final ({String label, String? hint, Widget icon, Widget selectedIcon})
   destination;
   final bool selected;
+  final bool previewed;
   final ValueChanged<int> onSelect;
   final bool labeled;
   final double labelProgress;
@@ -566,14 +679,25 @@ class _NavDestinationTileState extends State<_NavDestinationTile> {
             fit: StackFit.passthrough,
             children: [
               // Local aqua pill: fades out on old tab, gently expands in on new tab.
+              // Also shows a soft preview highlight when dragging across the capsule.
               Positioned.fill(
                 child: IgnorePointer(
                   child: AnimatedOpacity(
-                    opacity: selected ? 1.0 : 0.0,
-                    duration: selectionDuration,
+                    opacity: selected
+                        ? 1.0
+                        : widget.previewed
+                        ? 0.45
+                        : 0.0,
+                    duration: widget.previewed
+                        ? (reduceMotion
+                              ? Duration.zero
+                              : SadaExpressiveNavigation._pressDuration)
+                        : selectionDuration,
                     curve: SadaMotion.effectsCurve,
                     child: AnimatedScale(
-                      scale: selected || reduceMotion ? 1.0 : 0.92,
+                      scale: selected || widget.previewed || reduceMotion
+                          ? 1.0
+                          : 0.92,
                       duration: selectionDuration,
                       curve: SadaMotion.spatialCurve,
                       child: DecoratedBox(
