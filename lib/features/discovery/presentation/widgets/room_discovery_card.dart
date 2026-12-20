@@ -303,7 +303,7 @@ class RoomDiscoveryCard extends StatelessWidget {
                         header: true,
                         child: Text(
                           room.title,
-                          maxLines: largeText ? null : 2,
+                          maxLines: largeText ? null : 1,
                           overflow: largeText ? null : TextOverflow.ellipsis,
                           style: context.text.roomTitle?.copyWith(
                             color: titleColor,
