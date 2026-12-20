@@ -7,63 +7,88 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/widgets/follow_button.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/screens/rooms_screen.dart';
 import 'package:sadafm_mobile/features/people/data/demo_people.dart';
 import 'package:sadafm_mobile/features/people/models/person.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
+import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
+import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
-typedef _PersonMeta = ({String learning, String bio, bool online, String? liveRoom});
+typedef _PersonMeta = ({
+  String learning,
+  String bio,
+  bool online,
+  String? liveRoomId,
+  String? liveRoomRole,
+});
 
 const _demoMeta = <String, _PersonMeta>{
   'chadia': (
     learning: 'en',
-    bio: 'Practicing everyday conversation & travel idioms',
+    bio: 'Everyday conversation & travel idioms',
     online: true,
-    liveRoom: 'English practice',
+    liveRoomId: 'english',
+    liveRoomRole: 'Host',
   ),
   'negan': (
     learning: 'fr',
-    bio: 'Book lover · happy to swap Arabic & French tips',
+    bio: 'Books · happy to swap Arabic & French tips',
     online: true,
-    liveRoom: null,
+    liveRoomId: null,
+    liveRoomRole: null,
   ),
   'imane': (
     learning: 'en',
-    bio: 'Pronunciation fan and slow shadowing partner',
+    bio: 'Pronunciation & slow shadowing partner',
     online: true,
-    liveRoom: null,
+    liveRoomId: null,
+    liveRoomRole: null,
   ),
   'adam': (
     learning: 'fr',
     bio: 'Coffee, cinema, and casual evening chats',
     online: false,
-    liveRoom: null,
+    liveRoomId: null,
+    liveRoomRole: null,
   ),
   'nora': (
     learning: 'ar',
-    bio: 'Teaching French · learning Moroccan Darija & MSA',
+    bio: 'Teaching French · learning Moroccan Darija',
     online: true,
-    liveRoom: null,
+    liveRoomId: null,
+    liveRoomRole: null,
   ),
   'omar': (
     learning: 'es',
-    bio: 'Hosting travel stories & food swaps every week',
+    bio: 'Travel stories & food swaps every week',
     online: true,
-    liveRoom: 'Travel stories',
+    liveRoomId: 'full-stage',
+    liveRoomRole: 'Host',
   ),
   'sarah': (
     learning: 'ar',
     bio: 'Short stories, music, and friendly corrections',
     online: false,
-    liveRoom: null,
+    liveRoomId: null,
+    liveRoomRole: null,
   ),
   'lina': (
     learning: 'en',
     bio: 'Charlas relajadas sobre comida y cultura',
     online: false,
-    liveRoom: null,
+    liveRoomId: null,
+    liveRoomRole: null,
   ),
 };
+
+DemoRoom? _findLiveRoom(String? roomId) {
+  if (roomId == null) return null;
+  for (final r in demoRooms) {
+    if (r.id == roomId) return r;
+  }
+  return null;
+}
 
 class PeopleScreen extends ConsumerStatefulWidget {
   const PeopleScreen({super.key});
@@ -76,6 +101,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
 
   Future<void> _openProfile(Person p) {
     final meta = _demoMeta[p.id];
+    final liveRoom = _findLiveRoom(meta?.liveRoomId);
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -97,7 +123,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                 name: p.name,
                 radius: 42,
                 online: meta?.online ?? false,
-                inRoom: meta?.liveRoom != null,
+                inRoom: liveRoom != null,
               ),
               const SizedBox(height: Space.md),
               Text(
@@ -106,27 +132,10 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   c,
                 ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
-              if (meta?.liveRoom case final roomTitle?) ...[
-                const SizedBox(height: Space.xs),
-                SadaStatusCue(
-                  icon: Icons.graphic_eq,
-                  label: roomTitle,
-                  color: SadaAccent.ocean.colors(c.colors).ink,
-                ),
-              ],
               const SizedBox(height: Space.sm),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: Space.xs,
-                runSpacing: Space.xs,
-                children: [
-                  _LanguageFlagPill(language: p.language),
-                  if (meta != null)
-                    _LanguageFlagPill(
-                      language: meta.learning,
-                      secondary: true,
-                    ),
-                ],
+              _LanguageExchangePair(
+                spoken: p.language,
+                learning: meta?.learning,
               ),
               if (meta?.bio case final bio?) ...[
                 const SizedBox(height: Space.md),
@@ -136,6 +145,17 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   style: c.text.bodyMedium?.copyWith(
                     color: c.colors.onSurfaceVariant,
                   ),
+                ),
+              ],
+              if (liveRoom != null) ...[
+                const SizedBox(height: Space.md),
+                _LiveRoomPeekButton(
+                  roomTitle: liveRoom.title,
+                  role: meta?.liveRoomRole,
+                  onTap: () {
+                    Navigator.pop(c);
+                    joinDemoRoom(context, ref, liveRoom);
+                  },
                 ),
               ],
               const SizedBox(height: Space.lg),
@@ -239,17 +259,19 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               _SectionHeader(
                 title: 'Active now',
                 count: onlineNow.length,
-                accentColor: SadaAccent.positive.colors(colors).ink,
+                dotColor: SadaAccent.positive.colors(colors).ink,
               ),
               const SizedBox(height: Space.sm),
               for (final p in onlineNow)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Space.sm + 2),
-                  child: _ExpressivePersonCard(
+                  child: _PartnerCard(
                     person: p,
                     meta: _demoMeta[p.id],
+                    liveRoom: _findLiveRoom(_demoMeta[p.id]?.liveRoomId),
                     onOpenProfile: () => _openProfile(p),
                     onMessage: () => context.push('/chat/${p.id}'),
+                    onJoinRoom: (room) => joinDemoRoom(context, ref, room),
                     trailing: FollowButton(userId: p.id),
                   ),
                 ),
@@ -259,17 +281,19 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               _SectionHeader(
                 title: 'More partners',
                 count: others.length,
-                accentColor: colors.onSurfaceVariant,
+                dotColor: null,
               ),
               const SizedBox(height: Space.sm),
               for (final p in others)
                 Padding(
                   padding: const EdgeInsets.only(bottom: Space.sm + 2),
-                  child: _ExpressivePersonCard(
+                  child: _PartnerCard(
                     person: p,
                     meta: _demoMeta[p.id],
+                    liveRoom: _findLiveRoom(_demoMeta[p.id]?.liveRoomId),
                     onOpenProfile: () => _openProfile(p),
                     onMessage: () => context.push('/chat/${p.id}'),
+                    onJoinRoom: (room) => joinDemoRoom(context, ref, room),
                     trailing: FollowButton(userId: p.id),
                   ),
                 ),
@@ -285,17 +309,22 @@ class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.title,
     required this.count,
-    required this.accentColor,
+    required this.dotColor,
   });
 
   final String title;
   final int count;
-  final Color accentColor;
+  final Color? dotColor;
 
   @override
   Widget build(BuildContext context) => Row(
-    spacing: Space.sm,
+    spacing: Space.xs + 2,
     children: [
+      if (dotColor case final color?)
+        DecoratedBox(
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          child: const SizedBox.square(dimension: 8),
+        ),
       Text(
         title,
         style: context.text.titleSmall?.copyWith(
@@ -303,24 +332,12 @@ class _SectionHeader extends StatelessWidget {
           color: context.colors.onSurface,
         ),
       ),
-      DecoratedBox(
-        decoration: ShapeDecoration(
-          color: context.colors.surfaceContainerHighest,
-          shape: SadaShapes.pill,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.sm,
-            vertical: 2,
-          ),
-          child: Text(
-            '$count',
-            style: context.text.labelSmall?.copyWith(
-              color: accentColor,
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
+      Text(
+        '$count',
+        style: context.text.labelMedium?.copyWith(
+          color: context.colors.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     ],
@@ -476,31 +493,123 @@ class _PresenceAvatar extends StatelessWidget {
   }
 }
 
-class _ExpressivePersonCard extends StatelessWidget {
-  const _ExpressivePersonCard({
+/// HelloTalk-style mutual language pairing: `🇫🇷 French  ⇄  🇬🇧 English`.
+class _LanguageExchangePair extends StatelessWidget {
+  const _LanguageExchangePair({required this.spoken, required this.learning});
+
+  final String spoken;
+  final String? learning;
+
+  @override
+  Widget build(BuildContext context) {
+    final learningCode = learning;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: Space.xs,
+      runSpacing: Space.xs,
+      children: [
+        _LanguageFlagPill(language: spoken),
+        if (learningCode != null) ...[
+          Icon(
+            Icons.swap_horiz_rounded,
+            size: 16,
+            color: context.colors.onSurfaceVariant,
+          ),
+          _LanguageFlagPill(language: learningCode, secondary: true),
+        ],
+      ],
+    );
+  }
+}
+
+/// Clubhouse-style tappable peek into the friend's current live room.
+class _LiveRoomPeekButton extends StatelessWidget {
+  const _LiveRoomPeekButton({
+    required this.roomTitle,
+    required this.role,
+    required this.onTap,
+  });
+
+  final String roomTitle;
+  final String? role;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final ocean = SadaAccent.ocean.colors(context.colors);
+    final label = role == null ? roomTitle : '$role · $roomTitle';
+    return Material(
+      color: ocean.container,
+      shape: SadaShapes.pill,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        customBorder: SadaShapes.pill,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.sm + 2,
+            vertical: Space.xs + 2,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: Space.xs + 2,
+            children: [
+              Icon(Icons.graphic_eq, size: 15, color: ocean.ink),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.labelMedium?.copyWith(
+                    color: ocean.onContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                context.l.join,
+                style: context.text.labelMedium?.copyWith(
+                  color: ocean.ink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PartnerCard extends StatelessWidget {
+  const _PartnerCard({
     required this.person,
     required this.meta,
+    required this.liveRoom,
     required this.onOpenProfile,
     required this.onMessage,
+    required this.onJoinRoom,
     required this.trailing,
   });
 
   final Person person;
   final _PersonMeta? meta;
+  final DemoRoom? liveRoom;
   final VoidCallback onOpenProfile;
   final VoidCallback onMessage;
+  final ValueChanged<DemoRoom> onJoinRoom;
   final Widget trailing;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final ocean = SadaAccent.ocean.colors(colors);
-    final inRoom = meta?.liveRoom != null;
+    final inRoom = liveRoom != null;
     final cardShape = RoundedRectangleBorder(
       borderRadius: const BorderRadius.all(Radius.circular(24)),
       side: BorderSide(
         color: inRoom
-            ? ocean.ink.withValues(alpha: 0.4)
+            ? ocean.ink.withValues(alpha: 0.45)
             : colors.outlineVariant.withValues(alpha: 0.35),
         width: inRoom ? 1.25 : 1,
       ),
@@ -534,45 +643,18 @@ class _ExpressivePersonCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          spacing: Space.xs,
-                          children: [
-                            Flexible(
-                              child: Text(
-                                person.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.text.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                            if (meta?.liveRoom case final roomTitle?)
-                              Flexible(
-                                child: Text(
-                                  '· $roomTitle',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.text.labelSmall?.copyWith(
-                                    color: ocean.ink,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                          ],
+                        Text(
+                          person.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                         const SizedBox(height: Space.xs),
-                        Wrap(
-                          spacing: Space.xs,
-                          runSpacing: Space.xs,
-                          children: [
-                            _LanguageFlagPill(language: person.language),
-                            if (meta != null)
-                              _LanguageFlagPill(
-                                language: meta!.learning,
-                                secondary: true,
-                              ),
-                          ],
+                        _LanguageExchangePair(
+                          spoken: person.language,
+                          learning: meta?.learning,
                         ),
                       ],
                     ),
@@ -601,6 +683,17 @@ class _ExpressivePersonCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: context.text.bodySmall?.copyWith(
                     color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              if (liveRoom case final room?) ...[
+                const SizedBox(height: Space.sm),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: _LiveRoomPeekButton(
+                    roomTitle: room.title,
+                    role: meta?.liveRoomRole,
+                    onTap: () => onJoinRoom(room),
                   ),
                 ),
               ],
