@@ -77,24 +77,13 @@ class _SignedOutPage extends StatelessWidget {
   final VoidCallback onSignIn, onCreateAccount;
 
   static const _canvas = Color(0xFF101010);
-  static const _dock = Color(0xFF202022);
-  static const _accent = Color(0xFFA8C7FA);
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final dark =
-        ColorScheme.fromSeed(
-          seedColor: _accent,
-          brightness: Brightness.dark,
-        ).copyWith(
-          primary: _accent,
-          onPrimary: const Color(0xFF101721),
-          surface: _canvas,
-          onSurface: Colors.white,
-          onSurfaceVariant: const Color(0xFFB0AFB3),
-          surfaceContainerLowest: _dock,
-        );
+    final theme = MediaQuery.highContrastOf(context)
+        ? SadaTheme.highContrastDark
+        : SadaTheme.dark;
+    final colors = theme.colorScheme;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
@@ -102,12 +91,8 @@ class _SignedOutPage extends StatelessWidget {
       ),
       child: Theme(
         data: theme.copyWith(
-          colorScheme: dark,
+          colorScheme: colors.copyWith(surface: _canvas),
           scaffoldBackgroundColor: _canvas,
-          textTheme: theme.textTheme.apply(
-            bodyColor: dark.onSurface,
-            displayColor: dark.onSurface,
-          ),
         ),
         child: Builder(builder: _buildWelcome),
       ),
@@ -173,8 +158,8 @@ class _SignedOutPage extends StatelessWidget {
             minimumSize: Size(48, editorial ? 58 : 48),
             tapTargetSize: MaterialTapTargetSize.padded,
             animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-            backgroundColor: _dock,
-            foregroundColor: colors.onSurface,
+            backgroundColor: colors.tertiaryContainer,
+            foregroundColor: colors.onTertiaryContainer,
             side: BorderSide.none,
           ).copyWith(
             shape: SadaShapes.press(
@@ -368,7 +353,7 @@ class _WelcomeRoomPreview extends StatelessWidget {
           Text(
             context.l.welcomeRoomPreview,
             style: context.text.labelMedium?.copyWith(
-              color: context.colors.onSurfaceVariant,
+              color: context.colors.secondary,
             ),
           ),
           Text(context.l.welcomeRoomTitle, style: context.text.titleSmall),

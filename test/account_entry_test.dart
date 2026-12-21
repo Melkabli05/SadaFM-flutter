@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/app/app.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 
@@ -162,10 +163,22 @@ void main() {
     expect(tester.getSize(create).height, greaterThanOrEqualTo(48));
     expect(create.hitTestable(), findsOneWidget);
     expect(signIn.hitTestable(), findsOneWidget);
-    expect(Theme.of(tester.element(signIn)).brightness, Brightness.dark);
+    final theme = Theme.of(tester.element(signIn));
+    final brand = SadaTheme.dark.colorScheme;
+    expect(theme.brightness, Brightness.dark);
+    expect(theme.scaffoldBackgroundColor, const Color(0xFF101010));
+    expect(theme.colorScheme.surface, const Color(0xFF101010));
     final style = tester.widget<FilledButton>(signIn).style!;
     expect(style.shape!.resolve({}), const CircleBorder());
-    expect(style.backgroundColor!.resolve({}), const Color(0xFFA8C7FA));
+    expect(style.backgroundColor!.resolve({}), brand.primary);
+    expect(style.foregroundColor!.resolve({}), brand.onPrimary);
+    final createStyle = tester.widget<OutlinedButton>(create).style!;
+    expect(createStyle.backgroundColor!.resolve({}), brand.tertiaryContainer);
+    expect(createStyle.foregroundColor!.resolve({}), brand.onTertiaryContainer);
+    expect(
+      tester.widget<Text>(find.text('Example voice room')).style!.color,
+      brand.secondary,
+    );
     expect(tester.takeException(), isNull);
   });
 
