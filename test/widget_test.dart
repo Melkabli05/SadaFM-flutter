@@ -305,13 +305,9 @@ void main() {
       expect(find.text('Just chatting'), findsNothing);
       expect(find.text('Room comments'), findsNothing);
       expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is Text &&
-              (widget.textSpan
-                      ?.toPlainText(includeSemanticsLabels: false)
-                      .contains('Demo preview') ??
-                  false),
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.textContaining('Demo preview'),
         ),
         findsOneWidget,
       );
