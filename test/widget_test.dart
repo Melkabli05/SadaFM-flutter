@@ -58,8 +58,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
     await tester.pumpAndSettle();
-    expect(find.text('New chat'), findsOneWidget);
-    expect(find.byTooltip('New chat'), findsNothing);
+    expect(find.byType(AppBar), findsNothing);
+    expect(find.text('New chat'), findsNothing);
+    final fab = find.byKey(const ValueKey('chat-compose-action'));
+    expect(find.byTooltip('New chat'), findsOneWidget);
+    expect(tester.widget<FloatingActionButton>(fab).tooltip, 'New chat');
+    expect(tester.getCenter(fab).dx, greaterThan(195));
+    expect(
+      tester.getBottomLeft(fab).dy,
+      lessThan(tester.getTopLeft(find.byType(NavigationBar)).dy),
+    );
     final search = find.byKey(const ValueKey('chat-inbox-search'));
     final all = find.byKey(const ValueKey('chat-inbox-tab-0'));
     expect(
@@ -72,10 +80,11 @@ void main() {
     await tester.enterText(search, 'Chadia');
     await tester.pumpAndSettle();
     expect(find.text('Negan'), findsNothing);
-    await tester.tap(find.text('New chat'));
+    await tester.tap(fab);
     await tester.pumpAndSettle();
     expect(find.text('New chat'), findsOneWidget);
     expect(find.byTooltip('New chat'), findsNothing);
+    expect(fab, findsNothing);
     expect(find.text('Recent chats'), findsOneWidget);
     expect(find.text('@chadia'), findsOneWidget);
     expect(find.textContaining('Salut !'), findsNothing);

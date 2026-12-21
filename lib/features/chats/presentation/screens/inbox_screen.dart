@@ -158,22 +158,22 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && pickingRecipient) _setPickerOpen(false);
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(pickingRecipient ? context.l.newChat : context.l.chats),
-          leading: pickingRecipient
-              ? BackButton(onPressed: () => _setPickerOpen(false))
-              : null,
-          actions: [
-            if (!pickingRecipient)
-              ChatComposeAction(onPressed: () => _setPickerOpen(true)),
-          ],
-        ),
+      child: ChatInboxScaffold(
+        pickerAppBar: pickingRecipient
+            ? AppBar(
+                title: Text(context.l.newChat),
+                leading: BackButton(onPressed: () => _setPickerOpen(false)),
+              )
+            : null,
+        onCompose: () => _setPickerOpen(true),
         body: PageBody(
           key: PageStorageKey(
             pickingRecipient ? 'preview-chat-recipients' : 'preview-chat-inbox',
           ),
           topPadding: Space.sm,
+          bottomPadding:
+              Space.xl +
+              (pickingRecipient ? 0 : ChatComposeFab.scrollClearance(context)),
           children: [
             const DemoNote(),
             ChatInboxControls(

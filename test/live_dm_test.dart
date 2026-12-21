@@ -1077,6 +1077,7 @@ void main() {
       addTearDown(client.close);
       await tester.pumpWidget(_app(_api(client), const LiveDmInboxScreen()));
       await tester.pumpAndSettle();
+      expect(find.byType(AppBar), findsNothing);
       await tester.tap(find.byKey(const ValueKey('chat-compose-action')));
       await tester.pumpAndSettle();
       expect(find.text('Recent chats'), findsOneWidget);

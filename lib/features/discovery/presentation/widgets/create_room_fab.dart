@@ -1,26 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/keyboard_visibility.dart';
 import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-
-/// Carries the keyboard state through a Scaffold that already applied its inset.
-class RoomFabKeyboard extends InheritedWidget {
-  const RoomFabKeyboard({
-    required this.visible,
-    required super.child,
-    super.key,
-  });
-
-  final bool visible;
-
-  static bool visibleOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<RoomFabKeyboard>()?.visible ??
-      MediaQuery.viewInsetsOf(context).bottom > 0;
-
-  @override
-  bool updateShouldNotify(RoomFabKeyboard oldWidget) =>
-      visible != oldWidget.visible;
-}
 
 /// The native Rooms action sits above the tabs and persistent room player.
 class CreateRoomFab extends StatelessWidget {
@@ -34,7 +16,7 @@ class CreateRoomFab extends StatelessWidget {
   static bool visible(BuildContext context) =>
       SadaPlatformNavigation.usesMobileBar(context) &&
       MediaQuery.sizeOf(context).width < SadaBreakpoints.navigationRail &&
-      !RoomFabKeyboard.visibleOf(context);
+      !SadaKeyboardVisibility.visibleOf(context);
 
   static double scrollClearance(BuildContext context) =>
       visible(context) ? _lap : 0;

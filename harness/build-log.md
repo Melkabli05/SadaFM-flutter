@@ -1125,3 +1125,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - People opens on For you / Explore without a duplicate app bar in demo or signed-in mode. Keep the safe area, accessible route name and tab label. Signed-in Refresh and match help move beside the modes into the shared menu; Connections keeps its title and Back.
 - 29 focused People/profile widget tests passed, plus the Flutter demo capture. Verified the title is absent from the directory, the existing signed-in actions are reachable and Connections retains its app bar.
+
+## 2026-12-21 · Headerless Chats and expressive compose FAB
+
+- The demo and signed-in inbox use one trailing Ocean compose FAB with a localized New chat label. The picker retains its own Back button. The FAB uses the shared expressive shape, clears the bottom bar and in-room player, hides with the keyboard, mirrors in RTL, and leaves scroll clearance.
+- 10 focused widget tests passed, plus the demo capture. Checked 320 dp RTL, Reduce Motion, simulated keyboard, iOS fallback with a minimized room, room FAB and chat swipe regressions. No physical-device check.

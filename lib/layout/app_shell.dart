@@ -6,7 +6,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/rooms_nav_tuck_provider.dart';
-import 'package:sadafm_mobile/features/discovery/presentation/widgets/create_room_fab.dart';
+import 'package:sadafm_mobile/design_system/keyboard_visibility.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/rooms_screen.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/active_room_bar.dart';
@@ -129,7 +129,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                   child: Column(
                     children: [
                       Expanded(
-                        child: RoomFabKeyboard(visible: keyboard, child: shell),
+                        child: SadaKeyboardVisibility(
+                          visible: keyboard,
+                          child: shell,
+                        ),
                       ),
                       ActiveRoomBar(
                         includeBottomInset: wide || keyboard || behindAppleTabs,

@@ -298,98 +298,82 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
               if (row.chat.active && row.peer != null) row.peer!.id: row.peer!,
           }.values.take(5).toList()
         : const <DmPeer>[];
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          _tab == DmInboxTab.requests ? context.l.requests : context.l.chats,
-        ),
-        actions: [
-          ChatComposeAction(
-            onPressed: _opening ? null : () => _newChat(recentPeers),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: () async {
-            setState(() {
-              _revealed = null;
-              _cursors
-                ..clear()
-                ..add(null);
-            });
-            if (account != null) ref.invalidate(dmPinsProvider(account));
-            final provider = dmInboxProvider((tab: _tab, cursor: null));
-            ref.invalidate(provider);
-            try {
-              await ref.read(provider.future);
-            } catch (_) {
-              // The page already renders the error and retry action.
-            }
-          },
-          child: PageBody(
-            topPadding: Space.sm,
-            children: [
-              ChatInboxControls(
-                hint: context.l.searchChats,
-                onSearch: (value) => setState(() {
-                  _query = value;
-                  _revealed = null;
-                }),
-                filters: [
-                  context.l.all,
-                  context.l.unread,
-                  context.l.requests,
-                  context.l.dmArchived,
-                ],
-                selected: switch (_tab) {
-                  DmInboxTab.primary => _unreadOnly ? 1 : 0,
-                  DmInboxTab.requests => 2,
-                  DmInboxTab.archived => 3,
-                },
-                onSelect: _select,
+    return ChatInboxScaffold(
+      onCompose: _opening ? null : () => _newChat(recentPeers),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          setState(() {
+            _revealed = null;
+            _cursors
+              ..clear()
+              ..add(null);
+          });
+          if (account != null) ref.invalidate(dmPinsProvider(account));
+          final provider = dmInboxProvider((tab: _tab, cursor: null));
+          ref.invalidate(provider);
+          try {
+            await ref.read(provider.future);
+          } catch (_) {
+            // The page already renders the error and retry action.
+          }
+        },
+        child: PageBody(
+          topPadding: Space.sm,
+          bottomPadding: Space.xl + ChatComposeFab.scrollClearance(context),
+          children: [
+            ChatInboxControls(
+              hint: context.l.searchChats,
+              onSearch: (value) => setState(() {
+                _query = value;
+                _revealed = null;
+              }),
+              filters: [
+                context.l.all,
+                context.l.unread,
+                context.l.requests,
+                context.l.dmArchived,
+              ],
+              selected: switch (_tab) {
+                DmInboxTab.primary => _unreadOnly ? 1 : 0,
+                DmInboxTab.requests => 2,
+                DmInboxTab.archived => 3,
+              },
+              onSelect: _select,
+            ),
+            const SizedBox(height: Space.xs),
+            for (final row in ordered)
+              _conversationRow(row.chat, row.peer, imageOrigin, account, pins),
+            if (filtered.isEmpty &&
+                pages.every((page) => page.hasValue) &&
+                (!_unreadOnly ||
+                    pages.last.asData?.value.page.nextCursor == null))
+              EmptyContent(
+                icon: query.isEmpty
+                    ? Icons.chat_bubble_outline
+                    : Icons.search_off,
+                text: _tab == DmInboxTab.requests
+                    ? context.l.noRequests
+                    : _unreadOnly
+                    ? context.l.noUnreadChats
+                    : context.l.noChats,
               ),
-              const SizedBox(height: Space.xs),
-              for (final row in ordered)
-                _conversationRow(
-                  row.chat,
-                  row.peer,
-                  imageOrigin,
-                  account,
-                  pins,
-                ),
-              if (filtered.isEmpty &&
-                  pages.every((page) => page.hasValue) &&
-                  (!_unreadOnly ||
-                      pages.last.asData?.value.page.nextCursor == null))
-                EmptyContent(
-                  icon: query.isEmpty
-                      ? Icons.chat_bubble_outline
-                      : Icons.search_off,
-                  text: _tab == DmInboxTab.requests
-                      ? context.l.noRequests
-                      : _unreadOnly
-                      ? context.l.noUnreadChats
-                      : context.l.noChats,
-                ),
-              for (final (index, page) in pages.indexed)
-                if (page.hasError)
-                  RequestFeedback(
-                    page.error!,
-                    () => ref.invalidate(dmInboxProvider(queries[index])),
-                  )
-                else if (page.isLoading)
-                  const Center(child: CircularProgressIndicator()),
-              if (pages.last.asData?.value.page.nextCursor case final cursor?)
-                if (!_cursors.contains(cursor))
-                  Center(
-                    child: TextButton(
-                      onPressed: () => setState(() => _cursors.add(cursor)),
-                      child: Text(context.l.showMore),
-                    ),
+            for (final (index, page) in pages.indexed)
+              if (page.hasError)
+                RequestFeedback(
+                  page.error!,
+                  () => ref.invalidate(dmInboxProvider(queries[index])),
+                )
+              else if (page.isLoading)
+                const Center(child: CircularProgressIndicator()),
+            if (pages.last.asData?.value.page.nextCursor case final cursor?)
+              if (!_cursors.contains(cursor))
+                Center(
+                  child: TextButton(
+                    onPressed: () => setState(() => _cursors.add(cursor)),
+                    child: Text(context.l.showMore),
                   ),
-            ],
-          ),
+                ),
+          ],
         ),
       ),
     );

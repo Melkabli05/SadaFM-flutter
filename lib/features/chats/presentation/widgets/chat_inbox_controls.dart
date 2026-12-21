@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/keyboard_visibility.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
@@ -112,26 +113,81 @@ class ChatInboxControls extends StatelessWidget {
   );
 }
 
-class ChatComposeAction extends StatelessWidget {
-  const ChatComposeAction({required this.onPressed, super.key});
+/// Keeps the compose FAB above the host shell's navigation insets.
+class ChatInboxScaffold extends StatelessWidget {
+  const ChatInboxScaffold({
+    required this.body,
+    this.pickerAppBar,
+    this.onCompose,
+    super.key,
+  });
+
+  final Widget body;
+  final PreferredSizeWidget? pickerAppBar;
+  final VoidCallback? onCompose;
+
+  @override
+  Widget build(BuildContext context) {
+    final picker = pickerAppBar != null;
+    return SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      child: Scaffold(
+        appBar: pickerAppBar,
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+        floatingActionButton: !picker && ChatComposeFab.visible(context)
+            ? ChatComposeFab(onPressed: onCompose)
+            : null,
+        body: picker
+            ? body
+            : Semantics(
+                label: context.l.chats,
+                namesRoute: true,
+                explicitChildNodes: true,
+                child: SafeArea(bottom: false, child: body),
+              ),
+      ),
+    );
+  }
+}
+
+class ChatComposeFab extends StatelessWidget {
+  const ChatComposeFab({required this.onPressed, super.key});
 
   final VoidCallback? onPressed;
 
+  static bool visible(BuildContext context) =>
+      !SadaKeyboardVisibility.visibleOf(context);
+
+  static double scrollClearance(BuildContext context) =>
+      visible(context) ? 56 + Space.lg : 0;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    key: const ValueKey('chat-compose-action'),
-    padding: const EdgeInsetsDirectional.only(end: Space.md),
-    child: SadaLayout.stacksForLargeText(context, at: 14)
-        ? IconButton.filled(
-            tooltip: context.l.newChat,
-            onPressed: onPressed,
-            icon: const Icon(Icons.edit),
-          )
-        : FilledButton.icon(
-            onPressed: onPressed,
-            icon: const Icon(Icons.edit, size: 20),
-            label: Text(context.l.newChat),
-            style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-          ),
-  );
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final pressShape = SadaShapes.press(
+      context,
+      rest: SadaShapes.expressiveSurface,
+      pressed: SadaShapes.large,
+    );
+    return FloatingActionButton(
+      key: const ValueKey('chat-compose-action'),
+      heroTag: null,
+      tooltip: context.l.newChat,
+      onPressed: onPressed,
+      shape: WidgetStateOutlinedBorder.resolveWith(pressShape.resolve),
+      clipBehavior: Clip.antiAlias,
+      elevation: 3,
+      highlightElevation: 1,
+      disabledElevation: 0,
+      backgroundColor: onPressed == null
+          ? colors.surfaceContainerHigh
+          : colors.primary,
+      foregroundColor: onPressed == null
+          ? colors.onSurfaceVariant
+          : colors.onPrimary,
+      child: const Icon(Icons.edit_rounded),
+    );
+  }
 }

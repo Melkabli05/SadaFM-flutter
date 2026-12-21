@@ -17,7 +17,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_in_room_b
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/widgets/account_gate.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
-import 'package:sadafm_mobile/features/discovery/presentation/widgets/create_room_fab.dart';
+import 'package:sadafm_mobile/design_system/keyboard_visibility.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/create_room_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
@@ -397,7 +397,10 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
                 child: Column(
                   children: [
                     Expanded(
-                      child: RoomFabKeyboard(visible: keyboard, child: shell),
+                      child: SadaKeyboardVisibility(
+                        visible: keyboard,
+                        child: shell,
+                      ),
                     ),
                     LiveInRoomBanner(
                       voice: voice,
