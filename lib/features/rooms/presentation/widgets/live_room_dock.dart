@@ -13,7 +13,7 @@ class LiveRoomDock extends StatefulWidget {
   const LiveRoomDock({
     required this.fieldKey,
     required this.controller,
-    required this.onChanged,
+    this.onChanged,
     required this.onSend,
     required this.onStage,
     required this.muted,
@@ -25,6 +25,7 @@ class LiveRoomDock extends StatefulWidget {
     this.onOpenGames,
     this.onOpenReactions,
     this.onOpenGif,
+    this.mentionAction,
     this.chatMutedReason,
     this.focusNode,
     this.contextBanner,
@@ -38,7 +39,7 @@ class LiveRoomDock extends StatefulWidget {
   final Key fieldKey;
   final TextEditingController controller;
   final FocusNode? focusNode;
-  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onChanged;
   final VoidCallback onSend;
   final bool onStage;
   final bool muted;
@@ -51,7 +52,7 @@ class LiveRoomDock extends StatefulWidget {
   final VoidCallback? onOpenReactions;
   final VoidCallback? onOpenGif;
   final String? chatMutedReason;
-  final Widget? contextBanner, participationOverride;
+  final Widget? contextBanner, participationOverride, mentionAction;
   final bool showStartAction;
   final bool handOnly, keyboardOpen;
 
@@ -192,6 +193,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
             final hasText = value.text.trim().isNotEmpty;
             final toolCount =
                 (widget.onOpenGif == null ? 0 : 1) +
+                (widget.mentionAction == null ? 0 : 1) +
                 (widget.onOpenReactions == null ? 0 : 1);
             final minimumEditor =
                 MediaQuery.textScalerOf(context).scale(14) * 8;
@@ -205,6 +207,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
             final inlineTools = Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                ?widget.mentionAction,
                 if (widget.onOpenGif case final openGif?)
                   Tooltip(
                     message: context.l.openGifs,

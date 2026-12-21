@@ -1,7 +1,8 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_text.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -465,6 +466,7 @@ class _RoomCommentsState extends State<RoomComments> {
       jumpHighlighted: _commentJump.highlighted == message.id,
       correctionForMe: _correctionForMe(message),
       reaction: _reactionFor(message.id),
+      viewerId: widget.myId,
       translatedText: _translations[message.id],
       onOpenActions: (anchor) => _openActions(anchor, message),
       onResolve: (status) => _resolveCorrection(message, status),
@@ -532,6 +534,7 @@ class _CommentItem extends StatelessWidget {
     required this.jumpHighlighted,
     required this.correctionForMe,
     required this.reaction,
+    required this.viewerId,
     required this.translatedText,
     required this.onOpenActions,
     required this.onResolve,
@@ -556,6 +559,7 @@ class _CommentItem extends StatelessWidget {
   final bool jumpHighlighted;
   final bool correctionForMe;
   final Map<String, dynamic>? reaction;
+  final String viewerId;
   final String? translatedText;
   final ValueChanged<BuildContext> onOpenActions;
   final ValueChanged<String> onResolve;
@@ -709,7 +713,11 @@ class _CommentItem extends StatelessWidget {
                       continued: !showAuthor,
                       onTap: () => onOpenActions(context),
                       child: ExcludeSemantics(
-                        child: _MentionText(message: message),
+                        child: RoomMentionText(
+                          text: message.content,
+                          mentions: message.mentions,
+                          viewerId: viewerId,
+                        ),
                       ),
                     )
                   else
@@ -799,47 +807,6 @@ class _CommentItem extends StatelessWidget {
     );
   }
 }
-
-class _MentionText extends StatelessWidget {
-  const _MentionText({required this.message});
-  final RoomMessage message;
-
-  @override
-  Widget build(BuildContext context) {
-    final mentions = [...message.mentions]
-      ..sort((a, b) => a.offset.compareTo(b.offset));
-    final spans = <TextSpan>[];
-    var cursor = 0;
-    for (final mention in mentions) {
-      final start = mention.offset;
-      final end = start + mention.length;
-      if (start < cursor || start < 0 || end > message.content.length) continue;
-      spans.add(TextSpan(text: message.content.substring(cursor, start)));
-      spans.add(
-        TextSpan(
-          text: message.content.substring(start, end),
-          style: TextStyle(
-            color: context.colors.primary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      );
-      cursor = end;
-    }
-    spans.add(TextSpan(text: message.content.substring(cursor)));
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.xs),
-      child: Text.rich(
-        TextSpan(children: spans),
-        style: context.text.bodyMedium,
-        textDirection: _messageDirection(message.content),
-      ),
-    );
-  }
-}
-
-TextDirection _messageDirection(String text) =>
-    Bidi.detectRtlDirectionality(text) ? TextDirection.rtl : TextDirection.ltr;
 
 class _GifComment extends StatelessWidget {
   const _GifComment({required this.message, this.onOpenActions});

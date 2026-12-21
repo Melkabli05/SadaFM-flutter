@@ -53,6 +53,33 @@ Future<ProviderContainer> _showRoom(
 
 void main() {
   testWidgets(
+    'demo mentions use room participants and stay attached after send',
+    (tester) async {
+      final container = await _showRoom(tester, host: true);
+      final field = find.byKey(
+        const ValueKey('preview-room-comment-comment-test'),
+      );
+      await tester.tap(find.byKey(const ValueKey('room-mention-button')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, '@');
+      await tester.enterText(field, '@No');
+      await tester.pumpAndSettle();
+      final nora = find.byKey(const ValueKey('room-mention-choice-Nora'));
+      await tester.tap(nora);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, '@Nora ');
+      await tester.enterText(field, '@Nora nice one!');
+      await tester.tap(find.byKey(const ValueKey('room-send-comment')));
+      await tester.pumpAndSettle();
+      final comment = container.read(roomSessionProvider).comments.single;
+      expect(comment.text, '@Nora nice one!');
+      expect(comment.mentions.single.userId, 'Nora');
+      expect(comment.mentions.single.length, 5);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'typing keeps the stage and either keyboard dismissal preserves the draft',
     (tester) async {
       final container = await _showRoom(tester, host: true);

@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
@@ -22,8 +23,11 @@ class RoomController extends Notifier<RoomSession> {
     );
   }
 
-  void saveDraft(String value) {
-    if (state.room != null) state = state.copyWith(draft: value);
+  void saveDraft(String value, {List<RoomCommentMention> mentions = const []}) {
+    if (state.room != null &&
+        (state.draft != value || !identical(state.draftMentions, mentions))) {
+      state = state.copyWith(draft: value, draftMentions: mentions);
+    }
   }
 
   void toggleMic() {
@@ -62,7 +66,11 @@ class RoomController extends Notifier<RoomSession> {
     }
   }
 
-  bool comment(String text, {String? replyTo}) {
+  bool comment(
+    String text, {
+    String? replyTo,
+    List<RoomCommentMention> mentions = const [],
+  }) {
     final value = text.trim();
     if (state.room == null || value.isEmpty || value.characters.length > 500) {
       return false;
@@ -75,9 +83,11 @@ class RoomController extends Notifier<RoomSession> {
           value,
           id: _nextCommentId,
           replyTo: replyTo,
+          mentions: mentions,
         ),
       ],
       draft: '',
+      draftMentions: const [],
     );
     return true;
   }

@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
 
 enum DemoRoomEntry { speaker, listener, handRaised, invited, moderator }
@@ -12,11 +13,13 @@ class DemoRoomComment {
     this.tip,
     this.gif,
     this.reactions = const {},
+    this.mentions = const [],
   });
   final String author;
   final String text;
   final String? id, replyTo, corrected, tip;
   final Map<String, int> reactions;
+  final List<RoomCommentMention> mentions;
   final RoomGif? gif;
 
   DemoRoomComment withId(String id) => this.id == id
@@ -30,6 +33,7 @@ class DemoRoomComment {
           tip: tip,
           gif: gif,
           reactions: reactions,
+          mentions: mentions,
         );
 }
 

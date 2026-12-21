@@ -12,7 +12,7 @@ class RoomCommentInput extends StatelessWidget {
   const RoomCommentInput({
     required this.fieldKey,
     required this.controller,
-    required this.onChanged,
+    this.onChanged,
     required this.onSend,
     this.focusNode,
     this.attachmentAction,
@@ -24,7 +24,7 @@ class RoomCommentInput extends StatelessWidget {
 
   final Key fieldKey;
   final TextEditingController controller;
-  final ValueChanged<String> onChanged;
+  final ValueChanged<String>? onChanged;
   final VoidCallback? onSend;
   final FocusNode? focusNode;
   final Widget? attachmentAction;
@@ -56,6 +56,7 @@ class RoomCommentInput extends StatelessWidget {
                   onChanged: onChanged,
                   decoration: InputDecoration(
                     hintText: context.l.roomWriteComment,
+                    hintMaxLines: 1,
                     fillColor: inDock ? context.colors.surface : null,
                     enabledBorder: inDock
                         ? OutlineInputBorder(

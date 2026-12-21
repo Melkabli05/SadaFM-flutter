@@ -1,4 +1,4 @@
-import 'package:intl/intl.dart' show Bidi;
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -113,10 +113,9 @@ class DemoRoomCommentTile extends StatelessWidget {
                   else
                     RoomCommentBubble(
                       child: ExcludeSemantics(
-                        child: Text(
-                          comment.text,
-                          textDirection: _direction(comment.text),
-                          style: context.text.bodyMedium,
+                        child: RoomMentionText(
+                          text: comment.text,
+                          mentions: comment.mentions,
                         ),
                       ),
                     ),
@@ -148,9 +147,4 @@ class DemoRoomCommentTile extends StatelessWidget {
       ),
     );
   }
-
-  static TextDirection _direction(String text) =>
-      Bidi.detectRtlDirectionality(text)
-      ? TextDirection.rtl
-      : TextDirection.ltr;
 }

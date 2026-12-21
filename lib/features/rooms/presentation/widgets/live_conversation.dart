@@ -1,3 +1,6 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_bar.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -382,122 +385,49 @@ class RoomCommentComposer extends StatefulWidget {
 }
 
 class _RoomCommentComposerState extends State<RoomCommentComposer> {
-  late final _controller = TextEditingController(text: widget.voice.draft);
-  late String _lastDraft = widget.voice.draft;
-  late List<RoomCommentMention> _mentions = [...widget.voice.draftMentions];
+  final _localFocus = FocusNode(debugLabel: 'Room comment');
+  FocusNode get _focus => widget.focusNode ?? _localFocus;
+  late final _controller = RoomMentionController(
+    text: widget.voice.draft,
+    mentions: widget.voice.draftMentions,
+  )..addListener(_saveDraft);
 
-  ({int start, int end, String query})? get _activeMention {
-    final value = _controller.value;
-    if (!value.selection.isValid || !value.selection.isCollapsed) return null;
-    final cursor = value.selection.extentOffset;
-    if (cursor < 0 || cursor > value.text.length) return null;
-    final beforeCursor = value.text.substring(0, cursor);
-    final match = RegExp(r'(^|\s)@([^\s@]*)$').firstMatch(beforeCursor);
-    if (match == null) return null;
-    return (
-      start: match.start + match.group(1)!.length,
-      end: cursor,
-      query: match.group(2) ?? '',
-    );
+  void _saveDraft() {
+    widget.voice.draft = _controller.text;
+    widget.voice.draftMentions = _controller.mentions;
   }
 
-  List<RoomSpeaker> get _mentionSuggestions {
-    final active = _activeMention;
-    if (active == null) return const [];
-    final query = active.query.toLowerCase();
-    return widget.participants
-        .where(
-          (participant) =>
-              participant.id != widget.myId &&
-              (query.isEmpty ||
-                  (participant.username?.toLowerCase().contains(query) ??
-                      false) ||
-                  (participant.name?.toLowerCase().contains(query) ?? false)),
-        )
-        .take(4)
-        .toList();
-  }
-
-  void _onDraftChanged(String draft) {
-    final old = _lastDraft;
-    var prefix = 0;
-    while (prefix < old.length &&
-        prefix < draft.length &&
-        old.codeUnitAt(prefix) == draft.codeUnitAt(prefix)) {
-      prefix++;
-    }
-    var suffix = 0;
-    while (suffix < old.length - prefix &&
-        suffix < draft.length - prefix &&
-        old.codeUnitAt(old.length - suffix - 1) ==
-            draft.codeUnitAt(draft.length - suffix - 1)) {
-      suffix++;
-    }
-    final oldChangeEnd = old.length - suffix;
-    final delta = draft.length - old.length;
-    _mentions = [
-      for (final mention in _mentions)
-        if (mention.offset + mention.length <= prefix)
-          mention
-        else if (mention.offset >= oldChangeEnd)
-          RoomCommentMention(
-            userId: mention.userId,
-            offset: mention.offset + delta,
-            length: mention.length,
-            username: mention.username,
-            displayName: mention.displayName,
-          ),
-    ];
-    _lastDraft = draft;
-    widget.voice.draft = draft;
-    widget.voice.draftMentions = _mentions;
-    setState(() {});
-  }
-
-  void _selectMention(RoomSpeaker participant) {
-    final active = _activeMention;
-    if (active == null) return;
-    final display = participant.username ?? participant.name ?? '';
-    if (display.isEmpty) return;
-    final token = '@$display ';
-    final old = _controller.text;
-    final next = old.replaceRange(active.start, active.end, token);
-    if (next.characters.length > roomCommentLimit) return;
-    final delta = token.length - (active.end - active.start);
-    _mentions = [
-      for (final mention in _mentions)
-        if (mention.offset + mention.length <= active.start)
-          mention
-        else if (mention.offset >= active.end)
-          RoomCommentMention(
-            userId: mention.userId,
-            offset: mention.offset + delta,
-            length: mention.length,
-            username: mention.username,
-            displayName: mention.displayName,
-          ),
-      RoomCommentMention(
-        userId: participant.id,
-        offset: active.start,
-        length: token.trimRight().length,
-        username: participant.username,
-        displayName: participant.name,
+  Future<void> _browseListeners() async {
+    final query = _controller.activeMention;
+    final roomId = widget.room.room.id;
+    if (query == null) return;
+    final person = await showRoomSessionSheet<RoomSpeaker>(
+      context: context,
+      voice: widget.voice,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => RoomAudienceSheet(
+        voice: widget.voice,
+        room: widget.voice.joined ?? widget.room,
+        currentUserId: widget.myId,
+        imageOrigin: widget.imageOrigin,
+        pickingMention: true,
+        initialQuery: query.query,
       ),
-    ];
-    _lastDraft = next;
-    widget.voice.draft = next;
-    widget.voice.draftMentions = _mentions;
-    _controller.value = TextEditingValue(
-      text: next,
-      selection: TextSelection.collapsed(offset: active.start + token.length),
     );
-    widget.focusNode?.requestFocus();
-    setState(() {});
+    if (!mounted ||
+        person == null ||
+        widget.voice.roomId != roomId ||
+        _controller.activeMention != query) {
+      return;
+    }
+    if (_controller.selectMention(person)) _focus.requestFocus();
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _localFocus.dispose();
     super.dispose();
   }
 
@@ -509,19 +439,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
     final voice = widget.voice;
     final myId = widget.myId;
     final replyId = widget.replyTo?.id;
-    final leadingWhitespace = draft.length - draft.trimLeft().length;
-    final mentions = [
-      for (final mention in _mentions)
-        if (mention.offset >= leadingWhitespace &&
-            mention.offset + mention.length <= leadingWhitespace + value.length)
-          RoomCommentMention(
-            userId: mention.userId,
-            offset: mention.offset - leadingWhitespace,
-            length: mention.length,
-            username: mention.username,
-            displayName: mention.displayName,
-          ),
-    ];
+    final mentions = _controller.mentionsForTrimmedText;
     final beforeIds =
         voice.joined?.messages.map((message) => message.id).toSet() ??
         const <String>{};
@@ -560,8 +478,6 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
     voice.draftMentions = [];
     voice.draftReplyTo = null;
     if (!mounted) return;
-    _mentions = [];
-    _lastDraft = '';
     widget.onClearReply?.call();
     setState(_controller.clear);
   }
@@ -617,39 +533,19 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
     final canSend =
         widget.voice.connected && widget.voice.fresh && !widget.voice.busy;
     final gifEnabled = widget.gifApiKey.trim().isNotEmpty;
-    final mentionSuggestions = _mentionSuggestions;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (mentionSuggestions.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.xs),
-            child: SingleChildScrollView(
-              key: const ValueKey('room-mention-suggestions'),
-              scrollDirection: Axis.horizontal,
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-              child: Row(
-                spacing: Space.xs,
-                children: [
-                  for (final participant in mentionSuggestions)
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size.square(Space.xxxxl),
-                      ),
-                      onPressed: () => _selectMention(participant),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 184),
-                        child: Text(
-                          participant.name ?? context.l.participant,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
+        RoomMentionBar(
+          controller: _controller,
+          focusNode: _focus,
+          participants: widget.participants,
+          myId: widget.myId,
+          imageOrigin: widget.imageOrigin,
+          onBrowseListeners: widget.room.hasMoreAudience && canSend
+              ? _browseListeners
+              : null,
+        ),
         if (widget.replyTo case final reply?)
           Padding(
             padding: const EdgeInsets.only(bottom: Space.xs),
@@ -664,18 +560,33 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
           inDock: true,
           compact: widget.keyboardOpen,
           controller: _controller,
-          focusNode: widget.focusNode,
-          onChanged: _onDraftChanged,
+          focusNode: _focus,
           onSend: canSend ? _sendText : null,
           attachmentAction: gifEnabled
-              ? Tooltip(
-                  message: context.l.openGifs,
-                  child: TextButton(
-                    onPressed: canSend ? _openGifPicker : null,
-                    child: Text(context.l.gif),
+              ? SizedBox(
+                  width: Space.xxxxl * 2,
+                  child: Row(
+                    children: [
+                      RoomMentionButton(
+                        controller: _controller,
+                        focusNode: _focus,
+                      ),
+                      Tooltip(
+                        message: context.l.openGifs,
+                        child: TextButton(
+                          onPressed: canSend ? _openGifPicker : null,
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size.square(Space.xxxxl),
+                            maximumSize: const Size.square(Space.xxxxl),
+                            padding: EdgeInsets.zero,
+                          ),
+                          child: Text(context.l.gif),
+                        ),
+                      ),
+                    ],
                   ),
                 )
-              : null,
+              : RoomMentionButton(controller: _controller, focusNode: _focus),
         ),
       ],
     );

@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 
@@ -11,6 +12,7 @@ class RoomSession {
     this.invited = false,
     this.onStage = true,
     this.draft = '',
+    this.draftMentions = const [],
     this.deletedComments = const {},
     this.myReactions = const {},
   });
@@ -50,6 +52,7 @@ class RoomSession {
   }
 
   final String draft;
+  final List<RoomCommentMention> draftMentions;
   final DemoActivity? activity;
   RoomSession copyWith({
     bool? muted,
@@ -60,11 +63,13 @@ class RoomSession {
     bool? invited,
     bool? onStage,
     String? draft,
+    List<RoomCommentMention>? draftMentions,
     Set<String>? deletedComments,
     Map<String, String>? myReactions,
   }) => RoomSession(
     room: room,
     draft: draft ?? this.draft,
+    draftMentions: draftMentions ?? this.draftMentions,
     deletedComments: deletedComments ?? this.deletedComments,
     myReactions: myReactions ?? this.myReactions,
     muted: muted ?? this.muted,

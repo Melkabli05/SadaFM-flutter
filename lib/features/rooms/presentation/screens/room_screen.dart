@@ -1,3 +1,7 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_bar.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
+import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
+import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:flutter/services.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/demo_room_comment_tile.dart';
@@ -29,7 +33,7 @@ class RoomScreen extends ConsumerStatefulWidget {
 }
 
 class _RoomScreenState extends ConsumerState<RoomScreen> {
-  final draft = TextEditingController();
+  late final RoomMentionController draft;
   final commentsScroll = ScrollController();
   final commentFocus = FocusNode(debugLabel: 'Preview room comment');
   late final _commentJump = RoomCommentJump(() {
@@ -43,7 +47,15 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   void initState() {
     super.initState();
     final session = ref.read(roomSessionProvider);
-    if (session.room?.id == widget.id) draft.text = session.draft;
+    final current = session.room?.id == widget.id;
+    draft =
+        RoomMentionController(
+          text: current ? session.draft : '',
+          mentions: current ? session.draftMentions : const [],
+        )..addListener(() {
+          final controller = ref.read(roomSessionProvider.notifier);
+          controller.saveDraft(draft.text, mentions: draft.mentions);
+        });
   }
 
   @override
@@ -58,7 +70,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   void send() {
     if (ref
         .read(roomSessionProvider.notifier)
-        .comment(draft.text, replyTo: replyToId)) {
+        .comment(
+          draft.text,
+          replyTo: replyToId,
+          mentions: draft.mentionsForTrimmedText,
+        )) {
       setState(() => replyToId = null);
       draft.clear();
       _scrollToLatest();
@@ -544,6 +560,19 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final byId = {for (final comment in visibleComments) ?comment.id: comment};
     _commentJump.retain(byId.keys);
     final reply = byId[replyToId];
+    final mentionBar = RoomMentionBar(
+      controller: draft,
+      focusNode: commentFocus,
+      participants: [
+        for (final name in {...session.speakers, ...session.listeners})
+          RoomSpeaker(name, name, demoAvatarFor(name)),
+      ],
+      myId: room.viewer,
+    );
+    final mentionAction = RoomMentionButton(
+      controller: draft,
+      focusNode: commentFocus,
+    );
     final replyBanner = reply == null
         ? const SizedBox.shrink()
         : RoomCommentReplyBanner(
@@ -621,12 +650,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       child: const Text('Show comments'),
                     ),
                   ),
+                mentionBar,
                 replyBanner,
                 LiveRoomDock(
                   focusNode: commentFocus,
                   fieldKey: ValueKey('preview-room-comment-${room.id}'),
                   controller: draft,
-                  onChanged: controller.saveDraft,
+                  mentionAction: mentionAction,
                   onSend: send,
                   onStage: session.onStage,
                   muted: session.muted,
@@ -799,6 +829,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ? commentsPane()
                           : const SizedBox.shrink(),
                     ),
+                    mentionBar,
                     replyBanner,
                     Padding(
                       padding: const EdgeInsets.all(Space.sm),
@@ -808,7 +839,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         showKeyboardDismiss: keyboard,
                         fieldKey: ValueKey('preview-room-comment-${room.id}'),
                         controller: draft,
-                        onChanged: controller.saveDraft,
+                        attachmentAction: mentionAction,
                         onSend: send,
                       ),
                     ),

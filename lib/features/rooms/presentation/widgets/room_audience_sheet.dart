@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +17,8 @@ class RoomAudienceSheet extends StatefulWidget {
     required this.room,
     required this.currentUserId,
     required this.imageOrigin,
+    this.pickingMention = false,
+    this.initialQuery = '',
     super.key,
   });
 
@@ -22,6 +26,8 @@ class RoomAudienceSheet extends StatefulWidget {
   final JoinedRoom room;
   final String currentUserId;
   final Uri? imageOrigin;
+  final bool pickingMention;
+  final String initialQuery;
 
   @override
   State<RoomAudienceSheet> createState() => _RoomAudienceSheetState();
@@ -34,6 +40,7 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
   String? _failedCursor;
   Object? _loadError;
   bool _isLoading = false;
+  late String _query = widget.initialQuery;
 
   @override
   void initState() {
@@ -92,26 +99,46 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
 
     return SafeArea(
       top: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: SizedBox(
-            height: sheetHeight,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
-                  child: Text(
-                    context.l.listeners,
-                    style: context.text.titleLarge,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: widget.pickingMention
+              ? MediaQuery.viewInsetsOf(context).bottom
+              : 0,
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: SizedBox(
+              height: sheetHeight,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+                    child: Text(
+                      widget.pickingMention
+                          ? context.l.roomMentionParticipant
+                          : context.l.listeners,
+                      style: context.text.titleLarge,
+                    ),
                   ),
-                ),
-                Expanded(child: _buildAudienceList(context)),
-                if (_loadError != null) _buildLoadError(context),
-                if (_loadError != null || _hasMoreMembers)
-                  _buildPaginationControl(context),
-              ],
+                  if (widget.pickingMention)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+                      child: TextFormField(
+                        initialValue: _query,
+                        onChanged: (value) => setState(() => _query = value),
+                        decoration: InputDecoration(
+                          labelText: context.l.roomMentionSearchListeners,
+                        ),
+                      ),
+                    ),
+                  Expanded(child: _buildAudienceList(context)),
+                  if (_loadError != null) _buildLoadError(context),
+                  if (_loadError != null || _hasMoreMembers)
+                    _buildPaginationControl(context),
+                ],
+              ),
             ),
           ),
         ),
@@ -120,42 +147,60 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
   }
 
   Widget _buildAudienceList(BuildContext context) {
-    if (_audienceMembers.isEmpty && _isLoading) {
+    final query = _query.trim().toLowerCase();
+    final visible = !widget.pickingMention
+        ? _audienceMembers
+        : _audienceMembers
+              .where(
+                (member) =>
+                    member.id != widget.currentUserId &&
+                    roomMentionName(member).isNotEmpty &&
+                    (roomMentionName(member).toLowerCase().contains(query) ||
+                        (member.name?.toLowerCase().contains(query) ?? false)),
+              )
+              .toList();
+    if (visible.isEmpty && _isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_audienceMembers.isEmpty && _loadError == null) {
+    if (visible.isEmpty && _loadError == null) {
       return EmptyContent(
         icon: Icons.groups_outlined,
-        text: context.l.noListeners,
+        text: widget.pickingMention
+            ? context.l.roomMentionNoMatches
+            : context.l.noListeners,
       );
     }
 
     return ListView.builder(
-      itemCount: _audienceMembers.length,
+      itemCount: visible.length,
       itemBuilder: (context, index) {
-        final member = _audienceMembers[index];
+        final member = visible[index];
         return RoomParticipantTile(
           key: ValueKey('room-audience-member-${member.id}'),
           participant: member,
           imageOrigin: widget.imageOrigin,
           subtitle: roomMemberNativeLanguageSubtitle(context, member),
-          onTap: () => showRoomParticipantQuickSheet(
-            context,
-            voice: widget.voice,
-            room: widget.room,
-            participant: member,
-            currentUserId: widget.currentUserId,
-            imageOrigin: widget.imageOrigin,
-            onStage: false,
-          ),
-          trailing: RoomMemberActions(
-            voice: widget.voice,
-            room: widget.room,
-            currentUserId: widget.currentUserId,
-            member: member,
-            onStage: false,
-            onKicked: _removeMember,
-          ),
+          onTap: widget.pickingMention
+              ? () => Navigator.of(context).pop(member)
+              : () => showRoomParticipantQuickSheet(
+                  context,
+                  voice: widget.voice,
+                  room: widget.room,
+                  participant: member,
+                  currentUserId: widget.currentUserId,
+                  imageOrigin: widget.imageOrigin,
+                  onStage: false,
+                ),
+          trailing: widget.pickingMention
+              ? null
+              : RoomMemberActions(
+                  voice: widget.voice,
+                  room: widget.room,
+                  currentUserId: widget.currentUserId,
+                  member: member,
+                  onStage: false,
+                  onKicked: _removeMember,
+                ),
         );
       },
     );
