@@ -1,5 +1,4 @@
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoDialogAction, CupertinoTabBar;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
 import 'package:flag/flag.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -334,55 +333,6 @@ class PageBody extends StatelessWidget {
       );
     },
   );
-}
-
-class SadaBottomNavigationBar extends StatelessWidget {
-  const SadaBottomNavigationBar({
-    super.key,
-    required this.destinations,
-    required this.selectedIndex,
-    required this.onDestinationSelected,
-    this.animationDuration,
-  });
-
-  final List<NavigationDestination> destinations;
-  final int selectedIndex;
-  final ValueChanged<int> onDestinationSelected;
-  final Duration? animationDuration;
-
-  @override
-  Widget build(BuildContext context) {
-    final largeText = SadaLayout.stacksForLargeText(context);
-    if (Theme.of(context).platform == TargetPlatform.iOS && !largeText) {
-      return CupertinoTabBar(
-        currentIndex: selectedIndex,
-        onTap: onDestinationSelected,
-        activeColor: context.colors.primary,
-        inactiveColor: context.colors.onSurfaceVariant,
-        items: [
-          for (final destination in destinations)
-            BottomNavigationBarItem(
-              icon: destination.icon,
-              activeIcon: destination.selectedIcon,
-              label: destination.label,
-              tooltip: destination.tooltip,
-            ),
-        ],
-      );
-    }
-
-    return NavigationBar(
-      selectedIndex: selectedIndex,
-      labelBehavior: largeText
-          ? NavigationDestinationLabelBehavior.onlyShowSelected
-          : NavigationDestinationLabelBehavior.alwaysShow,
-      animationDuration:
-          animationDuration ??
-          SadaMotion.duration(context, SadaMotion.standard),
-      onDestinationSelected: onDestinationSelected,
-      destinations: destinations,
-    );
-  }
 }
 
 class SectionHeading extends StatelessWidget {

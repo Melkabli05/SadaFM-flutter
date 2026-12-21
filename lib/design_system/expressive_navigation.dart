@@ -99,6 +99,7 @@ class SadaExpressiveNavigation extends StatefulWidget {
     required this.onCreate,
     this.showCreate = true,
     this.capsuleTucked = false,
+    this.enableScrub = true,
     this.onCapsuleFocusChanged,
     super.key,
   });
@@ -111,6 +112,7 @@ class SadaExpressiveNavigation extends StatefulWidget {
   final VoidCallback? onCreate;
   final bool showCreate;
   final bool capsuleTucked;
+  final bool enableScrub;
   final ValueChanged<bool>? onCapsuleFocusChanged;
 
   static const createExtent = Space.xxxxl + Space.xs * 2;
@@ -420,12 +422,18 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation>
                     behavior: HitTestBehavior.translucent,
                     excludeFromSemantics: true,
                     dragStartBehavior: DragStartBehavior.down,
-                    onHorizontalDragStart: scrub ? _onDragStart : null,
-                    onHorizontalDragUpdate: scrub
+                    onHorizontalDragStart: scrub && widget.enableScrub
+                        ? _onDragStart
+                        : null,
+                    onHorizontalDragUpdate: scrub && widget.enableScrub
                         ? (details) => _onDragUpdate(details, stride)
                         : null,
-                    onHorizontalDragEnd: scrub ? _onDragEnd : null,
-                    onHorizontalDragCancel: scrub ? _onDragCancel : null,
+                    onHorizontalDragEnd: scrub && widget.enableScrub
+                        ? _onDragEnd
+                        : null,
+                    onHorizontalDragCancel: scrub && widget.enableScrub
+                        ? _onDragCancel
+                        : null,
                     child: child,
                   ),
                 ),

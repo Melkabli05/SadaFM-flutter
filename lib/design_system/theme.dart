@@ -488,6 +488,13 @@ abstract final class SadaTheme {
         elevation: 0,
         height: 84,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? effectiveScheme.onPrimaryContainer
+                : effectiveScheme.onSurfaceVariant,
+          ),
+        ),
         labelTextStyle: WidgetStatePropertyAll(text.labelLarge),
       ),
       navigationRailTheme: NavigationRailThemeData(

@@ -16,6 +16,7 @@ import UserNotifications
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    installNativeTabs(on: engineBridge)
     voiceNoteAudio = VoiceNoteAudio(messenger: engineBridge.applicationRegistrar.messenger())
     let resources = FlutterMethodChannel(name: "sadafm/public_resources",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
@@ -337,5 +338,159 @@ private final class VoiceNoteAudio: NSObject, AVAudioPlayerDelegate {
       // Serialize state changes with the Flutter method-channel handler.
       DispatchQueue.main.async { [weak self] in self?.cancelAll() }
     }
+  }
+}
+
+private func installNativeTabs(on engineBridge: FlutterImplicitEngineBridge) {
+  let availability = FlutterMethodChannel(
+    name: "sadafm/native_tabs",
+    binaryMessenger: engineBridge.applicationRegistrar.messenger()
+  )
+  var available = false
+  if #available(iOS 26.0, *),
+     Bundle.main.object(forInfoDictionaryKey: "UIDesignRequiresCompatibility") as? Bool != true,
+     let sdk = Bundle.main.object(forInfoDictionaryKey: "DTSDKName") as? String,
+     let sdkMajor = Int(sdk.drop(while: { !$0.isNumber }).prefix(while: { $0.isNumber })),
+     sdkMajor >= 26,
+     let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SadaNativeTabs") {
+    registrar.register(
+      NativeTabBarFactory(messenger: registrar.messenger()),
+      withId: "sadafm/native_tabs/bar"
+    )
+    available = true
+  }
+  let canShowNativeTabs = available
+  availability.setMethodCallHandler { call, result in
+    if call.method == "isAvailable" {
+      result(canShowNativeTabs)
+    } else {
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}
+
+private final class NativeTabBarFactory: NSObject, FlutterPlatformViewFactory {
+  private let messenger: FlutterBinaryMessenger
+
+  init(messenger: FlutterBinaryMessenger) {
+    self.messenger = messenger
+    super.init()
+  }
+
+  func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+    FlutterStandardMessageCodec.sharedInstance()
+  }
+
+  func create(
+    withFrame frame: CGRect,
+    viewIdentifier viewId: Int64,
+    arguments args: Any?
+  ) -> FlutterPlatformView {
+    NativeTabBar(frame: frame, viewId: viewId, arguments: args, messenger: messenger)
+  }
+}
+
+/// UIKit owns the control and its rendering; Flutter owns tab selection and routes.
+private final class NativeTabBar: NSObject, FlutterPlatformView, UITabBarDelegate {
+  private struct Item: Equatable {
+    let id: String
+    let label: String
+    let icon: String
+    let selectedIcon: String
+    let badge: String?
+
+    init?(_ raw: [String: Any]) {
+      guard let id = raw["id"] as? String, !id.isEmpty,
+            let label = raw["label"] as? String, !label.isEmpty,
+            let icon = raw["icon"] as? String,
+            let selectedIcon = raw["selectedIcon"] as? String else { return nil }
+      self.id = id
+      self.label = label
+      self.icon = icon
+      self.selectedIcon = selectedIcon
+      self.badge = raw["badge"] as? String
+    }
+  }
+
+  private let bar: UITabBar
+  private let channel: FlutterMethodChannel
+  private var model: [Item] = []
+  private var committedId: String?
+  private var reportedId: String?
+
+  init(frame: CGRect, viewId: Int64, arguments: Any?, messenger: FlutterBinaryMessenger) {
+    bar = UITabBar(frame: frame)
+    channel = FlutterMethodChannel(name: "sadafm/native_tabs/bar/\(viewId)", binaryMessenger: messenger)
+    super.init()
+    bar.delegate = self
+    _ = apply(arguments)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "update" else { result(FlutterMethodNotImplemented); return }
+      guard let self, self.apply(call.arguments) else {
+        result(FlutterError(code: "invalid_tabs", message: "Invalid tab state.", details: nil))
+        return
+      }
+      result(nil)
+    }
+  }
+
+  deinit {
+    channel.setMethodCallHandler(nil)
+  }
+
+  func view() -> UIView { bar }
+
+  private func apply(_ arguments: Any?) -> Bool {
+    guard let state = arguments as? [String: Any],
+          let values = state["items"] as? [[String: Any]],
+          (1...5).contains(values.count),
+          let selectedId = state["selectedId"] as? String else { return false }
+    let next = values.compactMap { Item($0) }
+    guard next.count == values.count,
+          Set(next.map(\.id)).count == next.count,
+          let selectedIndex = next.firstIndex(where: { $0.id == selectedId }) else { return false }
+
+    bar.semanticContentAttribute = (state["rtl"] as? Bool).map {
+      $0 ? .forceRightToLeft : .forceLeftToRight
+    } ?? .unspecified
+    bar.overrideUserInterfaceStyle = (state["dark"] as? Bool).map {
+      $0 ? .dark : .light
+    } ?? .unspecified
+
+    if next.map(\.id) != model.map(\.id) {
+      let items = next.enumerated().map { index, item in
+        let tab = UITabBarItem(title: item.label, image: UIImage(systemName: item.icon), tag: index)
+        tab.selectedImage = UIImage(systemName: item.selectedIcon) ?? tab.image
+        tab.badgeValue = item.badge
+        tab.accessibilityIdentifier = "sada-nav-\(item.id)"
+        return tab
+      }
+      bar.setItems(items, animated: false)
+    } else if let items = bar.items {
+      for (index, item) in next.enumerated() where item != model[index] {
+        let tab = items[index]
+        if item.label != model[index].label { tab.title = item.label }
+        if item.icon != model[index].icon { tab.image = UIImage(systemName: item.icon) }
+        if item.selectedIcon != model[index].selectedIcon || item.icon != model[index].icon {
+          tab.selectedImage = UIImage(systemName: item.selectedIcon) ?? tab.image
+        }
+        if item.badge != model[index].badge { tab.badgeValue = item.badge }
+      }
+    }
+    model = next
+    committedId = selectedId
+    reportedId = nil
+    if let items = bar.items, bar.selectedItem !== items[selectedIndex] {
+      bar.selectedItem = items[selectedIndex]
+    }
+    return true
+  }
+
+  func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+    guard model.indices.contains(item.tag) else { return }
+    let id = model[item.tag].id
+    guard id != committedId, id != reportedId else { return }
+    reportedId = id
+    channel.invokeMethod("select", arguments: id)
   }
 }

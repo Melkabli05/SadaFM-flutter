@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/rooms_nav_tuck_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
@@ -129,6 +130,12 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
       appBar: AppBar(
         key: const ValueKey('preview-rooms-header'),
         title: Text(context.l.rooms),
+        actions: [
+          if (SadaRoomToolbarCreate.visible(context))
+            SadaRoomToolbarCreate(
+              onPressed: () => createDemoRoom(context, ref),
+            ),
+        ],
       ),
       body: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,

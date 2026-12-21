@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/app/app.dart';
-import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
+import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 
 void main() {
   testWidgets('restores the selected tab after the app is recreated', (
@@ -19,25 +19,16 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
     await tester.pumpAndSettle();
 
-    final navigation = find.byType(SadaExpressiveNavigation);
-    expect(
-      tester.widget<SadaExpressiveNavigation>(navigation).selectedIndex,
-      0,
-    );
+    final navigation = find.byType(SadaPlatformNavigation);
+    expect(tester.widget<SadaPlatformNavigation>(navigation).selectedIndex, 0);
 
     await tester.tap(find.byKey(const ValueKey('sada-nav-destination-1')));
     await tester.pumpAndSettle();
-    expect(
-      tester.widget<SadaExpressiveNavigation>(navigation).selectedIndex,
-      1,
-    );
+    expect(tester.widget<SadaPlatformNavigation>(navigation).selectedIndex, 1);
 
     await tester.restartAndRestore();
     await tester.pumpAndSettle();
 
-    expect(
-      tester.widget<SadaExpressiveNavigation>(navigation).selectedIndex,
-      1,
-    );
+    expect(tester.widget<SadaPlatformNavigation>(navigation).selectedIndex, 1);
   });
 }

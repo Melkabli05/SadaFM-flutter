@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
@@ -333,7 +334,10 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
       builder: (c, box) {
         final wide = box.maxWidth >= SadaBreakpoints.navigationRail;
         final keyboard = MediaQuery.viewInsetsOf(c).bottom > 0;
+        final apple =
+            !wide && !keyboard && SadaPlatformNavigation.usesAppleBar(c);
         return Scaffold(
+          extendBody: apple,
           body: Row(
             children: [
               if (wide)
@@ -377,7 +381,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
                     LiveInRoomBanner(
                       voice: voice,
                       compact: keyboard || shell.currentIndex == 2,
-                      includeBottomInset: wide || keyboard,
+                      includeBottomInset: wide || keyboard || apple,
                     ),
                   ],
                 ),
@@ -388,7 +392,9 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
               ? null
               : ListenableBuilder(
                   listenable: voice,
-                  builder: (_, _) => SadaExpressiveNavigation(
+                  builder: (_, _) => SadaPlatformNavigation(
+                    chatBadge: unreadChats,
+                    alertBadge: unread,
                     showCreate: shell.currentIndex != 2,
                     destinations: items,
                     selectedIndex: shell.currentIndex,

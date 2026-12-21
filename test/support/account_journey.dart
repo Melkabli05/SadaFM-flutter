@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
-import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
+import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
@@ -369,7 +369,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   final roomBar = tester.getRect(
     find.byKey(const ValueKey('live-room-return-bar')),
   );
-  final navigation = find.byType(SadaExpressiveNavigation);
+  final navigation = find.byType(SadaPlatformNavigation);
   final navigationBar = tester.getRect(navigation);
   expect(roomBar.bottom, lessThanOrEqualTo(navigationBar.top));
   tester.view.physicalSize = const Size(1000, 800);

@@ -110,6 +110,16 @@ void main() {
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
 
+        final roomsTab = size.width < 700
+            ? find.byKey(const ValueKey('sada-nav-destination-0'))
+            : find.descendant(
+                of: find.byType(NavigationRail),
+                matching: find.text(labels.rooms),
+              );
+        await tester.ensureVisible(roomsTab);
+        await tester.tap(roomsTab);
+        await tester.pumpAndSettle();
+        expect(router.routeInformationProvider.value.uri.path, '/rooms');
         final create = find.byTooltip(labels.createRoom);
         await tester.ensureVisible(create);
         await tester.tap(create);

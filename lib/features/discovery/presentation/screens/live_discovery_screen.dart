@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
@@ -41,6 +42,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   Set<String> _displayedRecommendedIds = const {};
   Set<String> _scrollingRecommendedIds = const {};
   bool _userScrolling = false;
+  bool _creatingRoom = false;
   Timer? _pollExpiryTimer;
   int? _nextPollExpiry;
   final ScrollController _scrollController = ScrollController();
@@ -388,14 +390,25 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     }
   }
 
-  Future<void> _createRoom({String? title, String? language}) async {
-    final id = await showCreateRoomSheet(
-      context,
-      initialTitle: title,
-      initialLanguage: language,
-    );
-    if (id != null && mounted) {
-      await context.push('/room/${Uri.encodeComponent(id)}');
+  Future<void> _createRoom({
+    String? title,
+    String? language,
+    bool allowRoomSwitch = false,
+  }) async {
+    if (_creatingRoom || ref.read(liveVoiceProvider).busy) return;
+    setState(() => _creatingRoom = true);
+    try {
+      final id = await showCreateRoomSheet(
+        context,
+        initialTitle: title,
+        initialLanguage: language,
+        allowRoomSwitch: allowRoomSwitch,
+      );
+      if (id != null && mounted) {
+        unawaited(context.push<void>('/room/${Uri.encodeComponent(id)}'));
+      }
+    } finally {
+      if (mounted) setState(() => _creatingRoom = false);
     }
   }
 
@@ -640,6 +653,14 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
           onLoadMore: () => _loadNextPage(retry: true),
           onRefresh: () =>
               _loadRooms(retainResults: _rooms.isNotEmpty, refreshStream: true),
+          roomToolbarAction: SadaRoomToolbarCreate.visible(context)
+              ? SadaRoomToolbarCreate(
+                  onPressed:
+                      voice.busy || _creatingRoom || _joiningRoomId != null
+                      ? null
+                      : () => _createRoom(allowRoomSwitch: true),
+                )
+              : null,
           onStartPrompt: () => _createRoom(
             title: prompt.discoveryCard?.creationTitle ?? prompt.topic,
             language: prompt.practiceLanguage,

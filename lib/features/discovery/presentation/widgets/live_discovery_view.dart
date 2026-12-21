@@ -58,6 +58,7 @@ class LiveDiscoveryView extends StatelessWidget {
     required this.onOpenProfile,
     required this.onTogglePin,
     required this.onHideRoom,
+    this.roomToolbarAction,
     super.key,
   });
 
@@ -107,6 +108,7 @@ class LiveDiscoveryView extends StatelessWidget {
   final ValueChanged<String> onOpenProfile;
   final ValueChanged<String> onTogglePin;
   final ValueChanged<String> onHideRoom;
+  final Widget? roomToolbarAction;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -151,6 +153,7 @@ class LiveDiscoveryView extends StatelessWidget {
                         icon: Icon(searchOpen ? Icons.close : Icons.search),
                         onPressed: onToggleSearch,
                       ),
+                      ?roomToolbarAction,
                     ],
                     backgroundColor: context.colors.surface,
                     surfaceTintColor: Colors.transparent,

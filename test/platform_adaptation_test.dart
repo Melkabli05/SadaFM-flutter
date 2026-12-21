@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoTabBar, CupertinoAlertDialog;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
@@ -55,105 +56,88 @@ void main() {
     },
   );
 
-  testWidgets('bottom navigation uses iOS tabs and preserves selection', (
-    tester,
-  ) async {
+  const tabs = <SadaTabDestination>[
+    (
+      label: 'Rooms',
+      hint: null,
+      icon: Icon(Icons.mic_none),
+      selectedIcon: Icon(Icons.mic),
+    ),
+    (
+      label: 'People',
+      hint: null,
+      icon: Icon(Icons.people_outline),
+      selectedIcon: Icon(Icons.people),
+    ),
+  ];
+
+  Widget platformTabs(
+    TargetPlatform platform,
+    ValueChanged<int> select, {
+    double scale = 1,
+  }) => MaterialApp(
+    theme: SadaTheme.light.copyWith(platform: platform),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context)
+          .copyWith(textScaler: TextScaler.linear(scale)),
+      child: child!,
+    ),
+    home: Scaffold(
+      bottomNavigationBar: SadaPlatformNavigation(
+        selectedIndex: 0,
+        onSelect: select,
+        destinations: tabs,
+        chatBadge: 0,
+        alertBadge: 0,
+        createLabel: 'Create room',
+        onCreate: null,
+      ),
+    ),
+  );
+
+  testWidgets('unsupported iOS falls back to Cupertino tabs', (tester) async {
     var selected = -1;
     await tester.pumpWidget(
-      MaterialApp(
-        theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          bottomNavigationBar: SadaBottomNavigationBar(
-            selectedIndex: 0,
-            onDestinationSelected: (index) => selected = index,
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.mic_none), label: 'Rooms'),
-              NavigationDestination(
-                icon: Icon(Icons.people_outline),
-                label: 'People',
-              ),
-            ],
-          ),
-        ),
-      ),
+      platformTabs(TargetPlatform.iOS, (index) => selected = index),
     );
-
+    await tester.pumpAndSettle();
     expect(find.byType(CupertinoTabBar), findsOneWidget);
+    expect(find.byType(UiKitView), findsNothing);
     await tester.tap(find.text('People'));
     expect(selected, 1);
   });
 
-  testWidgets('bottom navigation uses Material 3 on Android', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: SadaTheme.light.copyWith(platform: TargetPlatform.android),
-        home: Scaffold(
-          bottomNavigationBar: SadaBottomNavigationBar(
-            selectedIndex: 0,
-            onDestinationSelected: (_) {},
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.mic_none), label: 'Rooms'),
-              NavigationDestination(
-                icon: Icon(Icons.people_outline),
-                label: 'People',
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-
-    expect(find.byType(NavigationBar), findsOneWidget);
+  testWidgets('Android tabs use Material 3, not an iOS swipe gesture', (
+    tester,
+  ) async {
+    final selected = <int>[];
+    await tester.pumpWidget(platformTabs(TargetPlatform.android, selected.add));
+    final bar = find.byType(NavigationBar);
+    expect(bar, findsOneWidget);
+    final rooms = find.byKey(const ValueKey('sada-nav-destination-0'));
+    await tester.drag(rooms, const Offset(170, 0));
+    await tester.pumpAndSettle();
+    expect(selected, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('sada-nav-destination-1')));
+    expect(selected, [1]);
   });
 
-  testWidgets('large text keeps compact iOS navigation labels from colliding', (
+  testWidgets('large text uses the labeled iOS fallback without collisions', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 780);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
-        home: MediaQuery(
-          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-          child: Scaffold(
-            bottomNavigationBar: SadaBottomNavigationBar(
-              selectedIndex: 0,
-              onDestinationSelected: (_) {},
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.mic_none),
-                  label: 'Rooms',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.people_outline),
-                  label: 'People',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.notifications_none),
-                  label: 'Alerts',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  label: 'Profile',
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-
-    expect(find.byType(CupertinoTabBar), findsNothing);
+    await tester.pumpWidget(platformTabs(TargetPlatform.iOS, (_) {}, scale: 2));
+    await tester.pumpAndSettle();
     expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).labelBehavior,
-      NavigationDestinationLabelBehavior.onlyShowSelected,
+      find.byKey(const ValueKey('sada-cupertino-large-tabs')),
+      findsOneWidget,
     );
+    expect(find.text('People'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

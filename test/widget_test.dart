@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
+import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/daily_conversation_card.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/message_bubble.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/preferences_provider.dart';
@@ -23,19 +23,16 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
     await tester.pumpAndSettle();
-    final dock = find.byType(SadaExpressiveNavigation);
-    expect(find.byKey(const ValueKey('sada-nav-capsule')), findsOneWidget);
+    final dock = find.byType(SadaPlatformNavigation);
+    expect(find.byKey(const ValueKey('sada-material-tabs')), findsOneWidget);
     expect(find.byKey(const ValueKey('sada-nav-create')), findsOneWidget);
     for (final index in [1, 2, 3, 4, 0]) {
       await tester.tap(find.byKey(ValueKey('sada-nav-destination-$index')));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<SadaExpressiveNavigation>(dock).selectedIndex,
-        index,
-      );
+      expect(tester.widget<SadaPlatformNavigation>(dock).selectedIndex, index);
       expect(
         find.byKey(const ValueKey('sada-nav-create')),
-        index == 2 ? findsNothing : findsOneWidget,
+        index == 0 ? findsOneWidget : findsNothing,
       );
       expect(tester.takeException(), isNull);
     }
@@ -339,12 +336,12 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
     await tester.pumpAndSettle();
     expect(find.byType(NavigationRail), findsNothing);
-    expect(find.byType(SadaExpressiveNavigation), findsOneWidget);
+    expect(find.byType(SadaPlatformNavigation), findsOneWidget);
 
     tester.view.physicalSize = const Size(700, 900);
     await tester.pumpAndSettle();
     expect(find.byType(NavigationRail), findsOneWidget);
-    expect(find.byType(SadaExpressiveNavigation), findsNothing);
+    expect(find.byType(SadaPlatformNavigation), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
