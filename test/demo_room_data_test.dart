@@ -5,7 +5,7 @@ import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/demo_room_comment_tile.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_card.dart';
+import 'package:sadafm_mobile/design_system/language_correction_card.dart';
 
 void main() {
   test(
@@ -77,10 +77,13 @@ void main() {
     expect(find.text('Original message'), findsWidgets);
     await tester.tap(find.byTooltip('Close').last);
     await tester.pumpAndSettle();
-    final correction = find.byType(RoomCorrectionCard);
+    final correction = find.byType(LanguageCorrectionCard);
     await tester.ensureVisible(correction);
     expect(
-      find.descendant(of: correction, matching: find.text('I agree with you.')),
+      find.descendant(
+        of: correction,
+        matching: find.text('I agree with you.', findRichText: true),
+      ),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

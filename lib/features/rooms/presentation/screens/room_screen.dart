@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/demo_room_comment_tile.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_actions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_composer.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_dock.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';

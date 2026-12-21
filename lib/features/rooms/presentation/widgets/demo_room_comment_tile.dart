@@ -5,7 +5,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_card.dart';
+import 'package:sadafm_mobile/design_system/language_correction_card.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_gesture.dart';
 
@@ -141,21 +141,16 @@ class DemoRoomCommentTile extends StatelessWidget {
                       ),
                     )
                   else if (comment.corrected case final corrected?)
-                    RoomCorrectionCard(
+                    LanguageCorrectionCard(
                       original: comment.text,
                       corrected: corrected,
+                      tip: comment.tip,
                     )
                   else
                     Text(
                       comment.text,
                       textDirection: _direction(comment.text),
                       style: context.text.bodyMedium,
-                    ),
-                  if (comment.tip case final tip?)
-                    Text(
-                      tip,
-                      textDirection: _direction(tip),
-                      style: context.text.bodySmall,
                     ),
                   if (counts.isNotEmpty)
                     Wrap(

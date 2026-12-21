@@ -26,7 +26,10 @@ class CorrectionDiffResult {
 }
 
 /// Unicode-aware word/whitespace/punctuation tokenizer for Latin, French, and Arabic.
-final _tokenPattern = RegExp(r'\s+|[\p{L}\p{N}\p{M}]+|[^\s\p{L}\p{N}\p{M}]+', unicode: true);
+final _tokenPattern = RegExp(
+  r'\s+|[\p{L}\p{N}\p{M}]+|[^\s\p{L}\p{N}\p{M}]+',
+  unicode: true,
+);
 
 List<String> _segmentWords(String input) =>
     _tokenPattern.allMatches(input).map((m) => m.group(0)!).toList();
@@ -54,10 +57,7 @@ CorrectionDiffResult computeCorrectionDiff(String original, String corrected) {
   final m = origTokens.length;
   final n = corrTokens.length;
 
-  final dp = List<List<int>>.generate(
-    m + 1,
-    (_) => List<int>.filled(n + 1, 0),
-  );
+  final dp = List<List<int>>.generate(m + 1, (_) => List<int>.filled(n + 1, 0));
   for (var i = m - 1; i >= 0; i--) {
     for (var j = n - 1; j >= 0; j--) {
       dp[i][j] = origTokens[i] == corrTokens[j]

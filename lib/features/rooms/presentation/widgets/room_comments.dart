@@ -9,8 +9,9 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_card.dart';
+import 'package:sadafm_mobile/design_system/language_correction_card.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_actions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_composer.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_gesture.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
@@ -232,22 +233,43 @@ class _RoomCommentsState extends State<RoomComments> {
   }
 
   Future<void> _suggestCorrection(RoomMessage original) async {
+    final roomId = room.room.id;
+    bool canSubmit() {
+      final current = voice.joined;
+      return voice.roomId == roomId &&
+          voice.connected &&
+          voice.fresh &&
+          !voice.busy &&
+          current != null &&
+          !current.chatMuted &&
+          current.messages.any(
+            (message) => message.id == original.id && message.type == 'TEXT',
+          );
+    }
+
     await showRoomSessionSheet<void>(
       context: context,
       voice: voice,
       isScrollControlled: true,
-      builder: (context) => RoomCorrectionComposer(
-        original: original.content,
-        canSubmit: voice.fresh && !voice.busy && !room.chatMuted,
-        onSubmit: (draft) => voice.perform(
-          (id) => voice.api.comment(
-            id,
-            type: 'CORRECTION',
-            content: original.content,
-            correctedContent: draft.corrected,
-            tip: draft.explanation,
-            replyTo: original.id,
-          ),
+      showDragHandle: true,
+      builder: (_) => ListenableBuilder(
+        listenable: voice,
+        builder: (context, _) => RoomCorrectionComposer(
+          original: original.content,
+          canSubmit: canSubmit(),
+          onSubmit: (draft) async {
+            if (!canSubmit()) return false;
+            return voice.perform(
+              (id) => voice.api.comment(
+                id,
+                type: 'CORRECTION',
+                content: original.content,
+                correctedContent: draft.corrected,
+                tip: draft.explanation,
+                replyTo: original.id,
+              ),
+            );
+          },
         ),
       ),
     );
@@ -277,6 +299,7 @@ class _RoomCommentsState extends State<RoomComments> {
 
   Future<void> _resolveCorrection(RoomMessage message, String status) async {
     if (!voice.fresh || voice.busy) return;
+    final roomId = room.room.id;
     final confirmed = await confirmAction(
       context,
       status == 'ACCEPTED'
@@ -285,9 +308,16 @@ class _RoomCommentsState extends State<RoomComments> {
       description: context.l.resolveCorrectionPrompt,
       action: status == 'ACCEPTED' ? context.l.accept : context.l.dismiss,
     );
-    if (confirmed && mounted) {
+    if (!confirmed || !mounted || voice.roomId != roomId) return;
+    final current = voice.joined?.messages
+        .where((comment) => comment.id == message.id)
+        .firstOrNull;
+    if (current != null &&
+        (current.correctionStatus == null ||
+            current.correctionStatus == 'PENDING') &&
+        _correctionForMe(current)) {
       await voice.perform(
-        (id) => voice.api.resolveCorrection(id, message.id, status),
+        (id) => voice.api.resolveCorrection(id, current.id, status),
       );
     }
   }
@@ -535,6 +565,11 @@ class _CommentItem extends StatelessWidget {
     final counts = reaction?['counts'] as Map<String, dynamic>? ?? const {};
     final mine = reaction?['mine'] as String?;
     final correction = message.type == 'CORRECTION';
+    final status = switch (message.correctionStatus) {
+      'ACCEPTED' => CorrectionStatus.accepted,
+      'DISMISSED' => CorrectionStatus.dismissed,
+      _ => CorrectionStatus.pending,
+    };
     final pendingForMe =
         correction &&
         correctionForMe &&
@@ -542,8 +577,15 @@ class _CommentItem extends StatelessWidget {
             message.correctionStatus == 'PENDING');
     final spokenAuthor = authorRole == null ? author : '$author, $authorRole';
     final content = switch (message.type) {
-      'CORRECTION' =>
-        '${context.l.originalMessage}: ${message.content}. ${context.l.roomCorrectedText}: ${message.correctedContent ?? ''}',
+      'CORRECTION' => [
+        '${context.l.originalMessage}: ${message.content}',
+        '${context.l.roomCorrectedText}: ${message.correctedContent ?? ''}',
+        if (message.tip?.isNotEmpty == true) message.tip!,
+        if (message.correctionStatus == 'PENDING' && !pendingForMe)
+          context.l.correctionPending,
+        if (status == CorrectionStatus.accepted) context.l.correctionAccepted,
+        if (status == CorrectionStatus.dismissed) context.l.correctionDismissed,
+      ].join('. '),
       'GIF' => context.l.gif,
       _ => message.content,
     };
@@ -680,23 +722,18 @@ class _CommentItem extends StatelessWidget {
                           heightFactor: 1,
                           child: ExcludeSemantics(
                             child: correction
-                                ? RoomCorrectionCard(
+                                ? LanguageCorrectionCard(
                                     original: message.content,
                                     eventAt: message.createdAt,
                                     corrected: message.correctedContent ?? '',
+                                    tip: message.tip,
+                                    status: status,
+                                    showPending:
+                                        message.correctionStatus == 'PENDING' &&
+                                        !pendingForMe,
                                   )
                                 : _MentionText(message: message),
                           ),
-                        ),
-                      ),
-                    ),
-                  if (message.tip?.isNotEmpty == true && correction)
-                    Padding(
-                      padding: const EdgeInsets.only(top: Space.xs),
-                      child: Text(
-                        message.tip!,
-                        style: context.text.bodySmall?.copyWith(
-                          color: context.colors.onTertiaryContainer,
                         ),
                       ),
                     ),
@@ -717,18 +754,6 @@ class _CommentItem extends StatelessWidget {
                           child: Text(context.l.dismissCorrection),
                         ),
                       ],
-                    )
-                  else if (correction && message.correctionStatus != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: Space.xs),
-                      child: Text(
-                        message.correctionStatus == 'ACCEPTED'
-                            ? context.l.correctionAccepted
-                            : message.correctionStatus == 'DISMISSED'
-                            ? context.l.correctionDismissed
-                            : context.l.correctionPending,
-                        style: context.text.labelSmall,
-                      ),
                     ),
                   if (translatedText != null)
                     Container(
@@ -845,9 +870,10 @@ class _OriginalCommentSheet extends StatelessWidget {
                     child: _GifComment(message: message),
                   )
                 else if (message.type == 'CORRECTION')
-                  RoomCorrectionCard(
+                  LanguageCorrectionCard(
                     original: message.content,
                     corrected: message.correctedContent ?? '',
+                    tip: message.tip,
                   )
                 else
                   _MentionText(message: message),

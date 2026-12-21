@@ -7,7 +7,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/message.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_bubble_frame.dart';
-import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_correction_card.dart';
+import 'package:sadafm_mobile/design_system/language_correction_card.dart';
 import 'package:sadafm_mobile/design_system/message_actions.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_room_share_card.dart';
 
@@ -308,7 +308,7 @@ class _BubbleContent extends StatelessWidget {
                   ),
                 if (message.correction case final correction?) ...[
                   const SizedBox(height: Space.xs),
-                  ChatCorrectionCard(
+                  LanguageCorrectionCard(
                     original: message.correctionOriginal ?? message.text,
                     corrected: correction,
                     tip: message.correctionTip,

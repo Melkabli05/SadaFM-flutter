@@ -1,0 +1,74 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/language_correction_card.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_composer.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
+
+void main() {
+  testWidgets('the Arabic correction preview and Send fit above the keyboard', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+    final drafts = <RoomCorrectionDraft>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: SadaTheme.dark,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(2), disableAnimations: true),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => RoomCorrectionComposer(
+                  original: 'ذهبتو إلى المتجر',
+                  canSubmit: true,
+                  onSubmit: (draft) async {
+                    drafts.add(draft);
+                    return true;
+                  },
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+    final field = find.byKey(const ValueKey('room-correction-text'));
+    await tester.enterText(field, 'ذهبت إلى المتجر');
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).textDirection, TextDirection.rtl);
+    final card = find.byType(LanguageCorrectionCard);
+    expect(card, findsOneWidget);
+    final corrected = find.descendant(
+      of: card,
+      matching: find.text('ذهبت إلى المتجر', findRichText: true),
+    );
+    expect(tester.widget<RichText>(corrected).textDirection, TextDirection.rtl);
+    final button = find.byType(FilledButton);
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(button).bottom, lessThanOrEqualTo(380));
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(drafts.single.corrected, 'ذهبت إلى المتجر');
+    expect(tester.takeException(), isNull);
+  });
+}

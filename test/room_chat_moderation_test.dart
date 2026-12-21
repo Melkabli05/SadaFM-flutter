@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/language_correction_card.dart';
 import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
@@ -115,6 +116,156 @@ void main() {
       isTrue,
     );
     expect(jsonDecode(requests[3].body), {'text': 'Travel'});
+  });
+
+  testWidgets('room correction preserves the original and a failed draft', (
+    tester,
+  ) async {
+    final writes = <http.Request>[];
+    var fail = true;
+    var hasCorrection = false;
+    var status = 'PENDING';
+    final voice = _ConnectedVoice(
+      RoomApi(
+        ApiClient(
+          origin: Uri.https('rooms.test'),
+          accessToken: () async => 'token',
+          client: MockClient((request) async {
+            if (request.method == 'GET') {
+              return http.Response(
+                jsonEncode(
+                  _snapshot(
+                    comments: [
+                      {
+                        'id': 'original',
+                        'authorId': 'bob',
+                        'type': 'TEXT',
+                        'content': 'I am agree with you.',
+                      },
+                      if (hasCorrection)
+                        {
+                          'id': 'suggestion',
+                          'authorId': 'host',
+                          'type': 'CORRECTION',
+                          'content': 'I am agree with you.',
+                          'correctedContent': 'I agree with you.',
+                          'tip': 'Agree is already a verb.',
+                          'replyTo': 'original',
+                          'correctionStatus': status,
+                          'correctionForAuthorId': 'bob',
+                        },
+                    ],
+                    mutedUsers: [],
+                  ),
+                ),
+                200,
+              );
+            }
+            writes.add(request);
+            if (request.url.path.endsWith('correction-resolution')) {
+              status = 'ACCEPTED';
+            } else if (fail) {
+              return http.Response('{}', 500);
+            } else {
+              hasCorrection = true;
+            }
+            return http.Response('', 204);
+          }),
+        ),
+      ),
+    )..roomId = 'room';
+    addTearDown(voice.dispose);
+    await voice.refresh();
+
+    Future<void> show(String myId) => tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: voice,
+            builder: (_, _) => SingleChildScrollView(
+              child: LiveConversation(
+                voice: voice,
+                room: voice.joined!,
+                myId: myId,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await show('host');
+    await tester.longPress(find.text('I am agree with you.'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Suggest a correction'));
+    await tester.pumpAndSettle();
+    final field = find.byKey(const ValueKey('room-correction-text'));
+    final tip = find.byKey(const ValueKey('room-correction-tip'));
+    final send = find.widgetWithText(FilledButton, 'Send correction');
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      'I am agree with you.',
+    );
+    expect(tester.widget<FilledButton>(send).onPressed, isNull);
+    await tester.enterText(field, 'I agree with you.');
+    await tester.enterText(tip, 'Agree is already a verb.');
+    await tester.pumpAndSettle();
+    expect(find.byType(LanguageCorrectionCard), findsOneWidget);
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(field).controller!.text,
+      'I agree with you.',
+    );
+    expect(
+      tester.widget<TextField>(tip).controller!.text,
+      'Agree is already a verb.',
+    );
+    expect(find.textContaining('Try again'), findsOneWidget);
+    final payload = {
+      'type': 'CORRECTION',
+      'content': 'I am agree with you.',
+      'correctedContent': 'I agree with you.',
+      'tip': 'Agree is already a verb.',
+      'replyTo': 'original',
+    };
+    expect(jsonDecode(writes.single.body), payload);
+
+    fail = false;
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+    expect(jsonDecode(writes.last.body), payload);
+    expect(voice.joined!.messages.first.content, 'I am agree with you.');
+    final card = find.byType(LanguageCorrectionCard);
+    expect(
+      tester.widget<LanguageCorrectionCard>(card).tip,
+      'Agree is already a verb.',
+    );
+    expect(find.text('Accept correction'), findsNothing);
+    expect(find.text('Waiting for the learner'), findsOneWidget);
+
+    await show('bob');
+    await tester.pumpAndSettle();
+    final accept = find.text('Accept correction');
+    await tester.ensureVisible(accept);
+    await tester.tap(accept);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Accept'));
+    await tester.pumpAndSettle();
+    expect(
+      writes.last.url.path,
+      endsWith('/comments/suggestion/correction-resolution'),
+    );
+    expect(
+      tester.widget<LanguageCorrectionCard>(card).status,
+      CorrectionStatus.accepted,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('room comment reaction waits for the server snapshot', (

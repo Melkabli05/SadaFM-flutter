@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sadafm_mobile/features/chats/utils/correction_diff.dart';
+import 'package:sadafm_mobile/design_system/correction_diff.dart';
 
 void main() {
   test('highlights only changed English words and merges unchanged spans', () {
@@ -33,7 +33,10 @@ void main() {
   });
 
   test('handles identical sentences with no changed spans', () {
-    final diff = computeCorrectionDiff('Bonjour tout le monde', 'Bonjour tout le monde');
+    final diff = computeCorrectionDiff(
+      'Bonjour tout le monde',
+      'Bonjour tout le monde',
+    );
     expect(diff.originalParts.every((p) => !p.changed), isTrue);
     expect(diff.correctedParts.every((p) => !p.changed), isTrue);
   });

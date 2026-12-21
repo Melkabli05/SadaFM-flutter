@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show Bidi, DateFormat;
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_bubble_frame.dart';
-import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_correction_card.dart';
+import 'package:sadafm_mobile/design_system/language_correction_card.dart';
 import 'package:sadafm_mobile/design_system/message_actions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
@@ -276,7 +276,7 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
           else if (message.kind == 'CORRECTION' &&
               message.body != null &&
               message.correctedBody != null)
-            ChatCorrectionCard(
+            LanguageCorrectionCard(
               original: message.body!,
               corrected: message.correctedBody!,
               eventAt: message.createdAt,

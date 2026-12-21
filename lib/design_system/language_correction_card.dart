@@ -3,19 +3,20 @@ import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/features/chats/utils/correction_diff.dart';
+import 'package:sadafm_mobile/design_system/correction_diff.dart';
 
 enum CorrectionStatus { pending, accepted, dismissed }
 
-/// Expressive word-level diff card for language corrections, shared by both
-/// preview conversations and signed-in DM threads (mirrors Angular web).
-class ChatCorrectionCard extends StatelessWidget {
-  const ChatCorrectionCard({
+/// Word-level language correction used in rooms, direct messages and previews.
+class LanguageCorrectionCard extends StatelessWidget {
+  const LanguageCorrectionCard({
     required this.original,
     required this.corrected,
+    this.title,
     this.tip,
     this.eventAt,
     this.status = CorrectionStatus.pending,
+    this.showPending = false,
     this.onAccept,
     this.onDismiss,
     super.key,
@@ -23,9 +24,10 @@ class ChatCorrectionCard extends StatelessWidget {
 
   final String original;
   final String corrected;
-  final String? tip;
+  final String? tip, title;
   final DateTime? eventAt;
   final CorrectionStatus status;
+  final bool showPending;
   final VoidCallback? onAccept;
   final VoidCallback? onDismiss;
 
@@ -72,9 +74,10 @@ class ChatCorrectionCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: Space.xs,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
               spacing: Space.xs,
+              runSpacing: Space.xxs,
               children: [
                 SadaEnergyMark(
                   eventAt: eventAt,
@@ -86,13 +89,13 @@ class ChatCorrectionCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  context.l.dmCorrection,
+                  title ?? context.l.dmCorrection,
                   style: context.text.labelMedium?.copyWith(
                     color: colors.tertiary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                if (status != CorrectionStatus.pending)
+                if (showPending || status != CorrectionStatus.pending)
                   _StatusBadge(status: status),
               ],
             ),
@@ -100,55 +103,35 @@ class ChatCorrectionCard extends StatelessWidget {
               TextSpan(
                 children: [
                   for (final part in diff.originalParts)
-                    part.changed
-                        ? WidgetSpan(
-                            alignment: PlaceholderAlignment.baseline,
-                            baseline: TextBaseline.alphabetic,
-                            child: Semantics(
-                              label: 'Removed wording: ${part.text}',
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: removedBg,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 3,
-                                    vertical: 1,
-                                  ),
-                                  child: Text(
-                                    part.text,
-                                    style: context.text.bodyMedium?.copyWith(
-                                      color: removedFg,
-                                      decoration: TextDecoration.lineThrough,
-                                      decorationColor: removedFg,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          )
-                        : TextSpan(
-                            text: part.text,
-                            style: context.text.bodyMedium?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
+                    TextSpan(
+                      text: part.text,
+                      style: part.changed
+                          ? TextStyle(
+                              backgroundColor: removedBg,
+                              color: removedFg,
+                              decoration: TextDecoration.lineThrough,
+                            )
+                          : TextStyle(color: colors.onSurfaceVariant),
+                    ),
                 ],
               ),
               textDirection: originalDir,
+              semanticsLabel: '${context.l.originalMessage}: $original',
             ),
             Row(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
+              spacing: Space.xs,
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 3),
-                  child: Icon(
-                    Icons.subdirectory_arrow_right,
-                    size: 16,
-                    color: addedFg,
+                  child: ExcludeSemantics(
+                    child: Icon(
+                      Icons.subdirectory_arrow_right,
+                      textDirection: correctedDir,
+                      size: 16,
+                      color: colors.tertiary,
+                    ),
                   ),
                 ),
                 Flexible(
@@ -156,44 +139,21 @@ class ChatCorrectionCard extends StatelessWidget {
                     TextSpan(
                       children: [
                         for (final part in diff.correctedParts)
-                          part.changed
-                              ? WidgetSpan(
-                                  alignment: PlaceholderAlignment.baseline,
-                                  baseline: TextBaseline.alphabetic,
-                                  child: Semantics(
-                                    label: 'Added wording: ${part.text}',
-                                    child: DecoratedBox(
-                                      decoration: BoxDecoration(
-                                        color: addedBg,
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 3,
-                                          vertical: 1,
-                                        ),
-                                        child: Text(
-                                          part.text,
-                                          style: context.text.bodyMedium
-                                              ?.copyWith(
-                                                color: addedFg,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              : TextSpan(
-                                  text: part.text,
-                                  style: context.text.bodyMedium?.copyWith(
-                                    color: colors.onSurface,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
+                          TextSpan(
+                            text: part.text,
+                            style: part.changed
+                                ? TextStyle(
+                                    backgroundColor: addedBg,
+                                    color: addedFg,
+                                    fontWeight: FontWeight.w700,
+                                  )
+                                : TextStyle(color: colors.onSurface),
+                          ),
                       ],
                     ),
                     textDirection: correctedDir,
+                    semanticsLabel:
+                        '${context.l.roomCorrectedText}: $corrected',
                   ),
                 ),
               ],
@@ -214,6 +174,9 @@ class ChatCorrectionCard extends StatelessWidget {
                     Flexible(
                       child: Text(
                         tip!.trim(),
+                        textDirection: Bidi.detectRtlDirectionality(tip!)
+                            ? TextDirection.rtl
+                            : TextDirection.ltr,
                         style: context.text.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -225,14 +188,14 @@ class ChatCorrectionCard extends StatelessWidget {
             if (canResolve)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+                child: Wrap(
                   spacing: Space.xs,
+                  runSpacing: Space.xs,
                   children: [
                     if (onAccept != null)
                       FilledButton.tonalIcon(
                         style: FilledButton.styleFrom(
-                          minimumSize: const Size(48, 36),
+                          minimumSize: const Size(48, 48),
                           padding: const EdgeInsets.symmetric(
                             horizontal: Space.sm,
                           ),
@@ -248,7 +211,7 @@ class ChatCorrectionCard extends StatelessWidget {
                     if (onDismiss != null)
                       TextButton(
                         style: TextButton.styleFrom(
-                          minimumSize: const Size(48, 36),
+                          minimumSize: const Size(48, 48),
                           padding: const EdgeInsets.symmetric(
                             horizontal: Space.sm,
                           ),
@@ -292,7 +255,11 @@ class _StatusBadge extends StatelessWidget {
           children: [
             if (accepted) Icon(Icons.check, size: 12, color: fg),
             Text(
-              accepted ? 'Accepted' : 'Dismissed',
+              switch (status) {
+                CorrectionStatus.pending => context.l.correctionPending,
+                CorrectionStatus.accepted => context.l.correctionAccepted,
+                CorrectionStatus.dismissed => context.l.correctionDismissed,
+              },
               style: context.text.labelSmall?.copyWith(
                 color: fg,
                 fontWeight: FontWeight.w600,
