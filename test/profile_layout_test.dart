@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/app/app.dart';
+import 'package:sadafm_mobile/app/router.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/profile/models/language_matrix.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
@@ -11,6 +13,39 @@ import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_live
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets('preview counts open the corresponding connection list', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final router = container.read(routerProvider);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SadaApp.preview(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    router.go('/profile');
+    await tester.pumpAndSettle();
+    for (final (name, index) in [('following', 1), ('followers', 0)]) {
+      final target = find.byKey(ValueKey('profile-$name'));
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+      expect(
+        DefaultTabController.of(tester.element(find.byType(TabBar))).index,
+        index,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets(
     'profile prioritizes language rows and compact connection actions',
     (tester) async {

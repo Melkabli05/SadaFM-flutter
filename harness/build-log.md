@@ -1020,3 +1020,9 @@ Matched both owner-profile references: identity with saved country and language 
 Shared the filter layout between preview and signed-in Alerts, with separate list offsets by category, native taps, and scrollable controls for large type or short windows. Follower text opens the existing profile action. Incomplete filtered pages now distinguish a partial result from an empty inbox. The last cursor no longer repeats. No server contract or permission changes.
 
 Flutter 3.50.3 with the offline lockfile. `flutter test --no-pub --reporter expanded test/smart_alerts_test.dart test/mobile_surface_matrix_test.dart` passed 17 tests, including paged fixture data and compact Arabic at 200%. `SADA_PUB_OFFLINE=1 ./scripts/verify.sh` on baseline bff9e2d stopped at 10 unrelated formatting differences. `flutter test --no-pub --reporter expanded --concurrency=4` on that unmodified baseline passed 417 tests with five failures in state_test.dart and widget_test.dart. No live service or device used.
+
+## 2026-12-21 · Mobile Profile
+
+Grouped identity, counts and owner actions on a neutral surface. The two count buttons now share their layout and open the appropriate list in preview and signed-in mode. Large text moves language chips under the identity. Full-width language tiles align proficiency on the same row when it fits. The entire completion hint opens Edit profile.
+
+`flutter test --no-pub -r expanded --concurrency=3 test/profile_layout_test.dart test/profile_identity_header_test.dart test/mobile_surface_matrix_test.dart test/account_journey_test.dart tool_preview_test.dart` passed nine repository tests and one temporary offline capture. Reviewed 390 × 844 preview renders of Alerts and Profile. The test font lacked the Arabic initial, so native glyph fallback still needs a device check. The nine changed Dart files passed formatting and `git diff --cached --check`.

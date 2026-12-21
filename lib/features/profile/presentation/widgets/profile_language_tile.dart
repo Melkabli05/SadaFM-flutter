@@ -59,17 +59,16 @@ class ProfileLanguageTile extends StatelessWidget {
       _ => codePoint[0].toUpperCase() + codePoint.substring(1),
     };
     final label = learning ? levelLabel(context, level) : context.l.native;
+    final largeText = SadaLayout.stacksForLargeText(context, at: 14);
+    final markSize = largeText ? Space.xxxxl : Space.xxxl;
     final identity = Row(
       children: [
         ExcludeSemantics(
           child: Container(
-            constraints: const BoxConstraints(
-              minHeight: Space.xxxxl,
-              minWidth: Space.xxxxl,
-            ),
+            constraints: BoxConstraints(minHeight: markSize),
             alignment: AlignmentDirectional.center,
             padding: const EdgeInsets.all(Space.xs),
-            width: Space.xxxxl,
+            width: markSize,
             decoration: ShapeDecoration(
               color: context.colors.surface,
               shape: SadaShapes.small,
@@ -126,7 +125,6 @@ class ProfileLanguageTile extends StatelessWidget {
               ),
             ],
           );
-    final stacked = learning || SadaLayout.stacksForLargeText(context, at: 14);
     final tile = Material(
       color: tone.container,
       shape: SadaShapes.large,
@@ -137,26 +135,34 @@ class ProfileLanguageTile extends StatelessWidget {
           onTap: busy ? null : onManage,
           child: Padding(
             padding: const EdgeInsets.all(Space.sm),
-            child: stacked
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      identity,
-                      const SizedBox(height: Space.xs),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: proficiency,
-                      ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(child: identity),
-                      const SizedBox(width: Space.sm),
-                      proficiency,
-                    ],
-                  ),
+            child: LayoutBuilder(
+              builder: (context, bounds) =>
+                  largeText || bounds.maxWidth < (learning ? 320 : 248)
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        identity,
+                        const SizedBox(height: Space.xs),
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: proficiency,
+                        ),
+                      ],
+                    )
+                  : Row(
+                      children: [
+                        Expanded(child: identity),
+                        const SizedBox(width: Space.sm),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: bounds.maxWidth * .44,
+                          ),
+                          child: proficiency,
+                        ),
+                      ],
+                    ),
+            ),
           ),
         ),
       ),

@@ -43,7 +43,10 @@ class MemberIdentityHeader extends StatelessWidget {
     );
     final country = countryLabel(context, countryCode);
     return Material(
-      color: Colors.transparent,
+      color: compactPublic
+          ? Colors.transparent
+          : context.colors.surfaceContainerLow,
+      shape: compactPublic ? null : SadaShapes.surface,
       child: Padding(
         padding: compactPublic
             ? EdgeInsets.zero
@@ -106,8 +109,9 @@ class MemberIdentityHeader extends StatelessWidget {
                             ),
                         ],
                       ),
-                      if (spokenLanguages.isNotEmpty ||
-                          learningLanguages.isNotEmpty) ...[
+                      if ((compactPublic || !largeText) &&
+                          (spokenLanguages.isNotEmpty ||
+                              learningLanguages.isNotEmpty)) ...[
                         const SizedBox(height: Space.xs),
                         _LanguagePair(
                           spoken: spokenLanguages,
@@ -120,6 +124,17 @@ class MemberIdentityHeader extends StatelessWidget {
                 ),
               ],
             ),
+            if (!compactPublic &&
+                largeText &&
+                (spokenLanguages.isNotEmpty ||
+                    learningLanguages.isNotEmpty)) ...[
+              const SizedBox(height: Space.sm),
+              _LanguagePair(
+                spoken: spokenLanguages,
+                learning: learningLanguages,
+                showRoles: false,
+              ),
+            ],
             if (summary != null) ...[
               const SizedBox(height: Space.sm),
               summary!,

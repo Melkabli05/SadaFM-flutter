@@ -9,8 +9,12 @@ import 'package:sadafm_mobile/features/connections/presentation/providers/connec
 import 'package:sadafm_mobile/design_system/theme.dart';
 
 class ConnectionsScreen extends ConsumerWidget {
-  const ConnectionsScreen({super.key, this.blockedOnly = false});
-  final bool blockedOnly;
+  const ConnectionsScreen({
+    super.key,
+    this.blockedOnly = false,
+    this.showFollowing = false,
+  });
+  final bool blockedOnly, showFollowing;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final follows = ref.watch(followsProvider);
@@ -49,6 +53,7 @@ class ConnectionsScreen extends ConsumerWidget {
     }
     return DefaultTabController(
       length: 2,
+      initialIndex: showFollowing ? 1 : 0,
       child: Scaffold(
         appBar: AppBar(
           title: Text(context.l.connections),

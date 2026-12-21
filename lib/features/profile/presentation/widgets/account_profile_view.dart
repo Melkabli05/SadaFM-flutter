@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/features/achievements/presentation/widgets/profile
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_upload_control.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_connections.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/member_identity_header.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
 
@@ -64,34 +65,12 @@ class AccountProfileView extends StatelessWidget {
         avatarBuilder: (avatar) =>
             AvatarUploadControl(upload: onUploadAvatar, ownerAvatar: avatar),
         summary: switch (member.socialStats) {
-          final stats? => LayoutBuilder(
-            builder: (context, bounds) {
-              final links = [
-                _ProfileConnectionLink(
-                  key: const ValueKey('profile-followers'),
-                  title: context.l.followers,
-                  count: stats.followerCount,
-                  onTap: onOpenFollowers,
-                  hasNewFollowers: hasNewFollowers,
-                ),
-                _ProfileConnectionLink(
-                  key: const ValueKey('profile-following'),
-                  title: context.l.following,
-                  count: stats.followingCount,
-                  onTap: onOpenFollowing,
-                ),
-              ];
-              return bounds.maxWidth >= 288 &&
-                      !SadaLayout.stacksForLargeText(context, at: 14)
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: Space.sm,
-                      children: [
-                        for (final link in links) Expanded(child: link),
-                      ],
-                    )
-                  : Column(spacing: Space.xs, children: links);
-            },
+          final stats? => ProfileConnections(
+            followers: stats.followerCount,
+            following: stats.followingCount,
+            hasNewFollowers: hasNewFollowers,
+            onFollowers: onOpenFollowers,
+            onFollowing: onOpenFollowing,
           ),
           null => null,
         },
@@ -125,7 +104,7 @@ class AccountProfileView extends StatelessWidget {
               spacing: Space.sm,
               children: [
                 Expanded(child: edit),
-                Flexible(child: preview),
+                Expanded(child: preview),
               ],
             );
           },
@@ -138,7 +117,10 @@ class AccountProfileView extends StatelessWidget {
       ],
       const LanguageMatrixSection(userId: 'me', editable: true),
       const SizedBox(height: Space.lg),
-      if (_needsConversationStarter) _ConversationStarterCard(onEditProfile),
+      if (_needsConversationStarter) ...[
+        _ConversationStarterCard(onEditProfile),
+        const SizedBox(height: Space.lg),
+      ],
       if (member.bio.trim().isNotEmpty) ...[
         Semantics(
           header: true,
@@ -176,46 +158,6 @@ class AccountProfileView extends StatelessWidget {
   );
 }
 
-class _ProfileConnectionLink extends StatelessWidget {
-  const _ProfileConnectionLink({
-    required this.title,
-    required this.count,
-    required this.onTap,
-    this.hasNewFollowers = false,
-    super.key,
-  });
-
-  final String title;
-  final int count;
-  final VoidCallback onTap;
-  final bool hasNewFollowers;
-
-  @override
-  Widget build(BuildContext context) => TextButton(
-    onPressed: onTap,
-    style: TextButton.styleFrom(
-      alignment: AlignmentDirectional.centerStart,
-      minimumSize: const Size(0, Space.xxxxl),
-    ),
-    child: Wrap(
-      spacing: Space.xs,
-      children: [
-        Text(
-          MaterialLocalizations.of(context).formatDecimal(count),
-          style: const TextStyle(fontWeight: FontWeight.w700),
-        ),
-        Text(title),
-        if (hasNewFollowers)
-          SadaStatusCue(
-            icon: Icons.trending_up,
-            label: context.l.profileNewFollowers,
-            color: SadaAccent.coral.colors(context.colors).ink,
-          ),
-      ],
-    ),
-  );
-}
-
 class _ConversationStarterCard extends StatelessWidget {
   const _ConversationStarterCard(this.onEditProfile);
 
@@ -225,28 +167,19 @@ class _ConversationStarterCard extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: context.colors.tertiaryContainer,
     shape: SadaShapes.expressiveSurface,
-    child: Padding(
-      padding: const EdgeInsets.all(Space.md),
-      child: Row(
-        children: [
-          Icon(Icons.forum_outlined, color: context.colors.onTertiaryContainer),
-          const SizedBox(width: Space.md),
-          Expanded(
-            child: Text(
-              context.l.profileCompletionHint,
-              style: context.text.bodyMedium?.copyWith(
-                color: context.colors.onTertiaryContainer,
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.sm),
-          IconButton(
-            tooltip: context.l.editProfile,
-            onPressed: onEditProfile,
-            color: context.colors.onTertiaryContainer,
-            icon: const Icon(Icons.edit_outlined),
-          ),
-        ],
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      onTap: onEditProfile,
+      contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
+      title: Text(
+        context.l.profileCompletionHint,
+        style: context.text.bodyMedium?.copyWith(
+          color: context.colors.onTertiaryContainer,
+        ),
+      ),
+      trailing: Icon(
+        Icons.edit_outlined,
+        color: context.colors.onTertiaryContainer,
       ),
     ),
   );

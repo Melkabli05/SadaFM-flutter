@@ -66,8 +66,15 @@ final routerProvider = Provider<GoRouter>((ref) {
               : null,
         ),
       ),
+      GoRoute(
+        path: '/connections',
+        builder: (_, state) => _PreviewDetailFrame(
+          child: ConnectionsScreen(
+            showFollowing: state.uri.queryParameters['tab'] == 'following',
+          ),
+        ),
+      ),
       for (final (path, screen) in <(String, Widget)>[
-        ('/connections', const ConnectionsScreen()),
         ('/blocks', const ConnectionsScreen(blockedOnly: true)),
         ('/settings', const SettingsScreen()),
         for (final category in [
