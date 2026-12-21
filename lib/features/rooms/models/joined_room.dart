@@ -196,6 +196,30 @@ class JoinedRoom {
   bool hostMuted(String id) => (snapshot['hostMuted'] as List).contains(id);
   bool invited(String id) =>
       (snapshot['pendingInvites'] as List? ?? []).contains(id);
+
+  /// Use the server's sender ID, never the room host as a guess.
+  RoomSpeaker? stageInviterFor(String id) {
+    final details = snapshot['pendingInviteDetails'];
+    if (!invited(id) || details is! List) return null;
+    for (final invite in details) {
+      if (invite is! Map || invite['userId'] != id) continue;
+      final inviterId = invite['inviterId'];
+      if (inviterId is! String || inviterId.isEmpty || inviterId == id) {
+        return null;
+      }
+      for (final person in [...speakers, ...audience]) {
+        if (person.id == inviterId && person.name?.trim().isNotEmpty == true) {
+          return person;
+        }
+      }
+      if (inviterId == hostId && room.host?.trim().isNotEmpty == true) {
+        return RoomSpeaker(inviterId, room.host, room.hostAvatarUrl);
+      }
+      return null;
+    }
+    return null;
+  }
+
   bool get chatMuted => snapshot['chat']['muted'] as bool;
   bool get microMic => snapshot['engagement']?['microMicEnabled'] == true;
   Map<String, dynamic>? get poll =>

@@ -213,11 +213,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     JoinedRoom joined,
     String myId, {
     required bool keyboardOpen,
+    required Uri imageOrigin,
     required Widget composer,
     required List<SadaMenuAction> headerFallback,
   }) => StageActions(
     room: joined,
     currentUserId: myId,
+    imageOrigin: imageOrigin,
     compact: keyboardOpen,
     hasMicroMicInvitation: voice.microMicInvite != null,
     inlineWhileCompact: keyboardOpen,
@@ -236,8 +238,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     onToggleRaisedHand: () => voice.perform(
       (roomId) => voice.api.raiseHand(roomId, !joined.raised(myId)),
     ),
-    onAcceptInvite: () =>
-        voice.perform((roomId) => voice.api.acceptInvite(roomId)),
+    onAcceptInvite: () => voice.acceptStageInvitation(joined.room.id, myId),
     onToggleMicrophone: () => voice.microphone(!voice.micOn),
     onDeclineInvite: () =>
         voice.perform((roomId) => voice.api.declineInvite(roomId)),
@@ -679,6 +680,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                             joined,
                             myId,
                             keyboardOpen: keyboardOpen,
+                            imageOrigin: imageOrigin,
                             headerFallback: tightKeyboard
                                 ? [
                                     SadaMenuAction(

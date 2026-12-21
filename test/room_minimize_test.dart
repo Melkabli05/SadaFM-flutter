@@ -36,6 +36,10 @@ class _ProfileController extends MemberProfileController {
 class _ConnectedVoice extends LiveVoice {
   _ConnectedVoice(super.api);
 
+  bool simulatedOpenMic = false;
+  @override
+  bool get micOn => simulatedOpenMic || super.micOn;
+
   bool online = true;
   @override
   bool get connected => online;
@@ -164,6 +168,47 @@ Widget _roomApp({
 );
 
 void main() {
+  test(
+    'regular stage acceptance is room-bound and never opens the mic',
+    () async {
+      final requests = <http.Request>[];
+      final api = ApiClient(
+        origin: Uri.https('rooms.test'),
+        client: MockClient((request) async {
+          requests.add(request);
+          return http.Response(
+            jsonEncode(_joinedRoomJson(role: 'SPEAKER')),
+            200,
+          );
+        }),
+        accessToken: () async => 'token',
+      );
+      addTearDown(api.client.close);
+      final invited = _joinedRoomJson(role: 'LISTENER');
+      (invited['snapshot'] as Map<String, dynamic>)['pendingInvites'] = [
+        'guest',
+      ];
+      final voice = _ConnectedVoice(RoomApi(api))
+        ..roomId = 'room'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(invited);
+      addTearDown(voice.dispose);
+
+      expect(await voice.acceptStageInvitation('other-room', 'guest'), isFalse);
+      voice.simulatedOpenMic = true;
+      expect(await voice.acceptStageInvitation('room', 'guest'), isFalse);
+      expect(requests, isEmpty);
+
+      voice.simulatedOpenMic = false;
+      expect(await voice.acceptStageInvitation('room', 'guest'), isTrue);
+      expect(voice.micOn, isFalse);
+      expect(
+        requests.where((request) => request.method == 'POST').single.url.path,
+        endsWith('/stage/invite/accept'),
+      );
+    },
+  );
+
   for (final capacity in [8, 10, 12]) {
     testWidgets(
       'full $capacity-seat room stays usable on a 320x568 phone with keyboard',

@@ -965,6 +965,22 @@ class LiveVoice extends ChangeNotifier {
     microMicInvite = null;
   }
 
+  Future<bool> acceptStageInvitation(String expectedRoomId, String userId) {
+    final current = joined;
+    // Accepting an invite never requests permission or turns the mic on.
+    if (roomId != expectedRoomId ||
+        current == null ||
+        current.room.id != expectedRoomId ||
+        !current.invited(userId) ||
+        !current.hasSeat ||
+        current.speakers.any((speaker) => speaker.id == userId) ||
+        micOn ||
+        _unmuteInFlight) {
+      return Future.value(false);
+    }
+    return perform(api.acceptInvite);
+  }
+
   Future<bool> perform(Future<void> Function(String) action) async {
     final id = roomId;
     if (_closed || busy || id == null || !connected || !fresh) return false;

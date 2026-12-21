@@ -375,6 +375,7 @@ const demoRooms = [
     topic: 'Food & cooking',
     nativeLanguage: 'en',
     entry: DemoRoomEntry.invited,
+    stageInviter: 'Lina',
     stageOccupancy: 5,
     maxStageSeats: 8,
     audience: ['Salma', 'Youssef', 'Meryem', 'Karim'],

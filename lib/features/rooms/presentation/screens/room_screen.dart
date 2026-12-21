@@ -670,9 +670,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       children: commentsList,
     );
 
+    final inviter = room.stageInviter;
     final dock = StageInvitationPrompt(
       key: ValueKey(room.id),
       active: regularInvite,
+      inviter: inviter == null
+          ? null
+          : (name: inviter, avatar: demoAvatarFor(inviter)),
       editorFocus: commentFocus,
       offerAutomatically: !keyboard,
       hasSeat: session.hasSeat,

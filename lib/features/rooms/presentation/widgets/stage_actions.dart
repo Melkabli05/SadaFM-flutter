@@ -46,6 +46,7 @@ class StageActions extends StatelessWidget {
     this.keyboardAction,
     this.composer,
     this.editorFocus,
+    this.imageOrigin,
     this.presentMoreSheet,
     super.key,
   });
@@ -76,6 +77,7 @@ class StageActions extends StatelessWidget {
   final bool compact, inlineWhileCompact;
   final Widget? composer, keyboardAction;
   final FocusNode? editorFocus;
+  final Uri? imageOrigin;
   final Future<VoidCallback?> Function(BuildContext, WidgetBuilder)?
   presentMoreSheet;
 
@@ -86,13 +88,17 @@ class StageActions extends StatelessWidget {
     );
     final regularInvite =
         isListener && room.invited(currentUserId) && !hasMicroMicInvitation;
+    final inviter = regularInvite ? room.stageInviterFor(currentUserId) : null;
+    final name = inviter?.name?.trim();
     return StageInvitationPrompt(
       key: ValueKey(room.room.id),
       editorFocus: editorFocus,
       active: regularInvite,
+      inviter: name == null ? null : (name: name, avatar: inviter?.avatarUrl),
+      imageOrigin: imageOrigin,
       offerAutomatically: composer != null && !compact && canAct,
       hasSeat: room.hasSeat,
-      onJoin: canAct ? onAcceptInvite : null,
+      onJoin: canAct && !microphoneOn ? onAcceptInvite : null,
       onDecline: canAct ? onDeclineInvite : null,
       builder: (showInvitation) => LayoutBuilder(
         builder: (context, bounds) =>

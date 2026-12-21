@@ -47,6 +47,7 @@ class DemoRoom {
     this.count, {
     this.owned = false,
     this.entry = DemoRoomEntry.speaker,
+    this.stageInviter,
     this.stageOccupancy,
     this.topic,
     this.nativeLanguage,
@@ -62,6 +63,7 @@ class DemoRoom {
   final String? topic, nativeLanguage;
   final bool owned;
   final DemoRoomEntry entry;
+  final String? stageInviter;
   final int? stageOccupancy;
 
   String get viewer => owned ? host : 'Jilali';

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/expressive_toolbar.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
@@ -15,6 +16,7 @@ JoinedRoom _room({
   bool full = false,
   bool raised = false,
   bool invited = false,
+  String? inviterId,
 }) => JoinedRoom.fromJson({
   'role': host
       ? 'HOST'
@@ -36,9 +38,19 @@ JoinedRoom _room({
       if (full) {'userId': 'other', 'displayName': 'Guest'},
       if (seated) {'userId': 'self', 'displayName': 'Me'},
     ],
+    'audience': {
+      'audiencePreview': [
+        {'userId': 'mod', 'displayName': 'Leila'},
+      ],
+    },
     'hostMuted': [],
     'handRaiseQueue': [if (raised) 'self'],
     'pendingInvites': [if (invited) 'self'],
+    if (inviterId != null)
+      'pendingInviteDetails': [
+        {'userId': 'unrelated', 'inviterId': 'host'},
+        {'userId': 'self', 'inviterId': inviterId},
+      ],
     'microMic': false,
   },
 });
@@ -149,6 +161,12 @@ void main() {
       final join = find.byKey(const ValueKey('room-stage-invite-join'));
       final decline = find.byKey(const ValueKey('room-stage-invite-decline'));
       expect(dialog, findsOneWidget);
+      expect(find.text('Stage invitation'), findsOneWidget);
+      expect(find.text('You’ll join muted.'), findsOneWidget);
+      expect(
+        find.ancestor(of: dialog, matching: find.byType(ScaleTransition)),
+        findsNothing,
+      );
       expect(
         tester.getCenter(
           find.descendant(
@@ -163,6 +181,7 @@ void main() {
       fullStage.value = true;
       await tester.pumpAndSettle();
       expect(find.text('Stage is full'), findsWidgets);
+      expect(find.text('You’ll join muted.'), findsNothing);
       expect(tester.widget<FilledButton>(join).onPressed, isNull);
 
       await tester.binding.handlePopRoute();
@@ -179,6 +198,47 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('live invite uses the verified sender and a short scale-in', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _dock(
+        _room(invited: true, inviterId: 'mod'),
+        withComposer: true,
+        reduceMotion: false,
+      ),
+    );
+    await tester.pump();
+    final scale = find.ancestor(
+      of: find.byKey(const ValueKey('room-stage-invitation')),
+      matching: find.byType(ScaleTransition),
+    );
+    expect(
+      tester.widget<ScaleTransition>(scale).scale.value,
+      closeTo(.96, .01),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<ScaleTransition>(scale).scale.value, 1);
+    expect(find.text('Leila invited you to speak'), findsOneWidget);
+    expect(find.text('Host invited you to speak'), findsNothing);
+    expect(
+      tester.widget<PersonAvatar>(find.byType(PersonAvatar)).name,
+      'Leila',
+    );
+    await tester.tapAt(const Offset(2, 2));
+    await tester.pumpAndSettle();
+    expect(find.text('Leila invited you to speak'), findsNothing);
+  });
+
+  test('missing sender never falls back to the host', () {
+    expect(_room(invited: true).stageInviterFor('self'), isNull);
+    expect(
+      _room(invited: true, inviterId: 'absent').stageInviterFor('self'),
+      isNull,
+    );
+    expect(_room(inviterId: 'mod').stageInviterFor('self'), isNull);
+  });
 
   testWidgets('stage invitation does not interrupt a composer draft', (
     tester,

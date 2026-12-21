@@ -498,6 +498,17 @@
   "@roomDisconnectedStatus": { "placeholders": { "room": {} } },
   "leaveCurrentRoom": "Leave your current room to enter this one.",
   "roomStageInviteTitle": "Stage invitation",
+  "roomStageInvitedBy": "{name} invited you to speak",
+  "@roomStageInvitedBy": {
+    "description": "Name of the person who sent the stage invitation.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "roomStageInviteMuted": "You’ll join muted.",
+  "roomStageInviteJoin": "Join stage",
   "acceptInvite": "Accept stage invitation",
   "joinMicroMic": "Take a Micro-Mic turn",
   "findPartner": "Find a language partner",

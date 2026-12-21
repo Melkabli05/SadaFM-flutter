@@ -247,12 +247,21 @@ void main() {
     expect(container.read(roomSessionProvider).onStage, isTrue);
   });
 
-  testWidgets('invitation actions wrap on a compact tablet', (tester) async {
+  testWidgets('personalized invitation fits on a compact tablet', (
+    tester,
+  ) async {
     await _openRoom(tester, 'spanish');
     tester.view.physicalSize = const Size(768, 820);
     await tester.pumpAndSettle();
-    expect(find.text('Stage invitation'), findsOneWidget);
-    expect(find.text('Join the stage'), findsOneWidget);
+    final dialog = find.byKey(const ValueKey('room-stage-invitation'));
+    expect(find.text('Lina invited you to speak'), findsOneWidget);
+    expect(find.text('You’ll join muted.'), findsOneWidget);
+    expect(find.text('Join stage'), findsOneWidget);
+    final avatar = tester.widget<PersonAvatar>(
+      find.descendant(of: dialog, matching: find.byType(PersonAvatar)),
+    );
+    expect(avatar.name, 'Lina');
+    expect(avatar.imageUrl, startsWith('asset:'));
     expect(find.text('Decline'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

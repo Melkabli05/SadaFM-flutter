@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 
 /// A regular stage invite belongs to the room, not to the composer layout.
 class StageInvitationPrompt extends StatefulWidget {
@@ -15,12 +14,16 @@ class StageInvitationPrompt extends StatefulWidget {
     required this.onDecline,
     required this.builder,
     this.editorFocus,
+    this.inviter,
+    this.imageOrigin,
     super.key,
   });
 
   final bool active, offerAutomatically, hasSeat;
   final VoidCallback? onJoin, onDecline;
   final FocusNode? editorFocus;
+  final ({String name, String? avatar})? inviter;
+  final Uri? imageOrigin;
   final Widget Function(VoidCallback showInvitation) builder;
 
   @override
@@ -82,28 +85,43 @@ class _StageInvitationPromptState extends State<StageInvitationPrompt> {
     _offered = true;
     _updates.value = widget;
     final navigator = Navigator.of(context);
+    final reduceMotion = SadaMotion.shouldReduceMotion(context);
     final route = DialogRoute<bool>(
       context: context,
       themes: InheritedTheme.capture(from: context, to: navigator.context),
       barrierColor: context.colors.scrim.withValues(alpha: .42),
-      animationStyle: SadaMotion.shouldReduceMotion(context)
+      animationStyle: reduceMotion
           ? AnimationStyle.noAnimation
           : const AnimationStyle(
               duration: SadaMotion.standard,
               curve: SadaMotion.spatialCurve,
             ),
-      builder: (context) => ValueListenableBuilder(
-        valueListenable: _updates,
-        builder: (context, invite, _) => _StageInvitationDialog(
-          hasSeat: invite.hasSeat,
-          onJoin: invite.onJoin == null
-              ? null
-              : () => Navigator.pop(context, true),
-          onDecline: invite.onDecline == null
-              ? null
-              : () => Navigator.pop(context, false),
-        ),
-      ),
+      builder: (context) {
+        final content = ValueListenableBuilder(
+          valueListenable: _updates,
+          builder: (context, invite, _) => _StageInvitationDialog(
+            hasSeat: invite.hasSeat,
+            inviter: invite.inviter,
+            imageOrigin: invite.imageOrigin,
+            onJoin: invite.onJoin == null
+                ? null
+                : () => Navigator.pop(context, true),
+            onDecline: invite.onDecline == null
+                ? null
+                : () => Navigator.pop(context, false),
+          ),
+        );
+        if (reduceMotion) return content;
+        return ScaleTransition(
+          scale: ModalRoute.of(context)!.animation!.drive(
+            Tween<double>(
+              begin: .96,
+              end: 1,
+            ).chain(CurveTween(curve: SadaMotion.spatialCurve)),
+          ),
+          child: content,
+        );
+      },
     );
     _route = route;
     final accepted = await navigator.push(route);
@@ -145,9 +163,13 @@ class _StageInvitationDialog extends StatelessWidget {
     required this.hasSeat,
     required this.onJoin,
     required this.onDecline,
+    required this.inviter,
+    required this.imageOrigin,
   });
 
   final bool hasSeat;
+  final ({String name, String? avatar})? inviter;
+  final Uri? imageOrigin;
   final VoidCallback? onJoin, onDecline;
 
   @override
@@ -155,6 +177,22 @@ class _StageInvitationDialog extends StatelessWidget {
     final colors = context.colors;
     final coral = SadaAccent.coral.colors(colors);
     final l = context.l;
+    final sender = inviter;
+    Widget micBadge(double extent) => DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: extent == 64 ? SadaShapes.extraLarge : SadaShapes.pill,
+        color: coral.container,
+      ),
+      child: SizedBox.square(
+        dimension: extent,
+        child: Icon(
+          Icons.mic_rounded,
+          color: coral.onContainer,
+          size: extent == 64 ? 30 : 16,
+        ),
+      ),
+    );
+
     Widget button({
       required String id,
       required String label,
@@ -226,46 +264,61 @@ class _StageInvitationDialog extends StatelessWidget {
           children: [
             Center(
               child: ExcludeSemantics(
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    shape: SadaShapes.extraLarge,
-                    color: coral.container,
-                  ),
-                  child: SizedBox.square(
-                    dimension: 64,
-                    child: Icon(
-                      roomJoinStageIcon,
-                      color: coral.onContainer,
-                      size: 32,
-                    ),
-                  ),
-                ),
+                child: sender == null
+                    ? micBadge(64)
+                    : Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          PersonAvatar(
+                            sender.name,
+                            radius: 34,
+                            imageUrl: sender.avatar,
+                            imageOrigin: imageOrigin,
+                          ),
+                          PositionedDirectional(
+                            end: -4,
+                            bottom: -3,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.surfaceContainerHigh,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(2),
+                                child: micBadge(28),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
               ),
             ),
             const SizedBox(height: Space.md),
             Semantics(
               header: true,
               child: Text(
-                l.roomStageInviteTitle,
+                sender == null
+                    ? l.roomStageInviteTitle
+                    : l.roomStageInvitedBy(sender.name),
                 textAlign: TextAlign.center,
                 style: context.text.dialogTitle,
               ),
             ),
-            if (!hasSeat) ...[
-              const SizedBox(height: Space.xs),
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  l.stageAtCapacity,
-                  style: context.text.bodyMedium,
-                  textAlign: TextAlign.center,
+            const SizedBox(height: Space.xs),
+            Semantics(
+              liveRegion: !hasSeat,
+              child: Text(
+                hasSeat ? l.roomStageInviteMuted : l.stageAtCapacity,
+                style: context.text.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
+                textAlign: TextAlign.center,
               ),
-            ],
+            ),
             const SizedBox(height: Space.lg),
             button(
               id: 'room-stage-invite-join',
-              label: l.joinStage,
+              label: l.roomStageInviteJoin,
               onPressed: hasSeat ? onJoin : null,
               primary: true,
             ),
