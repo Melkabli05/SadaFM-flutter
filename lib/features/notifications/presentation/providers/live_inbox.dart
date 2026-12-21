@@ -120,6 +120,7 @@ typedef InboxSignal = ({
   bool? followsMe,
   bool refresh,
   ServerEvent? dmEvent,
+  Object? refreshToken,
 });
 
 InboxSignal? inboxSignalFor(ServerEvent event) {
@@ -130,6 +131,8 @@ InboxSignal? inboxSignalFor(ServerEvent event) {
       followsMe: null,
       refresh: true,
       dmEvent: null,
+      // Equal Riverpod values are suppressed; every delivery can need a fetch.
+      refreshToken: Object(),
     );
   }
   if (event.name.startsWith('DM_')) {
@@ -144,6 +147,7 @@ InboxSignal? inboxSignalFor(ServerEvent event) {
           followsMe: null,
           refresh: false,
           dmEvent: event,
+          refreshToken: null,
         );
       }
     } on FormatException {
@@ -158,6 +162,7 @@ InboxSignal? inboxSignalFor(ServerEvent event) {
       followsMe: null,
       refresh: false,
       dmEvent: null,
+      refreshToken: Object(),
     );
   }
   if (event.name != 'relationship') return null;
@@ -173,6 +178,7 @@ InboxSignal? inboxSignalFor(ServerEvent event) {
         followsMe: data['followsMe'] as bool,
         refresh: false,
         dmEvent: null,
+        refreshToken: null,
       );
     }
   } on FormatException {

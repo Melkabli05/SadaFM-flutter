@@ -16,6 +16,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/screens/live_alerts_screen.dart';
@@ -57,6 +58,123 @@ class _AlertViewer extends MemberProfileController {
 }
 
 void main() {
+  testWidgets(
+    'alerts reconcile once per bounded burst, immediately on reconnect, and never after disposal',
+    (tester) async {
+      final events = StreamController<InboxSignal>();
+      addTearDown(() => unawaited(events.close()));
+      final api = ApiClient(
+        origin: Uri.https('service.test'),
+        client: MockClient((request) async => fail('Unexpected HTTP request')),
+        accessToken: () async => 'fixture',
+      );
+      var pages = 0;
+      var unread = 0;
+      var dmUnread = 0;
+      final container = ProviderContainer(
+        overrides: [
+          configurationProvider.overrideWithValue(
+            const MobileConfiguration(
+              'auth.test',
+              'fixture',
+              'https://service.test',
+              'https://service.test',
+              'https://rooms.test',
+            ),
+          ),
+          sessionProvider.overrideWith(_InviteAlertSession.new),
+          memberProfileProvider.overrideWith(_AlertViewer.new),
+          userClientProvider.overrideWithValue(api),
+          roomClientProvider.overrideWithValue(api),
+          inboxEventsProvider.overrideWith((_) => events.stream),
+          inboxPageProvider.overrideWith((_, cursor) async {
+            pages++;
+            return const InboxPage([], null);
+          }),
+          unreadCountProvider.overrideWith((_) async {
+            unread++;
+            return 0;
+          }),
+          dmUnreadProvider.overrideWith((_) async {
+            dmUnread++;
+            return 0;
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      final router = container.read(liveRouterProvider);
+      router.go('/alerts');
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+            theme: SadaTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect((pages, unread, dmUnread), (1, 1, 1));
+
+      void alert(int id) =>
+          events.add(inboxSignalFor(ServerEvent('notification', '', '$id'))!);
+      void reconnect() =>
+          events.add(inboxSignalFor(const ServerEvent('connected', '', null))!);
+      void dm(String name) => events.add(
+        inboxSignalFor(
+          ServerEvent(name, '{"conversationId":"chat","type":"$name"}', null),
+        )!,
+      );
+
+      alert(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 150));
+      alert(2);
+      alert(3);
+      await tester.pump();
+      expect((pages, unread, dmUnread), (1, 1, 1));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pump();
+      expect((pages, unread, dmUnread), (2, 2, 1));
+
+      alert(4);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect((pages, unread, dmUnread), (3, 3, 1));
+
+      alert(5);
+      await tester.pump();
+      dm('DM_READ');
+      await tester.pump();
+      expect((pages, unread, dmUnread), (3, 3, 1));
+      dm('DM_MESSAGE_CREATED');
+      await tester.pump();
+      await tester.pump();
+      expect((pages, unread, dmUnread), (3, 3, 2));
+
+      reconnect();
+      await tester.pump();
+      await tester.pump();
+      expect((pages, unread, dmUnread), (4, 4, 3));
+      reconnect();
+      await tester.pump();
+      await tester.pump();
+      expect((pages, unread, dmUnread), (5, 5, 4));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect((pages, unread, dmUnread), (5, 5, 4));
+
+      alert(6);
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 200));
+      expect((pages, unread, dmUnread), (5, 5, 4));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test('historical events cannot look joinable without fresh availability', () {
     final room = _item('room-notification');
     final invite = _item('invite', type: 'ROOM_DIRECT_INVITE');
@@ -635,6 +753,7 @@ void main() {
         followsMe: true,
         refresh: false,
         dmEvent: null,
+        refreshToken: null,
       ),
     );
     expect(

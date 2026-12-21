@@ -154,6 +154,15 @@ class _LiveFrame extends ConsumerStatefulWidget {
 
 class _FrameState extends ConsumerState<_LiveFrame> {
   late final AppLifecycleListener lifecycle;
+  Timer? _alertsRefreshTimer;
+
+  void _refreshAlerts() {
+    _alertsRefreshTimer?.cancel();
+    _alertsRefreshTimer = null;
+    ref.invalidate(inboxPageProvider);
+    ref.invalidate(unreadCountProvider);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -164,8 +173,7 @@ class _FrameState extends ConsumerState<_LiveFrame> {
         ref.invalidate(inboxEventsProvider);
         ref.read(memberRelationshipChangesProvider.notifier).clear();
         ref.invalidate(memberRelationshipProvider);
-        ref.invalidate(inboxPageProvider);
-        ref.invalidate(unreadCountProvider);
+        _refreshAlerts();
         ref.invalidate(dmUnreadProvider);
         ref.invalidate(dmInboxProvider);
         ref.invalidate(memberPageProvider);
@@ -180,6 +188,7 @@ class _FrameState extends ConsumerState<_LiveFrame> {
 
   @override
   void dispose() {
+    _alertsRefreshTimer?.cancel();
     lifecycle.dispose();
     super.dispose();
   }
@@ -215,9 +224,15 @@ class _FrameState extends ConsumerState<_LiveFrame> {
           ref.invalidate(memberRelationshipProvider);
           ref.invalidate(dmUnreadProvider);
           ref.invalidate(dmInboxProvider);
+          _refreshAlerts();
+        } else {
+          // Keep the window anchored to the first arrival so a sustained
+          // burst cannot postpone reconciliation indefinitely.
+          _alertsRefreshTimer ??= Timer(
+            const Duration(milliseconds: 200),
+            _refreshAlerts,
+          );
         }
-        ref.invalidate(inboxPageProvider);
-        ref.invalidate(unreadCountProvider);
       }
     });
     final voice = ref.watch(liveVoiceProvider);
