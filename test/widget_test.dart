@@ -315,7 +315,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Demo mode · no server connection'), findsNothing);
-      expect(find.text('Listening · 6'), findsOneWidget);
+      expect(find.text('Listening · 15'), findsOneWidget);
       final speakers = find.byKey(const ValueKey('preview-toggle-speakers'));
       expect(speakers, findsOneWidget);
       await tester.tap(find.byTooltip('View all listeners'));

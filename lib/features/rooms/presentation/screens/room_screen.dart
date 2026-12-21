@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/demo_room_comment_tile.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_dock.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
@@ -10,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
+import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 
@@ -387,6 +388,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       ],
     );
 
+    final byId = <String, DemoRoomComment>{
+      for (final comment in room.seedComments) ?comment.id: comment,
+    };
     final commentsList = [
       if (room.seedComments.isEmpty && session.comments.isEmpty)
         Padding(
@@ -399,16 +403,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           ),
         ),
       for (final comment in room.seedComments)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: PersonAvatar(
-            comment.author,
-            radius: 16,
-            imageUrl: demoAvatarFor(comment.author),
-          ),
-          title: Text(comment.author, style: context.text.labelLarge),
-          subtitle: Text(comment.text, style: context.text.bodyMedium),
-        ),
+        DemoRoomCommentTile(comment, original: byId[comment.replyTo]),
       for (final (index, comment) in session.comments.indexed)
         Semantics(
           liveRegion: index == session.comments.length - 1,

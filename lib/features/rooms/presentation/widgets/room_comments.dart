@@ -10,6 +10,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_card.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
@@ -823,7 +824,12 @@ class _CommentItemState extends State<_CommentItem> {
                                     heightFactor: 1,
                                     child: ExcludeSemantics(
                                       child: correction
-                                          ? _CorrectionCard(message: message)
+                                          ? RoomCorrectionCard(
+                                              original: message.content,
+                                              corrected:
+                                                  message.correctedContent ??
+                                                  '',
+                                            )
                                           : _MentionText(message: message),
                                     ),
                                   ),
@@ -997,7 +1003,10 @@ class _OriginalCommentSheet extends StatelessWidget {
                     child: _GifComment(message: message),
                   )
                 else if (message.type == 'CORRECTION')
-                  _CorrectionCard(message: message)
+                  RoomCorrectionCard(
+                    original: message.content,
+                    corrected: message.correctedContent ?? '',
+                  )
                 else
                   _MentionText(message: message),
               ],
@@ -1049,60 +1058,6 @@ class _MentionText extends StatelessWidget {
 
 TextDirection _messageDirection(String text) =>
     Bidi.detectRtlDirectionality(text) ? TextDirection.rtl : TextDirection.ltr;
-
-class _CorrectionCard extends StatelessWidget {
-  const _CorrectionCard({required this.message});
-  final RoomMessage message;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(top: Space.xs),
-    padding: const EdgeInsets.all(Space.sm),
-    decoration: BoxDecoration(
-      color: context.colors.tertiaryContainer,
-      borderRadius: BorderRadius.circular(SadaRadii.commentBubble),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(Icons.translate, size: 16, color: context.colors.tertiary),
-            const SizedBox(width: Space.xs),
-            Flexible(
-              child: Text(
-                context.l.suggestedCorrection,
-                style: context.text.labelMedium?.copyWith(
-                  color: context.colors.onTertiaryContainer,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: Space.xs),
-        Text(context.l.originalMessage, style: context.text.labelSmall),
-        Text(
-          message.content,
-          textDirection: _messageDirection(message.content),
-          style: context.text.bodySmall?.copyWith(
-            color: context.colors.onTertiaryContainer,
-            decoration: TextDecoration.lineThrough,
-          ),
-        ),
-        const SizedBox(height: Space.xs),
-        Text(context.l.roomCorrectedText, style: context.text.labelSmall),
-        Text(
-          message.correctedContent ?? '',
-          textDirection: _messageDirection(message.correctedContent ?? ''),
-          style: context.text.bodyMedium?.copyWith(
-            color: context.colors.onTertiaryContainer,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    ),
-  );
-}
 
 class _GifComment extends StatelessWidget {
   const _GifComment({required this.message, this.onOpenActions});

@@ -1,0 +1,138 @@
+import 'package:intl/intl.dart' show Bidi;
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
+import 'package:sadafm_mobile/features/rooms/models/room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_card.dart';
+
+/// An offline example of a comment, using the same correction and reaction
+/// visuals as a live room without pretending to change anyone else's data.
+class DemoRoomCommentTile extends StatelessWidget {
+  const DemoRoomCommentTile(this.comment, {this.original, super.key});
+
+  final DemoRoomComment comment;
+  final DemoRoomComment? original;
+
+  Future<void> _showOriginal(BuildContext context, DemoRoomComment source) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        showDragHandle: true,
+        shape: SadaShapes.sheet,
+        sheetAnimationStyle: SadaMotion.controlSheet(context),
+        builder: (context) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              spacing: Space.xs,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        context.l.originalMessage,
+                        style: context.text.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.l.close,
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                Text(source.author, style: context.text.labelLarge),
+                Text(
+                  source.text,
+                  textDirection: _direction(source.text),
+                  style: context.text.bodyMedium,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Space.sm),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.sm,
+      children: [
+        PersonAvatar(
+          comment.author,
+          radius: 16,
+          imageUrl: demoAvatarFor(comment.author),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: Space.xxs,
+            children: [
+              Text(comment.author, style: context.text.labelLarge),
+              if (original case final source?)
+                TextButton.icon(
+                  onPressed: () => _showOriginal(context, source),
+                  icon: const Icon(Icons.reply, size: 16),
+                  label: Text(
+                    comment.corrected == null
+                        ? context.l.replyingTo(source.text)
+                        : context.l.originalMessage,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  style: TextButton.styleFrom(
+                    alignment: AlignmentDirectional.centerStart,
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: Space.xs,
+                    ),
+                  ),
+                ),
+              if (comment.corrected case final corrected?)
+                RoomCorrectionCard(original: comment.text, corrected: corrected)
+              else
+                Text(
+                  comment.text,
+                  textDirection: _direction(comment.text),
+                  style: context.text.bodyMedium,
+                ),
+              if (comment.tip case final tip?)
+                Text(
+                  tip,
+                  textDirection: _direction(tip),
+                  style: context.text.bodySmall,
+                ),
+              if (comment.reactions.isNotEmpty)
+                Wrap(
+                  spacing: Space.xs,
+                  runSpacing: Space.xxs,
+                  children: [
+                    for (final entry in comment.reactions.entries)
+                      SadaReactionChip(
+                        emoji: entry.key,
+                        count: entry.value,
+                        selected: false,
+                        scale: const AlwaysStoppedAnimation(1),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  static TextDirection _direction(String text) =>
+      Bidi.detectRtlDirectionality(text)
+      ? TextDirection.rtl
+      : TextDirection.ltr;
+}

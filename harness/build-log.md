@@ -1166,3 +1166,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Inline the demo disclosure, hide the generic default topic and redundant portrait demo comments heading, and keep custom topics, connection feedback and accessible controls. Pair the signed-in stage control with the listener summary and use named icon actions for focus.
 - All 32 focused room and preview tests passed; Flutter analysis and source-boundary checks passed. Captured demo and mocked signed-in states.
+
+## 2026-12-21 · Richer offline room scenarios
+
+- Populated English, French, Arabic and Spanish demo room feeds with linked replies, sample reaction counts and language corrections. The live correction card is shared with demo. Expanded audience data matches room totals and keeps the solo room empty.
+- 11 targeted tests passed, including opening an original comment offline and validating all demo rosters and references.
