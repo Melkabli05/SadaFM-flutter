@@ -904,9 +904,13 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  for (final language in ['en', 'ar']) {
+  for (final (language, reduceMotion) in [
+    ('en', false),
+    ('ar', false),
+    ('en', true),
+  ]) {
     testWidgets(
-      'alert right-swipe reveals one icon without deleting ($language)',
+      'alert right-swipe reveals one icon without deleting ($language, reduced=$reduceMotion)',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = const Size(320, 700);
@@ -928,6 +932,11 @@ void main() {
             child: MaterialApp(
               locale: Locale(language),
               theme: SadaTheme.dark,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(disableAnimations: reduceMotion),
+                child: child!,
+              ),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: StatefulBuilder(
@@ -962,7 +971,30 @@ void main() {
         await tester.pumpAndSettle();
         expect(action, findsNothing);
 
-        await tester.drag(first, const Offset(100, 0));
+        final touch = await tester.startGesture(tester.getCenter(first));
+        await touch.moveBy(const Offset(28, 0));
+        await tester.pump();
+        expect(open, isNull);
+        expect(icon, findsOneWidget);
+        final fade = find.ancestor(of: icon, matching: find.byType(Opacity));
+        if (reduceMotion) {
+          expect(fade, findsNothing);
+        } else {
+          expect(
+            tester.widget<Opacity>(fade.first).opacity,
+            inExclusiveRange(0, 1),
+          );
+        }
+        expect(icon.hitTestable(), findsNothing);
+        expect(removals, isEmpty);
+        await touch.moveBy(const Offset(22, 0));
+        await touch.up();
+        await tester.pump();
+        expect(open, 'one');
+        expect(
+          icon.hitTestable(),
+          reduceMotion ? findsOneWidget : findsNothing,
+        );
         await tester.pumpAndSettle();
         expect(action, findsOneWidget);
         expect(open, 'one');

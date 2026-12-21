@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 
@@ -95,7 +96,13 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
   void _settle(SwipeRevealSide? side) {
     _dragging = false;
     final target = _target(side);
-    final duration = SadaMotion.duration(context, SadaMotion.standard);
+    final remaining = (target - _position.value).abs();
+    final duration = SadaMotion.duration(
+      context,
+      widget.destructive && remaining <= _threshold
+          ? SadaMotion.fast
+          : SadaMotion.standard,
+    );
     if (duration == Duration.zero) {
       _position.value = target;
     } else {
@@ -123,6 +130,9 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
       _settle(next);
     } else {
       _dragging = false;
+      if (widget.destructive && next != null) {
+        HapticFeedback.selectionClick();
+      }
       widget.onSideChanged(next);
     }
   }
@@ -130,6 +140,8 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final animateAction =
+        widget.destructive && !SadaMotion.shouldReduceMotion(context);
     final enabled =
         widget.enabled &&
         (widget.actions.isNotEmpty || widget.leadingActions.isNotEmpty);
@@ -154,12 +166,41 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
           final leading = distance < 0;
           final width = leading ? _leadingWidth : _trailingWidth;
           final actions = leading ? widget.leadingActions : widget.actions;
+          final progress = animateAction && width > 0
+              ? SadaMotion.effectsCurve.transform(
+                  (distance.abs() / width).clamp(0.0, 1.0),
+                )
+              : 1.0;
           final canActivate =
               enabled &&
               widget.side != null &&
               !_dragging &&
               !_position.isAnimating &&
               (distance - _target(widget.side)).abs() < .01;
+          final rail = Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final action in actions)
+                IconButton.filledTonal(
+                  tooltip: action.label,
+                  icon: Icon(action.icon),
+                  style: widget.destructive
+                      ? IconButton.styleFrom(
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .errorContainer,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .onErrorContainer,
+                        )
+                      : null,
+                  onPressed: () {
+                    widget.onSideChanged(null);
+                    action.onPressed();
+                  },
+                ),
+            ],
+          );
           return ClipRect(
             child: Stack(
               children: [
@@ -180,30 +221,15 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
                         excluding: !canActivate,
                         child: IgnorePointer(
                           ignoring: !canActivate,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              for (final action in actions)
-                                IconButton.filledTonal(
-                                  tooltip: action.label,
-                                  icon: Icon(action.icon),
-                                  style: widget.destructive
-                                      ? IconButton.styleFrom(
-                                          backgroundColor: Theme.of(context)
-                                              .colorScheme
-                                              .errorContainer,
-                                          foregroundColor: Theme.of(context)
-                                              .colorScheme
-                                              .onErrorContainer,
-                                        )
-                                      : null,
-                                  onPressed: () {
-                                    widget.onSideChanged(null);
-                                    action.onPressed();
-                                  },
+                          child: !animateAction
+                              ? rail
+                              : Opacity(
+                                  opacity: progress,
+                                  child: Transform.scale(
+                                    scale: .84 + .16 * progress,
+                                    child: rail,
+                                  ),
                                 ),
-                            ],
-                          ),
                         ),
                       ),
                     ),

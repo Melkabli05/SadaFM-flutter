@@ -1080,3 +1080,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Swiping right in Alerts reveals a single error-toned trash icon in English and Arabic, including inside expanded groups. It never deletes on release; tap the icon or use the existing menu to remove one alert. Chat gestures are unchanged.
 - `flutter test --no-pub test/smart_alerts_test.dart`: 16 focused checks passed, including both directions, closing, and tap-to-remove in LTR and RTL. Captured the Flutter demo after a right swipe. Analyzer, source boundaries, scoped formatting and diff checks passed. Full verification stopped at nine existing format differences in unrelated files. No physical-device check.
+
+## 2026-12-21 · Alert swipe motion
+
+- The delete icon fades and grows continuously with the drag; a small remaining gap settles on the fast motion token. A selection haptic confirms reveal, not removal. Reduce Motion skips the extra visual effect and snaps on release. Chat shortcuts retain their existing visuals and timing.
+- Flutter: 20 focused Alerts and Chats gesture checks passed, plus capture of the demo mid-gesture and settled. Widget tests include both text directions, Reduce Motion, and non-interactive intermediate states. No physical-device haptic check.
