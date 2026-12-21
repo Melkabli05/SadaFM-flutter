@@ -1075,3 +1075,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Ocean tint and heavier titles distinguish unread rows, without relying on color alone. Join and Return use a solid Ocean button, while comment alerts use a quiet Open room action. Filter selection and row color use the shared motion tokens and respect Reduce Motion.
 - Focused widget coverage includes read styling, room-action states and 320 dp Arabic RTL with enlarged text. Screenshots use the Flutter demo; no staging or physical-device check.
+
+## 2026-12-21 · Right-swipe alert removal shortcut
+
+- Swiping right in Alerts reveals a single error-toned trash icon in English and Arabic, including inside expanded groups. It never deletes on release; tap the icon or use the existing menu to remove one alert. Chat gestures are unchanged.
+- `flutter test --no-pub test/smart_alerts_test.dart`: 16 focused checks passed, including both directions, closing, and tap-to-remove in LTR and RTL. Captured the Flutter demo after a right swipe. Analyzer, source boundaries, scoped formatting and diff checks passed. Full verification stopped at nine existing format differences in unrelated files. No physical-device check.

@@ -276,19 +276,22 @@ class LiveAlertsView extends StatelessWidget {
       resolveRelationships: !preview,
     );
     if (swipe == null) return row;
+    // Rightward is a physical gesture on Alerts, even in an RTL locale.
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final rightward = rtl ? SwipeRevealSide.trailing : SwipeRevealSide.leading;
+    final remove = (
+      label: context.l.alertSwipeRemove,
+      icon: Icons.delete_outline,
+      onPressed: () => onRemove(item),
+    );
     return SwipeActionReveal(
       key: ValueKey('alert-swipe-${item.id}'),
-      side: revealed ? SwipeRevealSide.trailing : null,
+      side: revealed ? rightward : null,
       enabled: !busy,
       destructive: true,
       onSideChanged: (side) => swipe(item.id, side != null),
-      actions: [
-        (
-          label: context.l.alertSwipeRemove,
-          icon: Icons.delete_outline,
-          onPressed: () => onRemove(item),
-        ),
-      ],
+      actions: rtl ? [remove] : const [],
+      leadingActions: rtl ? const [] : [remove],
       child: row,
     );
   }
