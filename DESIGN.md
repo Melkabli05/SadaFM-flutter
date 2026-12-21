@@ -58,6 +58,7 @@ Deep Ocean, Warm Coral and Soft Iris form the shared Flutter identity, over quie
 - Let the portrait and name lead in one tonal Ocean surface. Keep followers and following together as a connected pair, and give Edit profile the only filled action in the identity card.
 - Use wide, individually readable language tiles on phones, and only put learning tiles side by side when both have room (480 dp of content width, ordinary text size). The Ocean spoken-language mark is circular; the Iris learning mark uses a softer asymmetric shape. Keep proficiency written out.
 - Frame the bio in a quiet surface with no generated filler. Keep the existing Conversation and Availability sections and do not add mock badges or activity claims. Use Material press feedback and no idle animation.
+- Weekly availability previews saved days as a non-interactive week strip. Its Iris schedule sheet uses stacked day cards with localized times and the saved time zone. Short schedules use a short sheet; the list scrolls on small or large-text layouts. Do not imply live presence or convert time zones.
 
 ### Conversation energy and state cues
 

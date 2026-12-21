@@ -293,6 +293,13 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Mon'), findsOneWidget);
+    final monday = tester.widget<DecoratedBox>(
+      find.byKey(const ValueKey('profile-weekday-1')),
+    );
+    final tuesday = tester.widget<DecoratedBox>(
+      find.byKey(const ValueKey('profile-weekday-2')),
+    );
+    expect(monday.decoration, isNot(tuesday.decoration));
     expect(find.textContaining('Africa/Casablanca'), findsOneWidget);
     expect(find.byKey(const ValueKey('weekly-availability-1')), findsNothing);
     await tester.tap(
@@ -303,6 +310,8 @@ void main() {
     expect(find.byKey(const ValueKey('weekly-availability-1')), findsOneWidget);
     expect(find.byKey(const ValueKey('weekly-availability-2')), findsNothing);
     expect(find.text('Monday'), findsOneWidget);
+    expect(find.text('Weekly availability'), findsOneWidget);
+    expect(find.text('6:00 PM – 11:00 PM'), findsOneWidget);
     expect(
       find.text('Availability times use Africa/Casablanca'),
       findsOneWidget,
@@ -349,6 +358,61 @@ void main() {
       });
     },
   );
+
+  testWidgets('weekly availability fits short RTL dark mode at large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final schedule = ProfileDetails(
+      availability: [
+        for (var i = 1; i <= 7; i++)
+          for (final slot in ['EVENING', 'MORNING']) (dayOfWeek: i, slot: slot),
+      ],
+      timezone: 'Africa/Casablanca',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.dark,
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(2),
+            alwaysUse24HourFormat: true,
+            disableAnimations: true,
+          ),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: SingleChildScrollView(child: ProfileDetailsSummary(schedule)),
+        ),
+      ),
+    );
+    final open = find.byKey(const ValueKey('profile-view-weekly-availability'));
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(sheet, findsOneWidget);
+    expect(find.text('التوفر الأسبوعي'), findsOneWidget);
+    final first = find.byKey(const ValueKey('weekly-availability-1'));
+    final last = find.byKey(const ValueKey('weekly-availability-7'));
+    expect(first, findsOneWidget);
+    final scroll = find.descendant(
+      of: sheet,
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(last, 160, scrollable: scroll);
+    expect(last.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+  });
 
   testWidgets(
     'profile details editor respects limits and saves in Arabic RTL',
