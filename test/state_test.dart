@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
+import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/chat_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
@@ -61,16 +62,28 @@ void main() {
     expect(c.read(followsProvider).contains('chadia'), isFalse);
     expect(c.read(chatProvider.notifier).send('chadia', 'Hi'), isFalse);
   });
-  test('room activity remains in session and listeners cannot unmute', () {
+  test('only the demo host can launch an activity', () {
     final c = ProviderContainer();
     addTearDown(c.dispose);
     final ctrl = c.read(roomSessionProvider.notifier);
     ctrl.join(demoRooms.first);
     ctrl.preview(DemoActivity.storyChain);
+    expect(c.read(roomSessionProvider).activity, isNull);
+
+    ctrl.join(const DemoRoom('owned', 'Owned', 'en', 'Jilali', 1, owned: true));
+    ctrl.preview(DemoActivity.storyChain);
+    expect(c.read(roomSessionProvider).activity, DemoActivity.storyChain);
+    ctrl.leave();
+    expect(c.read(roomSessionProvider).activity, isNull);
+  });
+  test('listeners cannot unmute', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+    final ctrl = c.read(roomSessionProvider.notifier);
+    ctrl.join(demoRooms.first);
     ctrl.leaveStage();
     ctrl.toggleMic();
     expect(c.read(roomSessionProvider).muted, isTrue);
-    expect(c.read(roomSessionProvider).activity, DemoActivity.storyChain);
     ctrl.raiseHand();
     expect(c.read(roomSessionProvider).handRaised, isTrue);
     ctrl.leave();

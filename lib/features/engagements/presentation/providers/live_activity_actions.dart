@@ -14,10 +14,20 @@ class LiveActivityActions {
   final EngagementApi _api;
 
   Future<bool> start(Map<String, Object> fields) =>
-      _perform((roomId) => _api.start(roomId, fields));
+      _launch((roomId) => _api.start(roomId, fields));
 
   Future<bool> openPoll(String question, String optionA, String optionB) =>
-      _perform((roomId) => _api.openPoll(roomId, question, optionA, optionB));
+      _launch((roomId) => _api.openPoll(roomId, question, optionA, optionB));
+
+  Future<bool> _launch(Future<Object?> Function(String roomId) action) {
+    final current = _voice.joined;
+    if (current == null ||
+        !current.isHost ||
+        current.room.id != _voice.roomId) {
+      return Future.value(false);
+    }
+    return _perform(action);
+  }
 
   Future<bool> closePoll(String pollId) =>
       _perform((roomId) => _api.closeCurrentPoll(roomId, pollId));

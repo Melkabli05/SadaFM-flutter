@@ -153,6 +153,7 @@ class JoinedRoom {
   });
   final ListedRoom room;
   final String role, hostId;
+  bool get isHost => role == 'HOST';
   final int maxStageSeats;
   bool get hasSeat => speakers.length < maxStageSeats;
   List<String> get moderators =>

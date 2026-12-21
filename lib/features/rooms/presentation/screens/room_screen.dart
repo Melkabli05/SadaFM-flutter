@@ -190,13 +190,15 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   }
 
   Future<void> chooseActivity() async {
+    final room = ref.read(roomSessionProvider).room;
+    if (room == null || !room.owned || room.id != widget.id) return;
     final selected = await showActivityLauncher(
       context,
-      language: ref.read(roomSessionProvider).room?.language,
+      language: room.language,
     );
     if (mounted &&
         selected != null &&
-        ref.read(roomSessionProvider).room?.id == widget.id) {
+        ref.read(roomSessionProvider).room?.id == room.id) {
       ref.read(roomSessionProvider.notifier).preview(selected);
     }
   }
@@ -684,9 +686,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                             onAccentSurface: true,
                           ),
                         ),
-                  canOpenGames: !keyboard,
-                  activityLive: hasActivity,
-                  onOpenGames: chooseActivity,
+                  onOpenGames: canHost && !keyboard ? chooseActivity : null,
                   onOpenReactions: keyboard ? null : _showRoomReactions,
                   onOpenGif: _showPreviewGifPicker,
                 ),
@@ -786,14 +786,15 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                 onPressed: controller.declineInvite,
                                 child: Text(context.l.decline),
                               ),
-                            OutlinedButton.icon(
-                              onPressed: chooseActivity,
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(48, 48),
+                            if (canHost)
+                              OutlinedButton.icon(
+                                onPressed: chooseActivity,
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                ),
+                                icon: const Icon(Icons.sports_esports_outlined),
+                                label: Text(context.l.activities),
                               ),
-                              icon: const Icon(Icons.sports_esports_outlined),
-                              label: Text(context.l.activities),
-                            ),
                             OutlinedButton.icon(
                               onPressed: _showRoomReactions,
                               style: OutlinedButton.styleFrom(

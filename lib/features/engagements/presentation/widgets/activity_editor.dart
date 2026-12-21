@@ -40,11 +40,9 @@ enum RoomActivity {
 }
 
 List<RoomActivity> availableRoomActivities(JoinedRoom room) => [
-  if (room.activity == null && room.canManage)
-    ...RoomActivity.values.where((value) => value != RoomActivity.poll)
-  else if (room.activity == null && room.role == 'SPEAKER')
-    RoomActivity.truths,
-  if (room.canManage && room.poll?['status'] != 'OPEN') RoomActivity.poll,
+  if (room.isHost && room.activity == null)
+    ...RoomActivity.values.where((value) => value != RoomActivity.poll),
+  if (room.isHost && room.poll?['status'] != 'OPEN') RoomActivity.poll,
 ];
 
 Future<void> showRoomActivityPicker(
@@ -52,8 +50,16 @@ Future<void> showRoomActivityPicker(
   LiveVoice voice,
   JoinedRoom room,
 ) async {
-  final modes = availableRoomActivities(room);
-  if (modes.isEmpty || !voice.fresh || voice.busy) return;
+  final current = voice.joined;
+  if (current == null ||
+      voice.roomId != room.room.id ||
+      current.room.id != room.room.id ||
+      !voice.fresh ||
+      voice.busy) {
+    return;
+  }
+  final modes = availableRoomActivities(current);
+  if (modes.isEmpty) return;
   await showRoomSessionSheet<void>(
     context: context,
     voice: voice,

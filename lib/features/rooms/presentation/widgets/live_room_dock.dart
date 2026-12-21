@@ -21,8 +21,6 @@ class LiveRoomDock extends StatefulWidget {
     required this.handRaised,
     required this.onToggleMic,
     required this.onToggleHand,
-    this.canOpenGames = true,
-    this.activityLive = false,
     this.onOpenGames,
     this.onOpenReactions,
     this.onOpenGif,
@@ -47,8 +45,6 @@ class LiveRoomDock extends StatefulWidget {
   final bool handRaised;
   final VoidCallback onToggleMic;
   final VoidCallback onToggleHand;
-  final bool canOpenGames;
-  final bool activityLive;
   final VoidCallback? onOpenGames;
   final VoidCallback? onOpenReactions;
   final VoidCallback? onOpenGif;
@@ -192,6 +188,8 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
           valueListenable: widget.controller,
           builder: (context, value, _) {
             final hasText = value.text.trim().isNotEmpty;
+            final sendAvailable = hasText && !chatMuted;
+            final endSlot = sendAvailable || widget.onOpenGames != null;
             final choosingMention =
                 _focused && widget.controller.activeMention != null;
             final openGif = choosingMention ? null : widget.onOpenGif;
@@ -209,7 +207,8 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                 availableWidth <
                     minimumEditor +
                         48 * toolCount +
-                        (widget.keyboardOpen ? 164 : 116);
+                        (widget.keyboardOpen ? 164 : 116) -
+                        (endSlot ? 0 : 48);
 
             final inlineTools = Row(
               mainAxisSize: MainAxisSize.min,
@@ -255,14 +254,14 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
             );
 
             final Widget endAction;
-            if (hasText && !chatMuted) {
+            if (sendAvailable) {
               endAction = RoomCommentSendButton(
                 onSend: () {
                   widget.onSend();
                   _focusNode.requestFocus();
                 },
               );
-            } else if (widget.canOpenGames && widget.onOpenGames != null) {
+            } else if (widget.onOpenGames != null) {
               endAction = IconButton(
                 key: const ValueKey('room-dock-games'),
                 tooltip: context.l.activities,
@@ -373,16 +372,17 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                       ),
                     ),
                   ),
-                  AnimatedSwitcher(
-                    duration: reduceMotion
-                        ? Duration.zero
-                        : const Duration(milliseconds: 160),
-                    switchInCurve: SadaMotion.spatialCurve,
-                    child: KeyedSubtree(
-                      key: ValueKey(hasText && !chatMuted ? 'send' : 'games'),
-                      child: endAction,
+                  if (endSlot)
+                    AnimatedSwitcher(
+                      duration: reduceMotion
+                          ? Duration.zero
+                          : const Duration(milliseconds: 160),
+                      switchInCurve: SadaMotion.spatialCurve,
+                      child: KeyedSubtree(
+                        key: ValueKey(sendAvailable ? 'send' : 'games'),
+                        child: endAction,
+                      ),
                     ),
-                  ),
                   if (widget.keyboardOpen) const RoomHideKeyboardButton(),
                 ],
               ),

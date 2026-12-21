@@ -4,13 +4,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/app/router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
 
-Future<ProviderContainer> _openRoom(WidgetTester tester, String id) async {
-  tester.view.physicalSize = const Size(390, 844);
+Future<ProviderContainer> _openRoom(
+  WidgetTester tester,
+  String id, {
+  Size size = const Size(390, 844),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -31,6 +36,44 @@ Future<ProviderContainer> _openRoom(WidgetTester tester, String id) async {
 }
 
 void main() {
+  for (final size in [const Size(390, 844), const Size(1024, 900)]) {
+    for (final (id, host) in [
+      ('english', false),
+      ('long-title', false),
+      ('full-stage', false),
+      ('host-listening', true),
+    ]) {
+      testWidgets(
+        'demo launch follows room ownership in $id at ${size.width}',
+        (tester) async {
+          final container = await _openRoom(tester, id, size: size);
+          final selector = size.width < 768
+              ? find.byKey(const ValueKey('room-dock-games'))
+              : find.widgetWithIcon(
+                  OutlinedButton,
+                  Icons.sports_esports_outlined,
+                );
+          expect(selector.hitTestable(), host ? findsOneWidget : findsNothing);
+          final controller = container.read(roomSessionProvider.notifier);
+          if (host) {
+            await tester.tap(selector);
+            await tester.pumpAndSettle();
+            expect(find.text('Start an activity'), findsOneWidget);
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+          }
+          controller.preview(DemoActivity.storyChain);
+          await tester.pumpAndSettle();
+          expect(
+            container.read(roomSessionProvider).activity,
+            host ? DemoActivity.storyChain : isNull,
+          );
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+  }
+
   testWidgets('demo shows one scripted speaker, not an unmuted microphone', (
     tester,
   ) async {
@@ -49,7 +92,7 @@ void main() {
   ) async {
     final container = await _openRoom(tester, 'host-listening');
     expect(find.text('Join the stage'), findsOneWidget);
-    expect(find.text('Raise hand'), findsNothing);
+    expect(find.byTooltip('Raise hand'), findsNothing);
     final audience = find.byTooltip('View all listeners');
     await tester.tap(audience);
     await tester.pumpAndSettle();
@@ -82,16 +125,16 @@ void main() {
     tester,
   ) async {
     final container = await _openRoom(tester, 'full-stage');
-    expect(find.text('Raise hand'), findsOneWidget);
+    expect(find.byTooltip('Raise hand'), findsOneWidget);
     expect(find.text('Join the stage'), findsNothing);
-    await tester.tap(find.text('Raise hand'));
+    await tester.tap(find.byTooltip('Raise hand'));
     await tester.pumpAndSettle();
-    expect(find.text('Lower hand'), findsOneWidget);
+    expect(find.byTooltip('Lower hand'), findsOneWidget);
     expect(container.read(roomSessionProvider).speakers.length, 12);
     expect(container.read(roomSessionProvider).onStage, isFalse);
-    await tester.tap(find.text('Lower hand'));
+    await tester.tap(find.byTooltip('Lower hand'));
     await tester.pumpAndSettle();
-    expect(find.text('Raise hand'), findsOneWidget);
+    expect(find.byTooltip('Raise hand'), findsOneWidget);
   });
 
   testWidgets('moderator sees a disabled stage action at capacity', (
@@ -103,7 +146,7 @@ void main() {
     );
     expect(control.label, 'Stage is full');
     expect(control.onPressed, isNull);
-    expect(find.text('Raise hand'), findsNothing);
+    expect(find.byTooltip('Raise hand'), findsNothing);
     container.read(roomSessionProvider.notifier).joinStage();
     expect(container.read(roomSessionProvider).onStage, isFalse);
   });
@@ -132,7 +175,7 @@ void main() {
     final container = await _openRoom(tester, 'spanish');
     await tester.tap(find.text('Decline'));
     await tester.pumpAndSettle();
-    expect(find.text('Raise hand'), findsOneWidget);
+    expect(find.byTooltip('Raise hand'), findsOneWidget);
     expect(container.read(roomSessionProvider).invited, isFalse);
     expect(container.read(roomSessionProvider).onStage, isFalse);
   });

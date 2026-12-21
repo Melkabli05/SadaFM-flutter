@@ -55,7 +55,7 @@ bool _canChooseNextGame(LiveVoice voice, String roomId, JoinedRoom room) =>
     room.room.id == roomId &&
     voice.fresh &&
     !voice.busy &&
-    room.canManage &&
+    room.isHost &&
     room.activity == null;
 
 String _modeLabel(BuildContext context, RoomStandingMode mode) =>

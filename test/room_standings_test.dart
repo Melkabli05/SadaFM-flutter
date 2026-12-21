@@ -236,51 +236,58 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'finished quiz lets a manager open the picker without starting a game',
-    (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(390, 844);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(tester.view.resetPhysicalSize);
-      final voice = _StandingsVoice()..replace(_room(role: 'HOST'));
-      addTearDown(voice.dispose);
-      await tester.pumpWidget(
-        ProviderScope(child: _app(voice, quizResults: true)),
-      );
-      await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
-      expect(find.text('Quiz standings'), findsOneWidget);
-      expect(find.text('20 pts'), findsNWidgets(2));
-      final next = find.byKey(const ValueKey('room-next-game'));
-      expect(next, findsOneWidget);
+  testWidgets('finished quiz lets only the host open the game picker', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final voice = _StandingsVoice()..replace(_room(role: 'HOST'));
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(
+      ProviderScope(child: _app(voice, quizResults: true)),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quiz standings'), findsOneWidget);
+    expect(find.text('20 pts'), findsNWidgets(2));
+    final next = find.byKey(const ValueKey('room-next-game'));
+    expect(next, findsOneWidget);
 
-      voice.replace(_room(role: 'HOST', active: true));
-      expect(voice.joined!.activity, isNotNull);
-      await tester.pumpAndSettle();
-      expect(next, findsNothing);
+    voice.replace(_room(role: 'HOST', active: true));
+    expect(voice.joined!.activity, isNotNull);
+    await tester.pumpAndSettle();
+    expect(next, findsNothing);
 
-      voice.replace(_room(role: 'HOST'), isFresh: false);
-      await tester.pumpAndSettle();
-      expect(next, findsNothing);
+    voice.replace(_room(role: 'HOST'), isFresh: false);
+    await tester.pumpAndSettle();
+    expect(next, findsNothing);
 
-      voice.replace(_room());
-      await tester.pumpAndSettle();
-      expect(next, findsNothing);
+    voice.replace(_room(role: 'SPEAKER', isModerator: true));
+    await tester.pumpAndSettle();
+    expect(next, findsNothing);
 
-      voice.replace(_room(isModerator: true));
-      await tester.pumpAndSettle();
-      expect(next, findsOneWidget);
-      await tester.tap(next);
-      await tester.pumpAndSettle();
-      expect(find.text('Quiz standings'), findsNothing);
-      expect(find.byType(ActivityEditor), findsOneWidget);
-      expect(find.byType(BottomSheet), findsOneWidget);
-      voice.switchRoom();
-      await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsNothing);
-    },
-  );
+    voice.replace(_room());
+    await tester.pumpAndSettle();
+    expect(next, findsNothing);
+
+    voice.replace(_room(isModerator: true));
+    await tester.pumpAndSettle();
+    expect(next, findsNothing);
+
+    voice.replace(_room(role: 'HOST'));
+    await tester.pumpAndSettle();
+    expect(next, findsOneWidget);
+    await tester.tap(next);
+    await tester.pumpAndSettle();
+    expect(find.text('Quiz standings'), findsNothing);
+    expect(find.byType(ActivityEditor), findsOneWidget);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    voice.switchRoom();
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+  });
 
   testWidgets('no score snapshot does not open the surface', (tester) async {
     final voice = _StandingsVoice()..replace(_room(empty: true));

@@ -59,7 +59,7 @@ class StageActions extends StatelessWidget {
   final ValueChanged<bool> onToggleMicroMic;
   final VoidCallback? onLeaveRoom;
   final Widget reactionAction;
-  final Widget activityAction;
+  final Widget? activityAction;
   final List<RoomToolbarAction> secondaryActions;
   final bool compact, inlineWhileCompact;
   final Widget? composer, keyboardAction;
@@ -231,7 +231,8 @@ class StageActions extends StatelessWidget {
               );
               final actions = [
                 if (!compact) control(reactionAction),
-                if (!compact) control(activityAction),
+                if (!compact)
+                  if (activityAction case final activity?) control(activity),
                 if (moreActions.isNotEmpty) control(more),
                 if (keyboardAction case final hideKeyboard?)
                   control(hideKeyboard),
@@ -277,7 +278,7 @@ class StageActions extends StatelessWidget {
             primary: participation(),
             actions: [
               if (!compact) reactionAction,
-              if (!compact) activityAction,
+              if (!compact) ?activityAction,
               more,
             ],
             trailingAction: leave,

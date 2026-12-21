@@ -364,7 +364,8 @@ void main() {
       addTearDown(transport.close);
       final voice = _ConnectedVoice(RoomApi(_api(transport)))
         ..roomId = 'room-1'
-        ..fresh = true;
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(_snapshot());
       addTearDown(voice.dispose);
       final session = _QuizSession();
       await tester.pumpWidget(
@@ -444,7 +445,8 @@ void main() {
     addTearDown(transport.close);
     final voice = _ConnectedVoice(RoomApi(_api(transport)))
       ..roomId = 'room-1'
-      ..fresh = true;
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(_snapshot());
     addTearDown(voice.dispose);
     await tester.pumpWidget(
       _app(
@@ -510,7 +512,8 @@ void main() {
       addTearDown(transport.close);
       final voice = _ConnectedVoice(RoomApi(_api(transport)))
         ..roomId = 'room-1'
-        ..fresh = true;
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(_snapshot());
       addTearDown(voice.dispose);
       await tester.pumpWidget(
         _app(
@@ -577,7 +580,8 @@ void main() {
       addTearDown(transport.close);
       final voice = _ConnectedVoice(RoomApi(_api(transport)))
         ..roomId = 'room-1'
-        ..fresh = true;
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(_snapshot());
       addTearDown(voice.dispose);
 
       await tester.pumpWidget(
@@ -873,7 +877,8 @@ void main() {
       addTearDown(transport.close);
       final voice = _ConnectedVoice(RoomApi(_api(transport)))
         ..roomId = 'room-1'
-        ..fresh = true;
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(_snapshot());
       addTearDown(voice.dispose);
 
       await tester.pumpWidget(
@@ -968,7 +973,8 @@ void main() {
     addTearDown(transport.close);
     final voice = _ConnectedVoice(RoomApi(_api(transport)))
       ..roomId = 'room-1'
-      ..fresh = true;
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(_snapshot());
     addTearDown(voice.dispose);
 
     await tester.pumpWidget(

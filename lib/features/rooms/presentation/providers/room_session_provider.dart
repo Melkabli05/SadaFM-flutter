@@ -160,9 +160,12 @@ class RoomController extends Notifier<RoomSession> {
   }
 
   void preview(DemoActivity activity) {
-    if (state.room != null) state = state.copyWith(activity: activity);
+    if (state.room?.owned == true) state = state.copyWith(activity: activity);
   }
 
-  void endPreview() => state = state.copyWith(clearActivity: true);
+  void endPreview() {
+    if (state.room?.owned == true) state = state.copyWith(clearActivity: true);
+  }
+
   void leave() => state = const RoomSession();
 }

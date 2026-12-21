@@ -19,6 +19,8 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_main
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
+import 'package:sadafm_mobile/features/engagements/data/engagement_api.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comments.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
@@ -60,11 +62,13 @@ Map<String, dynamic> _roomJson() => {
 };
 
 Map<String, dynamic> _joinedRoomJson({
+  String role = 'HOST',
+  bool isModerator = false,
   List<Map<String, dynamic>> comments = const [],
   Map<String, dynamic>? activity,
 }) => {
-  'role': 'HOST',
-  'isModerator': false,
+  'role': role,
+  'isModerator': isModerator,
   'room': _roomJson(),
   'snapshot': {
     'speakers': [
@@ -136,6 +140,73 @@ Widget _roomApp({
 );
 
 void main() {
+  testWidgets('non-hosts see an active game but cannot launch games', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final writes = <String>[];
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient((request) async {
+        if (request.method == 'GET' && request.url.path.endsWith('/room')) {
+          return http.Response(jsonEncode(_roomJson()), 200);
+        }
+        if (request.method == 'POST') writes.add(request.url.path);
+        return http.Response('', 204);
+      }),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(_joinedRoomJson());
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(_roomApp(api: api, voice: voice));
+    await tester.pumpAndSettle();
+    final play = find.byKey(const ValueKey('room-play'));
+    expect(play.hitTestable(), findsOneWidget);
+    final actions = LiveActivityActions(voice, EngagementApi(api));
+    for (final (role, moderator) in [
+      ('SPEAKER', false),
+      ('SPEAKER', true),
+      ('LISTENER', false),
+    ]) {
+      voice.updateRoom(_joinedRoomJson(role: role, isModerator: moderator));
+      await tester.pumpAndSettle();
+      expect(play, findsNothing);
+      expect(await actions.start({'type': 'TWO_TRUTHS'}), isFalse);
+      expect(await actions.openPoll('Vote?', 'Yes', 'No'), isFalse);
+    }
+    expect(writes, isEmpty);
+
+    voice.updateRoom(
+      _joinedRoomJson(
+        role: 'LISTENER',
+        activity: {
+          'id': 'host-word',
+          'type': 'WORD_CHALLENGE',
+          'authorId': 'actual-host',
+          'prompt': 'Guess the word',
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    final strip = find.byKey(const ValueKey('room-activity-strip'));
+    expect(strip.hitTestable(), findsOneWidget);
+    await tester.tap(strip);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('room-expanded-activity')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'room reply, draft and comment viewport survive keyboard resize',
     (tester) async {

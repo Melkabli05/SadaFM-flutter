@@ -12,6 +12,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
@@ -220,12 +221,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     ],
   );
 
-  Widget _activityButton(
+  Widget? _activityButton(
     BuildContext context,
     LiveVoice voice,
     JoinedRoom room,
   ) {
     final active = room.activity;
+    if (active == null && availableRoomActivities(room).isEmpty) return null;
     final selected = _focus == LiveRoomFocus.activity;
     return IconButton(
       key: const ValueKey('room-play'),
@@ -240,7 +242,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                 context.l.roomFocusActivity,
       isSelected: selected,
       selectedIcon: const Icon(Icons.close_fullscreen),
-      icon: const Icon(Icons.sports_esports_outlined),
+      icon: Icon(
+        active == null
+            ? Icons.sports_esports_outlined
+            : activityIcon(active['type'] as String? ?? ''),
+      ),
       style: active == null
           ? null
           : IconButton.styleFrom(
@@ -252,9 +258,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           ? () => _selectFocus(
               selected ? LiveRoomFocus.conversation : LiveRoomFocus.activity,
             )
-          : (!voice.fresh ||
-                voice.busy ||
-                availableRoomActivities(room).isEmpty)
+          : !voice.fresh || voice.busy
           ? null
           : () => showRoomActivityPicker(context, voice, room),
     );
