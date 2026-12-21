@@ -48,14 +48,30 @@ class DemoRoom {
           ..._speakerPool.where((n) => n != host),
         ].take(maxStageSeats).toList();
 
+  static const _extraAudiencePool = [
+    'Rania',
+    'Hamza',
+    'Amina',
+    'Tarek',
+    'Zineb',
+    'Mehdi',
+    'Hajar',
+    'Sofia',
+    'Bilal',
+    'Yasmine',
+  ];
+
   List<String> get listeners {
-    if (audience.isNotEmpty) return audience;
     final onStage = speakers.toSet();
     final remaining = count - onStage.length;
     if (remaining <= 0) return const [];
-    return _speakerPool
-        .where((n) => !onStage.contains(n))
-        .take(remaining)
-        .toList();
+    final unique = <String>[];
+    for (final name in [...audience, ..._speakerPool, ..._extraAudiencePool]) {
+      if (!onStage.contains(name) && !unique.contains(name)) {
+        unique.add(name);
+      }
+      if (unique.length >= remaining) break;
+    }
+    return unique;
   }
 }
