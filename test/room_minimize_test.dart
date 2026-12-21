@@ -219,6 +219,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(voice.draftReplyTo, isNull);
       expect(voice.draft, draft);
+      // The pane gutter is outside the editor and its toolbar, even in RTL.
+      await tester.tapAt(Offset(4, tester.getCenter(feed).dy));
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      expect(voice.draft, draft);
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isTrue);
       final hide = find.byKey(const ValueKey('room-hide-keyboard'));
       expect(tester.getSize(hide).shortestSide, greaterThanOrEqualTo(48));
       await tester.tap(hide);

@@ -87,7 +87,7 @@ class _RoomCorrectionComposerState extends State<RoomCorrectionComposer> {
     final inset = MediaQuery.viewInsetsOf(context).bottom;
     final keyboard = inset > 0;
     final sentenceShape = BorderRadius.circular(SadaRadii.surface);
-    return PopScope<Object?>(
+    final sheet = PopScope<Object?>(
       canPop: !keyboard,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && keyboard) dismissRoomKeyboard();
@@ -257,6 +257,7 @@ class _RoomCorrectionComposerState extends State<RoomCorrectionComposer> {
         ),
       ),
     );
+    return RoomKeyboardOutsideTap(enabled: keyboard, child: sheet);
   }
 
   Widget? _nearLimitCounter(

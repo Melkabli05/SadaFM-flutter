@@ -69,6 +69,16 @@ void main() {
       expect(tester.getSize(hide).shortestSide, greaterThanOrEqualTo(48));
       final focus = tester.widget<TextField>(field).focusNode!;
       expect(focus.hasFocus, isTrue);
+      final feed = find.byKey(const ValueKey('preview-room-comments-scroll'));
+      final blank = tester.getBottomRight(feed) - const Offset(20, 24);
+      await tester.tapAt(blank);
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      expect(container.read(roomSessionProvider).draft, 'Keep this draft');
+
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isTrue);
       await tester.tap(hide);
       await tester.pumpAndSettle();
       expect(focus.hasFocus, isFalse);

@@ -6,6 +6,67 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correctio
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets('tap outside hides the keyboard without closing the correction', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: SadaTheme.light,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => RoomCorrectionComposer(
+                  original: 'I am agree.',
+                  canSubmit: true,
+                  onSubmit: (_) async => true,
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    final field = find.byKey(const ValueKey('room-correction-text'));
+    await tester.enterText(field, 'I agree.');
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    await tester.tap(find.byKey(const ValueKey('room-correction-add-tip')));
+    await tester.pumpAndSettle();
+    final tip = find.byKey(const ValueKey('room-correction-tip'));
+    expect(tester.widget<TextField>(tip).focusNode!.hasFocus, isTrue);
+    await tester.enterText(tip, 'Agree is already a verb.');
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(12, 12)); // Scrim, above the sheet.
+    await tester.pumpAndSettle();
+    expect(field, findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, 'I agree.');
+    expect(
+      tester.widget<TextField>(tip).controller!.text,
+      'Agree is already a verb.',
+    );
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    tester.view.viewInsets = FakeViewPadding.zero;
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(12, 12));
+    await tester.pumpAndSettle();
+    expect(field, findsNothing);
+  });
+
   testWidgets('the Arabic correction preview and Send fit above the keyboard', (
     tester,
   ) async {

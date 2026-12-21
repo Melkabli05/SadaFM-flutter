@@ -245,6 +245,33 @@ void dismissRoomKeyboard() {
   unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.hide'));
 }
 
+/// A background tap is a shortcut, not a blanket pointer-down handler:
+/// scrolling, long presses and descendant controls keep their own gestures.
+class RoomKeyboardOutsideTap extends StatelessWidget {
+  const RoomKeyboardOutsideTap({
+    required this.enabled,
+    required this.child,
+    this.editorFocus,
+    super.key,
+  });
+
+  final bool enabled;
+  final Widget child;
+  final FocusNode? editorFocus;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.translucent,
+    excludeFromSemantics: true,
+    onTap: enabled
+        ? () {
+            if (editorFocus?.hasFocus ?? true) dismissRoomKeyboard();
+          }
+        : null,
+    child: child,
+  );
+}
+
 class RoomHideKeyboardButton extends StatelessWidget {
   const RoomHideKeyboardButton({super.key});
 

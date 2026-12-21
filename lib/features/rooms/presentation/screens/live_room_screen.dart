@@ -695,7 +695,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
   }) {
     // Read from the room shell; Scaffold may remove keyboard insets from its body.
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return LayoutBuilder(
+    final body = LayoutBuilder(
       builder: (context, constraints) {
         final horizontalPadding =
             constraints.maxWidth >
@@ -770,6 +770,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           ),
         );
       },
+    );
+    return RoomKeyboardOutsideTap(
+      enabled: keyboardOpen,
+      editorFocus: _commentFocusNode,
+      child: body,
     );
   }
 }

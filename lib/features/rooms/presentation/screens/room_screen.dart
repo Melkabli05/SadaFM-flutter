@@ -395,7 +395,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && keyboard) dismissRoomKeyboard();
       },
-      child: _buildRoom(context, keyboard: keyboard),
+      child: RoomKeyboardOutsideTap(
+        enabled: keyboard,
+        editorFocus: commentFocus,
+        child: _buildRoom(context, keyboard: keyboard),
+      ),
     );
   }
 
