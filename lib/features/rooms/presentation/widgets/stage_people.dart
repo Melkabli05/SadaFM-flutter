@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_member_details.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_tile.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
@@ -113,18 +114,12 @@ class _AudiencePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final summary = RoomAudienceAction(
+      count: room.audienceCount,
+      onPressed: () => _showAudience(context),
+    );
     if (compact) {
-      return Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: TextButton.icon(
-          style: TextButton.styleFrom(
-            minimumSize: const Size.square(Space.xxxxl),
-          ),
-          onPressed: () => _showAudience(context),
-          icon: const Icon(Icons.groups_outlined),
-          label: Text(context.l.viewAllListeners),
-        ),
-      );
+      return Align(alignment: AlignmentDirectional.centerStart, child: summary);
     }
     final visibleMembers = room.audience.take(5).toList();
     final overflow = (room.audienceCount - visibleMembers.length)
@@ -137,18 +132,7 @@ class _AudiencePreview extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: Space.sm),
         child: Row(
           children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(context.l.listeners, style: context.text.titleSmall),
-                Text(
-                  '${room.audienceCount}',
-                  style: context.text.labelMedium?.copyWith(
-                    color: context.colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
+            Flexible(child: summary),
             const SizedBox(width: Space.md),
             Expanded(
               child: SizedBox(
@@ -205,12 +189,6 @@ class _AudiencePreview extends StatelessWidget {
                   },
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: context.l.viewAllListeners,
-              constraints: const BoxConstraints.tightFor(width: 48, height: 48),
-              onPressed: () => _showAudience(context),
-              icon: const Icon(Icons.chevron_right),
             ),
           ],
         ),

@@ -214,12 +214,7 @@ void main() {
         tester.getRect(invite).size.shortestSide,
         greaterThanOrEqualTo(48),
       );
-      expect(
-        tester
-            .widget<IconButton>(find.byKey(const ValueKey('room-send-comment')))
-            .onPressed,
-        isNull,
-      );
+      expect(find.byKey(const ValueKey('room-send-comment')), findsNothing);
       await tester.enterText(composer, 'Keep this draft');
       expect(voice.draft, 'Keep this draft');
       expect(
@@ -292,7 +287,13 @@ void main() {
       expect(invite, findsNothing);
       expect(find.byKey(const ValueKey('room-play')), findsNothing);
       expect(find.byKey(const ValueKey('room-participation')), findsOneWidget);
-      expect(find.byKey(const ValueKey('room-toolbar-leave')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byKey(const ValueKey('room-toolbar-leave')),
+        ),
+        findsOneWidget,
+      );
       expect(tester.getRect(composer).bottom, lessThanOrEqualTo(614));
       expect(tester.takeException(), isNull);
 

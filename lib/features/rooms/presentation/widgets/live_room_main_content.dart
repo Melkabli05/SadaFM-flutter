@@ -41,7 +41,7 @@ class LiveRoomMainContent extends StatefulWidget {
 }
 
 class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
-  bool _compactConversationStage = false;
+  bool? _compactConversationStage;
   final _stageKey = GlobalKey();
   final _activityKey = GlobalKey();
   final _conversationKey = GlobalKey();
@@ -61,7 +61,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final compactStage =
           widget.keyboardOpen ||
           focus != LiveRoomFocus.conversation ||
-          _compactConversationStage;
+          (_compactConversationStage ?? (!wide && bounds.maxHeight < 460));
       // Reserve a small readable comments viewport, then let the stage size
       // itself within the remainder. Large system text increases this floor.
       final minimumComments =

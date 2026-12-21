@@ -119,3 +119,61 @@ class _RoomContextItem extends StatelessWidget {
     ),
   );
 }
+
+// Keep the topic separate from the language and attendance in the room header.
+class RoomTopicCue extends StatelessWidget {
+  const RoomTopicCue(this.topic, {super.key});
+
+  final String topic;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: DecoratedBox(
+      decoration: ShapeDecoration(
+        color: context.colors.surfaceContainer,
+        shape: SadaShapes.large,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.xs,
+        ),
+        child: Text(
+          topic,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: context.text.labelLarge?.copyWith(
+            color: context.colors.onSurfaceVariant,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The count itself is the affordance; there is no second audience heading.
+class RoomAudienceAction extends StatelessWidget {
+  const RoomAudienceAction({
+    required this.count,
+    required this.onPressed,
+    super.key,
+  });
+
+  final int count;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: context.l.viewAllListeners,
+    child: TextButton.icon(
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, Space.xxxxl),
+        padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+      ),
+      onPressed: onPressed,
+      icon: const Icon(Icons.headphones_outlined, size: 18),
+      label: Text('${context.l.listeners} · $count'),
+    ),
+  );
+}

@@ -47,6 +47,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
   LiveRoomFocus _focus = LiveRoomFocus.conversation;
   RoomMessage? _replyTo;
   final FocusNode _commentFocusNode = FocusNode();
+  final GlobalKey _commentComposerKey = GlobalKey();
 
   @override
   void dispose() {
@@ -137,10 +138,12 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     JoinedRoom joined,
     String myId, {
     required bool keyboardOpen,
+    required Widget composer,
   }) => StageActions(
     room: joined,
     currentUserId: myId,
     compact: keyboardOpen,
+    composer: composer,
     canAct: voice.fresh && !voice.busy,
     microphoneOn: voice.micOn,
     canPublish: voice.mayPublish,
@@ -161,9 +164,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         voice.perform((roomId) => voice.api.joinMicroMic(roomId)),
     onToggleMicroMic: (enabled) =>
         voice.perform((roomId) => voice.api.microMic(roomId, enabled)),
-    onLeaveRoom: voice.busy
-        ? null
-        : () => unawaited(leaveLiveRoom(context, voice, myId)),
+    onLeaveRoom: null,
     reactionAction: RoomReactions(voice, showBursts: false, tonal: false),
     activityAction: _activityButton(context, voice, joined),
     presentMoreSheet: (context, builder) => showRoomSessionSheet<VoidCallback>(
@@ -443,7 +444,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               titleSpacing: Space.xs,
               leading: IconButton(
                 tooltip: context.l.minimize,
-                icon: const Icon(Icons.chevron_left),
+                icon: const Icon(Icons.keyboard_arrow_down_rounded),
                 onPressed: () =>
                     context.canPop() ? context.pop() : context.go('/rooms'),
               ),
@@ -478,15 +479,24 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                         ? () => _inviteSomeone(context, voice, myId)
                         : null,
                   ),
-                if (isHere && joined != null && !joined.standings.isEmpty)
+                if (isHere &&
+                    joined != null &&
+                    !joined.standings.isEmpty &&
+                    !keyboardOpen)
                   IconButton(
                     tooltip: context.l.roomStandings,
                     icon: const Icon(Icons.leaderboard_outlined),
                     onPressed: () => showRoomStandings(context, voice, myId),
                   ),
-                if (isHere && joined != null && !voice.connected)
-                  IconButton(
+                if (isHere && joined != null)
+                  IconButton.filledTonal(
+                    key: const ValueKey('room-toolbar-leave'),
                     tooltip: context.l.leave,
+                    style: IconButton.styleFrom(
+                      backgroundColor: context.colors.surfaceContainerHigh,
+                      foregroundColor: context.colors.onSurfaceVariant,
+                      minimumSize: const Size.square(Space.xxxxl),
+                    ),
                     icon: const Icon(Icons.call_end_outlined),
                     onPressed: voice.busy
                         ? null
@@ -517,7 +527,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                   : PageBody(
                       children: [
                         if (room.topic.isNotEmpty) ...[
-                          Text(room.topic, style: context.text.bodyMedium),
+                          RoomTopicCue(room.topic),
                           const SizedBox(height: Space.lg),
                         ],
                         if (_hasBluetoothPermissionNotice(voice)) ...[
@@ -628,37 +638,37 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (!keyboardOpen) RoomReactionBursts(voice),
-                                  RoomCommentComposer(
-                                    key: ValueKey(
-                                      'room-composer-${joined.room.id}',
-                                    ),
-                                    voice: voice,
-                                    room: joined,
-                                    myId: myId,
-                                    nativeLanguage:
-                                        profile.value!.nativeLanguage,
-                                    participants: [
-                                      ...joined.speakers,
-                                      ...joined.audience,
-                                    ],
-                                    imageOrigin: imageOrigin,
-                                    gifApiKey: configuration.klipyApiKey,
-                                    focusNode: _commentFocusNode,
-                                    replyTo: replyTo,
-                                    onClearReply: () {
-                                      voice.draftReplyTo = null;
-                                      setState(() => _replyTo = null);
-                                    },
-                                  ),
-                                  SizedBox(
-                                    height: keyboardOpen ? Space.xs : Space.sm,
-                                  ),
                                   _buildStageActions(
                                     context,
                                     voice,
                                     joined,
                                     myId,
                                     keyboardOpen: keyboardOpen,
+                                    composer: KeyedSubtree(
+                                      key: _commentComposerKey,
+                                      child: RoomCommentComposer(
+                                        key: ValueKey(
+                                          'room-composer-${joined.room.id}',
+                                        ),
+                                        voice: voice,
+                                        room: joined,
+                                        myId: myId,
+                                        nativeLanguage:
+                                            profile.value!.nativeLanguage,
+                                        participants: [
+                                          ...joined.speakers,
+                                          ...joined.audience,
+                                        ],
+                                        imageOrigin: imageOrigin,
+                                        gifApiKey: configuration.klipyApiKey,
+                                        focusNode: _commentFocusNode,
+                                        replyTo: replyTo,
+                                        onClearReply: () {
+                                          voice.draftReplyTo = null;
+                                          setState(() => _replyTo = null);
+                                        },
+                                      ),
+                                    ),
                                   ),
                                 ],
                               ),
@@ -705,12 +715,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               if (!keyboardOpen && room.room.topic.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: Space.sm),
-                  child: Text(
-                    room.room.topic,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.bodyMedium,
-                  ),
+                  child: RoomTopicCue(room.room.topic),
                 ),
               if (_hasBluetoothPermissionNotice(voice)) ...[
                 RoomBluetoothPermissionNotice(

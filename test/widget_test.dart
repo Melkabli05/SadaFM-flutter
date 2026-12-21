@@ -286,6 +286,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'preview room gives speakers and audience one clear entry point',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
+      await tester.pumpAndSettle();
+      final join = find.text('Join room').first;
+      await tester.ensureVisible(join);
+      await tester.tap(join);
+      await tester.pumpAndSettle();
+      expect(find.text('English practice'), findsOneWidget);
+      expect(find.text('French'), findsNothing);
+      expect(find.text('Just chatting'), findsOneWidget);
+      expect(find.text('Listening · 6'), findsOneWidget);
+      final speakers = find.byKey(const ValueKey('preview-toggle-speakers'));
+      expect(speakers, findsOneWidget);
+      await tester.tap(find.byTooltip('View all listeners'));
+      await tester.pumpAndSettle();
+      expect(find.text('Negan'), findsWidgets);
+      await tester.tapAt(const Offset(8, 44));
+      await tester.pumpAndSettle();
+      await tester.tap(speakers);
+      await tester.pumpAndSettle();
+      expect(find.text('Show fewer speakers'), findsOneWidget);
+
+      final leave = find.byKey(const ValueKey('room-leave-dock-button'));
+      await tester.tap(leave);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave stage · Keep listening'));
+      await tester.pumpAndSettle();
+      expect(find.text('Raise hand'), findsOneWidget);
+      expect(find.byTooltip('Unmute'), findsNothing);
+      await tester.tap(find.text('Raise hand'));
+      await tester.pumpAndSettle();
+      expect(find.text('Lower hand'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('preview room comments stay usable above the keyboard', (
     tester,
   ) async {
@@ -322,7 +364,7 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     await tester.pumpAndSettle();
     expect(find.textContaining('On stage ·'), findsNothing);
-    expect(find.byKey(const ValueKey('preview-room-toolbar')), findsOneWidget);
+    expect(find.byKey(const ValueKey('live-room-dock')), findsOneWidget);
     expect(find.byTooltip('Mute'), findsOneWidget);
     expect(find.byTooltip('Leave'), findsOneWidget);
     final send = find.byTooltip('Send comment');

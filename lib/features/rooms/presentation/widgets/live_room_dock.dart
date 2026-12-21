@@ -113,7 +113,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
     final chatMuted = widget.chatMutedReason != null;
 
     final Widget startAction;
-    if (widget.onStage && !widget.handOnly) {
+    if (widget.onStage) {
       final isLive = !widget.muted;
       startAction = Semantics(
         button: true,
@@ -150,6 +150,8 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
         startAction = IconButton.filledTonal(
           key: const ValueKey('room-dock-hand'),
           tooltip: handLabel,
+          isSelected: widget.handRaised,
+          selectedIcon: Icon(handIcon, size: 22),
           onPressed: () {
             HapticFeedback.selectionClick();
             widget.onToggleHand();
@@ -292,7 +294,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                 onPressed: widget.onOpenGames,
               );
             } else {
-              endAction = const SizedBox(width: 48, height: 48);
+              endAction = const SizedBox.shrink();
             }
 
             return Container(
@@ -345,6 +347,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                                     hintText: chatMuted
                                         ? widget.chatMutedReason
                                         : context.l.roomWriteComment,
+                                    hintMaxLines: 1,
                                     counterText: '',
                                     isDense: true,
                                     filled: false,

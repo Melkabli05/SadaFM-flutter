@@ -13,7 +13,6 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
-import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class RoomScreen extends ConsumerStatefulWidget {
   const RoomScreen({super.key, required this.id});
@@ -88,12 +87,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.md,
-            0,
-            Space.md,
-            Space.lg,
-          ),
+          padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.lg),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -130,12 +124,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.md,
-            0,
-            Space.md,
-            Space.lg,
-          ),
+          padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.lg),
           child: Wrap(
             alignment: WrapAlignment.center,
             spacing: Space.xs,
@@ -143,19 +132,20 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             children: [
               for (final emoji in emojis)
                 IconButton.filledTonal(
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(52, 52),
-                  ),
+                  style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
                   icon: Text(emoji, style: const TextStyle(fontSize: 24)),
                   onPressed: () {
                     HapticFeedback.selectionClick();
                     Navigator.pop(sheetContext);
                     setState(() => lastBurstEmoji = emoji);
-                    Future<void>.delayed(const Duration(milliseconds: 1200), () {
-                      if (mounted && lastBurstEmoji == emoji) {
-                        setState(() => lastBurstEmoji = null);
-                      }
-                    });
+                    Future<void>.delayed(
+                      const Duration(milliseconds: 1200),
+                      () {
+                        if (mounted && lastBurstEmoji == emoji) {
+                          setState(() => lastBurstEmoji = null);
+                        }
+                      },
+                    );
                   },
                 ),
             ],
@@ -196,12 +186,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         showDragHandle: true,
         builder: (sheetContext) => SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.md,
-              0,
-              Space.md,
-              Space.md,
-            ),
+            padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.md),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,12 +235,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         showDragHandle: true,
         builder: (sheetContext) => SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.md,
-              0,
-              Space.md,
-              Space.md,
-            ),
+            padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.md),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -326,10 +306,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       Expanded(
         child: Semantics(
           header: true,
-          child: Text(
-            context.l.roomComments,
-            style: context.text.titleMedium,
-          ),
+          child: Text(context.l.roomComments, style: context.text.titleMedium),
         ),
       ),
       if (hasActivity && commentsVisible)
@@ -371,6 +348,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final isWide = size.width >= 768;
     final isShortLandscape = size.width >= 576 && size.height <= 500;
+    final compactStage =
+        !isWide &&
+        (size.height <= 800 || SadaLayout.stacksForLargeText(context));
     final canHost = room.owned || room.host == 'Jilali';
     final hasActivity = activity != null;
     final showCommentsInline = hasActivity && !commentsVisible;
@@ -380,22 +360,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       children: [
         if (!keyboard) ...[
           const DemoNote(),
-          Wrap(
-            spacing: Space.sm,
-            runSpacing: Space.xs,
-            children: [
-              if (room.nativeLanguage case final spoken?)
-                Text(
-                  languageLabel(context, spoken),
-                  style: context.text.labelMedium,
-                ),
-              if (room.topic case final topic?)
-                Text(topic, style: context.text.bodySmall),
-            ],
-          ),
+          if (room.topic case final topic?) RoomTopicCue(topic),
           const SizedBox(height: Space.sm),
         ],
-        ParticipantStage(room: room, session: session),
+        ParticipantStage(room: room, session: session, compact: compactStage),
         if (hasActivity)
           Card.filled(
             margin: const EdgeInsets.only(top: Space.sm),
@@ -494,11 +462,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   onToggleMic: controller.toggleMic,
                   onToggleHand: controller.raiseHand,
                   showStartAction: true,
-                  handOnly: true,
-                  canOpenGames: true,
+                  handOnly: keyboard,
+                  canOpenGames: !keyboard,
                   activityLive: hasActivity,
                   onOpenGames: chooseActivity,
-                  onOpenReactions: _showRoomReactions,
+                  onOpenReactions: keyboard ? null : _showRoomReactions,
                   onOpenGif: _showPreviewGifPicker,
                 ),
               ],
@@ -518,7 +486,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           titleSpacing: Space.xs,
           leading: IconButton(
             tooltip: context.l.minimize,
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(Icons.keyboard_arrow_down_rounded),
             onPressed: () =>
                 context.canPop() ? context.pop() : context.go('/rooms'),
           ),
@@ -594,9 +562,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size(48, 48),
                               ),
-                              icon: const Icon(
-                                Icons.sports_esports_outlined,
-                              ),
+                              icon: const Icon(Icons.sports_esports_outlined),
                               label: Text(context.l.activities),
                             ),
                             OutlinedButton.icon(
@@ -668,7 +634,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           titleSpacing: Space.xs,
           leading: IconButton(
             tooltip: context.l.minimize,
-            icon: const Icon(Icons.chevron_left),
+            icon: const Icon(Icons.keyboard_arrow_down_rounded),
             onPressed: () =>
                 context.canPop() ? context.pop() : context.go('/rooms'),
           ),
@@ -740,7 +706,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         titleSpacing: Space.xs,
         leading: IconButton(
           tooltip: context.l.minimize,
-          icon: const Icon(Icons.chevron_left),
+          icon: const Icon(Icons.keyboard_arrow_down_rounded),
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/rooms'),
         ),
@@ -773,21 +739,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                     children: [
                       if (!keyboard) ...[
                         const DemoNote(),
-                        Wrap(
-                          spacing: Space.sm,
-                          runSpacing: Space.xs,
-                          children: [
-                            if (room.nativeLanguage case final spoken?)
-                              Text(
-                                languageLabel(context, spoken),
-                                style: context.text.labelMedium,
-                              ),
-                            if (room.topic case final topic?)
-                              Text(topic, style: context.text.bodySmall),
-                          ],
-                        ),
+                        if (room.topic case final topic?) RoomTopicCue(topic),
                         const SizedBox(height: Space.sm),
-                        ParticipantStage(room: room, session: session),
+                        ParticipantStage(
+                          room: room,
+                          session: session,
+                          compact: compactStage,
+                        ),
                         if (hasActivity)
                           Card.filled(
                             margin: const EdgeInsets.only(top: Space.sm),
@@ -809,10 +767,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ),
                         const SizedBox(height: Space.md),
                       ],
-                      _buildDiscussionHeader(
-                        context,
-                        hasActivity: hasActivity,
-                      ),
+                      _buildDiscussionHeader(context, hasActivity: hasActivity),
                       if (commentsVisible || !hasActivity) ...commentsList,
                     ],
                   ),

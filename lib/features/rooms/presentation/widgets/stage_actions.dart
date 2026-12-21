@@ -34,6 +34,7 @@ class StageActions extends StatelessWidget {
     required this.activityAction,
     this.secondaryActions = const [],
     this.compact = false,
+    this.composer,
     this.presentMoreSheet,
     super.key,
   });
@@ -59,6 +60,7 @@ class StageActions extends StatelessWidget {
   final Widget activityAction;
   final List<RoomToolbarAction> secondaryActions;
   final bool compact;
+  final Widget? composer;
   final Future<VoidCallback?> Function(BuildContext, WidgetBuilder)?
   presentMoreSheet;
 
@@ -146,63 +148,136 @@ class StageActions extends StatelessWidget {
         ),
       ...secondaryActions,
     ];
+    final more = IconButton(
+      key: const ValueKey('room-toolbar-more'),
+      tooltip: requests == 0
+          ? context.l.moreActions
+          : '${context.l.moreActions}, ${context.l.raisedHands}: $requests',
+      onPressed: moreActions.isEmpty
+          ? null
+          : () => _showMore(context, moreActions),
+      icon: Badge.count(
+        count: requests,
+        isLabelVisible: requests > 0,
+        backgroundColor: context.colors.secondaryContainer,
+        textColor: context.colors.onSecondaryContainer,
+        child: const Icon(Icons.more_horiz),
+      ),
+    );
+    final leave = IconButton.filledTonal(
+      key: const ValueKey('room-toolbar-leave'),
+      tooltip: context.l.leave,
+      style: IconButton.styleFrom(
+        shape: SadaShapes.large,
+        backgroundColor: context.colors.surfaceContainerHigh,
+        foregroundColor: context.colors.onSurface,
+      ),
+      onPressed: onLeaveRoom,
+      icon: const Icon(Icons.call_end_outlined),
+    );
+    final status = <Widget>[
+      if (managerAtCapacity && !invited && !microphoneOn)
+        Text(context.l.stageAtCapacity, style: context.text.bodySmall),
+      if (isMicroMicSeat)
+        Text(switch (microMicSecondsRemaining) {
+          0 => context.l.microMicTimeUp,
+          final seconds? => context.l.microMicTimeLeft(seconds),
+          _ => context.l.microMicSpeaker,
+        }, style: context.text.bodySmall),
+    ];
+    Widget participation({bool showLabel = false}) => RoomParticipationButton(
+      label: label,
+      icon: icon,
+      onPressed: press,
+      attention: invited && !canUseMicrophone,
+      showLabel: showLabel,
+      onAccentSurface: composer != null,
+      toggled: canUseMicrophone
+          ? microphoneOn
+          : isListener && !room.canManage && !invited
+          ? raised
+          : null,
+    );
+    final entry = composer;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (managerAtCapacity && !invited && !microphoneOn)
-          Text(context.l.stageAtCapacity, style: context.text.bodySmall),
-        if (isMicroMicSeat)
-          Text(switch (microMicSecondsRemaining) {
-            0 => context.l.microMicTimeUp,
-            final seconds? => context.l.microMicTimeLeft(seconds),
-            _ => context.l.microMicSpeaker,
-          }, style: context.text.bodySmall),
-        SadaExpressiveToolbar(
-          key: const ValueKey('room-floating-toolbar'),
-          compact: compact,
-          primary: RoomParticipationButton(
-            label: label,
-            icon: icon,
-            onPressed: press,
-            attention: invited && !canUseMicrophone,
-            toggled: canUseMicrophone
-                ? microphoneOn
-                : isListener && !room.canManage && !invited
-                ? raised
-                : null,
+        ...status,
+        if (entry != null)
+          LayoutBuilder(
+            builder: (context, bounds) {
+              final inline =
+                  !compact &&
+                  bounds.maxWidth >= 500 &&
+                  MediaQuery.textScalerOf(context).scale(16) <= 19;
+              final showLabel =
+                  !compact &&
+                  isListener &&
+                  !invited &&
+                  !room.canManage &&
+                  (!inline || bounds.maxWidth >= 620) &&
+                  MediaQuery.textScalerOf(context).scale(16) <= 19 &&
+                  bounds.maxWidth >= 344;
+              Widget control(Widget child) => SizedBox.square(
+                dimension: SadaExpressiveToolbar.actionExtent,
+                child: child,
+              );
+              final primary = SizedBox(
+                height: SadaExpressiveToolbar.primaryExtent,
+                width: showLabel ? 140 : SadaExpressiveToolbar.primaryExtent,
+                child: participation(showLabel: showLabel),
+              );
+              final actions = [
+                if (!compact) control(reactionAction),
+                if (!compact) control(activityAction),
+                if (moreActions.isNotEmpty) control(more),
+                if (onLeaveRoom != null) control(leave),
+              ];
+              return Material(
+                key: const ValueKey('room-composer-dock'),
+                color: context.colors.primaryContainer,
+                borderRadius: BorderRadius.circular(
+                  inline ? SadaRadii.extraLarge : SadaRadii.large,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.xs),
+                  child: inline
+                      ? Row(
+                          children: [
+                            primary,
+                            const SizedBox(width: Space.xs),
+                            Expanded(child: entry),
+                            const SizedBox(width: Space.xs),
+                            ...actions,
+                          ],
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            entry,
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [primary, ...actions],
+                            ),
+                          ],
+                        ),
+                ),
+              );
+            },
+          )
+        else
+          SadaExpressiveToolbar(
+            key: const ValueKey('room-floating-toolbar'),
+            compact: compact,
+            primary: participation(),
+            actions: [
+              if (!compact) reactionAction,
+              if (!compact) activityAction,
+              more,
+            ],
+            trailingAction: leave,
           ),
-          actions: [
-            if (!compact) reactionAction,
-            if (!compact) activityAction,
-            IconButton(
-              key: const ValueKey('room-toolbar-more'),
-              tooltip: requests == 0
-                  ? context.l.moreActions
-                  : '${context.l.moreActions}, ${context.l.raisedHands}: $requests',
-              onPressed: moreActions.isEmpty
-                  ? null
-                  : () => _showMore(context, moreActions),
-              icon: Badge.count(
-                count: requests,
-                isLabelVisible: requests > 0,
-                backgroundColor: context.colors.secondaryContainer,
-                textColor: context.colors.onSecondaryContainer,
-                child: const Icon(Icons.more_horiz),
-              ),
-            ),
-          ],
-          trailingAction: IconButton.filledTonal(
-            key: const ValueKey('room-toolbar-leave'),
-            tooltip: context.l.leave,
-            style: IconButton.styleFrom(
-              shape: SadaShapes.large,
-              backgroundColor: context.colors.surfaceContainerHigh,
-              foregroundColor: context.colors.onSurface,
-            ),
-            onPressed: onLeaveRoom,
-            icon: const Icon(Icons.call_end_outlined),
-          ),
-        ),
       ],
     );
   }

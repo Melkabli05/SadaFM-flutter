@@ -13,6 +13,7 @@ class RoomCommentInput extends StatelessWidget {
     required this.onSend,
     this.focusNode,
     this.attachmentAction,
+    this.inDock = false,
     super.key,
   });
 
@@ -22,6 +23,7 @@ class RoomCommentInput extends StatelessWidget {
   final VoidCallback? onSend;
   final FocusNode? focusNode;
   final Widget? attachmentAction;
+  final bool inDock;
 
   @override
   Widget build(BuildContext context) =>
@@ -46,6 +48,26 @@ class RoomCommentInput extends StatelessWidget {
                   onChanged: onChanged,
                   decoration: InputDecoration(
                     hintText: context.l.roomWriteComment,
+                    fillColor: inDock ? context.colors.surface : null,
+                    enabledBorder: inDock
+                        ? OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              SadaRadii.extraLarge,
+                            ),
+                            borderSide: BorderSide.none,
+                          )
+                        : null,
+                    focusedBorder: inDock
+                        ? OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(
+                              SadaRadii.extraLarge,
+                            ),
+                            borderSide: BorderSide(
+                              color: context.colors.primary,
+                              width: 2,
+                            ),
+                          )
+                        : null,
                     constraints: const BoxConstraints(minHeight: Space.xxxxl),
                     suffixIcon: attachmentAction,
                     suffixIconConstraints: const BoxConstraints(
@@ -58,17 +80,19 @@ class RoomCommentInput extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: Space.xs),
-            IconButton(
-              key: const ValueKey('room-send-comment'),
-              tooltip: context.l.roomSendComment,
-              onPressed: draft.text.trim().isEmpty ? null : onSend,
-              icon: const Icon(Icons.arrow_upward),
-              style: IconButton.styleFrom(
-                foregroundColor: context.colors.primary,
-                minimumSize: const Size.square(Space.xxxxl),
+            if (!inDock || draft.text.trim().isNotEmpty) ...[
+              const SizedBox(width: Space.xs),
+              IconButton(
+                key: const ValueKey('room-send-comment'),
+                tooltip: context.l.roomSendComment,
+                onPressed: draft.text.trim().isEmpty ? null : onSend,
+                icon: const Icon(Icons.arrow_upward),
+                style: IconButton.styleFrom(
+                  foregroundColor: context.colors.primary,
+                  minimumSize: const Size.square(Space.xxxxl),
+                ),
               ),
-            ),
+            ],
           ],
         ),
       );

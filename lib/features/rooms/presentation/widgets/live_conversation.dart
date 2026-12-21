@@ -692,6 +692,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
           ),
         RoomCommentInput(
           fieldKey: ValueKey('room-comment-composer-${widget.room.room.id}'),
+          inDock: true,
           controller: _controller,
           focusNode: widget.focusNode,
           onChanged: _onDraftChanged,

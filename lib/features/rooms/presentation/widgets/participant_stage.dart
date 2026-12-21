@@ -4,16 +4,19 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 
 class ParticipantStage extends StatefulWidget {
   const ParticipantStage({
     required this.room,
     required this.session,
+    this.compact = false,
     super.key,
   });
 
   final DemoRoom room;
   final RoomSession session;
+  final bool compact;
 
   @override
   State<ParticipantStage> createState() => _ParticipantStageState();
@@ -33,6 +36,11 @@ class _ParticipantStageState extends State<ParticipantStage> {
         )
         .toList();
     final listenerCount = room.count - speakers.length;
+    final audience = {
+      for (final name in room.speakers)
+        if (!speakers.contains(name)) name,
+      ...room.listeners,
+    }.take(listenerCount).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -50,11 +58,9 @@ class _ParticipantStageState extends State<ParticipantStage> {
               ),
             ),
             if (listenerCount > 0)
-              Text(
-                '${context.l.listeners} · $listenerCount',
-                style: context.text.labelMedium?.copyWith(
-                  color: context.colors.onSurfaceVariant,
-                ),
+              RoomAudienceAction(
+                count: listenerCount,
+                onPressed: () => _showAudience(context, audience),
               ),
           ],
         ),
@@ -67,7 +73,7 @@ class _ParticipantStageState extends State<ParticipantStage> {
                 : (bounds.maxWidth < 300 ? 3 : 4);
             const spacing = Space.xs;
             final width = (bounds.maxWidth - spacing * (columns - 1)) / columns;
-            final previewLimit = columns * 2;
+            final previewLimit = widget.compact ? columns : columns * 2;
             return Column(
               children: [
                 Wrap(
@@ -107,60 +113,54 @@ class _ParticipantStageState extends State<ParticipantStage> {
             );
           },
         ),
-        if (listenerCount > 0) ...[
-          const SizedBox(height: Space.md),
-          Semantics(
-            header: true,
-            child: Text(
-              '${context.l.listeners} · $listenerCount',
-              style: context.text.titleSmall?.copyWith(
-                color: context.colors.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(height: Space.xs),
-          Wrap(
-            spacing: Space.sm,
-            runSpacing: Space.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              for (final name in room.listeners.take(8))
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PersonAvatar(
+      ],
+    );
+  }
+
+  Future<void> _showAudience(BuildContext context, List<String> audience) =>
+      showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        showDragHandle: true,
+        shape: SadaShapes.sheet,
+        sheetAnimationStyle: SadaMotion.controlSheet(context),
+        builder: (context) => FractionallySizedBox(
+          heightFactor: .6,
+          child: SafeArea(
+            top: false,
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(horizontal: Space.md),
+              itemCount: audience.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Semantics(
+                    header: true,
+                    child: Padding(
+                      padding: const EdgeInsets.all(Space.sm),
+                      child: Text(
+                        context.l.listeners,
+                        style: context.text.titleLarge,
+                      ),
+                    ),
+                  );
+                }
+                final name = audience[index - 1];
+                return ListTile(
+                  leading: ExcludeSemantics(
+                    child: PersonAvatar(
                       name,
                       radius: 18,
                       imageUrl: demoAvatarFor(name),
                     ),
-                    const SizedBox(height: Space.xxs),
-                    Text(
-                      name,
-                      style: context.text.labelSmall?.copyWith(
-                        color: context.colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              if (listenerCount > 8)
-                CircleAvatar(
-                  radius: 18,
-                  backgroundColor: context.colors.surfaceContainerHigh,
-                  foregroundColor: context.colors.onSurfaceVariant,
-                  child: Text(
-                    '+${listenerCount - 8}',
-                    style: context.text.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
                   ),
-                ),
-            ],
+                  title: Text(name),
+                );
+              },
+            ),
           ),
-        ],
-      ],
-    );
-  }
+        ),
+      );
 }
 
 class _SpeakerTile extends StatelessWidget {

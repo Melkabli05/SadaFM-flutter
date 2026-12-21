@@ -40,6 +40,8 @@ Widget _dock(
   JoinedRoom room, {
   bool microphoneOn = false,
   bool canAct = true,
+  bool withComposer = false,
+  bool compact = false,
   bool canPublish = true,
   double textScale = 1,
   bool reduceMotion = true,
@@ -62,6 +64,10 @@ Widget _dock(
       padding: const EdgeInsets.all(Space.lg),
       child: StageActions(
         room: room,
+        composer: withComposer
+            ? const TextField(key: ValueKey('composer-fixture'))
+            : null,
+        compact: compact,
         currentUserId: 'self',
         canAct: canAct,
         microphoneOn: microphoneOn,
@@ -77,7 +83,7 @@ Widget _dock(
         onExtendMicroMic: () {},
         onJoinMicroMic: () {},
         onToggleMicroMic: (_) {},
-        onLeaveRoom: () => onAction?.call('leave-room'),
+        onLeaveRoom: withComposer ? null : () => onAction?.call('leave-room'),
         reactionAction: IconButton(
           tooltip: 'Reaction fixture',
           onPressed: () {},
@@ -101,6 +107,55 @@ Widget _dock(
 );
 
 void main() {
+  testWidgets('integrated dock offers a visible hand action on phones', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 760);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final actions = <String>[];
+    await tester.pumpWidget(
+      _dock(_room(), withComposer: true, onAction: actions.add),
+    );
+    final field = find.byKey(const ValueKey('composer-fixture'));
+    final hand = find.text('Raise hand');
+    expect(tester.getCenter(field).dy, lessThan(tester.getCenter(hand).dy));
+    expect(find.byKey(const ValueKey('room-toolbar-leave')), findsNothing);
+    await tester.tap(hand);
+    expect(actions, ['hand']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('integrated dock spans one row until compact or large text', (
+    tester,
+  ) async {
+    final field = find.byKey(const ValueKey('composer-fixture'));
+    final primary = find.byKey(const ValueKey('room-participation'));
+    await tester.pumpWidget(_dock(_room(seated: true), withComposer: true));
+    expect(tester.getCenter(field).dy, tester.getCenter(primary).dy);
+    expect(find.byTooltip('Reaction fixture'), findsOneWidget);
+    expect(find.byTooltip('Activity fixture'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _dock(_room(seated: true), withComposer: true, compact: true),
+    );
+    expect(tester.getCenter(field).dy, lessThan(tester.getCenter(primary).dy));
+    expect(find.byTooltip('Reaction fixture'), findsNothing);
+    expect(find.byTooltip('Unmute'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _dock(
+        _room(),
+        withComposer: true,
+        locale: const Locale('ar'),
+        textScale: 2,
+      ),
+    );
+    expect(tester.getCenter(field).dy, lessThan(tester.getCenter(primary).dy));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a listening moderator cannot raise a hand into a full stage', (
     tester,
   ) async {

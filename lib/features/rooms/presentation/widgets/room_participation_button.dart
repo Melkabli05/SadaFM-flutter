@@ -12,6 +12,8 @@ class RoomParticipationButton extends StatefulWidget {
     required this.onPressed,
     this.toggled,
     this.attention = false,
+    this.showLabel = false,
+    this.onAccentSurface = false,
     super.key,
   });
 
@@ -20,6 +22,8 @@ class RoomParticipationButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool? toggled;
   final bool attention;
+  final bool showLabel;
+  final bool onAccentSurface;
 
   @override
   State<RoomParticipationButton> createState() =>
@@ -85,9 +89,14 @@ class _RoomParticipationButtonState extends State<RoomParticipationButton>
         ),
         builder: (context, icon) {
           final progress = _shape.value.clamp(0.0, 1.0);
-          final shape = switch (progress) {
-            0.0 => const CircleBorder(),
-            1.0 => SadaShapes.large,
+          final shape = switch ((widget.showLabel, progress)) {
+            (true, final amount) => OutlinedBorder.lerp(
+              SadaShapes.pill,
+              SadaShapes.large,
+              amount,
+            )!,
+            (_, 0.0) => const CircleBorder(),
+            (_, 1.0) => SadaShapes.large,
             _ => OutlinedBorder.lerp(
               const CircleBorder(),
               SadaShapes.large,
@@ -103,19 +112,45 @@ class _RoomParticipationButtonState extends State<RoomParticipationButton>
                 ? context.colors.surfaceContainerHigh
                 : emphasized
                 ? context.colors.primary
+                : widget.onAccentSurface
+                ? context.colors.surface
                 : context.colors.primaryContainer,
-            child: IconButton(
-              key: const ValueKey('room-participation'),
-              tooltip: widget.label,
-              onPressed: widget.onPressed,
-              style: IconButton.styleFrom(
-                shape: shape,
-                foregroundColor: emphasized
-                    ? context.colors.onPrimary
-                    : context.colors.onPrimaryContainer,
-              ),
-              icon: icon!,
-            ),
+            child: widget.showLabel
+                ? Tooltip(
+                    message: widget.label,
+                    excludeFromSemantics: true,
+                    child: TextButton.icon(
+                      key: const ValueKey('room-participation'),
+                      onPressed: widget.onPressed,
+                      style: TextButton.styleFrom(
+                        shape: shape,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.sm,
+                        ),
+                        foregroundColor: emphasized
+                            ? context.colors.onPrimary
+                            : context.colors.onPrimaryContainer,
+                      ),
+                      icon: icon!,
+                      label: Text(
+                        widget.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                : IconButton(
+                    key: const ValueKey('room-participation'),
+                    tooltip: widget.label,
+                    onPressed: widget.onPressed,
+                    style: IconButton.styleFrom(
+                      shape: shape,
+                      foregroundColor: emphasized
+                          ? context.colors.onPrimary
+                          : context.colors.onPrimaryContainer,
+                    ),
+                    icon: icon!,
+                  ),
           );
         },
       ),

@@ -1150,3 +1150,9 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - The shared overflow uses the message long-press panel's dimensions, surface, shadow, divider and icon/label composition directly. Message reactions and bubble previews stay in the message-only overlay. Anchored menus open immediately; the demo message overlay uses only a short fade, or no animation with Reduce Motion.
 - 26 focused widget tests passed, plus a demo capture of both menu contexts. Includes first-frame hit testing, large Arabic over the keyboard, and unchanged alert actions.
+
+## 2026-12-21 · Room header, audience and dock
+
+- Keep conversation language and attendance under the room title; show the topic as a quiet chip and remove the unlabeled native-language duplicate in demo. Minimize and Leave have distinct header controls; signed-in Leave uses the existing confirmation/handoff logic.
+- One listening count opens the audience. The preview fits a shorter stage when space is tight, with an explicit expand control. Demo speakers see mic actions and listeners see Raise/Lower hand. The signed-in composer and controls share an Ocean surface, using one row where it fits and stacking at narrow widths or with the keyboard.
+- 39 focused widget, model and API-fixture checks passed across room focus, keyboard, stage actions, comments, audience, audio and permissions. Captured demo and mocked signed-in room states; no real account or physical-device session was used.
