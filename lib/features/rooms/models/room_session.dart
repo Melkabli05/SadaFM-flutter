@@ -8,11 +8,32 @@ class RoomSession {
     this.comments = const [],
     this.activity,
     this.handRaised = false,
+    this.invited = false,
     this.onStage = true,
     this.draft = '',
   });
   final DemoRoom? room;
-  final bool muted, handRaised, onStage;
+  final bool muted, handRaised, onStage, invited;
+
+  List<String> get speakers {
+    final active = room;
+    if (active == null) return const [];
+    return {
+      ...active.speakers.where((name) => name != active.viewer || onStage),
+      if (onStage) active.viewer,
+    }.toList();
+  }
+
+  List<String> get listeners {
+    final active = room;
+    if (active == null) return const [];
+    return {
+      if (!onStage) active.viewer,
+      ...active.listeners.where((name) => name != active.viewer),
+    }.toList();
+  }
+
+  bool get hasSeat => room != null && speakers.length < room!.maxStageSeats;
   final List<String> comments;
   final String draft;
   final DemoActivity? activity;
@@ -22,6 +43,7 @@ class RoomSession {
     DemoActivity? activity,
     bool clearActivity = false,
     bool? handRaised,
+    bool? invited,
     bool? onStage,
     String? draft,
   }) => RoomSession(
@@ -31,6 +53,7 @@ class RoomSession {
     comments: comments ?? this.comments,
     activity: clearActivity ? null : activity ?? this.activity,
     handRaised: handRaised ?? this.handRaised,
+    invited: invited ?? this.invited,
     onStage: onStage ?? this.onStage,
   );
 }

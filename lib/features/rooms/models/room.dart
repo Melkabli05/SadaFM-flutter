@@ -1,3 +1,5 @@
+enum DemoRoomEntry { speaker, listener, handRaised, invited, moderator }
+
 class DemoRoomComment {
   const DemoRoomComment(
     this.author,
@@ -22,6 +24,8 @@ class DemoRoom {
     this.host,
     this.count, {
     this.owned = false,
+    this.entry = DemoRoomEntry.speaker,
+    this.stageOccupancy,
     this.topic,
     this.nativeLanguage,
     this.maxStageSeats = 8,
@@ -32,6 +36,12 @@ class DemoRoom {
   final int count, maxStageSeats;
   final String? topic, nativeLanguage;
   final bool owned;
+  final DemoRoomEntry entry;
+  final int? stageOccupancy;
+
+  String get viewer => owned ? host : 'Jilali';
+  bool get startsOnStage => entry == DemoRoomEntry.speaker;
+  bool get canManage => owned || entry == DemoRoomEntry.moderator;
   final List<String> audience;
   final List<DemoRoomComment> seedComments;
 
@@ -51,12 +61,14 @@ class DemoRoom {
     'Karim',
   ];
 
-  List<String> get speakers => owned
-      ? [host]
-      : [
-          host,
-          ..._speakerPool.where((n) => n != host),
-        ].take(maxStageSeats).toList();
+  List<String> get speakers =>
+      {
+            if (startsOnStage || !owned) host,
+            if (startsOnStage) viewer,
+            ..._speakerPool.where((name) => name != viewer),
+          }
+          .take((stageOccupancy ?? (owned ? 1 : maxStageSeats)).clamp(0, count))
+          .toList();
 
   static const _extraAudiencePool = [
     'Rania',
@@ -79,15 +91,14 @@ class DemoRoom {
 
   List<String> get listeners {
     final onStage = speakers.toSet();
-    final remaining = count - onStage.length;
-    if (remaining <= 0) return const [];
-    final unique = <String>[];
-    for (final name in [...audience, ..._speakerPool, ..._extraAudiencePool]) {
-      if (!onStage.contains(name) && !unique.contains(name)) {
-        unique.add(name);
-      }
-      if (unique.length >= remaining) break;
-    }
-    return unique;
+    return {
+          if (!startsOnStage) viewer,
+          ...audience,
+          ..._speakerPool,
+          ..._extraAudiencePool,
+        }
+        .where((name) => !onStage.contains(name))
+        .take(count - onStage.length)
+        .toList();
   }
 }

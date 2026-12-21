@@ -4,6 +4,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/demo_room_comm
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_dock.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_launcher.dart';
@@ -352,7 +353,52 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final compactStage =
         !isWide &&
         (size.height <= 800 || SadaLayout.stacksForLargeText(context));
-    final canHost = room.owned || room.host == 'Jilali';
+    final canHost = room.owned;
+    final stageAction = switch ((
+      session.onStage,
+      session.invited,
+      room.canManage,
+      session.hasSeat,
+    )) {
+      (false, true, _, _) => (
+        label: context.l.acceptInvite,
+        icon: Icons.record_voice_over_outlined,
+        press: session.hasSeat ? controller.joinStage : null,
+      ),
+      (false, false, true, true) => (
+        label: context.l.joinStage,
+        icon: Icons.record_voice_over_outlined,
+        press: controller.joinStage,
+      ),
+      (false, false, true, false) => (
+        label: context.l.stageAtCapacity,
+        icon: Icons.groups_outlined,
+        press: null,
+      ),
+      _ => null,
+    };
+    final stageBanner =
+        session.invited || (stageAction != null && !session.hasSeat)
+        ? Row(
+            children: [
+              Expanded(
+                child: Text(
+                  session.hasSeat
+                      ? context.l.acceptInvite
+                      : context.l.stageAtCapacity,
+                  style: context.text.labelMedium,
+                ),
+              ),
+              if (session.invited)
+                TextButton(
+                  onPressed: controller.declineInvite,
+                  child: Text(context.l.decline),
+                ),
+            ],
+          )
+        : null;
+    final showStageActionLabel =
+        !session.invited && session.hasSeat && size.width >= 385 && !keyboard;
     final hasActivity = activity != null;
     final showCommentsInline = hasActivity && !commentsVisible;
 
@@ -459,6 +505,21 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   onToggleHand: controller.raiseHand,
                   showStartAction: true,
                   handOnly: keyboard,
+                  contextBanner: stageBanner,
+                  participationOverride: stageAction == null
+                      ? null
+                      : SizedBox(
+                          height: 48,
+                          width: showStageActionLabel ? 144 : 48,
+                          child: RoomParticipationButton(
+                            label: stageAction.label,
+                            icon: stageAction.icon,
+                            onPressed: stageAction.press,
+                            showLabel: showStageActionLabel,
+                            attention: session.invited,
+                            onAccentSurface: true,
+                          ),
+                        ),
                   canOpenGames: !keyboard,
                   activityLive: hasActivity,
                   onOpenGames: chooseActivity,
@@ -519,11 +580,15 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           horizontal: Space.md,
                           vertical: Space.sm,
                         ),
-                        child: Row(
+                        child: Wrap(
                           spacing: Space.sm,
+                          runSpacing: Space.xs,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             FilledButton.icon(
-                              onPressed: session.onStage
+                              onPressed: stageAction != null
+                                  ? stageAction.press
+                                  : session.onStage
                                   ? controller.toggleMic
                                   : controller.raiseHand,
                               style: FilledButton.styleFrom(
@@ -536,24 +601,31 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                     : context.colors.onSurface,
                               ),
                               icon: Icon(
-                                session.onStage
-                                    ? (session.muted
-                                          ? Icons.mic_off_outlined
-                                          : Icons.mic)
-                                    : (session.handRaised
-                                          ? Icons.back_hand
-                                          : Icons.back_hand_outlined),
+                                stageAction?.icon ??
+                                    (session.onStage
+                                        ? (session.muted
+                                              ? Icons.mic_off_outlined
+                                              : Icons.mic)
+                                        : (session.handRaised
+                                              ? Icons.back_hand
+                                              : Icons.back_hand_outlined)),
                               ),
                               label: Text(
-                                session.onStage
-                                    ? (session.muted
-                                          ? context.l.unmute
-                                          : context.l.mute)
-                                    : (session.handRaised
-                                          ? context.l.cancelHand
-                                          : context.l.raiseHand),
+                                stageAction?.label ??
+                                    (session.onStage
+                                        ? (session.muted
+                                              ? context.l.unmute
+                                              : context.l.mute)
+                                        : (session.handRaised
+                                              ? context.l.cancelHand
+                                              : context.l.raiseHand)),
                               ),
                             ),
+                            if (session.invited)
+                              TextButton(
+                                onPressed: controller.declineInvite,
+                                child: Text(context.l.decline),
+                              ),
                             OutlinedButton.icon(
                               onPressed: chooseActivity,
                               style: OutlinedButton.styleFrom(

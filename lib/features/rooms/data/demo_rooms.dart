@@ -85,6 +85,8 @@ const demoRooms = [
     17,
     topic: 'Daily life',
     nativeLanguage: 'en',
+    entry: DemoRoomEntry.listener,
+    stageOccupancy: 5,
     maxStageSeats: 8,
     audience: ['Negan', 'Salma', 'Youssef'],
     seedComments: [
@@ -120,7 +122,7 @@ const demoRooms = [
     'arabic',
     'جلسة حوار',
     'ar',
-    'Jilali',
+    'Karim',
     22,
     topic: 'News & ideas',
     nativeLanguage: 'fr',
@@ -159,6 +161,7 @@ const demoRooms = [
     'Jilali',
     14,
     owned: true,
+    stageOccupancy: 4,
     topic: 'Daily life',
     nativeLanguage: 'ar',
     maxStageSeats: 8,
@@ -207,6 +210,7 @@ const demoRooms = [
     28,
     topic: 'Travel & culture',
     nativeLanguage: 'fr',
+    entry: DemoRoomEntry.listener,
     maxStageSeats: 12,
     audience: [
       'Rania',
@@ -256,6 +260,8 @@ const demoRooms = [
     9,
     topic: 'Pronunciation',
     nativeLanguage: 'ar',
+    entry: DemoRoomEntry.handRaised,
+    stageOccupancy: 4,
     maxStageSeats: 8,
     audience: ['Negan', 'Salma', 'Youssef', 'Karim'],
     seedComments: [
@@ -286,6 +292,7 @@ const demoRooms = [
     22,
     topic: 'Movies & books',
     nativeLanguage: 'fr',
+    entry: DemoRoomEntry.moderator,
     maxStageSeats: 10,
     audience: ['Rania', 'Hamza', 'Amina', 'Tarek', 'Zineb', 'Mehdi'],
     seedComments: [
@@ -320,6 +327,8 @@ const demoRooms = [
     15,
     topic: 'Movies & books',
     nativeLanguage: 'fr',
+    entry: DemoRoomEntry.moderator,
+    stageOccupancy: 6,
     maxStageSeats: 8,
     audience: [
       'Salma',
@@ -359,6 +368,8 @@ const demoRooms = [
     16,
     topic: 'Food & cooking',
     nativeLanguage: 'en',
+    entry: DemoRoomEntry.invited,
+    stageOccupancy: 5,
     maxStageSeats: 8,
     audience: ['Salma', 'Youssef', 'Meryem', 'Karim'],
     seedComments: [
@@ -387,6 +398,39 @@ const demoRooms = [
       DemoRoomComment(
         'Chadia',
         '¡Gracias! Voy a probar la receta este fin de semana.',
+      ),
+    ],
+  ),
+  DemoRoom(
+    'host-listening',
+    'Evening conversation',
+    'en',
+    'Jilali',
+    16,
+    owned: true,
+    entry: DemoRoomEntry.listener,
+    stageOccupancy: 5,
+    topic: 'Daily life',
+    seedComments: [
+      DemoRoomComment(
+        'Nora',
+        'What’s one thing that went well today?',
+        id: 'today',
+        reactions: {'❤️': 3},
+      ),
+      DemoRoomComment(
+        'Youssef',
+        'I finally ordered lunch in English without switching languages.',
+        replyTo: 'today',
+      ),
+      DemoRoomComment(
+        'Chadia',
+        'That’s a real milestone.',
+        reactions: {'👏': 4},
+      ),
+      DemoRoomComment(
+        'Jilali',
+        'I’m listening for now. Keep the stories coming!',
       ),
     ],
   ),

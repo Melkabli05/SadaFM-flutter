@@ -1,0 +1,124 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/app/app.dart';
+import 'package:sadafm_mobile/app/router.dart';
+import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
+
+Future<ProviderContainer> _openRoom(WidgetTester tester, String id) async {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final container = ProviderContainer();
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const SadaApp.preview(),
+    ),
+  );
+  container
+      .read(roomSessionProvider.notifier)
+      .join(demoRooms.singleWhere((room) => room.id == id));
+  container.read(routerProvider).go('/room/$id');
+  await tester.pumpAndSettle();
+  return container;
+}
+
+void main() {
+  testWidgets('host can listen, keep host controls, and join stage muted', (
+    tester,
+  ) async {
+    final container = await _openRoom(tester, 'host-listening');
+    expect(find.text('Join the stage'), findsOneWidget);
+    expect(find.text('Raise hand'), findsNothing);
+    final audience = find.byTooltip('View all listeners');
+    await tester.tap(audience);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Jilali'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Host'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Leave'));
+    await tester.pumpAndSettle();
+    expect(find.text('End room for everyone'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Join the stage'));
+    await tester.pumpAndSettle();
+    final session = container.read(roomSessionProvider);
+    expect(session.speakers, contains(session.room!.host));
+    expect(session.listeners, isNot(contains(session.room!.host)));
+    expect(session.speakers.length + session.listeners.length, 16);
+    expect(find.byTooltip('Unmute'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ordinary listener raises a hand even in a full room', (
+    tester,
+  ) async {
+    final container = await _openRoom(tester, 'full-stage');
+    expect(find.text('Raise hand'), findsOneWidget);
+    expect(find.text('Join the stage'), findsNothing);
+    await tester.tap(find.text('Raise hand'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lower hand'), findsOneWidget);
+    expect(container.read(roomSessionProvider).speakers.length, 12);
+    expect(container.read(roomSessionProvider).onStage, isFalse);
+    await tester.tap(find.text('Lower hand'));
+    await tester.pumpAndSettle();
+    expect(find.text('Raise hand'), findsOneWidget);
+  });
+
+  testWidgets('moderator sees a disabled stage action at capacity', (
+    tester,
+  ) async {
+    final container = await _openRoom(tester, 'long-title');
+    final control = tester.widget<RoomParticipationButton>(
+      find.byType(RoomParticipationButton),
+    );
+    expect(control.label, 'Stage is full');
+    expect(control.onPressed, isNull);
+    expect(find.text('Raise hand'), findsNothing);
+    container.read(roomSessionProvider.notifier).joinStage();
+    expect(container.read(roomSessionProvider).onStage, isFalse);
+  });
+
+  testWidgets('accepting a stage invitation starts muted', (tester) async {
+    final container = await _openRoom(tester, 'spanish');
+    await tester.tap(find.byTooltip('Accept stage invitation'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Unmute'), findsOneWidget);
+    expect(container.read(roomSessionProvider).invited, isFalse);
+    expect(container.read(roomSessionProvider).onStage, isTrue);
+  });
+
+  testWidgets('invitation actions wrap on a compact tablet', (tester) async {
+    await _openRoom(tester, 'spanish');
+    tester.view.physicalSize = const Size(768, 820);
+    await tester.pumpAndSettle();
+    expect(find.text('Accept stage invitation'), findsOneWidget);
+    expect(find.text('Decline'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('declining a stage invitation keeps listening available', (
+    tester,
+  ) async {
+    final container = await _openRoom(tester, 'spanish');
+    await tester.tap(find.text('Decline'));
+    await tester.pumpAndSettle();
+    expect(find.text('Raise hand'), findsOneWidget);
+    expect(container.read(roomSessionProvider).invited, isFalse);
+    expect(container.read(roomSessionProvider).onStage, isFalse);
+  });
+}

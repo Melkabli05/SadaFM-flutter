@@ -12,7 +12,13 @@ class RoomController extends Notifier<RoomSession> {
   @override
   RoomSession build() => const RoomSession();
   void join(DemoRoom room) {
-    if (state.room?.id != room.id) state = RoomSession(room: room);
+    if (state.room?.id == room.id) return;
+    state = RoomSession(
+      room: room,
+      onStage: room.startsOnStage,
+      handRaised: room.entry == DemoRoomEntry.handRaised,
+      invited: room.entry == DemoRoomEntry.invited,
+    );
   }
 
   void saveDraft(String value) {
@@ -26,15 +32,31 @@ class RoomController extends Notifier<RoomSession> {
   }
 
   void leaveStage() {
-    if (state.room != null &&
-        !state.room!.owned &&
-        state.room!.host != 'Jilali') {
+    if (state.room?.owned == false && state.onStage) {
       state = state.copyWith(onStage: false, muted: true, handRaised: false);
     }
   }
 
+  void joinStage() {
+    if (state.onStage || !state.hasSeat) return;
+    if (state.room?.canManage != true && !state.invited) return;
+    state = state.copyWith(
+      onStage: true,
+      muted: true,
+      handRaised: false,
+      invited: false,
+    );
+  }
+
+  void declineInvite() {
+    if (state.invited) state = state.copyWith(invited: false);
+  }
+
   void raiseHand() {
-    if (state.room != null && !state.onStage) {
+    if (state.room != null &&
+        !state.onStage &&
+        !state.invited &&
+        !state.room!.canManage) {
       state = state.copyWith(handRaised: !state.handRaised);
     }
   }

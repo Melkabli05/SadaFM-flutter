@@ -29,18 +29,9 @@ class _ParticipantStageState extends State<ParticipantStage> {
   Widget build(BuildContext context) {
     final room = widget.room;
     final session = widget.session;
-    final speakers = room.speakers
-        .take(room.count)
-        .where(
-          (name) => session.onStage || name != 'Jilali' || name == room.host,
-        )
-        .toList();
-    final listenerCount = room.count - speakers.length;
-    final audience = {
-      for (final name in room.speakers)
-        if (!speakers.contains(name)) name,
-      ...room.listeners,
-    }.take(listenerCount).toList();
+    final speakers = session.speakers;
+    final audience = session.listeners;
+    final listenerCount = audience.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -84,11 +75,11 @@ class _ParticipantStageState extends State<ParticipantStage> {
                         child: _SpeakerTile(
                           name: name,
                           host: name == room.host,
-                          muted:
-                              (room.owned || name == 'Jilali') &&
-                                  session.onStage
-                              ? session.muted
-                              : null,
+                          muted: name == room.viewer ? session.muted : null,
+                          moderator:
+                              name == room.viewer &&
+                              room.canManage &&
+                              !room.owned,
                         ),
                       ),
                   ],
@@ -160,6 +151,11 @@ class _ParticipantStageState extends State<ParticipantStage> {
                     ),
                   ),
                   title: Text(name),
+                  subtitle: name == widget.room.host
+                      ? Text(context.l.host)
+                      : name == widget.room.viewer && widget.room.canManage
+                      ? Text(context.l.moderatorRole)
+                      : null,
                 );
               },
             ),
@@ -172,11 +168,12 @@ class _SpeakerTile extends StatelessWidget {
   const _SpeakerTile({
     required this.name,
     required this.host,
+    required this.moderator,
     required this.muted,
   });
 
   final String name;
-  final bool host;
+  final bool host, moderator;
   final bool? muted;
 
   @override
@@ -210,9 +207,9 @@ class _SpeakerTile extends StatelessWidget {
       ),
       const SizedBox(height: Space.xs),
       Text(name, style: context.text.labelLarge, textAlign: TextAlign.center),
-      if (host)
+      if (host || moderator)
         Text(
-          context.l.host,
+          host ? context.l.host : context.l.moderatorRole,
           style: context.text.labelSmall?.copyWith(
             color: context.colors.primary,
           ),

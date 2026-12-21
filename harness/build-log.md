@@ -1176,3 +1176,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Demo and signed-in rooms share one horizontal listener rail under the speakers. Small avatars keep 48 dp touch targets where interactive; the single count opens the existing full audience sheet, including live pagination.
 - 19 focused widget/model tests passed, including horizontal gestures at 320 dp, large Arabic text, profile actions and live audience paging. Captured offline stage, audience and comments.
+
+## 2026-12-21 · Offline room roles and stage scenarios
+
+- Seed host and moderator rooms with open or full stages, plus listener, raised-hand, speaker and invited states. Offstage hosts retain host actions. Accepting an invitation or joining as a manager uses an available seat and starts muted. Declining stays in the audience; no demo controls contact the server.
+- 30 focused role, stage and data tests and six preview navigation checks passed; captured the actual Flutter screen in four role states. No real call was placed.

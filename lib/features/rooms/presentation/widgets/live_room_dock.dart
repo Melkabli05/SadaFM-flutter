@@ -30,6 +30,7 @@ class LiveRoomDock extends StatefulWidget {
     this.onOpenGif,
     this.chatMutedReason,
     this.contextBanner,
+    this.participationOverride,
     this.showStartAction = true,
     this.handOnly = false,
     super.key,
@@ -50,7 +51,7 @@ class LiveRoomDock extends StatefulWidget {
   final VoidCallback? onOpenReactions;
   final VoidCallback? onOpenGif;
   final String? chatMutedReason;
-  final Widget? contextBanner;
+  final Widget? contextBanner, participationOverride;
   final bool showStartAction;
   final bool handOnly;
 
@@ -113,7 +114,9 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
     final chatMuted = widget.chatMutedReason != null;
 
     final Widget startAction;
-    if (widget.onStage) {
+    if (widget.participationOverride case final control?) {
+      startAction = control;
+    } else if (widget.onStage) {
       final isLive = !widget.muted;
       startAction = Semantics(
         button: true,
