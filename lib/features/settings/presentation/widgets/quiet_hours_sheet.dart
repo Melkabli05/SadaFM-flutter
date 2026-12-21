@@ -172,22 +172,41 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
               ],
             ),
             const SizedBox(height: Space.sm),
-            SettingsSurface(
-              children: [
-                SettingsDestinationTile(
-                  icon: Icons.schedule,
-                  title: context.l.quietHoursStart,
-                  subtitle: _start.format(context),
-                  onTap: _saving ? null : () => _pickTime(start: true),
-                ),
-                SettingsDestinationTile(
-                  icon: Icons.schedule,
-                  title: context.l.quietHoursEnd,
-                  subtitle: _end.format(context),
-                  onTap: _saving ? null : () => _pickTime(start: false),
-                ),
-              ],
+            LayoutBuilder(
+              builder: (context, bounds) {
+                final stacked =
+                    bounds.maxWidth < 320 ||
+                    SadaLayout.stacksForLargeText(context, at: 14);
+                final start = _timeControl(
+                  context,
+                  start: true,
+                  shape: stacked
+                      ? SadaShapes.connectedTop
+                      : SadaShapes.actionGroupStart,
+                );
+                final end = _timeControl(
+                  context,
+                  start: false,
+                  shape: stacked
+                      ? SadaShapes.connectedBottom
+                      : SadaShapes.actionGroupEnd,
+                );
+                return stacked
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: Space.xxs,
+                        children: [start, end],
+                      )
+                    : Row(
+                        spacing: Space.xxs,
+                        children: [
+                          Expanded(child: start),
+                          Expanded(child: end),
+                        ],
+                      );
+              },
             ),
+            const SizedBox(height: Space.xs),
             if (_start == _end)
               Text(
                 context.l.quietHoursDifferent,
@@ -247,4 +266,29 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
       ),
     );
   }
+
+  Widget _timeControl(
+    BuildContext context, {
+    required bool start,
+    required OutlinedBorder shape,
+  }) => Material(
+    color: context.colors.tertiaryContainer,
+    shape: shape,
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      minTileHeight: Space.xxxxl,
+      title: Text(start ? context.l.quietHoursStart : context.l.quietHoursEnd),
+      subtitle: Text(
+        (start ? _start : _end).format(context),
+        style: context.text.titleMedium?.copyWith(
+          color: context.colors.onTertiaryContainer,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      trailing: const Icon(Icons.schedule, size: 20),
+      textColor: context.colors.onTertiaryContainer,
+      iconColor: context.colors.onTertiaryContainer,
+      onTap: _saving ? null : () => _pickTime(start: start),
+    ),
+  );
 }

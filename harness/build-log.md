@@ -1223,3 +1223,9 @@ The compact index shows the active theme and app language, supports retry, and w
 - Preview and signed-in Flutter share Deep Ocean, Warm Coral, Soft Iris and quieter light/dark neutrals. Android and iOS launch surfaces match. The logo, swipe geometry, error roles and web theme stay unchanged.
 - Verified live-room alerts and newly timestamped corrections can briefly tint only their indicator; the active speaker ring and connected mini-player use media speaking state. High contrast and Reduce Motion retain readable static cues.
 - Scoped theme, contrast, action, stage, profile, discovery and Alerts checks plus a four-screen Flutter demo capture. No physical device or store build was verified.
+
+## 2026-12-21 · Refine expressive Settings states
+
+- Settings adds tonal section glyphs and steadier checked states, room-and-dock theme thumbnails, connected Quiet hours time controls, and a distinct destructive icon treatment. No preference API or behavior changed.
+- `flutter test --no-pub test/{account_settings_presentation,voice_activity_preferences,quiet_hours,read_receipt_preference,messaging_preference,mobile_surface_matrix,native_push}_test.dart`: 28 passed with Flutter 3.50.3. The new Quiet hours check opened the native time picker; the large Arabic fixture verified stacked time fields. Scoped Dart analysis and `git diff --check` passed.
+- `SADA_PUB_OFFLINE=1 ./scripts/verify.sh` passed structure checks and dependency resolution, then stopped at pre-existing formatting in five untouched Chats and Rooms files. Seven actual Flutter screenshots from local sample providers were visually checked. No real account, push delivery or physical device was exercised.

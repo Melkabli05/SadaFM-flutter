@@ -261,6 +261,12 @@ class AccountPreferencesForm extends StatelessWidget {
                     FilterChip(
                       key: ValueKey('activity-topic-$id'),
                       label: Text(label),
+                      labelStyle: topics.contains(id)
+                          ? TextStyle(
+                              color: context.colors.onTertiaryContainer,
+                              fontWeight: FontWeight.w600,
+                            )
+                          : null,
                       selected: topics.contains(id),
                       selectedColor: context.colors.tertiaryContainer,
                       checkmarkColor: context.colors.onTertiaryContainer,

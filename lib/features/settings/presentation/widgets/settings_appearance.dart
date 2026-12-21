@@ -174,56 +174,101 @@ class _ThemeSample extends StatelessWidget {
   Widget build(BuildContext context) {
     final light = SadaTheme.light.colorScheme;
     final dark = SadaTheme.dark.colorScheme;
-    final colors = mode == ThemeMode.dark ? dark : light;
     return ExcludeSemantics(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 96),
         child: AspectRatio(
-          aspectRatio: 2,
+          aspectRatio: 1.65,
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(Space.xs),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                gradient: mode == ThemeMode.system
-                    ? LinearGradient(
-                        colors: [light.surface, dark.surface],
-                        stops: const [0.5, 0.5],
-                      )
-                    : null,
+            borderRadius: BorderRadius.circular(SadaRadii.medium),
+            child: switch (mode) {
+              ThemeMode.light => _preview(light),
+              ThemeMode.dark => _preview(dark),
+              ThemeMode.system => Stack(
+                fit: StackFit.expand,
+                children: [
+                  _preview(light),
+                  ClipRect(
+                    clipper: _ThemeSplit(Directionality.of(context)),
+                    child: _preview(dark),
+                  ),
+                ],
               ),
-              child: Padding(
-                padding: const EdgeInsets.all(Space.xs),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _bar(colors.primary.withValues(alpha: 0.56)),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Expanded(flex: 2, child: _bar(colors.primary)),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          child: _bar(colors.primary.withValues(alpha: 0.30)),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            },
           ),
         ),
       ),
     );
   }
 
-  Widget _bar(Color color) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(SadaRadii.indicator),
+  /// A small room card and tab dock, using the candidate theme's real roles.
+  Widget _preview(ColorScheme colors) => DecoratedBox(
+    decoration: BoxDecoration(color: colors.surface),
+    child: Padding(
+      padding: const EdgeInsets.all(Space.xs),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _mark(colors.onSurface, width: 23, height: 3),
+          ),
+          const SizedBox(height: 3),
+          Expanded(
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: colors.surfaceContainerHigh,
+                shape: SadaShapes.small,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Row(
+                  spacing: 2,
+                  children: [
+                    _mark(colors.secondaryContainer, width: 7, height: 7),
+                    _mark(colors.tertiaryContainer, width: 7, height: 7),
+                    const Spacer(),
+                    _mark(colors.primary, width: 12, height: 5),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _mark(colors.primaryContainer, width: 12, height: 5),
+              for (var index = 0; index < 3; index++)
+                _mark(colors.onSurfaceVariant, width: 3, height: 3),
+            ],
+          ),
+        ],
+      ),
     ),
-    child: const SizedBox(height: 3),
   );
+
+  Widget _mark(Color color, {required double width, required double height}) =>
+      DecoratedBox(
+        decoration: ShapeDecoration(color: color, shape: SadaShapes.pill),
+        child: SizedBox(width: width, height: height),
+      );
+}
+
+class _ThemeSplit extends CustomClipper<Rect> {
+  const _ThemeSplit(this.direction);
+
+  final TextDirection direction;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTWH(
+    direction == TextDirection.ltr ? size.width / 2 : 0,
+    0,
+    size.width / 2,
+    size.height,
+  );
+
+  @override
+  bool shouldReclip(_ThemeSplit oldClipper) =>
+      oldClipper.direction != direction;
 }

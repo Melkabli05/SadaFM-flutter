@@ -40,13 +40,27 @@ class SettingsSurface extends StatelessWidget {
                 spacing: Space.xs,
                 children: [
                   if (icon case final glyph?)
-                    Icon(glyph, size: 20, color: accent),
+                    DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: (accent ?? context.colors.primary).withValues(
+                          alpha: 0.10,
+                        ),
+                        shape: SadaShapes.expressiveSurface,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(Space.xs),
+                        child: Icon(glyph, size: 18, color: accent),
+                      ),
+                    ),
                   Expanded(
                     child: Semantics(
                       header: true,
                       child: Text(
                         label,
-                        style: context.text.titleSmall?.copyWith(color: accent),
+                        style: context.text.titleSmall?.copyWith(
+                          color: accent,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
@@ -78,28 +92,33 @@ class SettingsToggle extends StatelessWidget {
   final String? subtitle;
 
   @override
-  Widget build(BuildContext context) => SettingsSelection(
-    selected: value && onChanged != null,
-    child: SwitchListTile.adaptive(
-      contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
-      minTileHeight: Space.xxxxl,
-      minLeadingWidth: Space.lg,
-      horizontalTitleGap: Space.sm,
-      secondary: Icon(
-        icon,
-        size: 20,
-        color: onChanged == null
-            ? context.colors.onSurfaceVariant
-            : value
-            ? context.colors.onPrimaryContainer
-            : context.colors.onSurfaceVariant,
+  Widget build(BuildContext context) {
+    // A save in flight disables the control but does not erase its state.
+    final selected = value;
+    return SettingsSelection(
+      selected: selected,
+      child: SwitchListTile.adaptive(
+        contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
+        minTileHeight: Space.xxxxl,
+        minLeadingWidth: Space.lg,
+        horizontalTitleGap: Space.sm,
+        secondary: Icon(
+          icon,
+          size: 20,
+          color: selected
+              ? context.colors.onPrimaryContainer
+              : context.colors.onSurfaceVariant,
+        ),
+        title: Text(
+          title,
+          style: selected ? const TextStyle(fontWeight: FontWeight.w600) : null,
+        ),
+        subtitle: subtitle == null ? null : Text(subtitle!),
+        value: value,
+        onChanged: onChanged,
       ),
-      title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle!),
-      value: value,
-      onChanged: onChanged,
-    ),
-  );
+    );
+  }
 }
 
 class SettingsSelection extends StatelessWidget {
@@ -118,11 +137,11 @@ class SettingsSelection extends StatelessWidget {
     curve: SadaMotion.effectsCurve,
     decoration: ShapeDecoration(
       color: selected ? context.colors.primaryContainer : Colors.transparent,
-      shape: selected ? SadaShapes.large : SadaShapes.small,
+      shape: selected ? SadaShapes.extraLarge : SadaShapes.small,
     ),
     child: Material(
       type: MaterialType.transparency,
-      shape: SadaShapes.large,
+      shape: SadaShapes.extraLarge,
       clipBehavior: Clip.antiAlias,
       child: child,
     ),
@@ -153,7 +172,22 @@ class SettingsDestinationTile extends StatelessWidget {
     minLeadingWidth: Space.lg,
     horizontalTitleGap: Space.sm,
     contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
-    leading: Icon(icon, size: 20),
+    leading: destructive
+        ? DecoratedBox(
+            decoration: ShapeDecoration(
+              color: context.colors.errorContainer,
+              shape: SadaShapes.expressiveSurface,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(Space.xs),
+              child: Icon(
+                icon,
+                size: 20,
+                color: context.colors.onErrorContainer,
+              ),
+            ),
+          )
+        : Icon(icon, size: 20),
     title: Text(title),
     subtitle: subtitle == null ? null : Text(subtitle!),
     trailing: trailing == null ? null : Icon(trailing!, size: 20),

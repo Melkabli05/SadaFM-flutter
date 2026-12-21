@@ -144,6 +144,35 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'time controls share a row on a regular phone and open the picker',
+    (tester) async {
+      setZone('Africa/Casablanca');
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final client = MockClient((request) async {
+        expect(request.method, 'GET');
+        return http.Response('{"theme":"LIGHT","uiLanguage":"en"}', 200);
+      });
+      addTearDown(client.close);
+      await tester.pumpWidget(_app(client));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quiet hours'));
+      await tester.pumpAndSettle();
+
+      final start = find.text('Starts at');
+      final end = find.text('Ends at');
+      expect(tester.getTopLeft(start).dy, tester.getTopLeft(end).dy);
+      expect(tester.getTopLeft(start).dx, lessThan(tester.getTopLeft(end).dx));
+      await tester.tap(end);
+      await tester.pumpAndSettle();
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('no timezone cannot save; large Arabic remains usable', (
     tester,
   ) async {
@@ -161,6 +190,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('ساعات الهدوء'));
     await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('وقت البدء')).dy,
+      lessThan(tester.getTopLeft(find.text('وقت الانتهاء')).dy),
+    );
     final save = find.widgetWithText(FilledButton, 'حفظ');
     await tester.ensureVisible(save);
     await tester.pumpAndSettle();
