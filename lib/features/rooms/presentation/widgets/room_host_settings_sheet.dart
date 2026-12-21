@@ -8,13 +8,11 @@ class RoomHostSettingsSheet extends StatefulWidget {
     super.key,
     required this.room,
     required this.onSave,
-    required this.onClose,
   });
 
   final JoinedRoom room;
   final Future<void> Function(String title, String topic, int maxStageSeats)
   onSave;
-  final Future<void> Function() onClose;
 
   @override
   State<RoomHostSettingsSheet> createState() => _RoomHostSettingsSheetState();
@@ -61,34 +59,6 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
         setState(() {
           _busy = false;
           _error = context.l.roomSettingsFailed;
-        });
-      }
-    }
-  }
-
-  Future<void> _confirmClose() async {
-    if (_busy) return;
-    final close = await confirmAction(
-      context,
-      context.l.endRoomConfirmationTitle,
-      description: context.l.endRoomConfirmationMessage,
-      action: context.l.endRoom,
-      isDestructive: true,
-      icon: Icons.meeting_room_outlined,
-    );
-    if (!close || !mounted) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await widget.onClose();
-      if (mounted) Navigator.pop(context, true);
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _error = context.l.roomCloseFailed;
         });
       }
     }
@@ -181,19 +151,6 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Text(context.l.saveChanges),
-              ),
-              const SizedBox(height: Space.page),
-              const Divider(),
-              const SizedBox(height: Space.sm),
-              FilledButton.tonalIcon(
-                key: const ValueKey('room-settings-close'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: context.colors.errorContainer,
-                  foregroundColor: context.colors.onErrorContainer,
-                ),
-                onPressed: _busy ? null : _confirmClose,
-                icon: const Icon(Icons.meeting_room_outlined),
-                label: Text(context.l.endRoomForEveryone),
               ),
             ],
           ),

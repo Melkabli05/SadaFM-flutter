@@ -588,13 +588,11 @@ void main() {
       expect(invite, findsNothing);
       expect(find.byKey(const ValueKey('room-play')), findsNothing);
       expect(find.byKey(const ValueKey('room-participation')), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byKey(const ValueKey('room-toolbar-leave')),
-        ),
-        findsOneWidget,
+      final hostMenu = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byKey(const ValueKey('room-header-host-menu')),
       );
+      expect(hostMenu, findsOneWidget);
       expect(tester.getRect(composer).bottom, lessThanOrEqualTo(614));
       expect(tester.takeException(), isNull);
 
@@ -837,7 +835,7 @@ void main() {
     addTearDown(voice.dispose);
     await tester.pumpWidget(_roomApp(api: api, voice: voice));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('room-toolbar-more')));
+    await tester.tap(find.byKey(const ValueKey('room-header-host-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Room settings'));
     await tester.pumpAndSettle();

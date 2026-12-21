@@ -171,6 +171,70 @@ class RoomHeaderButton extends StatelessWidget {
   }
 }
 
+/// Room management stays above the stage, separate from the mic and composer.
+class RoomHostMenu extends StatelessWidget {
+  const RoomHostMenu({
+    required this.onSettings,
+    required this.onLeave,
+    required this.onEnd,
+    this.enabled = true,
+    super.key,
+  });
+
+  final VoidCallback? onSettings, onEnd;
+  final VoidCallback onLeave;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    PopupMenuItem<VoidCallback> item(
+      String label,
+      IconData icon,
+      VoidCallback? callback, {
+      Color? color,
+    }) => PopupMenuItem(
+      value: callback,
+      enabled: callback != null,
+      child: Row(
+        spacing: Space.sm,
+        children: [
+          Icon(icon, size: 20, color: color),
+          Flexible(
+            child: Text(label, style: TextStyle(color: color)),
+          ),
+        ],
+      ),
+    );
+    return PopupMenuButton<VoidCallback>(
+      tooltip: l.moreActions,
+      icon: const Icon(Icons.more_vert),
+      style: IconButton.styleFrom(minimumSize: const Size.square(Space.xxxxl))
+          .copyWith(shape: SadaShapes.press(context, rest: SadaShapes.pill)),
+      position: PopupMenuPosition.under,
+      popUpAnimationStyle: AnimationStyle.noAnimation,
+      elevation: 0,
+      shape: SadaShapes.large.copyWith(
+        side: BorderSide(color: context.colors.outlineVariant),
+      ),
+      color: context.colors.surfaceContainerLowest,
+      enabled: enabled,
+      onSelected: (action) => action(),
+      itemBuilder: (context) => [
+        item(l.roomSettings, Icons.tune, onSettings),
+        item(l.roomLeave, Icons.logout_rounded, onLeave),
+        const PopupMenuDivider(),
+        item(
+          l.endRoomForEveryone,
+          Icons.power_settings_new,
+          onEnd,
+          color: onEnd == null ? null : context.colors.error,
+        ),
+      ],
+    );
+  }
+}
+
 /// The room identity shares one compact title stack with its session metadata.
 class RoomHeaderTitle extends StatelessWidget {
   const RoomHeaderTitle({

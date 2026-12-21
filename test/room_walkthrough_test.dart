@@ -57,8 +57,15 @@ class _TestVoice extends LiveVoice {
 }
 
 void main() {
+  _registerWalkthrough(hostScenario: false);
+  _registerWalkthrough(hostScenario: true);
+}
+
+void _registerWalkthrough({required bool hostScenario}) {
   testWidgets(
-    'listener joins from Rooms, replies, minimizes, returns and leaves',
+    hostScenario
+        ? 'solo host can open settings and end the room only after confirming'
+        : 'listener joins from Rooms, replies, minimizes, returns and leaves',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -75,24 +82,35 @@ void main() {
         'maxStageSeats': 8,
         'status': 'ACTIVE',
         'createdAt': '2026-12-21T10:00:00Z',
-        'hostId': 'host',
-        'host': {'userId': 'host', 'displayName': 'Nora'},
-        'participantCount': 2,
+        'hostId': hostScenario ? 'listener' : 'host',
+        'host': {
+          'userId': hostScenario ? 'listener' : 'host',
+          'displayName': hostScenario ? 'Listener' : 'Nora',
+        },
+        'participantCount': hostScenario ? 1 : 2,
         'handRaiseCount': 0,
       };
       final comments = <Map<String, dynamic>>[
-        {
-          'id': 'original',
-          'authorId': 'host',
-          'type': 'TEXT',
-          'content': original,
-        },
+        if (!hostScenario)
+          {
+            'id': 'original',
+            'authorId': 'host',
+            'type': 'TEXT',
+            'content': original,
+          },
       ];
       final writes = <String>[];
       Map<String, dynamic>? sentReply;
       var rejectLeave = true;
+      final viewerRole = hostScenario ? 'HOST' : 'LISTENER';
+      var closeAttempts = 0;
+      String? selectedReaction;
       final transport = MockClient((request) async {
         final path = request.url.path;
+        if (request.method == 'DELETE' && path.endsWith('/coffee-room')) {
+          closeAttempts++;
+          return http.Response('', 204);
+        }
         if (request.method == 'POST') {
           writes.add(path);
           if (path.endsWith('/comments')) {
@@ -105,6 +123,10 @@ void main() {
               'replyTo': 'original',
             });
           }
+          if (path.endsWith('/reactions')) {
+            selectedReaction =
+                (jsonDecode(request.body) as Map)['reaction'] as String;
+          }
           if (path.endsWith('/leave') && rejectLeave) {
             return http.Response('', 503);
           }
@@ -113,13 +135,16 @@ void main() {
         if (path.endsWith('/participants/snapshot')) {
           return http.Response(
             jsonEncode({
-              'role': 'LISTENER',
+              'role': viewerRole,
               'room': room,
               'snapshot': {
                 'speakers': [
-                  {'userId': 'host', 'displayName': 'Nora'},
+                  if (viewerRole == 'HOST')
+                    {'userId': 'listener', 'displayName': 'Listener'}
+                  else
+                    {'userId': 'host', 'displayName': 'Nora'},
                 ],
-                'audienceCount': 1,
+                'audienceCount': hostScenario ? 0 : 1,
                 'audience': {'audiencePreview': [], 'hasMoreAudience': false},
                 'moderators': [],
                 'hostMuted': [],
@@ -214,16 +239,48 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-
       final join = find.text('Join room').first;
       await tester.ensureVisible(join);
       await tester.tap(join);
       await tester.pumpAndSettle();
       expect(find.byType(LiveRoomScreen), findsOneWidget);
-      expect(voice.joined?.role, 'LISTENER', reason: '${voice.error}');
+      expect(voice.joined?.role, viewerRole, reason: '${voice.error}');
+      if (hostScenario) {
+        final menu = find.byKey(const ValueKey('room-header-host-menu'));
+        await tester.tap(menu);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Room settings'));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('room-settings-save')),
+          findsOneWidget,
+        );
+        expect(find.text('End room for everyone'), findsNothing);
+        router.pop();
+        await tester.pumpAndSettle();
+        await tester.tap(menu);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('End room for everyone'));
+        await tester.pumpAndSettle();
+        expect(find.text('End this room?'), findsOneWidget);
+        expect(closeAttempts, 0);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(voice.connected, isTrue);
+        expect(closeAttempts, 0);
+        await tester.tap(menu);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('End room for everyone'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'End room'));
+        await tester.pumpAndSettle();
+        expect(closeAttempts, 1);
+        expect(voice.connected, isFalse);
+        expect(tester.takeException(), isNull);
+        return;
+      }
       expect(voice.micOn, isFalse);
       expect(find.byTooltip('Raise hand'), findsOneWidget);
-
       await tester.longPress(find.textContaining(original, findRichText: true));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Reply'));
@@ -236,11 +293,26 @@ void main() {
       await tester.pumpAndSettle();
       final send = find.byKey(const ValueKey('room-send-comment'));
       expect(tester.getBottomRight(send).dy, lessThanOrEqualTo(559));
+      final shortcut = find.byKey(const ValueKey('room-reaction-shortcut'));
+      final strip = find.byKey(const ValueKey('room-reaction-strip'));
+      await tester.tap(shortcut);
+      await tester.pumpAndSettle();
+      expect(strip, findsOneWidget);
+      expect(
+        tester.getBottomRight(strip).dy,
+        lessThan(tester.getTopLeft(field).dy),
+      );
+      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+      await tester.tap(find.byKey(const ValueKey('room-reaction-CLAP')));
+      await tester.pumpAndSettle();
+      expect(selectedReaction, 'CLAP');
+      expect(strip, findsNothing);
+      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+      expect(find.byKey(const ValueKey('room-header-host-menu')), findsNothing);
       await tester.tapAt(const Offset(2, 140));
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pumpAndSettle();
       expect(voice.draft, reply);
-
       await tester.tap(find.byTooltip('Minimize room'));
       await tester.pumpAndSettle();
       expect(router.routeInformationProvider.value.uri.path, '/rooms');
@@ -256,13 +328,11 @@ void main() {
       expect(sentReply?['content'], reply);
       expect(voice.draft, '');
       expect(voice.joined!.messages.last.content, reply);
-
       final leave = find.byKey(const ValueKey('room-toolbar-leave'));
       await tester.tap(leave);
       await tester.pumpAndSettle();
       expect(find.byType(LiveRoomScreen), findsOneWidget);
       expect(voice.connected, isTrue);
-
       rejectLeave = false;
       await tester.tap(leave);
       await tester.pumpAndSettle();
@@ -272,6 +342,7 @@ void main() {
       expect(find.byKey(const ValueKey('mini-room-return')), findsNothing);
       expect(writes.map((path) => path.split('/').last), [
         'join',
+        'reactions',
         'comments',
         'leave',
         'leave',

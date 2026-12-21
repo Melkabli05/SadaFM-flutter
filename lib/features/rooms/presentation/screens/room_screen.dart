@@ -45,6 +45,20 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   String? replyToId;
   bool commentsVisible = true;
   (String, String)? _lastReaction;
+  bool _reactionsOpen = false;
+  final Object _reactionTrayGroup = Object();
+
+  void _closeReactions() {
+    if (_reactionsOpen) setState(() => _reactionsOpen = false);
+  }
+
+  void _toggleReactions() => setState(() => _reactionsOpen = !_reactionsOpen);
+
+  Widget _reactionStrip() => TapRegion(
+    groupId: _reactionTrayGroup,
+    onTapOutside: (_) => _closeReactions(),
+    child: RoomReactionStrip(onReaction: _sendRoomReaction),
+  );
   Timer? _reactionExpiry;
   int _reactionSequence = 0;
 
@@ -232,11 +246,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     }
   }
 
-  Future<void> _showRoomReactions() async {
-    final reaction = await showRoomReactionPicker(context);
-    if (!mounted || reaction == null) return;
+  void _sendRoomReaction((String, String) reaction) {
+    if (ref.read(roomSessionProvider).room?.id != widget.id) return;
     _reactionExpiry?.cancel();
     setState(() {
+      _reactionsOpen = false;
       _lastReaction = reaction;
       _reactionSequence++;
     });
@@ -390,9 +404,14 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     return PopScope<Object?>(
-      canPop: !keyboard,
+      canPop: !keyboard && !_reactionsOpen,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && keyboard) dismissRoomKeyboard();
+        if (didPop) return;
+        if (_reactionsOpen) {
+          _closeReactions();
+        } else if (keyboard) {
+          dismissRoomKeyboard();
+        }
       },
       child: RoomKeyboardOutsideTap(
         enabled: keyboard,
@@ -600,7 +619,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       children: commentsList,
     );
 
-    final mobileDock = Material(
+    final dock = Material(
       color: context.colors.surface,
       child: Center(
         heightFactor: 1,
@@ -631,6 +650,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       child: const Text('Show comments'),
                     ),
                   ),
+                if (_reactionsOpen) _reactionStrip(),
                 replyBanner,
                 mentionBar,
                 LiveRoomDock(
@@ -663,7 +683,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ),
                         ),
                   onOpenGames: canHost && !keyboard ? chooseActivity : null,
-                  onOpenReactions: _showRoomReactions,
+                  onOpenReactions: _toggleReactions,
+                  reactionsOpen: _reactionsOpen,
                   onOpenGif: _showPreviewGifPicker,
                 ),
               ],
@@ -672,6 +693,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         ),
       ),
     );
+    final mobileDock = TapRegion(groupId: _reactionTrayGroup, child: dock);
 
     final header = roomHeaderBar(
       context,
@@ -791,15 +813,12 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                     ),
                                     label: Text(context.l.activities),
                                   ),
-                                OutlinedButton.icon(
-                                  onPressed: _showRoomReactions,
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size(48, 48),
+                                TapRegion(
+                                  groupId: _reactionTrayGroup,
+                                  child: RoomReactionShortcut(
+                                    onPressed: _toggleReactions,
+                                    selected: _reactionsOpen,
                                   ),
-                                  icon: const Icon(
-                                    Icons.sentiment_satisfied_alt_outlined,
-                                  ),
-                                  label: Text(context.l.reactToRoom),
                                 ),
                               ],
                             );
@@ -843,6 +862,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ? commentsPane()
                           : const SizedBox.shrink(),
                     ),
+                    if (_reactionsOpen)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.sm,
+                        ),
+                        child: _reactionStrip(),
+                      ),
                     replyBanner,
                     mentionBar,
                     Padding(

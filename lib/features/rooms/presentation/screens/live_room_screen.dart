@@ -48,6 +48,12 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
   bool _joinAttemptScheduled = false;
   LiveRoomFocus _focus = LiveRoomFocus.conversation;
   RoomMessage? _replyTo;
+  bool _reactionsOpen = false;
+
+  void _closeReactions() {
+    if (_reactionsOpen) setState(() => _reactionsOpen = false);
+  }
+
   final FocusNode _commentFocusNode = FocusNode();
   final GlobalKey _commentComposerKey = GlobalKey();
 
@@ -64,6 +70,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       _joinAttemptScheduled = false;
       _focus = LiveRoomFocus.conversation;
       _replyTo = null;
+      _reactionsOpen = false;
     }
   }
 
@@ -133,6 +140,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     LiveVoice voice,
     JoinedRoom joined,
   ) async {
+    if (voice.roomId != id ||
+        voice.joined?.role != 'HOST' ||
+        !voice.connected ||
+        !voice.fresh ||
+        voice.busy) {
+      return;
+    }
     await showRoomSessionSheet<void>(
       context: context,
       voice: voice,
@@ -147,12 +161,54 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           );
           ref.invalidate(roomDetailsProvider(id));
         },
-        onClose: () async {
-          await voice.closeRoom();
-          ref.invalidate(roomDetailsProvider(id));
-        },
       ),
     );
+  }
+
+  Future<void> _confirmEndRoom(BuildContext context, LiveVoice voice) async {
+    final roomId = id;
+    final confirmed = await confirmAction(
+      context,
+      context.l.endRoomConfirmationTitle,
+      description: context.l.endRoomConfirmationMessage,
+      action: context.l.endRoom,
+      isDestructive: true,
+      icon: Icons.power_settings_new,
+    );
+    if (!confirmed ||
+        !context.mounted ||
+        id != roomId ||
+        voice.roomId != roomId ||
+        voice.joined?.role != 'HOST' ||
+        !voice.connected ||
+        !voice.fresh ||
+        voice.busy) {
+      return;
+    }
+    try {
+      await voice.closeRoom();
+      if (mounted) ref.invalidate(roomDetailsProvider(roomId));
+    } catch (_) {
+      if (context.mounted && voice.roomId == roomId) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l.roomCloseFailed)));
+      }
+    }
+  }
+
+  Future<void> _sendRoomReaction(
+    LiveVoice voice,
+    String roomId,
+    String reaction,
+  ) async {
+    _closeReactions();
+    if (id == roomId &&
+        voice.roomId == roomId &&
+        voice.connected &&
+        voice.fresh &&
+        !voice.busy) {
+      await voice.sendReaction(reaction);
+    }
   }
 
   Widget _buildStageActions(
@@ -200,7 +256,12 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     onToggleMicroMic: (enabled) =>
         voice.perform((roomId) => voice.api.microMic(roomId, enabled)),
     onLeaveRoom: null,
-    reactionAction: RoomReactions(voice, tonal: false),
+    reactionAction: RoomReactionShortcut(
+      selected: _reactionsOpen && voice.fresh && !voice.busy,
+      onPressed: voice.fresh && !voice.busy
+          ? () => setState(() => _reactionsOpen = !_reactionsOpen)
+          : null,
+    ),
     activityAction: _activityButton(context, voice, joined),
     presentMoreSheet: (context, builder) => showRoomSessionSheet<VoidCallback>(
       context: context,
@@ -255,7 +316,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           icon: Icons.leaderboard_outlined,
           onPressed: () => showRoomStandings(context, voice, myId),
         ),
-      if (joined.role == 'HOST')
+      if (keyboardOpen &&
+          !roomHeaderFitsWithKeyboard(context) &&
+          joined.role == 'HOST')
         (
           label: context.l.roomSettings,
           icon: Icons.tune,
@@ -501,6 +564,12 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
         final keyboardOpen = keyboardInset > 0;
         final tightKeyboard = !roomHeaderFitsWithKeyboard(context);
+        final reactionsVisible =
+            isHere &&
+            voice.connected &&
+            voice.fresh &&
+            !voice.busy &&
+            _reactionsOpen;
         final dock = joined != null && voice.connected
             ? Material(
                 color: context.colors.surfaceContainerLow,
@@ -520,6 +589,19 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          if (reactionsVisible)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: Space.xs),
+                              child: RoomReactionStrip(
+                                onReaction: (reaction) => unawaited(
+                                  _sendRoomReaction(
+                                    voice,
+                                    joined.room.id,
+                                    reaction.$1,
+                                  ),
+                                ),
+                              ),
+                            ),
                           _buildStageActions(
                             context,
                             voice,
@@ -560,10 +642,15 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               )
             : null;
         return PopScope<Object?>(
-          canPop: !keyboardOpen && _focus == LiveRoomFocus.conversation,
+          canPop:
+              !reactionsVisible &&
+              !keyboardOpen &&
+              _focus == LiveRoomFocus.conversation,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
-            if (keyboardOpen) {
+            if (reactionsVisible) {
+              _closeReactions();
+            } else if (keyboardOpen) {
               dismissRoomKeyboard();
             } else if (_focus != LiveRoomFocus.conversation) {
               _selectFocus(LiveRoomFocus.conversation);
@@ -615,7 +702,25 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                           onPressed: () =>
                               showRoomStandings(context, voice, myId),
                         ),
-                      if (isHere && joined != null)
+                      if (isHere && joined?.role == 'HOST')
+                        RoomHostMenu(
+                          key: const ValueKey('room-header-host-menu'),
+                          enabled: !voice.busy,
+                          onSettings: voice.fresh
+                              ? () => showHostSettings(
+                                  context,
+                                  ref,
+                                  voice,
+                                  joined!,
+                                )
+                              : null,
+                          onLeave: () =>
+                              unawaited(_leaveAndReturn(context, voice, myId)),
+                          onEnd: voice.fresh
+                              ? () => unawaited(_confirmEndRoom(context, voice))
+                              : null,
+                        )
+                      else if (isHere && joined != null)
                         RoomHeaderButton(
                           key: const ValueKey('room-toolbar-leave'),
                           kind: RoomHeaderAction.leave,
@@ -672,7 +777,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                             ],
                           ),
                         ),
-                        ?dock,
+                        if (dock != null)
+                          TapRegion(
+                            onTapOutside: (_) => _closeReactions(),
+                            child: dock,
+                          ),
                       ],
                     )
                   : PageBody(

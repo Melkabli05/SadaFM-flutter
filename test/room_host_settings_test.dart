@@ -303,7 +303,6 @@ void main() {
                       savedTopic = topic;
                       savedSeats = seats;
                     },
-                    onClose: () async {},
                   ),
                 ),
                 child: const Text('Open'),
@@ -315,6 +314,7 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    expect(find.text('End room for everyone'), findsNothing);
     await tester.enterText(
       find.byKey(const ValueKey('room-settings-title')),
       'محادثة جديدة',
@@ -342,56 +342,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('ending a room asks before disconnecting everyone', (
-    tester,
-  ) async {
-    var closed = false;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => Center(
-              child: FilledButton(
-                onPressed: () => showModalBottomSheet<void>(
-                  context: context,
-                  useSafeArea: true,
-                  isScrollControlled: true,
-                  builder: (_) => RoomHostSettingsSheet(
-                    room: JoinedRoom.fromJson(_snapshot()),
-                    onSave: (_, _, _) async {},
-                    onClose: () async => closed = true,
-                  ),
-                ),
-                child: const Text('Open'),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('Open'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('room-settings-close')));
-    await tester.pumpAndSettle();
-    expect(find.text('End this room?'), findsOneWidget);
-    expect(closed, isFalse);
-
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(closed, isFalse);
-    expect(find.text('Room settings'), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('room-settings-close')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'End room'));
-    await tester.pumpAndSettle();
-
-    expect(closed, isTrue);
-    expect(find.text('Room settings'), findsNothing);
-  });
-
   testWidgets('a failed room edit keeps the draft for a retry', (tester) async {
     var attempts = 0;
     final title = find.byKey(const ValueKey('room-settings-title'));
@@ -414,7 +364,6 @@ void main() {
                       attempts++;
                       if (attempts == 1) throw const ApiFailure(503);
                     },
-                    onClose: () async {},
                   ),
                 ),
                 child: const Text('Open'),

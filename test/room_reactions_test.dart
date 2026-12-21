@@ -13,16 +13,9 @@ import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 class _PickerVoice extends LiveVoice {
   _PickerVoice(super.api);
-  final sent = <String>[];
 
   @override
   bool get connected => true;
-
-  @override
-  Future<bool> sendReaction(String reaction) async {
-    sent.add(reaction);
-    return true;
-  }
 }
 
 void main() {
@@ -95,38 +88,34 @@ void main() {
     }
   });
 
-  testWidgets('reaction picker submits the selected service reaction', (
-    tester,
-  ) async {
-    final voice =
-        _PickerVoice(
-            RoomApi(
-              ApiClient(
-                origin: Uri.https('rooms.test'),
-                client: MockClient((_) async => http.Response('', 204)),
-                accessToken: () async => 'test-token',
-              ),
-            ),
-          )
-          ..fresh = true
-          ..roomId = 'room-1';
-    addTearDown(voice.dispose);
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: RoomReactions(voice)),
-      ),
-    );
+  testWidgets(
+    'reaction strip scrolls with accessible buttons in a narrow RTL room',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final selected = <(String, String)>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          theme: ThemeData.dark(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: RoomReactionStrip(onReaction: selected.add)),
+        ),
+      );
 
-    final control = find.byTooltip('React');
-    expect(tester.getSize(control), const Size(48, 48));
-    await tester.tap(control);
-    await tester.pumpAndSettle();
-    expect(find.text('React to the room'), findsOneWidget);
-    await tester.tap(find.byTooltip('Applause'));
-    await tester.pumpAndSettle();
-
-    expect(voice.sent, ['CLAP']);
-  });
+      final strip = find.byKey(const ValueKey('room-reaction-strip'));
+      final first = find.byKey(const ValueKey('room-reaction-THUMBS_UP'));
+      final last = find.byKey(const ValueKey('room-reaction-THANKS'));
+      expect(tester.getSize(first), const Size.square(48));
+      expect(last.hitTestable(), findsNothing);
+      await tester.drag(strip, const Offset(365, 0));
+      await tester.pumpAndSettle();
+      expect(last.hitTestable(), findsOneWidget);
+      await tester.tap(last);
+      expect(selected.single.$1, 'THANKS');
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -26,6 +26,7 @@ class LiveRoomDock extends StatefulWidget {
     this.onReturnToAudience,
     this.onOpenGames,
     this.onOpenReactions,
+    this.reactionsOpen = false,
     this.onOpenGif,
     this.chatMutedReason,
     this.focusNode,
@@ -50,6 +51,7 @@ class LiveRoomDock extends StatefulWidget {
   final VoidCallback? onReturnToAudience;
   final VoidCallback? onOpenGames;
   final VoidCallback? onOpenReactions;
+  final bool reactionsOpen;
   final VoidCallback? onOpenGif;
   final String? chatMutedReason;
   final Widget? contextBanner, participationOverride;
@@ -258,6 +260,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                           ? null
                           : RoomReactionShortcut(
                               onPressed: widget.onOpenReactions,
+                              selected: widget.reactionsOpen,
                             ),
                     ),
                   ),

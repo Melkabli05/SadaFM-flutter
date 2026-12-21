@@ -121,9 +121,6 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     var pressed = false;
-    final voice = _voice(_AudioOutput());
-    addTearDown(voice.dispose);
-
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ar'),
@@ -139,7 +136,7 @@ void main() {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    Expanded(child: RoomReactions(voice)),
+                    Expanded(child: RoomReactionShortcut(onPressed: () {})),
                     const SizedBox(width: 4),
                     RoomAudioOutputControl(
                       available: true,
