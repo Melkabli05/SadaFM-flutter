@@ -62,7 +62,7 @@ class AccountGate extends ConsumerWidget {
 }
 
 /// Keep both starting points above the fold, on the same native auth flow.
-class _SignedOutPage extends StatelessWidget {
+class _SignedOutPage extends StatefulWidget {
   const _SignedOutPage({
     required this.configured,
     required this.loading,
@@ -76,7 +76,19 @@ class _SignedOutPage extends StatelessWidget {
   final Object? error;
   final VoidCallback onSignIn, onCreateAccount;
 
+  @override
+  State<_SignedOutPage> createState() => _SignedOutPageState();
+}
+
+class _SignedOutPageState extends State<_SignedOutPage> {
   static const _canvas = Color(0xFF101010);
+  final _signInStates = WidgetStatesController();
+
+  @override
+  void dispose() {
+    _signInStates.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -101,19 +113,24 @@ class _SignedOutPage extends StatelessWidget {
 
   Widget _buildWelcome(BuildContext context) {
     final colors = context.colors;
+    final reduced = SadaMotion.shouldReduceMotion(context);
+    final forward = Directionality.of(context) == TextDirection.rtl
+        ? -1.0
+        : 1.0;
     final viewport = MediaQuery.sizeOf(context);
     final height = viewport.height - MediaQuery.paddingOf(context).vertical;
     final sideBySide =
         viewport.width >= SadaBreakpoints.extraCompact &&
         !SadaLayout.stacksForLargeText(context, at: 16);
     final editorial =
-        configured &&
+        widget.configured &&
         viewport.width >= 370 &&
         height >= 690 &&
         MediaQuery.textScalerOf(context).scale(16) <= 17;
 
     final signIn = FilledButton(
       key: const ValueKey('account-entry-sign-in'),
+      statesController: _signInStates,
       style:
           FilledButton.styleFrom(
             minimumSize: editorial
@@ -140,12 +157,23 @@ class _SignedOutPage extends StatelessWidget {
                   : SadaShapes.connectedTop,
             ),
           ),
-      onPressed: loading ? null : onSignIn,
+      onPressed: widget.loading ? null : widget.onSignIn,
       child: editorial
           ? Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.arrow_forward_rounded, size: 28),
+                ValueListenableBuilder<Set<WidgetState>>(
+                  valueListenable: _signInStates,
+                  child: const Icon(Icons.arrow_forward_rounded, size: 28),
+                  builder: (context, states, icon) => AnimatedSlide(
+                    duration: SadaMotion.duration(context, SadaMotion.fast),
+                    curve: SadaMotion.spatialCurve,
+                    offset: !reduced && states.contains(WidgetState.pressed)
+                        ? Offset(forward * .17, 0)
+                        : Offset.zero,
+                    child: icon,
+                  ),
+                ),
                 Text(context.l.signIn),
               ],
             )
@@ -171,7 +199,7 @@ class _SignedOutPage extends StatelessWidget {
                   : SadaShapes.connectedBottom,
             ),
           ),
-      onPressed: loading ? null : onCreateAccount,
+      onPressed: widget.loading ? null : widget.onCreateAccount,
       child: Text(context.l.authCreateAccount, textAlign: TextAlign.center),
     );
     final heading = Semantics(
@@ -241,7 +269,7 @@ class _SignedOutPage extends StatelessWidget {
                         heading,
                       const SizedBox(height: Space.sm),
                       intro,
-                      if (!configured) ...[
+                      if (!widget.configured) ...[
                         const SizedBox(height: Space.lg),
                         SadaStatusCue(
                           icon: Icons.info_outline,
@@ -267,7 +295,7 @@ class _SignedOutPage extends StatelessWidget {
                             spacing: Space.xxs,
                             children: [signIn, create],
                           ),
-                        if (loading)
+                        if (widget.loading)
                           Padding(
                             padding: const EdgeInsets.only(top: Space.md),
                             child: LinearProgressIndicator(
@@ -275,7 +303,7 @@ class _SignedOutPage extends StatelessWidget {
                             ),
                           ),
                       ],
-                      if (error case final problem?)
+                      if (widget.error case final problem?)
                         Padding(
                           padding: const EdgeInsets.only(top: Space.sm),
                           child: Semantics(
@@ -286,7 +314,7 @@ class _SignedOutPage extends StatelessWidget {
                             ),
                           ),
                         ),
-                      if (configured && !editorial) ...[
+                      if (widget.configured && !editorial) ...[
                         const SizedBox(height: Space.lg),
                         preview,
                       ],
@@ -369,7 +397,7 @@ class _WelcomeRoomPreview extends StatelessWidget {
           height: stageHeight,
           width: double.infinity,
           child: stageHeight > 58
-              ? const _WelcomeArtworkEntrance(child: _PortraitCollage())
+              ? const _PortraitCollage()
               : const _CompactPortraits(),
         ),
       ),
@@ -379,22 +407,28 @@ class _WelcomeRoomPreview extends StatelessWidget {
 
 /// Move the artwork once, without delaying either account action.
 class _WelcomeArtworkEntrance extends StatelessWidget {
-  const _WelcomeArtworkEntrance({required this.child});
+  const _WelcomeArtworkEntrance({
+    required this.interval,
+    required this.lift,
+    required this.child,
+    super.key,
+  });
 
+  final Interval interval;
+  final double lift;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
     if (SadaMotion.shouldReduceMotion(context)) return child;
     return TweenAnimationBuilder<double>(
-      key: const ValueKey('welcome-artwork-entrance'),
       tween: Tween(begin: 0, end: 1),
-      duration: SadaMotion.emphasized,
-      curve: SadaMotion.spatialCurve,
+      duration: SadaMotion.extended,
+      curve: interval,
       child: child,
       builder: (context, progress, artwork) => Transform.translate(
-        offset: Offset(0, 14 * (1 - progress)),
-        child: Transform.scale(scale: .94 + .06 * progress, child: artwork),
+        offset: Offset(0, lift * (1 - progress)),
+        child: Transform.scale(scale: .92 + .08 * progress, child: artwork),
       ),
     );
   }
@@ -415,12 +449,17 @@ class _PortraitCollage extends StatelessWidget {
             top: height * .035,
             width: width * .57,
             height: height * .90,
-            child: Transform.rotate(
-              angle: .55,
-              child: const _PreviewPortrait(
-                asset: 'assets/brand/welcome-conversation.webp',
-                shape: StadiumBorder(),
-                counterRotation: -.55,
+            child: _WelcomeArtworkEntrance(
+              key: const ValueKey('welcome-hero-entrance'),
+              interval: const Interval(0, .72, curve: SadaMotion.spatialCurve),
+              lift: 20,
+              child: Transform.rotate(
+                angle: .55,
+                child: const _PreviewPortrait(
+                  asset: 'assets/brand/welcome-conversation.webp',
+                  shape: StadiumBorder(),
+                  counterRotation: -.55,
+                ),
               ),
             ),
           ),
@@ -429,9 +468,13 @@ class _PortraitCollage extends StatelessWidget {
             top: height * .055,
             width: width * .25,
             height: width * .25,
-            child: const _PreviewPortrait(
-              asset: 'assets/avatars/jilali.jpg',
-              shape: CircleBorder(),
+            child: const _WelcomeArtworkEntrance(
+              interval: Interval(0.14, 0.86, curve: SadaMotion.spatialCurve),
+              lift: 18,
+              child: _PreviewPortrait(
+                asset: 'assets/avatars/jilali.jpg',
+                shape: CircleBorder(),
+              ),
             ),
           ),
           PositionedDirectional(
@@ -439,9 +482,13 @@ class _PortraitCollage extends StatelessWidget {
             bottom: height * .015,
             width: width * .27,
             height: width * .27,
-            child: const _PreviewPortrait(
-              asset: 'assets/avatars/chadia.jpg',
-              shape: CircleBorder(),
+            child: const _WelcomeArtworkEntrance(
+              interval: Interval(0.26, 1, curve: SadaMotion.spatialCurve),
+              lift: 24,
+              child: _PreviewPortrait(
+                asset: 'assets/avatars/chadia.jpg',
+                shape: CircleBorder(),
+              ),
             ),
           ),
         ],

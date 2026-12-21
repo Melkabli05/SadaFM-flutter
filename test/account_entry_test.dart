@@ -220,39 +220,60 @@ void main() {
         await tester.pump();
       }
       final signIn = find.byKey(const ValueKey('account-entry-sign-in'));
-      final entrance = find.byKey(const ValueKey('welcome-artwork-entrance'));
+      final stage = find.byKey(const ValueKey('welcome-portrait-stage'));
+      Finder picture(String name) => find.descendant(
+        of: stage,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Image &&
+              widget.image is AssetImage &&
+              (widget.image as AssetImage).assetName.endsWith(name),
+        ),
+      );
+      final hero = picture('welcome-conversation.webp');
+      final satellite = picture('chadia.jpg');
+      final arrow = find.descendant(
+        of: signIn,
+        matching: find.byIcon(Icons.arrow_forward_rounded),
+      );
       expect(signIn.hitTestable(), findsOneWidget);
       expect(
         find.byKey(const ValueKey('account-entry-create')).hitTestable(),
         findsOneWidget,
       );
       final shape = tester.widget<FilledButton>(signIn).style!.shape!;
+      final heroStart = tester.getCenter(hero);
+      final satelliteStart = tester.getCenter(satellite);
+      await tester.pump(const Duration(milliseconds: 70));
+      expect(tester.getCenter(satellite), satelliteStart);
       if (reduceMotion) {
-        expect(entrance, findsNothing);
+        expect(tester.getCenter(hero), heroStart);
         expect(shape.resolve({WidgetState.pressed}), const CircleBorder());
       } else {
+        expect(tester.getCenter(hero).dy, lessThan(heroStart.dy));
         expect(
           shape.resolve({WidgetState.pressed}),
           isA<RoundedRectangleBorder>(),
         );
-        final picture = find.descendant(
-          of: entrance,
-          matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is Image &&
-                widget.image is AssetImage &&
-                (widget.image as AssetImage).assetName.endsWith(
-                  'welcome-conversation.webp',
-                ),
-          ),
-        );
-        final before = tester.getCenter(picture);
-        await tester.pump(const Duration(milliseconds: 300));
-        final settled = tester.getCenter(picture);
-        expect(settled.dy, lessThan(before.dy));
-        await tester.pump(const Duration(seconds: 1));
-        expect(tester.getCenter(picture), settled);
       }
+      await tester.pump(const Duration(milliseconds: 450));
+      final settled = tester.getCenter(satellite);
+      if (!reduceMotion) expect(settled.dy, lessThan(satelliteStart.dy));
+      final restArrow = tester.getCenter(arrow);
+      final gesture = await tester.startGesture(tester.getCenter(signIn));
+      await tester.pump(const Duration(milliseconds: 120));
+      await tester.pump(const Duration(milliseconds: 120));
+      if (reduceMotion) {
+        expect(tester.getCenter(arrow), restArrow);
+      } else {
+        expect(tester.getCenter(arrow).dx, greaterThan(restArrow.dx));
+      }
+      await gesture.cancel();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
+      expect(tester.getCenter(arrow), restArrow);
+      expect(tester.getCenter(satellite), settled);
+      expect(login.requests, isEmpty);
       expect(tester.takeException(), isNull);
     });
   }
