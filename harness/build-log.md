@@ -1140,3 +1140,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Long-press a conversation row or tap its overflow to open the same shared expressive menu. Pin, mute and archive keep existing eligibility and use the same callbacks as swipe. Tapping a row still opens the conversation; opening the menu sends no request.
 - Nine focused widget tests passed, plus the actual Flutter demo capture. Covered long press and overflow, no write from opening, account-scoped pins, normal tap, swipe, reduced motion and narrow Arabic text.
+
+## 2026-12-21 · Flat shared contextual menu
+
+- Match the message-action panel’s visual treatment in the shared menu: one rounded tonal surface, flat icon-and-label rows, a divider before destructive actions, and error-colored text and icons without a filled danger tile. Existing triggers, focus, actions and confirmations are unchanged.
+- 20 focused tests passed, plus demo screenshots in Chats and Alerts. Coverage includes long-press, overflow, dark Arabic at 320 dp, dismissal, focus restoration and destructive styles.

@@ -154,7 +154,7 @@ Live-room listeners and speakers can explicitly switch between speaker and phone
 
 ### Contextual menu
 
-Use `SadaContextMenu` from `lib/design_system/context_menu.dart` for short anchored menus. Pass `SadaMenuAction` items with localized labels, icons and callbacks. Optional `tooltip` and `icon` customize the trigger. Use a null callback for an unavailable item, or omit it if it does not apply. The component connects ordinary rows, separates destructive items and handles anchoring, focus and reduced motion. Feature screens still decide which actions are permitted and when to confirm.
+Use `SadaContextMenu` from `lib/design_system/context_menu.dart` for short anchored menus. Pass `SadaMenuAction` items with localized labels, icons and callbacks. Optional `tooltip` and `icon` customize the trigger. Use a null callback for an unavailable item, or omit it if it does not apply. The component keeps flat icon-and-label rows on one rounded tonal surface, with a thin divider before destructive actions and error-colored text and icons. It handles anchoring, focus and reduced motion. Feature screens still decide which actions are permitted and when to confirm.
 
 ## Flutter compatibility
 

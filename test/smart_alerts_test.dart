@@ -1007,17 +1007,15 @@ void main() {
       final markReadStyle = tester.widget<MenuItemButton>(markRead).style!;
       final profileStyle = tester.widget<MenuItemButton>(profile).style!;
       final removeStyle = tester.widget<MenuItemButton>(remove).style!;
-      expect(markReadStyle.shape!.resolve({}), SadaShapes.connectedTop);
-      expect(profileStyle.shape!.resolve({}), SadaShapes.connectedBottom);
-      expect(
-        markReadStyle.backgroundColor!.resolve({}),
-        theme.surfaceContainerLow,
-      );
-      expect(removeStyle.backgroundColor!.resolve({}), theme.errorContainer);
+      expect(markReadStyle.shape!.resolve({}), SadaShapes.small);
+      expect(profileStyle.backgroundColor!.resolve({}), Colors.transparent);
+      expect(removeStyle.backgroundColor!.resolve({}), Colors.transparent);
+      expect(removeStyle.foregroundColor!.resolve({}), theme.error);
+      expect(find.byType(Divider), findsOneWidget);
       final trigger = tester.widget<IconButton>(more);
       expect(
-        trigger.style!.backgroundColor!.resolve({WidgetState.selected}),
-        theme.primaryContainer,
+        trigger.style!.foregroundColor!.resolve({WidgetState.selected}),
+        theme.primary,
       );
       final removeBounds = tester.getRect(remove);
       expect(removeBounds.left, greaterThanOrEqualTo(Space.md));

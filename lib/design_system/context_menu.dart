@@ -44,7 +44,7 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
       0.0,
       240.0,
     );
-    final common = widget.items.where((item) => !item.destructive).toList();
+    final common = widget.items.where((item) => !item.destructive);
     final destructive = widget.items.where((item) => item.destructive);
     return MenuAnchor(
       controller: widget.controller,
@@ -61,30 +61,24 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
       style: MenuStyle(
         alignment: AlignmentDirectional.bottomEnd,
         backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh),
-        elevation: const WidgetStatePropertyAll(3),
+        elevation: const WidgetStatePropertyAll(2),
         shape: const WidgetStatePropertyAll(SadaShapes.extraLarge),
-        side: WidgetStatePropertyAll(BorderSide(color: colors.outlineVariant)),
-        padding: const WidgetStatePropertyAll(EdgeInsets.all(Space.xs)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(vertical: Space.xs),
+        ),
         fixedSize: WidgetStatePropertyAll(Size(width, double.infinity)),
       ),
       menuChildren: [
-        for (final (index, action) in common.indexed) ...[
-          if (index > 0) const SizedBox(height: Space.xxs),
-          action._build(
-            context,
-            shape: common.length == 1
-                ? SadaShapes.large
-                : index == 0
-                ? SadaShapes.connectedTop
-                : index == common.length - 1
-                ? SadaShapes.connectedBottom
-                : SadaShapes.small,
-          ),
-        ],
+        for (final action in common) action._build(context),
         if (common.isNotEmpty && destructive.isNotEmpty)
-          const SizedBox(height: Space.compact),
-        for (final action in destructive)
-          action._build(context, shape: SadaShapes.large),
+          Divider(
+            height: Space.xxs,
+            thickness: 1,
+            indent: Space.md,
+            endIndent: Space.md,
+            color: colors.outlineVariant,
+          ),
+        for (final action in destructive) action._build(context),
       ],
       builder: (context, controller, child) => IconButton(
         focusNode: _buttonFocus,
@@ -92,20 +86,10 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
         isSelected: controller.isOpen,
         style: IconButton.styleFrom(minimumSize: const Size.square(Space.xxxxl))
             .copyWith(
-              shape: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.selected)
-                    ? SadaShapes.medium
-                    : SadaShapes.pill,
-              ),
               foregroundColor: WidgetStateProperty.resolveWith(
                 (states) => states.contains(WidgetState.selected)
-                    ? colors.onPrimaryContainer
+                    ? colors.primary
                     : colors.onSurfaceVariant,
-              ),
-              backgroundColor: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.selected)
-                    ? colors.primaryContainer
-                    : null,
               ),
             ),
         onPressed: !widget.enabled || widget.items.isEmpty
@@ -130,26 +114,20 @@ class SadaMenuAction {
   final VoidCallback? onPressed;
   final bool destructive;
 
-  Widget _build(BuildContext context, {required OutlinedBorder shape}) {
+  Widget _build(BuildContext context) {
     final colors = context.colors;
     return MenuItemButton(
       onPressed: onPressed,
       style: MenuItemButton.styleFrom(
         minimumSize: const Size(0, Space.xxxxl),
         padding: const EdgeInsets.symmetric(
-          horizontal: Space.md,
+          horizontal: Space.lg,
           vertical: Space.sm,
         ),
-        shape: shape,
-        foregroundColor: destructive
-            ? colors.onErrorContainer
-            : colors.onSurface,
-        iconColor: destructive
-            ? colors.onErrorContainer
-            : colors.onSurfaceVariant,
-        backgroundColor: destructive
-            ? colors.errorContainer
-            : colors.surfaceContainerLow,
+        shape: SadaShapes.small,
+        foregroundColor: destructive ? colors.error : colors.onSurface,
+        iconColor: destructive ? colors.error : colors.onSurface,
+        backgroundColor: Colors.transparent,
       ),
       leadingIcon: ExcludeSemantics(child: Icon(icon)),
       child: Text(label),
