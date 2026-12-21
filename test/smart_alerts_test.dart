@@ -854,12 +854,32 @@ void main() {
       rebuild(() => roomStatus = AlertRoomStatus.live);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(FilledButton, 'Join room'), findsOneWidget);
+      expect(
+        tester.widget<Material>(hostSurface).shape,
+        SadaShapes.expressiveSurface,
+      );
+      expect(
+        tester.widget<Material>(hostSurface).color,
+        isNot(colors.surfaceContainerLow),
+      );
+      expect(
+        tester.getTopLeft(find.text('Join room')).dx,
+        lessThan(tester.getCenter(hostSurface).dx),
+      );
       expect(oceanMarks, findsOneWidget);
       expect(coralMarks, findsOneWidget);
       rebuild(() => roomStatus = AlertRoomStatus.ended);
       await tester.pumpAndSettle();
       expect(find.text('Join room'), findsNothing);
       expect(find.textContaining('Room ended'), findsOneWidget);
+      expect(
+        tester.widget<Material>(hostSurface).shape,
+        isNot(SadaShapes.expressiveSurface),
+      );
+      expect(
+        tester.widget<Material>(hostSurface).color,
+        colors.surfaceContainerLow,
+      );
       expect(tester.takeException(), isNull);
     },
   );

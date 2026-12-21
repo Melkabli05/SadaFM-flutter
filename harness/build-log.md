@@ -1085,3 +1085,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - The delete icon fades and grows continuously with the drag; a small remaining gap settles on the fast motion token. A selection haptic confirms reveal, not removal. Reduce Motion skips the extra visual effect and snaps on release. Chat shortcuts retain their existing visuals and timing.
 - Flutter: 20 focused Alerts and Chats gesture checks passed, plus capture of the demo mid-gesture and settled. Widget tests include both text directions, Reduce Motion, and non-interactive intermediate states. No physical-device haptic check.
+
+## 2026-12-21 · Live-room emphasis in the Alerts feed
+
+- Confirmed Join and Return states get the expressive Ocean surface and press shape. Ended rooms and normal alerts retain the quieter connected list; unread state retains text weight, the marker and semantics. Actions align beneath their alert with a compact text treatment for Open room.
+- Flutter: 20 focused Alerts and Chat swipe tests passed, plus the demo capture. The tests exercise promotion/demotion of room states, Arabic RTL with large text, and unchanged remove behavior. No physical-device check.

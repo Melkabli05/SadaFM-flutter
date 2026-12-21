@@ -103,6 +103,14 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
         ? AlertAction.none
         : widget.action;
     final actionLabel = alertActionLabel(context, action);
+    final featuredRoom =
+        action == AlertAction.join ||
+        action == AlertAction.returnToRoom ||
+        action == AlertAction.joining;
+    final contentInset =
+        widget.compact || SadaLayout.stacksForLargeText(context, at: 14)
+        ? Space.sm
+        : Space.xxxxl + Space.xs;
     final icon = switch (item.type) {
       'NEW_FOLLOWER' => Icons.person_add_alt_outlined,
       'HOST_WENT_LIVE' => Icons.graphic_eq,
@@ -117,7 +125,14 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
       'COMMENT_MENTION' || 'COMMENT_REPLY' => SadaAccent.lavender,
       _ => SadaAccent.ocean,
     };
-    final eventMark = SadaAccentIcon(icon: icon, accent: accent);
+    final eventShape = item.type == 'HOST_WENT_LIVE'
+        ? SadaShapes.voiceGlyph
+        : SadaShapes.large;
+    final eventMark = SadaAccentIcon(
+      icon: icon,
+      accent: accent,
+      shape: eventShape,
+    );
     final avatar = item.actor?.trim().isNotEmpty == true
         ? SizedBox.square(
             dimension: 40,
@@ -130,7 +145,12 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                   imageUrl: item.actorAvatarUrl,
                   imageOrigin: widget.imageOrigin,
                 ),
-                SadaAccentIcon(icon: icon, accent: accent, extent: 20),
+                SadaAccentIcon(
+                  icon: icon,
+                  accent: accent,
+                  extent: 20,
+                  shape: eventShape,
+                ),
               ],
             ),
           )
@@ -141,15 +161,15 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
       label: item.read ? null : context.l.unread,
       child: Material(
         key: ValueKey('alert-surface-${item.id}'),
-        color: item.read
-            ? tones.surfaceContainerLow
-            : Color.lerp(
-                tones.surfaceContainerLow,
-                tones.primaryContainer,
-                .45,
-              ),
+        color: Color.lerp(
+          tones.surfaceContainerLow,
+          tones.primaryContainer,
+          featuredRoom ? (item.read ? .55 : .85) : (item.read ? 0 : .45),
+        ),
         animationDuration: SadaMotion.duration(context, SadaMotion.standard),
-        borderRadius: radius,
+        shape: featuredRoom
+            ? SadaShapes.expressiveSurface
+            : RoundedRectangleBorder(borderRadius: radius),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(
             Space.sm,
@@ -194,7 +214,14 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                         constraints: const BoxConstraints(
                           minHeight: Space.xxxxl,
                         ),
-                        padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                        padding: EdgeInsets.only(
+                          top: Space.sm,
+                          bottom:
+                              actionLabel != null &&
+                                  action != AlertAction.profile
+                              ? Space.xxs
+                              : Space.sm,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -329,12 +356,12 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                   (known?.followsMe == true && known?.following == false) ||
                   (actionLabel != null && action != AlertAction.profile))
                 Padding(
-                  padding: const EdgeInsetsDirectional.only(
+                  padding: EdgeInsetsDirectional.only(
+                    start: contentInset,
                     end: Space.sm,
                     bottom: Space.xs,
                   ),
                   child: Wrap(
-                    alignment: WrapAlignment.end,
                     spacing: Space.sm,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
@@ -371,13 +398,19 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                         )
                       else if (action == AlertAction.discussion)
                         TextButton.icon(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsetsDirectional.only(
+                              end: Space.md,
+                            ),
+                          ),
                           onPressed: widget.busy ? null : widget.onOpen,
-                          icon: const Icon(Icons.chat_bubble_outline),
+                          icon: const Icon(Icons.arrow_forward_rounded),
                           label: Text(actionLabel!),
                         )
                       else if (actionLabel != null &&
                           action != AlertAction.profile)
                         FilledButton.icon(
+                          style: ButtonStyle(shape: SadaShapes.press(context)),
                           onPressed:
                               widget.busy || action == AlertAction.joining
                               ? null

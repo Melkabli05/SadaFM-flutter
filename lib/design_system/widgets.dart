@@ -60,12 +60,14 @@ class SadaAccentIcon extends StatelessWidget {
     required this.icon,
     required this.accent,
     this.extent = 40,
+    this.shape = SadaShapes.large,
     super.key,
   });
 
   final IconData icon;
   final SadaAccent accent;
   final double extent;
+  final ShapeBorder shape;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +80,7 @@ class SadaAccentIcon extends StatelessWidget {
           decoration: ShapeDecoration(
             color: wash == null ? tone.container : null,
             gradient: wash,
-            shape: SadaShapes.large,
+            shape: shape,
           ),
           child: Icon(icon, size: extent * 0.5, color: tone.onContainer),
         ),
