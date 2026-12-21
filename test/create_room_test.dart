@@ -658,7 +658,7 @@ void main() {
   });
 
   testWidgets(
-    'reference layout keeps language roles and only offers 8 through 12 seats',
+    'reference layout keeps language roles and only offers 8, 10, or 12 seats',
     (tester) async {
       _useCompactViewport(tester, width: 320);
       final voice = _Voice();
@@ -719,9 +719,9 @@ void main() {
               find.descendant(of: choices, matching: find.byType(Text)),
             )
             .map((label) => label.data),
-        ['8', '9', '10', '11', '12'],
+        ['8', '10', '12'],
       );
-      for (final count in [8, 9, 10, 11, 12]) {
+      for (final count in [8, 10, 12]) {
         final choice = find.byKey(ValueKey('create-room-seat-$count'));
         await tester.ensureVisible(choice);
         expect(tester.getSize(choice).height, greaterThanOrEqualTo(48));
@@ -739,7 +739,7 @@ void main() {
     },
   );
 
-  for (final seededCapacity in [6, 11, 13]) {
+  for (final seededCapacity in [6, 9, 10, 11, 13]) {
     testWidgets(
       'only supported capacity is submitted from seed $seededCapacity',
       (tester) async {
@@ -756,7 +756,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Open room'));
         await tester.pumpAndSettle();
-        expect(voice.calls.single.$5, seededCapacity == 11 ? 11 : 8);
+        expect(voice.calls.single.$5, seededCapacity == 10 ? 10 : 8);
       },
     );
   }

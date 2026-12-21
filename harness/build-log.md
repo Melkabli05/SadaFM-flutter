@@ -1044,3 +1044,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - The Flutter creation form offers one host-inclusive capacity selector, 8 through 12, with 8 as the fallback for absent or invalid values. Remove the duplicate stepper, popup and presets. Simplify topic choice chips and use the Ocean primary action. The modal covers the app tabs. Existing-room settings, the backend contract, and the room-switch confirmation are unchanged.
 - Flutter 3.50.3: 52 focused widget checks passed across room creation, signed-in API fixtures, discovery, navigation and offline room creation/return, plus Android-style Flutter demo captures. Analyzer, scoped formatting, dependency boundaries and diff checks passed. No native APK or physical-device check.
+
+## 2026-12-21 · Exact Flutter room-creation capacities
+
+- Offer only 8, 10 and 12 seats including the host, with 8 used when no supported initial value is supplied. Use the same allowlist for the controls and draft validation. No change to existing rooms or the backend contract.
+- Checked all three controls, unsupported draft values (including 9 and 11), submitted request values, and offline creation/return. Captured the updated Flutter demo; no native-device run.

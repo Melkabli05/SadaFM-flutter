@@ -18,8 +18,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/language_excha
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 const _defaultStageSeats = 8;
-const _minimumStageSeats = 8;
-const _maximumStageSeats = 12;
+const _stageSeatOptions = [_defaultStageSeats, 10, 12];
 
 typedef PreviewRoomCreation = ({
   MemberProfile profile,
@@ -573,11 +572,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
           spacing: Space.xs,
           runSpacing: Space.xxs,
           children: [
-            for (
-              var seats = _minimumStageSeats;
-              seats <= _maximumStageSeats;
-              seats++
-            )
+            for (final seats in _stageSeatOptions)
               ChoiceChip(
                 key: ValueKey('create-room-seat-$seats'),
                 label: ConstrainedBox(
@@ -939,8 +934,5 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
     }
   }
 
-  bool _validSeatCount(int? value) =>
-      value != null &&
-      value >= _minimumStageSeats &&
-      value <= _maximumStageSeats;
+  bool _validSeatCount(int? value) => _stageSeatOptions.contains(value);
 }
