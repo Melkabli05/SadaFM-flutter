@@ -82,6 +82,25 @@ class _SignedOutPage extends StatelessWidget {
         viewport.width >= SadaBreakpoints.extraCompact &&
         !SadaLayout.stacksForLargeText(context, at: 16);
     final leadWithPreview = configured && sideBySide && viewport.height >= 640;
+    final availableHeight =
+        viewport.height - MediaQuery.paddingOf(context).vertical;
+    final roomy = leadWithPreview && availableHeight >= 700;
+    // Let the room artwork grow on tall phones while reserving space for
+    // the headline, account buttons and legal links.
+    final stageHeight = roomy
+        ? (availableHeight - 554).clamp(178.0, 250.0)
+        : 58.0;
+    const footer = Padding(
+      padding: EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, Space.sm),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: Space.xs,
+        children: [
+          PublicResourceLink(PublicResource.about, asTextButton: true),
+          PublicResourceLink(PublicResource.privacy, asTextButton: true),
+        ],
+      ),
+    );
     final signIn = FilledButton(
       key: const ValueKey('account-entry-sign-in'),
       style:
@@ -127,123 +146,135 @@ class _SignedOutPage extends StatelessWidget {
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
-            child: ListView(
-              padding: const EdgeInsets.all(Space.lg),
-              children: [
-                Row(
-                  spacing: Space.xs,
-                  children: [
-                    Image.asset(
-                      Theme.of(context).brightness == Brightness.dark
-                          ? 'assets/brand/mark_dark.png'
-                          : 'assets/brand/mark.png',
-                      width: 28,
-                      height: 24,
-                      excludeFromSemantics: true,
-                    ),
-                    Flexible(
-                      child: Text('SadaFM', style: context.text.brandTitle),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: Space.lg),
-                Material(
-                  color: tone.container,
-                  shape: SadaShapes.expressiveSurface,
-                  child: Padding(
-                    padding: const EdgeInsets.all(Space.lg),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Semantics(
-                          header: true,
-                          child: Text(
-                            context.l.signInTitle,
-                            style:
-                                (sideBySide
-                                        ? context.text.headlineMedium
-                                        : context.text.headlineSmall)
-                                    ?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      height: 1.16,
-                                      color: tone.onContainer,
-                                    ),
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Space.lg,
+                    Space.lg,
+                    Space.lg,
+                    Space.sm,
+                  ),
+                  sliver: SliverList.list(
+                    children: [
+                      Row(
+                        spacing: Space.xs,
+                        children: [
+                          Image.asset(
+                            Theme.of(context).brightness == Brightness.dark
+                                ? 'assets/brand/mark_dark.png'
+                                : 'assets/brand/mark.png',
+                            width: 28,
+                            height: 24,
+                            excludeFromSemantics: true,
                           ),
-                        ),
-                        const SizedBox(height: Space.xs),
-                        Text(
-                          context.l.signInHint,
-                          style: context.text.bodyMedium?.copyWith(
-                            color: tone.onContainer,
+                          Flexible(
+                            child: Text(
+                              'SadaFM',
+                              style: context.text.brandTitle,
+                            ),
                           ),
-                        ),
-                        if (leadWithPreview) ...[
-                          const SizedBox(height: Space.md),
-                          const _WelcomeRoomPreview(),
                         ],
-                        const SizedBox(height: Space.md),
-                        if (!configured)
-                          SadaStatusCue(
-                            icon: Icons.info_outline,
-                            label: context.l.setupPending,
-                          )
-                        else ...[
-                          if (sideBySide)
-                            Row(
-                              spacing: Space.xxs,
-                              children: [
-                                Expanded(child: signIn),
-                                Expanded(child: create),
+                      ),
+                      const SizedBox(height: Space.lg),
+                      Material(
+                        color: tone.container,
+                        shape: SadaShapes.expressiveSurface,
+                        child: Padding(
+                          padding: const EdgeInsets.all(Space.lg),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  context.l.signInTitle,
+                                  style:
+                                      (sideBySide
+                                              ? context.text.headlineMedium
+                                              : context.text.headlineSmall)
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                            height: 1.16,
+                                            color: tone.onContainer,
+                                          ),
+                                ),
+                              ),
+                              const SizedBox(height: Space.xs),
+                              Text(
+                                context.l.signInHint,
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: tone.onContainer,
+                                ),
+                              ),
+                              if (leadWithPreview) ...[
+                                const SizedBox(height: Space.md),
+                                _WelcomeRoomPreview(stageHeight: stageHeight),
                               ],
-                            )
-                          else
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              spacing: Space.xxs,
-                              children: [signIn, create],
-                            ),
-                          if (loading)
-                            Padding(
-                              padding: const EdgeInsets.only(top: Space.md),
-                              child: LinearProgressIndicator(
-                                semanticsLabel: context.l.authConnecting,
-                              ),
-                            ),
-                        ],
-                        if (error case final problem?)
-                          Padding(
-                            padding: const EdgeInsets.only(top: Space.sm),
-                            child: Semantics(
-                              liveRegion: true,
-                              child: Text(
-                                requestMessage(context, problem),
-                                style: TextStyle(color: colors.error),
-                              ),
-                            ),
+                              const SizedBox(height: Space.md),
+                              if (!configured)
+                                SadaStatusCue(
+                                  icon: Icons.info_outline,
+                                  label: context.l.setupPending,
+                                )
+                              else ...[
+                                if (sideBySide)
+                                  Row(
+                                    spacing: Space.xxs,
+                                    children: [
+                                      Expanded(child: signIn),
+                                      Expanded(child: create),
+                                    ],
+                                  )
+                                else
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    spacing: Space.xxs,
+                                    children: [signIn, create],
+                                  ),
+                                if (loading)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      top: Space.md,
+                                    ),
+                                    child: LinearProgressIndicator(
+                                      semanticsLabel: context.l.authConnecting,
+                                    ),
+                                  ),
+                              ],
+                              if (error case final problem?)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: Space.sm),
+                                  child: Semantics(
+                                    liveRegion: true,
+                                    child: Text(
+                                      requestMessage(context, problem),
+                                      style: TextStyle(color: colors.error),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
+                        ),
+                      ),
+                      if (configured && !leadWithPreview) ...[
+                        const SizedBox(height: Space.sm),
+                        const _WelcomeRoomPreview(),
                       ],
-                    ),
+                    ],
                   ),
                 ),
-                if (configured && !leadWithPreview) ...[
-                  const SizedBox(height: Space.sm),
-                  const _WelcomeRoomPreview(),
-                ],
-                const SizedBox(height: Space.xs),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: Space.xs,
-                  children: const [
-                    PublicResourceLink(
-                      PublicResource.about,
-                      asTextButton: true,
+                if (roomy)
+                  const SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: footer,
                     ),
-                    PublicResourceLink(
-                      PublicResource.privacy,
-                      asTextButton: true,
-                    ),
-                  ],
-                ),
+                  )
+                else
+                  const SliverToBoxAdapter(child: footer),
               ],
             ),
           ),
@@ -255,7 +286,10 @@ class _SignedOutPage extends StatelessWidget {
 
 /// A bundled example, not a live listing or an unauthenticated room entrance.
 class _WelcomeRoomPreview extends StatelessWidget {
-  const _WelcomeRoomPreview();
+  const _WelcomeRoomPreview({this.stageHeight = 58});
+
+  final double stageHeight;
+  bool get expanded => stageHeight > 58;
 
   @override
   Widget build(BuildContext context) {
@@ -300,28 +334,42 @@ class _WelcomeRoomPreview extends StatelessWidget {
                 ),
               ],
             ),
-            Center(
-              child: ExcludeSemantics(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: Space.sm,
+            ExcludeSemantics(
+              child: SizedBox(
+                key: const ValueKey('welcome-portrait-stage'),
+                height: stageHeight,
+                width: double.infinity,
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    _PreviewPortrait(
-                      asset: 'assets/avatars/jilali.jpg',
-                      size: 42,
-                      shape: MaterialShapeBorder(shape: MaterialShapes.arch),
-                    ),
-                    _PreviewPortrait(
-                      asset: 'assets/avatars/nora.jpg',
-                      size: 58,
-                      shape: MaterialShapeBorder(
-                        shape: MaterialShapes.cookie6Sided,
-                      ),
-                    ),
-                    _PreviewPortrait(
-                      asset: 'assets/avatars/chadia.jpg',
-                      size: 46,
-                      shape: MaterialShapeBorder(shape: MaterialShapes.puffy),
+                    if (expanded)
+                      const Positioned.fill(child: _PreviewAudioBackdrop()),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: Space.sm,
+                      children: [
+                        _PreviewPortrait(
+                          asset: 'assets/avatars/jilali.jpg',
+                          size: expanded ? 64 : 42,
+                          shape: MaterialShapeBorder(
+                            shape: MaterialShapes.arch,
+                          ),
+                        ),
+                        _PreviewPortrait(
+                          asset: 'assets/avatars/nora.jpg',
+                          size: expanded ? 110 : 58,
+                          shape: MaterialShapeBorder(
+                            shape: MaterialShapes.cookie6Sided,
+                          ),
+                        ),
+                        _PreviewPortrait(
+                          asset: 'assets/avatars/chadia.jpg',
+                          size: expanded ? 68 : 46,
+                          shape: MaterialShapeBorder(
+                            shape: MaterialShapes.puffy,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -360,6 +408,55 @@ class _WelcomeRoomPreview extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Static audio artwork for the example room. It does not indicate live sound.
+class _PreviewAudioBackdrop extends StatelessWidget {
+  const _PreviewAudioBackdrop();
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = SadaAccent.lavender.colors(context.colors);
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        const bars = [
+          32.0,
+          64.0,
+          98.0,
+          138.0,
+          164.0,
+          116.0,
+          86.0,
+          128.0,
+          158.0,
+          128.0,
+          86.0,
+          116.0,
+          164.0,
+          138.0,
+          98.0,
+          64.0,
+          32.0,
+        ];
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final height in bars)
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: tone.ink.withValues(alpha: .11),
+                  shape: const StadiumBorder(),
+                ),
+                child: SizedBox(
+                  width: bounds.maxWidth / (bars.length * 1.8),
+                  height: height / 178 * bounds.maxHeight,
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

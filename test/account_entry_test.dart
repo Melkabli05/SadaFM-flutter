@@ -88,6 +88,12 @@ void main() {
       await tester.pumpAndSettle();
       final preview = find.byKey(const ValueKey('welcome-room-preview'));
       expect(
+        tester
+            .getSize(find.byKey(const ValueKey('welcome-portrait-stage')))
+            .height,
+        58,
+      );
+      expect(
         find
             .descendant(of: preview, matching: find.text('Example voice room'))
             .hitTestable(),
@@ -137,6 +143,16 @@ void main() {
     await tester.pumpAndSettle();
 
     final preview = find.byKey(const ValueKey('welcome-room-preview'));
+    expect(
+      tester
+          .getSize(find.byKey(const ValueKey('welcome-portrait-stage')))
+          .height,
+      greaterThanOrEqualTo(160),
+    );
+    expect(
+      tester.getBottomLeft(find.text('Privacy policy')).dy,
+      greaterThan(780),
+    );
     final signIn = find.byKey(const ValueKey('account-entry-sign-in'));
     final create = find.byKey(const ValueKey('account-entry-create'));
     expect(
@@ -145,6 +161,9 @@ void main() {
     );
     expect(tester.getCenter(signIn).dy, tester.getCenter(create).dy);
     expect(tester.getSize(signIn).height, greaterThanOrEqualTo(48));
+    expect(tester.getBottomLeft(create).dy, lessThan(770));
+    expect(create.hitTestable(), findsOneWidget);
+    expect(signIn.hitTestable(), findsOneWidget);
     final shape = tester.widget<FilledButton>(signIn).style!.shape!;
     expect(shape.resolve({}), SadaShapes.actionGroupStart);
     expect(shape.resolve({WidgetState.pressed}), SadaShapes.medium);
