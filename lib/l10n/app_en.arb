@@ -419,6 +419,7 @@
   "requestDeclined": "This message request was declined.",
   "messageTooLong": "Message is too long",
   "reaction": "React",
+  "roomBackToAudience": "Back to audience",
   "leaveStage": "Leave stage",
   "raiseHand": "Raise hand",
   "handRaised": "Hand raised",

@@ -67,7 +67,11 @@ class StageActions extends StatelessWidget {
   presentMoreSheet;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) => _build(context, bounds.maxWidth),
+  );
+
+  Widget _build(BuildContext context, double width) {
     final isListener = !room.speakers.any(
       (speaker) => speaker.id == currentUserId,
     );
@@ -77,6 +81,19 @@ class StageActions extends StatelessWidget {
         microphoneOn ||
         (!isListener && canPublish && !room.hostMuted(currentUserId));
     final raised = isListener && room.raised(currentUserId);
+    final canReturnToAudience = !isListener && room.role == 'SPEAKER';
+    final floatingWidthWithReturn =
+        SadaExpressiveToolbar.primaryExtent * 2 +
+        SadaExpressiveToolbar.actionExtent * (activityAction == null ? 3 : 4) +
+        Space.sm +
+        2 * Space.xs;
+    final returnShortcut =
+        canReturnToAudience &&
+        !compact &&
+        (composer != null || width >= floatingWidthWithReturn);
+    final returnToAudience = RoomReturnToAudienceButton(
+      onPressed: canAct ? onLeaveStage : null,
+    );
     final (label, icon, press) = switch ((
       canUseMicrophone,
       invited,
@@ -128,10 +145,11 @@ class StageActions extends StatelessWidget {
           icon: Icons.mic_external_on,
           onPressed: canAct ? onJoinMicroMic : null,
         ),
-      if (!isListener && room.role == 'SPEAKER')
+      // Preserve the primary row where a direct shortcut would take too much room.
+      if (!returnShortcut && canReturnToAudience)
         (
-          label: context.l.leaveStage,
-          icon: Icons.arrow_downward,
+          label: context.l.roomBackToAudience,
+          icon: Icons.headphones_outlined,
           onPressed: canAct ? onLeaveStage : null,
         ),
       if (isMicroMicSeat && microMicSecondsRemaining == 0)
@@ -192,6 +210,7 @@ class StageActions extends StatelessWidget {
       icon: icon,
       onPressed: press,
       attention: invited && !canUseMicrophone,
+      prominent: isListener && room.canManage && room.hasSeat && !invited,
       showLabel: showLabel,
       onAccentSurface: composer != null,
       toggled: canUseMicrophone
@@ -230,6 +249,7 @@ class StageActions extends StatelessWidget {
                 child: participation(showLabel: showLabel),
               );
               final actions = [
+                if (returnShortcut) control(returnToAudience),
                 if (!compact) control(reactionAction),
                 if (!compact)
                   if (activityAction case final activity?) control(activity),
@@ -277,6 +297,7 @@ class StageActions extends StatelessWidget {
             compact: compact,
             primary: participation(),
             actions: [
+              if (returnShortcut) returnToAudience,
               if (!compact) reactionAction,
               if (!compact) ?activityAction,
               more,

@@ -8,12 +8,17 @@ import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 JoinedRoom _room({
   bool manager = false,
+  bool host = false,
   bool seated = false,
   bool full = false,
   bool raised = false,
   bool invited = false,
 }) => JoinedRoom.fromJson({
-  'role': seated ? 'SPEAKER' : 'LISTENER',
+  'role': host
+      ? 'HOST'
+      : seated
+      ? 'SPEAKER'
+      : 'LISTENER',
   'isModerator': manager,
   'room': {
     'id': 'practice',
@@ -169,6 +174,7 @@ void main() {
     expect(actions, isEmpty);
 
     await tester.pumpWidget(_dock(_room(manager: true), onAction: actions.add));
+    expect(find.text('Join the stage'), findsNothing);
     await tester.tap(find.byTooltip('Join the stage'));
     expect(actions, ['join']);
     expect(find.byTooltip('Unmute'), findsNothing);
@@ -192,6 +198,45 @@ void main() {
       await tester.tap(find.text('Decline'));
       await tester.pumpAndSettle();
       expect(actions, ['hand', 'decline']);
+    },
+  );
+
+  testWidgets(
+    'speaker can return to the audience while the host keeps the seat',
+    (tester) async {
+      final actions = <String>[];
+      final back = find.byTooltip('Back to audience');
+      await tester.pumpWidget(
+        _dock(
+          _room(seated: true),
+          withComposer: true,
+          microphoneOn: true,
+          onAction: actions.add,
+        ),
+      );
+      expect(find.byTooltip('Mute'), findsOneWidget);
+      expect(back.hitTestable(), findsOneWidget);
+      expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(48));
+      await tester.tap(back);
+      expect(actions, ['leave-stage']);
+
+      await tester.pumpWidget(
+        _dock(
+          _room(seated: true),
+          withComposer: true,
+          compact: true,
+          onAction: actions.add,
+        ),
+      );
+      expect(back, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('room-toolbar-more')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Back to audience'));
+      await tester.pumpAndSettle();
+      expect(actions, ['leave-stage', 'leave-stage']);
+
+      await tester.pumpWidget(_dock(_room(seated: true, host: true)));
+      expect(back, findsNothing);
     },
   );
 

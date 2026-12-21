@@ -1,4 +1,5 @@
 import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -12,6 +13,7 @@ class RoomParticipationButton extends StatefulWidget {
     required this.onPressed,
     this.toggled,
     this.attention = false,
+    this.prominent = false,
     this.showLabel = false,
     this.onAccentSurface = false,
     super.key,
@@ -22,6 +24,7 @@ class RoomParticipationButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool? toggled;
   final bool attention;
+  final bool prominent;
   final bool showLabel;
   final bool onAccentSurface;
 
@@ -75,7 +78,7 @@ class _RoomParticipationButtonState extends State<RoomParticipationButton>
 
   @override
   Widget build(BuildContext context) {
-    final emphasized = _active || widget.attention;
+    final emphasized = _active || widget.attention || widget.prominent;
     return Semantics(
       liveRegion: widget.attention,
       toggled: widget.toggled,
@@ -154,6 +157,35 @@ class _RoomParticipationButtonState extends State<RoomParticipationButton>
           );
         },
       ),
+    );
+  }
+}
+
+/// Leaving the stage is a neutral listening action, not a room exit.
+class RoomReturnToAudienceButton extends StatelessWidget {
+  const RoomReturnToAudienceButton({required this.onPressed, super.key});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = SadaAccent.lavender.colors(context.colors);
+    return IconButton.filledTonal(
+      key: const ValueKey('room-return-to-audience'),
+      tooltip: context.l.roomBackToAudience,
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(Space.xxxxl),
+        backgroundColor: tone.container,
+        foregroundColor: tone.onContainer,
+        animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+      ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.large)),
+      onPressed: onPressed == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              onPressed!();
+            },
+      icon: const Icon(Icons.headphones_outlined, size: 22),
     );
   }
 }

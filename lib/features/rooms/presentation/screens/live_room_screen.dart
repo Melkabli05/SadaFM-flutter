@@ -162,7 +162,15 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     onToggleMicrophone: () => voice.microphone(!voice.micOn),
     onDeclineInvite: () =>
         voice.perform((roomId) => voice.api.declineInvite(roomId)),
-    onLeaveStage: () => voice.perform((roomId) => voice.api.leaveStage(roomId)),
+    onLeaveStage: () {
+      final current = voice.joined;
+      if (current?.room.id != joined.room.id ||
+          current?.role != 'SPEAKER' ||
+          voice.roomId != joined.room.id) {
+        return;
+      }
+      voice.perform(voice.api.leaveStage);
+    },
     onExtendMicroMic: () => _extendMicroMic(context, voice, myId),
     onJoinMicroMic: () =>
         voice.perform((roomId) => voice.api.joinMicroMic(roomId)),

@@ -338,13 +338,13 @@ void main() {
       final leave = find.byKey(const ValueKey('room-leave-dock-button'));
       await tester.tap(leave);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Leave stage · Keep listening'));
+      await tester.tap(find.text('Back to audience'));
       await tester.pumpAndSettle();
-      expect(find.text('Raise hand'), findsOneWidget);
+      expect(find.byTooltip('Raise hand'), findsOneWidget);
       expect(find.byTooltip('Unmute'), findsNothing);
-      await tester.tap(find.text('Raise hand'));
+      await tester.tap(find.byTooltip('Raise hand'));
       await tester.pumpAndSettle();
-      expect(find.text('Lower hand'), findsOneWidget);
+      expect(find.byTooltip('Lower hand'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

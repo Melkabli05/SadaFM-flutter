@@ -353,8 +353,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 ListTile(
                   shape: SadaShapes.large,
                   tileColor: context.colors.surfaceContainer,
-                  leading: const Icon(Icons.arrow_downward),
-                  title: const Text('Leave stage · Keep listening'),
+                  leading: const Icon(Icons.headphones_outlined),
+                  title: Text(context.l.roomBackToAudience),
                   onTap: () => Navigator.pop(sheetContext, 'stage'),
                 ),
                 ListTile(
@@ -497,8 +497,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             ],
           )
         : null;
-    final showStageActionLabel =
-        !session.invited && session.hasSeat && size.width >= 385 && !keyboard;
+    final returnToAudience = session.onStage && !canHost
+        ? controller.leaveStage
+        : null;
     final hasActivity = activity != null;
     final showCommentsInline = hasActivity && !commentsVisible;
 
@@ -668,6 +669,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   handRaised: session.handRaised,
                   onToggleMic: controller.toggleMic,
                   onToggleHand: controller.raiseHand,
+                  onReturnToAudience: returnToAudience,
                   showStartAction: true,
                   handOnly: keyboard,
                   keyboardOpen: keyboard,
@@ -676,13 +678,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       ? null
                       : SizedBox(
                           height: 48,
-                          width: showStageActionLabel ? 144 : 48,
+                          width: 48,
                           child: RoomParticipationButton(
                             label: stageAction.label,
                             icon: stageAction.icon,
                             onPressed: stageAction.press,
-                            showLabel: showStageActionLabel,
                             attention: session.invited,
+                            prominent: !session.invited && session.hasSeat,
                             onAccentSurface: true,
                           ),
                         ),
@@ -745,42 +747,61 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           runSpacing: Space.xs,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            FilledButton.icon(
-                              onPressed: stageAction != null
-                                  ? stageAction.press
-                                  : session.onStage
-                                  ? controller.toggleMic
-                                  : controller.raiseHand,
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                                backgroundColor: isLive
-                                    ? ocean.ink
-                                    : context.colors.surfaceContainerLowest,
-                                foregroundColor: isLive
-                                    ? context.colors.onPrimary
-                                    : context.colors.onSurface,
+                            if (stageAction != null)
+                              SizedBox(
+                                height: Space.xxxxl,
+                                width: session.invited || !session.hasSeat
+                                    ? null
+                                    : Space.xxxxl,
+                                child: RoomParticipationButton(
+                                  label: stageAction.label,
+                                  icon: stageAction.icon,
+                                  onPressed: stageAction.press,
+                                  attention: session.invited,
+                                  prominent:
+                                      !session.invited && session.hasSeat,
+                                  showLabel:
+                                      session.invited || !session.hasSeat,
+                                  onAccentSurface: true,
+                                ),
+                              )
+                            else
+                              FilledButton.icon(
+                                onPressed: session.onStage
+                                    ? controller.toggleMic
+                                    : controller.raiseHand,
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(48, 48),
+                                  backgroundColor: isLive
+                                      ? ocean.ink
+                                      : context.colors.surfaceContainerLowest,
+                                  foregroundColor: isLive
+                                      ? context.colors.onPrimary
+                                      : context.colors.onSurface,
+                                ),
+                                icon: Icon(
+                                  session.onStage
+                                      ? (session.muted
+                                            ? Icons.mic_off_outlined
+                                            : Icons.mic)
+                                      : (session.handRaised
+                                            ? Icons.back_hand
+                                            : Icons.back_hand_outlined),
+                                ),
+                                label: Text(
+                                  session.onStage
+                                      ? (session.muted
+                                            ? context.l.unmute
+                                            : context.l.mute)
+                                      : (session.handRaised
+                                            ? context.l.cancelHand
+                                            : context.l.raiseHand),
+                                ),
                               ),
-                              icon: Icon(
-                                stageAction?.icon ??
-                                    (session.onStage
-                                        ? (session.muted
-                                              ? Icons.mic_off_outlined
-                                              : Icons.mic)
-                                        : (session.handRaised
-                                              ? Icons.back_hand
-                                              : Icons.back_hand_outlined)),
+                            if (returnToAudience != null)
+                              RoomReturnToAudienceButton(
+                                onPressed: returnToAudience,
                               ),
-                              label: Text(
-                                stageAction?.label ??
-                                    (session.onStage
-                                        ? (session.muted
-                                              ? context.l.unmute
-                                              : context.l.mute)
-                                        : (session.handRaised
-                                              ? context.l.cancelHand
-                                              : context.l.raiseHand)),
-                              ),
-                            ),
                             if (session.invited)
                               TextButton(
                                 onPressed: controller.declineInvite,

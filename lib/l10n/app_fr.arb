@@ -367,6 +367,7 @@
   "requestDeclined": "Cette demande a été refusée.",
   "messageTooLong": "Le message est trop long",
   "reaction": "Réagir",
+  "roomBackToAudience": "Retour au public",
   "leaveStage": "Quitter la scène",
   "raiseHand": "Lever la main",
   "handRaised": "Main levée",

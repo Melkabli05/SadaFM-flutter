@@ -91,7 +91,8 @@ void main() {
     tester,
   ) async {
     final container = await _openRoom(tester, 'host-listening');
-    expect(find.text('Join the stage'), findsOneWidget);
+    expect(find.text('Join the stage'), findsNothing);
+    expect(find.byTooltip('Join the stage'), findsOneWidget);
     expect(find.byTooltip('Raise hand'), findsNothing);
     final audience = find.byTooltip('View all listeners');
     await tester.tap(audience);
@@ -111,14 +112,74 @@ void main() {
     expect(find.text('End room for everyone'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Join the stage'));
+    await tester.tap(find.byTooltip('Join the stage'));
     await tester.pumpAndSettle();
     final session = container.read(roomSessionProvider);
     expect(session.speakers, contains(session.room!.host));
     expect(session.listeners, isNot(contains(session.room!.host)));
     expect(session.speakers.length + session.listeners.length, 16);
     expect(find.byTooltip('Unmute'), findsOneWidget);
+    expect(find.byTooltip('Back to audience'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  for (final size in [const Size(390, 844), const Size(1024, 900)]) {
+    testWidgets('join and return keep the room and draft at ${size.width}', (
+      tester,
+    ) async {
+      final container = await _openRoom(tester, 'arabic-topic', size: size);
+      final join = find.byTooltip('Join the stage');
+      expect(find.text('Join the stage'), findsNothing);
+      expect(join.hitTestable(), findsOneWidget);
+      expect(tester.getSize(join).shortestSide, greaterThanOrEqualTo(48));
+      await tester.tap(join);
+      await tester.pumpAndSettle();
+      final controller = container.read(roomSessionProvider.notifier);
+      expect(container.read(roomSessionProvider).onStage, isTrue);
+      expect(container.read(roomSessionProvider).muted, isTrue);
+      controller.toggleMic();
+      final field = find.byKey(
+        const ValueKey('preview-room-comment-arabic-topic'),
+      );
+      await tester.enterText(field, 'Keep this room draft');
+      await tester.pumpAndSettle();
+      final back = find.byTooltip('Back to audience');
+      expect(back.hitTestable(), findsOneWidget);
+      expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(48));
+      await tester.tap(back);
+      await tester.pumpAndSettle();
+      final session = container.read(roomSessionProvider);
+      expect(session.room?.id, 'arabic-topic');
+      expect(session.onStage, isFalse);
+      expect(session.muted, isTrue);
+      expect(session.draft, 'Keep this room draft');
+      expect(join, findsOneWidget);
+      expect(back, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the room exit menu still offers a safe stage-only action', (
+    tester,
+  ) async {
+    final container = await _openRoom(tester, 'english');
+    final exit = find.byKey(const ValueKey('room-leave-dock-button'));
+    await tester.tap(exit);
+    await tester.pumpAndSettle();
+    final menu = find.byType(BottomSheet);
+    expect(
+      find.descendant(of: menu, matching: find.text('Leave room')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.descendant(of: menu, matching: find.text('Back to audience')),
+    );
+    await tester.pumpAndSettle();
+    final session = container.read(roomSessionProvider);
+    expect(session.room?.id, 'english');
+    expect(session.onStage, isFalse);
+    expect(session.muted, isTrue);
+    expect(find.byTooltip('Raise hand'), findsOneWidget);
   });
 
   testWidgets('ordinary listener raises a hand even in a full room', (

@@ -367,6 +367,7 @@
   "requestDeclined": "تم رفض طلب المراسلة هذا.",
   "messageTooLong": "الرسالة طويلة جداً",
   "reaction": "تفاعل",
+  "roomBackToAudience": "العودة إلى المستمعين",
   "leaveStage": "مغادرة المنصة",
   "raiseHand": "رفع اليد",
   "handRaised": "تم رفع اليد",

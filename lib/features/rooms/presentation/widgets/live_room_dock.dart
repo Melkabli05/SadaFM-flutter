@@ -4,6 +4,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 
 /// Single Ocean-toned capsule dock for mobile live voice rooms (< 768px):
 /// - Start: icon-only mic toggle (speakers) or Raise hand / Join stage (listeners)
@@ -21,6 +22,7 @@ class LiveRoomDock extends StatefulWidget {
     required this.handRaised,
     required this.onToggleMic,
     required this.onToggleHand,
+    this.onReturnToAudience,
     this.onOpenGames,
     this.onOpenReactions,
     this.onOpenGif,
@@ -45,6 +47,7 @@ class LiveRoomDock extends StatefulWidget {
   final bool handRaised;
   final VoidCallback onToggleMic;
   final VoidCallback onToggleHand;
+  final VoidCallback? onReturnToAudience;
   final VoidCallback? onOpenGames;
   final VoidCallback? onOpenReactions;
   final VoidCallback? onOpenGif;
@@ -208,7 +211,8 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                     minimumEditor +
                         48 * toolCount +
                         (widget.keyboardOpen ? 164 : 116) -
-                        (endSlot ? 0 : 48);
+                        (endSlot ? 0 : 48) +
+                        (widget.onReturnToAudience == null ? 0 : Space.xxxxl);
 
             final inlineTools = Row(
               mainAxisSize: MainAxisSize.min,
@@ -291,6 +295,8 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                 spacing: 3,
                 children: [
                   if (widget.showStartAction) startAction,
+                  if (widget.onReturnToAudience case final onReturn?)
+                    RoomReturnToAudienceButton(onPressed: onReturn),
                   Expanded(
                     child: DecoratedBox(
                       decoration: BoxDecoration(

@@ -17,6 +17,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_main_content.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
@@ -140,6 +141,69 @@ Widget _roomApp({
 );
 
 void main() {
+  testWidgets('back to audience releases only the stage seat', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var seated = true;
+    Map<String, dynamic> snapshot() {
+      final data = _joinedRoomJson(role: seated ? 'SPEAKER' : 'LISTENER');
+      (data['room'] as Map)['hostId'] = 'actual-host';
+      if (!seated) {
+        (data['snapshot'] as Map)['speakers'] = [
+          {'userId': 'actual-host', 'displayName': 'Host'},
+        ];
+      }
+      return data;
+    }
+
+    final writes = <String>[];
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient((request) async {
+        if (request.method == 'POST') {
+          writes.add(request.url.path);
+          if (request.url.path.endsWith('/stage/leave')) seated = false;
+          return http.Response('', 204);
+        }
+        if (request.url.path.endsWith('/snapshot')) {
+          return http.Response(jsonEncode(snapshot()), 200);
+        }
+        return http.Response(jsonEncode(_roomJson()), 200);
+      }),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(snapshot());
+    addTearDown(voice.dispose);
+
+    await tester.pumpWidget(_roomApp(api: api, voice: voice));
+    await tester.pumpAndSettle();
+    final composer = find.byKey(const ValueKey('room-comment-composer-room'));
+    await tester.enterText(composer, 'Keep the live draft');
+    await tester.pumpAndSettle();
+    final back = find.byTooltip('Back to audience');
+    await tester.tap(back);
+    await tester.pumpAndSettle();
+
+    expect(writes, hasLength(1));
+    expect(writes.single, endsWith('/stage/leave'));
+    expect(voice.roomId, 'room');
+    expect(voice.connected, isTrue);
+    expect(voice.joined?.role, 'LISTENER');
+    expect(voice.draft, 'Keep the live draft');
+    expect(back, findsNothing);
+    final control = tester.widget<RoomParticipationButton>(
+      find.byType(RoomParticipationButton),
+    );
+    expect(control.label, 'Raise hand');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('non-hosts see an active game but cannot launch games', (
     tester,
   ) async {
