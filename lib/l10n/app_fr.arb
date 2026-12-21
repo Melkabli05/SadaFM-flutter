@@ -43,6 +43,7 @@
   "soloRoomIdleWarning": "Ce salon est calme et pourrait bientôt fermer.",
   "stayLive": "Rester en direct",
   "roomKeptLive": "Le salon restera ouvert.",
+  "roomInviteAction": "Inviter",
   "inviteSomeone": "Inviter quelqu’un",
   "inviteRoomTitle": "Inviter quelqu’un dans ce salon",
   "roomInviteHint": "Choisissez une personne à inviter dans ce salon.",

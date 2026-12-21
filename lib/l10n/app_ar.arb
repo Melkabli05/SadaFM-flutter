@@ -43,6 +43,7 @@
   "soloRoomIdleWarning": "هذه الغرفة هادئة وقد تُغلق قريبًا.",
   "stayLive": "أبقِ الغرفة مفتوحة",
   "roomKeptLive": "ستبقى الغرفة مفتوحة.",
+  "roomInviteAction": "دعوة",
   "inviteSomeone": "ادعُ شخصًا",
   "inviteRoomTitle": "ادعُ شخصًا إلى هذه الغرفة",
   "roomInviteHint": "اختر شخصًا لإرسال دعوة إلى الغرفة.",

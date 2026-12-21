@@ -1202,3 +1202,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Demo and signed-in rooms share one 56 dp header at default text size. The room name leads, the language gets Ocean ink, and Minimize, Coral Invite and neutral Leave keep their own labeled touch targets. Standings moves to More when space is tight; keyboard, session and confirmation behavior stay intact.
 - 28 focused room checks passed, including the header at 320 dp and large-text Arabic RTL, plus two Flutter capture fixtures. Analysis and source-boundary checks passed.
+
+## 2026-12-21 · Room action icon hierarchy
+
+- Keep Minimize as a quiet chevron, use group-add for inviting into a room, and reserve the outlined call-end action for leaving. Coral marks Invite as the only filled action. Labels appear when width and text scale leave room and are always retained for accessibility.
+- 17 focused room and header tests passed, including RTL and the adaptive Invite label. Captured phone and wider mocked signed-in states.

@@ -170,4 +170,56 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+  testWidgets('Invite keeps the group icon and only gains a label with space', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var invites = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            appBar: roomHeaderBar(
+              context,
+              title: const RoomHeaderTitle(
+                title: 'English practice',
+                language: 'en',
+                count: 8,
+              ),
+              onMinimize: () {},
+              actions: [
+                RoomHeaderButton(
+                  kind: RoomHeaderAction.invite,
+                  onPressed: () => invites++,
+                ),
+                RoomHeaderButton(
+                  kind: RoomHeaderAction.leave,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byIcon(Icons.group_add_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.call_end_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
+    expect(find.text('Invite'), findsNothing);
+    await tester.tap(find.byTooltip('Invite someone'));
+    expect(invites, 1);
+    tester.view.physicalSize = const Size(500, 800);
+    await tester.pumpAndSettle();
+    expect(find.text('Invite'), findsOneWidget);
+    expect(find.byIcon(Icons.group_add_outlined), findsOneWidget);
+    await tester.tap(find.text('Invite'));
+    expect(invites, 2);
+    expect(tester.takeException(), isNull);
+  });
 }

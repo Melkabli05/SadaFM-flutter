@@ -194,7 +194,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       if (keyboardOpen)
         (
           label: context.l.inviteSomeone,
-          icon: Icons.person_add_alt_1_outlined,
+          icon: Icons.group_add_outlined,
           onPressed: voice.fresh && !voice.busy
               ? () => _inviteSomeone(context, voice, myId)
               : null,

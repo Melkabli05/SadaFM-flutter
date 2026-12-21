@@ -56,10 +56,10 @@ AppBar roomHeaderBar(
       onPressed: onMinimize,
     ),
   ),
-  actionsPadding: const EdgeInsetsDirectional.only(end: Space.xs),
+  actionsPadding: const EdgeInsetsDirectional.only(end: Space.sm),
   actions: [
     for (var index = 0; index < actions.length; index++) ...[
-      if (index > 0) const SizedBox(width: Space.xxs),
+      if (index > 0) const SizedBox(width: Space.xs),
       actions[index],
     ],
   ],
@@ -84,50 +84,80 @@ class RoomHeaderButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final ocean = SadaAccent.ocean.colors(colors);
     final coral = SadaAccent.coral.colors(colors);
-    final (label, icon, surface, ink, shape) = switch (kind) {
+    final l = context.l;
+    final (label, icon) = switch (kind) {
       RoomHeaderAction.minimize => (
-        context.l.minimize,
+        l.minimize,
         Icons.keyboard_arrow_down_rounded,
-        colors.surfaceContainer,
-        ocean.ink,
-        SadaShapes.pill,
       ),
-      RoomHeaderAction.invite => (
-        context.l.inviteSomeone,
-        Icons.person_add_alt_1_outlined,
-        coral.container,
-        coral.onContainer,
-        SadaShapes.large,
-      ),
+      RoomHeaderAction.invite => (l.inviteSomeone, Icons.group_add_outlined),
       RoomHeaderAction.standings => (
-        context.l.roomStandings,
+        l.roomStandings,
         Icons.leaderboard_outlined,
-        colors.surfaceContainer,
-        colors.onSurfaceVariant,
-        SadaShapes.pill,
       ),
-      RoomHeaderAction.leave => (
-        context.l.leave,
-        Icons.call_end_outlined,
-        colors.surfaceContainerHigh,
-        colors.onSurfaceVariant,
-        SadaShapes.large,
-      ),
+      RoomHeaderAction.leave => (l.leave, Icons.call_end_rounded),
     };
+    final pressShape = SadaShapes.press(context, rest: SadaShapes.pill);
+    final duration = SadaMotion.duration(context, SadaMotion.fast);
+    if (kind == RoomHeaderAction.invite &&
+        MediaQuery.sizeOf(context).width >= 480 &&
+        !SadaLayout.stacksForLargeText(context)) {
+      return Center(
+        child: Tooltip(
+          message: label,
+          excludeFromSemantics: true,
+          child: FilledButton.tonalIcon(
+            onPressed: onPressed,
+            icon: Icon(icon, size: 20),
+            label: Text(l.roomInviteAction, semanticsLabel: label),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: Space.md),
+              backgroundColor: coral.container,
+              foregroundColor: coral.onContainer,
+              animationDuration: duration,
+            ).copyWith(shape: pressShape),
+          ),
+        ),
+      );
+    }
+    final style = IconButton.styleFrom(
+      backgroundColor: kind == RoomHeaderAction.invite ? coral.container : null,
+      foregroundColor: switch (kind) {
+        RoomHeaderAction.minimize => colors.primary,
+        RoomHeaderAction.invite => coral.onContainer,
+        RoomHeaderAction.standings => colors.onSurfaceVariant,
+        RoomHeaderAction.leave => colors.onSurface,
+      },
+      minimumSize: const Size.square(Space.xxxxl),
+      animationDuration: duration,
+    ).copyWith(shape: pressShape);
     return Center(
-      child: IconButton.filledTonal(
-        tooltip: label,
-        onPressed: onPressed,
-        icon: Icon(icon, size: 22),
-        style: IconButton.styleFrom(
-          backgroundColor: surface,
-          foregroundColor: ink,
-          minimumSize: const Size.square(Space.xxxxl),
-          animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-        ).copyWith(shape: SadaShapes.press(context, rest: shape)),
-      ),
+      child: switch (kind) {
+        RoomHeaderAction.invite => IconButton.filledTonal(
+          tooltip: label,
+          icon: Icon(icon, size: 21),
+          onPressed: onPressed,
+          style: style,
+        ),
+        RoomHeaderAction.leave => IconButton.outlined(
+          tooltip: label,
+          icon: Icon(icon, size: 21),
+          onPressed: onPressed,
+          style: style.copyWith(
+            side: WidgetStatePropertyAll(
+              BorderSide(color: colors.outlineVariant),
+            ),
+          ),
+        ),
+        _ => IconButton(
+          tooltip: label,
+          icon: Icon(icon, size: 23),
+          onPressed: onPressed,
+          style: style,
+        ),
+      },
     );
   }
 }
