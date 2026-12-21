@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_rail.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
 
 class ParticipantStage extends StatefulWidget {
   const ParticipantStage({
@@ -245,16 +246,19 @@ class _SpeakerTile extends StatelessWidget {
         ],
       ),
       const SizedBox(height: Space.xs),
-      Text(
-        name,
-        style: context.text.labelLarge,
-        textAlign: TextAlign.center,
-        maxLines: SadaLayout.stacksForLargeText(context) ? 2 : 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      if (host || moderator)
+      if (host)
+        RoomHostName(name)
+      else
         Text(
-          host ? context.l.host : context.l.moderatorRole,
+          name,
+          style: context.text.labelLarge,
+          textAlign: TextAlign.center,
+          maxLines: SadaLayout.stacksForLargeText(context) ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      if (moderator && !host)
+        Text(
+          context.l.moderatorRole,
           style: context.text.labelSmall?.copyWith(
             color: context.colors.primary,
           ),

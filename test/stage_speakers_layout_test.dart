@@ -11,6 +11,7 @@ import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 Map<String, dynamic> _speaker(String id, String name) => {
@@ -123,6 +124,7 @@ void main() {
         find.byKey(const ValueKey('room-speaker-status-host')),
       );
       expect(speakerStatus.label, contains('Speaking'));
+      expect(speakerStatus.label, contains('Host'));
       expect(speakerStatus.flagsCollection.isLiveRegion, isFalse);
       semantics.dispose();
     },
@@ -233,11 +235,18 @@ void main() {
     );
 
     expect(find.byType(Card), findsNothing);
+    final hostName = find.byType(RoomHostName);
+    expect(hostName, findsOneWidget);
+    expect(
+      find.descendant(of: hostName, matching: find.text('مريم')),
+      findsOneWidget,
+    );
+    expect(find.text('Host'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('room-speaker-profile-host')));
     await tester.pumpAndSettle();
 
     expect(find.text('مريم'), findsNWidgets(2));
-    expect(find.text('Host'), findsNWidgets(2));
+    expect(find.text('Host'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

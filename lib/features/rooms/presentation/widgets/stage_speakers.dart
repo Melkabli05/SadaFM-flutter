@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
 
 class StageSpeakers extends StatefulWidget {
   const StageSpeakers({
@@ -226,12 +227,15 @@ class _CompactStageSummary extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          status == null ? name : '$name · $status',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.titleSmall,
-                        ),
+                        if (speaker.id == room.hostId)
+                          RoomHostName(name)
+                        else
+                          Text(
+                            status == null ? name : '$name · $status',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.titleSmall,
+                          ),
                         Text(
                           presence,
                           maxLines: 2,
@@ -449,17 +453,20 @@ class _StageParticipant extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: Space.xs),
-                      Text(
-                        name,
-                        textAlign: TextAlign.center,
-                        maxLines: SadaLayout.stacksForLargeText(context)
-                            ? 2
-                            : 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.labelLarge,
-                      ),
+                      if (speaker.id == room.hostId)
+                        RoomHostName(name)
+                      else
+                        Text(
+                          name,
+                          textAlign: TextAlign.center,
+                          maxLines: SadaLayout.stacksForLargeText(context)
+                              ? 2
+                              : 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelLarge,
+                        ),
                       if (hasTurn) const _StageTurnMark(),
-                      if (role != null)
+                      if (role != null && speaker.id != room.hostId)
                         Text(
                           role,
                           maxLines: 1,

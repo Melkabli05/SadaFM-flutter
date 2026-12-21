@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/demo_room_comment_tile.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
 import 'package:sadafm_mobile/design_system/language_correction_card.dart';
 
 void main() {
@@ -60,6 +61,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('English practice'), findsOneWidget);
+    expect(find.byType(RoomHostName), findsOneWidget);
+    expect(find.text('Host'), findsNothing);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('room-listener-count')),
