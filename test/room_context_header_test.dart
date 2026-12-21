@@ -54,4 +54,120 @@ void main() {
     expect(find.text('نتحدث عن السفر والثقافات المختلفة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'shared header stays compact and action targets retain their size',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var minimizes = 0;
+      var leaves = 0;
+      const roomName = 'English practice with stories and morning coffee';
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => Scaffold(
+              appBar: roomHeaderBar(
+                context,
+                title: const RoomHeaderTitle(
+                  title: roomName,
+                  language: 'en',
+                  count: 16,
+                ),
+                onMinimize: () => minimizes++,
+                actions: [
+                  RoomHeaderButton(
+                    kind: RoomHeaderAction.invite,
+                    onPressed: () {},
+                  ),
+                  RoomHeaderButton(
+                    kind: RoomHeaderAction.leave,
+                    onPressed: () => leaves++,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final appBar = find.byType(AppBar);
+      expect(tester.widget<AppBar>(appBar).toolbarHeight, 56);
+      final minimize = find.byTooltip('Minimize');
+      final leave = find.byTooltip('Leave');
+      expect(tester.getSize(minimize).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(leave).width, greaterThanOrEqualTo(48));
+      final semantics = tester.ensureSemantics();
+      expect(find.bySemanticsLabel(roomName), findsOneWidget);
+      semantics.dispose();
+      await tester.tap(minimize);
+      await tester.tap(leave);
+      expect(minimizes, 1);
+      expect(leaves, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('header actions remain usable with narrow RTL and large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 780);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        theme: SadaTheme.dark,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: Builder(
+          builder: (context) => Scaffold(
+            appBar: roomHeaderBar(
+              context,
+              title: const RoomHeaderTitle(
+                title: 'نتحدث عن السفر والثقافات المختلفة',
+                language: 'ar',
+                count: 23,
+              ),
+              onMinimize: () {},
+              actions: [
+                RoomHeaderButton(
+                  key: const ValueKey('rtl-invite'),
+                  kind: RoomHeaderAction.invite,
+                  onPressed: () {},
+                ),
+                RoomHeaderButton(
+                  key: const ValueKey('rtl-leave'),
+                  kind: RoomHeaderAction.leave,
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final minimize = find.byKey(const ValueKey('room-header-minimize'));
+    final leave = find.byKey(const ValueKey('rtl-leave'));
+    expect(
+      tester.getCenter(minimize).dx,
+      greaterThan(tester.getCenter(leave).dx),
+    );
+    expect(leave.hitTestable(), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('rtl-invite')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

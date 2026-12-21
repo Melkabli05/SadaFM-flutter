@@ -260,28 +260,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     if (ref.read(roomSessionProvider).room?.id == widget.id) _exitRoom();
   }
 
-  Widget _buildQuietLeaveButton(
-    BuildContext context, {
-    required bool canHost,
-    required bool onStage,
-    required VoidCallback onLeaveStage,
-  }) => IconButton.filledTonal(
-    key: const ValueKey('room-leave-dock-button'),
-    tooltip: context.l.leave,
-    onPressed: () => _handleLeaveTap(
-      canHost: canHost,
-      onStage: onStage,
-      onLeaveStage: onLeaveStage,
-    ),
-    icon: const Icon(Icons.call_end_outlined, size: 22),
-    style: IconButton.styleFrom(
-      minimumSize: const Size(48, 48),
-      shape: const CircleBorder(),
-      backgroundColor: context.colors.surfaceContainerHigh,
-      foregroundColor: context.colors.onSurfaceVariant,
-    ),
-  );
-
   Widget _buildDiscussionHeader(
     BuildContext context, {
     required bool hasActivity,
@@ -510,38 +488,34 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       ),
     );
 
+    final header = roomHeaderBar(
+      context,
+      title: RoomHeaderTitle(
+        title: room.title,
+        language: room.language,
+        count: room.count,
+        demo: true,
+      ),
+      onMinimize: () => context.canPop() ? context.pop() : context.go('/rooms'),
+      actions: [
+        RoomHeaderButton(
+          key: const ValueKey('room-leave-dock-button'),
+          kind: RoomHeaderAction.leave,
+          onPressed: () => _handleLeaveTap(
+            canHost: canHost,
+            onStage: session.onStage,
+            onLeaveStage: controller.leaveStage,
+          ),
+        ),
+      ],
+    );
+
     // Wide (tablet/desktop >= 768px): separate control rail + dedicated chat pane.
     if (isWide) {
       final ocean = SadaAccent.ocean.colors(context.colors);
       final isLive = session.onStage && !session.muted;
       return Scaffold(
-        appBar: AppBar(
-          toolbarHeight: RoomHeaderTitle.toolbarHeight(context),
-          titleSpacing: Space.xs,
-          leading: IconButton(
-            tooltip: context.l.minimize,
-            icon: const Icon(Icons.keyboard_arrow_down_rounded),
-            onPressed: () =>
-                context.canPop() ? context.pop() : context.go('/rooms'),
-          ),
-          title: RoomHeaderTitle(
-            title: room.title,
-            language: room.language,
-            count: room.count,
-            demo: true,
-          ),
-          actions: [
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: Space.xs),
-              child: _buildQuietLeaveButton(
-                context,
-                canHost: canHost,
-                onStage: session.onStage,
-                onLeaveStage: controller.leaveStage,
-              ),
-            ),
-          ],
-        ),
+        appBar: header,
         body: SafeArea(
           child: Row(
             children: [
@@ -675,33 +649,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     // Short landscape (>= 576px wide & <= 500px high): stage & chat side by side.
     if (isShortLandscape) {
       return Scaffold(
-        appBar: AppBar(
-          toolbarHeight: RoomHeaderTitle.toolbarHeight(context),
-          titleSpacing: Space.xs,
-          leading: IconButton(
-            tooltip: context.l.minimize,
-            icon: const Icon(Icons.keyboard_arrow_down_rounded),
-            onPressed: () =>
-                context.canPop() ? context.pop() : context.go('/rooms'),
-          ),
-          title: RoomHeaderTitle(
-            title: room.title,
-            language: room.language,
-            count: room.count,
-            demo: true,
-          ),
-          actions: [
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: Space.xs),
-              child: _buildQuietLeaveButton(
-                context,
-                canHost: canHost,
-                onStage: session.onStage,
-                onLeaveStage: controller.leaveStage,
-              ),
-            ),
-          ],
-        ),
+        appBar: header,
         body: SafeArea(
           child: Column(
             children: [
@@ -748,33 +696,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
 
     // Mobile portrait (< 768px): full-width Ocean-toned capsule dock + Leave in room header.
     return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: RoomHeaderTitle.toolbarHeight(context),
-        titleSpacing: Space.xs,
-        leading: IconButton(
-          tooltip: context.l.minimize,
-          icon: const Icon(Icons.keyboard_arrow_down_rounded),
-          onPressed: () =>
-              context.canPop() ? context.pop() : context.go('/rooms'),
-        ),
-        title: RoomHeaderTitle(
-          title: room.title,
-          language: room.language,
-          count: room.count,
-          demo: true,
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: Space.xs),
-            child: _buildQuietLeaveButton(
-              context,
-              canHost: canHost,
-              onStage: session.onStage,
-              onLeaveStage: controller.leaveStage,
-            ),
-          ),
-        ],
-      ),
+      appBar: header,
       body: SafeArea(
         child: Stack(
           children: [

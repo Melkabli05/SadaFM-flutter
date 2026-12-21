@@ -36,6 +36,102 @@ class RoomContextHeader extends StatelessWidget {
   );
 }
 
+/// One compact header layout for live rooms and the offline demo.
+AppBar roomHeaderBar(
+  BuildContext context, {
+  required Widget title,
+  required VoidCallback onMinimize,
+  required List<Widget> actions,
+}) => AppBar(
+  toolbarHeight: RoomHeaderTitle.toolbarHeight(context),
+  leadingWidth: 56,
+  titleSpacing: Space.xs,
+  centerTitle: false,
+  title: title,
+  leading: Padding(
+    padding: const EdgeInsetsDirectional.only(start: Space.xs),
+    child: RoomHeaderButton(
+      key: const ValueKey('room-header-minimize'),
+      kind: RoomHeaderAction.minimize,
+      onPressed: onMinimize,
+    ),
+  ),
+  actionsPadding: const EdgeInsetsDirectional.only(end: Space.xs),
+  actions: [
+    for (var index = 0; index < actions.length; index++) ...[
+      if (index > 0) const SizedBox(width: Space.xxs),
+      actions[index],
+    ],
+  ],
+);
+
+bool roomHeaderShowsStandings(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= 420 &&
+    !SadaLayout.stacksForLargeText(context);
+
+enum RoomHeaderAction { minimize, invite, standings, leave }
+
+class RoomHeaderButton extends StatelessWidget {
+  const RoomHeaderButton({
+    required this.kind,
+    required this.onPressed,
+    super.key,
+  });
+
+  final RoomHeaderAction kind;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final ocean = SadaAccent.ocean.colors(colors);
+    final coral = SadaAccent.coral.colors(colors);
+    final (label, icon, surface, ink, shape) = switch (kind) {
+      RoomHeaderAction.minimize => (
+        context.l.minimize,
+        Icons.keyboard_arrow_down_rounded,
+        colors.surfaceContainer,
+        ocean.ink,
+        SadaShapes.pill,
+      ),
+      RoomHeaderAction.invite => (
+        context.l.inviteSomeone,
+        Icons.person_add_alt_1_outlined,
+        coral.container,
+        coral.onContainer,
+        SadaShapes.large,
+      ),
+      RoomHeaderAction.standings => (
+        context.l.roomStandings,
+        Icons.leaderboard_outlined,
+        colors.surfaceContainer,
+        colors.onSurfaceVariant,
+        SadaShapes.pill,
+      ),
+      RoomHeaderAction.leave => (
+        context.l.leave,
+        Icons.call_end_outlined,
+        colors.surfaceContainerHigh,
+        colors.onSurfaceVariant,
+        SadaShapes.large,
+      ),
+    };
+    return Center(
+      child: IconButton.filledTonal(
+        tooltip: label,
+        onPressed: onPressed,
+        icon: Icon(icon, size: 22),
+        style: IconButton.styleFrom(
+          backgroundColor: surface,
+          foregroundColor: ink,
+          minimumSize: const Size.square(Space.xxxxl),
+          animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+        ).copyWith(shape: SadaShapes.press(context, rest: shape)),
+      ),
+    );
+  }
+}
+
 /// The room identity shares one compact title stack with its session metadata.
 class RoomHeaderTitle extends StatelessWidget {
   const RoomHeaderTitle({
@@ -57,7 +153,7 @@ class RoomHeaderTitle extends StatelessWidget {
 
   static double toolbarHeight(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    return (scaler.scale(22) * 1.25 + scaler.scale(12) * 1.4 + Space.sm)
+    return (scaler.scale(24) * 1.12 + scaler.scale(12) * 1.4 + Space.md)
         .clamp(56.0, double.infinity)
         .toDouble();
   }
@@ -66,13 +162,24 @@ class RoomHeaderTitle extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: Space.xxs,
     children: [
       Semantics(
+        header: true,
         container: true,
         label: connectionAnnouncement ?? title,
         liveRegion: connectionAnnouncement != null,
         excludeSemantics: true,
-        child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        child: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.text.headlineSmall?.copyWith(
+            color: context.colors.onSurface,
+            fontWeight: FontWeight.w700,
+            height: 1.12,
+          ),
+        ),
       ),
       status ??
           Text.rich(
@@ -83,7 +190,13 @@ class RoomHeaderTitle extends StatelessWidget {
                     text: '${context.l.demoPreview} · ',
                     semanticsLabel: '${context.l.demo}. ',
                   ),
-                TextSpan(text: languageLabel(context, language)),
+                TextSpan(
+                  text: languageLabel(context, language),
+                  style: TextStyle(
+                    color: context.colors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const TextSpan(text: ' · '),
                 TextSpan(text: context.l.roomAttendance(count)),
               ],

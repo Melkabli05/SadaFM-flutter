@@ -199,6 +199,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               ? () => _inviteSomeone(context, voice, myId)
               : null,
         ),
+      if (!joined.standings.isEmpty &&
+          (keyboardOpen || !roomHeaderShowsStandings(context)))
+        (
+          label: context.l.roomStandings,
+          icon: Icons.leaderboard_outlined,
+          onPressed: () => showRoomStandings(context, voice, myId),
+        ),
       if (joined.role == 'HOST')
         (
           label: context.l.roomSettings,
@@ -439,15 +446,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
             }
           },
           child: Scaffold(
-            appBar: AppBar(
-              toolbarHeight: RoomHeaderTitle.toolbarHeight(context),
-              titleSpacing: Space.xs,
-              leading: IconButton(
-                tooltip: context.l.minimize,
-                icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                onPressed: () =>
-                    context.canPop() ? context.pop() : context.go('/rooms'),
-              ),
+            appBar: roomHeaderBar(
+              context,
+              onMinimize: () =>
+                  context.canPop() ? context.pop() : context.go('/rooms'),
               title: RoomHeaderTitle(
                 title: room.title,
                 language: room.language,
@@ -466,15 +468,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               ),
               actions: [
                 if (isHere && voice.connected && !keyboardOpen)
-                  IconButton.filledTonal(
+                  RoomHeaderButton(
                     key: const ValueKey('room-header-invite'),
-                    tooltip: context.l.inviteSomeone,
-                    style: IconButton.styleFrom(
-                      backgroundColor: context.colors.secondaryContainer,
-                      foregroundColor: context.colors.onSecondaryContainer,
-                      minimumSize: const Size.square(Space.xxxxl),
-                    ),
-                    icon: const Icon(Icons.person_add_alt_1_outlined),
+                    kind: RoomHeaderAction.invite,
                     onPressed: voice.fresh && !voice.busy
                         ? () => _inviteSomeone(context, voice, myId)
                         : null,
@@ -482,22 +478,17 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                 if (isHere &&
                     joined != null &&
                     !joined.standings.isEmpty &&
-                    !keyboardOpen)
-                  IconButton(
-                    tooltip: context.l.roomStandings,
-                    icon: const Icon(Icons.leaderboard_outlined),
+                    !keyboardOpen &&
+                    roomHeaderShowsStandings(context))
+                  RoomHeaderButton(
+                    key: const ValueKey('room-header-standings'),
+                    kind: RoomHeaderAction.standings,
                     onPressed: () => showRoomStandings(context, voice, myId),
                   ),
                 if (isHere && joined != null)
-                  IconButton.filledTonal(
+                  RoomHeaderButton(
                     key: const ValueKey('room-toolbar-leave'),
-                    tooltip: context.l.leave,
-                    style: IconButton.styleFrom(
-                      backgroundColor: context.colors.surfaceContainerHigh,
-                      foregroundColor: context.colors.onSurfaceVariant,
-                      minimumSize: const Size.square(Space.xxxxl),
-                    ),
-                    icon: const Icon(Icons.call_end_outlined),
+                    kind: RoomHeaderAction.leave,
                     onPressed: voice.busy
                         ? null
                         : () => unawaited(leaveLiveRoom(context, voice, myId)),
