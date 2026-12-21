@@ -185,7 +185,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         maxVisibleComments: fullComments ? null : 1,
         expandedComments: fullComments,
         showPoll: !commentsFocus,
-        showContext: !typing && !activityFocus,
+        showContext: !widget.keyboardOpen && !activityFocus,
         commentsFocused: focus == LiveRoomFocus.comments,
         onToggleCommentsFocus: widget.keyboardOpen
             ? null
@@ -195,7 +195,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
                     : LiveRoomFocus.comments,
               ),
         nativeLanguage: widget.nativeLanguage,
-        onReplySelected: widget.onReplySelected,
+        onReplySelected: room.chatMuted ? null : widget.onReplySelected,
       );
 
       Widget activityPane() => Column(

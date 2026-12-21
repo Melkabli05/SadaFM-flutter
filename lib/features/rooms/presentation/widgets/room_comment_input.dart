@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -14,6 +15,7 @@ class RoomCommentInput extends StatelessWidget {
     this.focusNode,
     this.attachmentAction,
     this.inDock = false,
+    this.compact = false,
     super.key,
   });
 
@@ -23,7 +25,7 @@ class RoomCommentInput extends StatelessWidget {
   final VoidCallback? onSend;
   final FocusNode? focusNode;
   final Widget? attachmentAction;
-  final bool inDock;
+  final bool inDock, compact;
 
   @override
   Widget build(BuildContext context) =>
@@ -33,15 +35,18 @@ class RoomCommentInput extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
-              child: Semantics(
-                label: context.l.roomWriteComment,
+              child: RoomCommentShortcuts(
+                controller: controller,
+                onSend: onSend,
+                compact: compact,
+
                 child: TextField(
                   key: fieldKey,
                   controller: controller,
                   focusNode: focusNode,
                   maxLength: roomCommentLimit,
                   minLines: 1,
-                  maxLines: 3,
+                  maxLines: compact ? 2 : 3,
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.newline,
                   textAlignVertical: TextAlignVertical.center,
@@ -96,4 +101,101 @@ class RoomCommentInput extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// Enter adds a line. An explicit keyboard shortcut sends instead, without
+/// submitting partially composed text from an input method.
+class RoomCommentShortcuts extends StatelessWidget {
+  const RoomCommentShortcuts({
+    required this.controller,
+    required this.onSend,
+    required this.child,
+    this.compact = false,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final VoidCallback? onSend;
+  final Widget child;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    void send() {
+      final draft = controller.value;
+      final composing =
+          draft.isComposingRangeValid && !draft.composing.isCollapsed;
+      if (!composing && draft.text.trim().isNotEmpty) onSend?.call();
+    }
+
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.enter, control: true): send,
+        const SingleActivator(LogicalKeyboardKey.enter, meta: true): send,
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            FocusManager.instance.primaryFocus?.unfocus(),
+      },
+      child: Semantics(
+        label: context.l.roomComments,
+        child: ConstrainedBox(
+          constraints: compact
+              ? const BoxConstraints(maxHeight: 84)
+              : const BoxConstraints(),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Compact and dismissible without stealing the text field's draft.
+class RoomCommentReplyBanner extends StatelessWidget {
+  const RoomCommentReplyBanner({
+    required this.preview,
+    required this.onClear,
+    this.compact = false,
+    super.key,
+  });
+
+  final String preview;
+  final VoidCallback? onClear;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsetsDirectional.only(start: Space.sm),
+    decoration: BoxDecoration(
+      color: context.colors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(SadaRadii.medium),
+      border: BorderDirectional(
+        start: BorderSide(color: context.colors.primary, width: 3),
+      ),
+    ),
+    child: Row(
+      spacing: Space.xs,
+      children: [
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              context.l.replyingTo(preview),
+              maxLines: compact ? 1 : 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.bodySmall,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: context.l.clearReply,
+          onPressed: onClear,
+          constraints: const BoxConstraints.tightFor(
+            width: Space.xxxxl,
+            height: Space.xxxxl,
+          ),
+          icon: const Icon(Icons.close),
+        ),
+      ],
+    ),
+  );
 }

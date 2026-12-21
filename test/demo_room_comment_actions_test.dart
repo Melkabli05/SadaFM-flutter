@@ -74,7 +74,7 @@ void main() {
         tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
         isTrue,
       );
-      await tester.tap(find.byTooltip('Close'));
+      await tester.tap(find.byTooltip('Clear reply'));
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
 

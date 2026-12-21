@@ -151,7 +151,22 @@ class _RoomCommentGestureState extends State<RoomCommentGesture> {
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(SadaRadii.commentBubble),
               ),
-              child: widget.child,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: widget.child),
+                  IconButton(
+                    tooltip: context.l.commentActions,
+                    constraints: const BoxConstraints.tightFor(
+                      width: Space.xxxxl,
+                      height: Space.xxxxl,
+                    ),
+                    onPressed: widget.onOpenActions,
+                    icon: const Icon(Icons.more_horiz, size: 20),
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
           ],
         ),

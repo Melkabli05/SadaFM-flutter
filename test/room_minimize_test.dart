@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -136,6 +137,89 @@ Widget _roomApp({
 );
 
 void main() {
+  testWidgets(
+    'room reply, draft and comment viewport survive keyboard resize',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 650);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetViewInsets);
+      final api = ApiClient(
+        origin: Uri.https('rooms.test'),
+        client: MockClient(
+          (_) async => http.Response(jsonEncode(_roomJson()), 200),
+        ),
+        accessToken: () async => 'token',
+      );
+      addTearDown(api.client.close);
+      final voice = _ConnectedVoice(RoomApi(api))
+        ..roomId = 'room'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(
+          _joinedRoomJson(comments: List.generate(12, _commentJson)),
+        );
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(
+        _roomApp(
+          api: api,
+          voice: voice,
+          locale: const Locale('ar'),
+          textScale: 2,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final field = find.byKey(const ValueKey('room-comment-composer-room'));
+      final labels = AppLocalizations.of(tester.element(field))!;
+      final more = find.byTooltip(labels.commentActions).hitTestable().first;
+      expect(tester.getSize(more).shortestSide, greaterThanOrEqualTo(48));
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(labels.reply));
+      await tester.pumpAndSettle();
+
+      final state = tester.state(find.byType(RoomCommentComposer));
+      final focus = tester.widget<TextField>(field).focusNode!;
+      expect(focus.hasFocus, isTrue);
+      const draft = 'السطر الأول من التعليق\nالسطر الثاني من التعليق';
+      await tester.enterText(field, draft);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pump();
+      final send = find.byKey(const ValueKey('room-send-comment'));
+      final feed = find.byKey(const PageStorageKey('room-comments-room'));
+      expect(tester.getRect(send).bottom, lessThanOrEqualTo(350));
+      expect(tester.getSize(feed).height, greaterThanOrEqualTo(48));
+      expect(tester.getSize(send).shortestSide, greaterThanOrEqualTo(48));
+
+      await tester.drag(feed, const Offset(0, 120));
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isTrue);
+      expect(voice.draft, draft);
+
+      tester.view.physicalSize = const Size(640, 420);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 204);
+      await tester.pumpAndSettle();
+      expect(tester.state(find.byType(RoomCommentComposer)), same(state));
+      expect(tester.getRect(send).bottom, lessThanOrEqualTo(216));
+      expect(tester.getSize(feed).height, greaterThanOrEqualTo(48));
+      expect(focus.hasFocus, isTrue);
+      expect(voice.draftReplyTo, isNotNull);
+
+      final clear = find.byTooltip(labels.clearReply);
+      expect(tester.getSize(clear).shortestSide, greaterThanOrEqualTo(48));
+      await tester.tap(clear);
+      await tester.pumpAndSettle();
+      expect(voice.draftReplyTo, isNull);
+      expect(voice.draft, draft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      expect(voice.draft, draft);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'room focus changes presentation without changing the voice session or draft',
     (tester) async {

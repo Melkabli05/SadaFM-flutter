@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -8,8 +6,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_i
 
 /// Single Ocean-toned capsule dock for mobile live voice rooms (< 768px):
 /// - Start: icon-only mic toggle (speakers) or Raise hand / Join stage (listeners)
-/// - Middle: lighter inset message field with `GIF` & room reactions (drops to a
-///   slim sub-row when the draft wraps on <= 480px screens)
+/// - Middle: lighter inset message field with tools that fit the available width
 /// - End: one slot that shows **Games** on empty draft and **Send** with text
 ///   (keeping keyboard focus on direct Send tap)
 class LiveRoomDock extends StatefulWidget {
@@ -34,6 +31,7 @@ class LiveRoomDock extends StatefulWidget {
     this.participationOverride,
     this.showStartAction = true,
     this.handOnly = false,
+    this.keyboardOpen = false,
     super.key,
   });
 
@@ -55,7 +53,7 @@ class LiveRoomDock extends StatefulWidget {
   final String? chatMutedReason;
   final Widget? contextBanner, participationOverride;
   final bool showStartAction;
-  final bool handOnly;
+  final bool handOnly, keyboardOpen;
 
   @override
   State<LiveRoomDock> createState() => _LiveRoomDockState();
@@ -65,13 +63,11 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
   final _internalFocusNode = FocusNode(debugLabel: 'Live room composer');
   FocusNode get _focusNode => widget.focusNode ?? _internalFocusNode;
   bool _focused = false;
-  bool _keepToolsBelow = false;
 
   @override
   void initState() {
     super.initState();
     _focusNode.addListener(_onFocusChanged);
-    widget.controller.addListener(_onDraftChanged);
   }
 
   void _onFocusChanged() {
@@ -80,39 +76,22 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
     }
   }
 
-  void _onDraftChanged() {
-    if (widget.controller.text.isEmpty && _keepToolsBelow) {
-      setState(() => _keepToolsBelow = false);
-    }
-  }
-
   @override
   void dispose() {
-    widget.controller.removeListener(_onDraftChanged);
     _focusNode.removeListener(_onFocusChanged);
     _internalFocusNode.dispose();
     super.dispose();
   }
 
-  bool _wraps(String text, double width, TextStyle? style) {
-    if (width > 480 || text.isEmpty) return false;
-    if (text.contains('\n')) return true;
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: Directionality.of(context),
-      maxLines: 1,
-    )..layout(maxWidth: math.max(48, width - 196));
-    final didWrap = painter.didExceedMaxLines;
-    painter.dispose();
-    return didWrap;
-  }
-
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) => _layout(context, bounds.maxWidth),
+  );
+
+  Widget _layout(BuildContext context, double availableWidth) {
     final colors = context.colors;
     final ocean = SadaAccent.ocean.colors(colors);
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final veryNarrow = screenWidth <= 384;
+    final veryNarrow = availableWidth <= 384;
     final reduceMotion = SadaMotion.shouldReduceMotion(context);
     final chatMuted = widget.chatMutedReason != null;
 
@@ -211,37 +190,37 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
           valueListenable: widget.controller,
           builder: (context, value, _) {
             final hasText = value.text.trim().isNotEmpty;
-            final wrapsNow = _wraps(
-              value.text,
-              screenWidth,
-              context.text.bodyMedium,
-            );
-            if (wrapsNow && !_keepToolsBelow) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (mounted && !_keepToolsBelow) {
-                  setState(() => _keepToolsBelow = true);
-                }
-              });
-            }
-            final toolsBelow = _keepToolsBelow || wrapsNow;
+            final toolCount =
+                (widget.onOpenGif == null ? 0 : 1) +
+                (widget.onOpenReactions == null ? 0 : 1);
+            final minimumEditor =
+                MediaQuery.textScalerOf(context).scale(14) * 8;
+            final toolsBelow =
+                toolCount > 0 &&
+                availableWidth < minimumEditor + 48 * toolCount + 116;
 
             final inlineTools = Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (widget.onOpenGif case final openGif?)
-                  TextButton(
-                    onPressed: chatMuted ? null : openGif,
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      foregroundColor: ocean.ink,
-                    ),
-                    child: Text(
-                      context.l.gif,
-                      style: context.text.labelLarge?.copyWith(
-                        color: chatMuted ? colors.onSurfaceVariant : ocean.ink,
-                        fontWeight: FontWeight.w600,
+                  Tooltip(
+                    message: context.l.openGifs,
+                    child: TextButton(
+                      onPressed: chatMuted ? null : openGif,
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        foregroundColor: ocean.ink,
+                      ),
+                      child: Text(
+                        context.l.gif,
+                        style: context.text.labelLarge?.copyWith(
+                          color: chatMuted
+                              ? colors.onSurfaceVariant
+                              : ocean.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
@@ -337,34 +316,43 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Expanded(
-                                child: TextField(
-                                  key: widget.fieldKey,
+                                child: RoomCommentShortcuts(
                                   controller: widget.controller,
-                                  focusNode: _focusNode,
-                                  enabled: !chatMuted,
-                                  minLines: 1,
-                                  maxLines: 3,
-                                  maxLength: roomCommentLimit,
-                                  textCapitalization:
-                                      TextCapitalization.sentences,
-                                  textInputAction: TextInputAction.newline,
-                                  onChanged: widget.onChanged,
-                                  decoration: InputDecoration(
-                                    hintText: chatMuted
-                                        ? widget.chatMutedReason
-                                        : context.l.roomWriteComment,
-                                    hintMaxLines: 1,
-                                    counterText: '',
-                                    isDense: true,
-                                    filled: false,
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    contentPadding: EdgeInsets.fromLTRB(
-                                      Space.md,
-                                      12,
-                                      toolsBelow ? Space.md : 0,
-                                      toolsBelow ? 6 : 12,
+                                  compact: widget.keyboardOpen,
+                                  onSend: chatMuted ? null : widget.onSend,
+                                  child: TextField(
+                                    key: widget.fieldKey,
+                                    controller: widget.controller,
+                                    focusNode: _focusNode,
+                                    enabled: !chatMuted,
+                                    minLines: 1,
+                                    maxLines: widget.keyboardOpen ? 2 : 3,
+                                    maxLength: roomCommentLimit,
+                                    textCapitalization:
+                                        TextCapitalization.sentences,
+                                    textInputAction: TextInputAction.newline,
+                                    onChanged: widget.onChanged,
+                                    decoration: InputDecoration(
+                                      hintText: chatMuted
+                                          ? widget.chatMutedReason
+                                          : context.l.roomWriteComment,
+                                      hintMaxLines: 1,
+                                      counterText: '',
+                                      isDense: true,
+                                      filled: false,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      constraints: const BoxConstraints(
+                                        minHeight: 48,
+                                      ),
+                                      contentPadding:
+                                          EdgeInsetsDirectional.fromSTEB(
+                                            Space.md,
+                                            12,
+                                            toolsBelow ? Space.md : 0,
+                                            toolsBelow ? 6 : 12,
+                                          ),
                                     ),
                                   ),
                                 ),
@@ -374,8 +362,8 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                           ),
                           if (toolsBelow)
                             Padding(
-                              padding: const EdgeInsets.only(
-                                right: 4,
+                              padding: const EdgeInsetsDirectional.only(
+                                end: 4,
                                 bottom: 2,
                               ),
                               child: Align(

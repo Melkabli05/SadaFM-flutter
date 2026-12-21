@@ -208,7 +208,9 @@ void main() {
     await tester.enterText(composer, '  @no');
     await tester.pumpAndSettle();
     expect(find.text('Nora'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ActionChip, 'Nora'));
+    final suggestion = find.widgetWithText(TextButton, 'Nora');
+    expect(tester.getSize(suggestion).shortestSide, greaterThanOrEqualTo(48));
+    await tester.tap(suggestion);
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(composer).controller!.text, '  @nora ');
     expect(voice.draftMentions.single.offset, 2);

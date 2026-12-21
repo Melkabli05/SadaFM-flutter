@@ -412,6 +412,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final isWide = size.width >= 768;
     final isShortLandscape = size.width >= 576 && size.height <= 500;
+    final tightKeyboard = !roomHeaderFitsWithKeyboard(context);
     final compactStage =
         !isWide &&
         (size.height <= 800 || SadaLayout.stacksForLargeText(context));
@@ -521,21 +522,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final reply = byId[replyToId];
     final replyBanner = reply == null
         ? const SizedBox.shrink()
-        : ListTile(
-            visualDensity: VisualDensity.compact,
-            leading: const Icon(Icons.reply),
-            title: Text(
-              context.l.replyingTo(
-                reply.gif == null ? reply.text : context.l.gif,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: IconButton(
-              tooltip: context.l.close,
-              onPressed: () => setState(() => replyToId = null),
-              icon: const Icon(Icons.close),
-            ),
+        : RoomCommentReplyBanner(
+            preview: reply.gif == null ? reply.text : context.l.gif,
+            compact: keyboard,
+            onClear: () => setState(() => replyToId = null),
           );
     final commentsList = [
       if (visibleComments.isEmpty)
@@ -561,6 +551,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     Widget commentsPane() => ListView(
       key: const ValueKey('preview-room-comments-scroll'),
       controller: commentsScroll,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
       padding: const EdgeInsets.symmetric(horizontal: Space.md),
       children: commentsList,
     );
@@ -585,7 +576,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: Space.xs,
               children: [
-                if (showCommentsInline)
+                if (showCommentsInline && !keyboard)
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
                     child: TextButton(
@@ -610,6 +601,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   onToggleHand: controller.raiseHand,
                   showStartAction: true,
                   handOnly: keyboard,
+                  keyboardOpen: keyboard,
                   contextBanner: stageBanner,
                   participationOverride: stageAction == null
                       ? null
@@ -665,7 +657,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       final ocean = SadaAccent.ocean.colors(context.colors);
       final isLive = session.onStage && !session.muted;
       return Scaffold(
-        appBar: header,
+        appBar: tightKeyboard ? null : header,
         body: SafeArea(
           child: Row(
             children: [
@@ -673,7 +665,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 flex: 3,
                 child: Column(
                   children: [
-                    Expanded(child: stagePane),
+                    Expanded(
+                      child: keyboard ? const SizedBox.shrink() : stagePane,
+                    ),
                     Material(
                       color: ocean.container,
                       child: Padding(
@@ -757,18 +751,19 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 flex: 2,
                 child: Column(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Space.md,
-                        vertical: Space.xs,
+                    if (!keyboard)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.md,
+                          vertical: Space.xs,
+                        ),
+                        child: _buildDiscussionHeader(
+                          context,
+                          hasActivity: hasActivity,
+                        ),
                       ),
-                      child: _buildDiscussionHeader(
-                        context,
-                        hasActivity: hasActivity,
-                      ),
-                    ),
                     Expanded(
-                      child: commentsVisible || !hasActivity
+                      child: keyboard || commentsVisible || !hasActivity
                           ? commentsPane()
                           : const SizedBox.shrink(),
                     ),
@@ -777,6 +772,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       padding: const EdgeInsets.all(Space.sm),
                       child: RoomCommentInput(
                         focusNode: commentFocus,
+                        compact: keyboard,
                         fieldKey: ValueKey('preview-room-comment-${room.id}'),
                         controller: draft,
                         onChanged: controller.saveDraft,
@@ -795,29 +791,32 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     // Short landscape (>= 576px wide & <= 500px high): stage & chat side by side.
     if (isShortLandscape) {
       return Scaffold(
-        appBar: header,
+        appBar: tightKeyboard ? null : header,
         body: SafeArea(
           child: Column(
             children: [
               Expanded(
                 child: Row(
                   children: [
-                    Expanded(child: stagePane),
-                    const VerticalDivider(width: 1),
+                    if (!keyboard) ...[
+                      Expanded(child: stagePane),
+                      const VerticalDivider(width: 1),
+                    ],
                     Expanded(
                       child: Column(
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: Space.sm,
+                          if (!keyboard)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Space.sm,
+                              ),
+                              child: _buildDiscussionHeader(
+                                context,
+                                hasActivity: hasActivity,
+                              ),
                             ),
-                            child: _buildDiscussionHeader(
-                              context,
-                              hasActivity: hasActivity,
-                            ),
-                          ),
                           Expanded(
-                            child: commentsVisible || !hasActivity
+                            child: keyboard || commentsVisible || !hasActivity
                                 ? commentsPane()
                                 : const SizedBox.shrink(),
                           ),
@@ -836,7 +835,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
 
     // Mobile portrait (< 768px): full-width Ocean-toned capsule dock + Leave in room header.
     return Scaffold(
-      appBar: header,
+      appBar: tightKeyboard ? null : header,
       body: SafeArea(
         child: Stack(
           children: [
@@ -868,7 +867,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                     )
                                   : stageSummary,
                             ),
-                          if (hasActivity)
+                          if (hasActivity && !keyboard)
                             Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: Space.md,
@@ -879,7 +878,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                               ),
                             ),
                           Expanded(
-                            child: commentsVisible || !hasActivity
+                            child: keyboard || commentsVisible || !hasActivity
                                 ? commentsPane()
                                 : const SizedBox.shrink(),
                           ),

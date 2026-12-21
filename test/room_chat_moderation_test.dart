@@ -560,7 +560,7 @@ void main() {
       ),
     );
 
-    expect(find.byTooltip('Comment actions'), findsNothing);
+    expect(find.byTooltip('Comment actions'), findsOneWidget);
     expect(find.byTooltip('Set topic'), findsNothing);
     await tester.longPress(find.text('Good morning'));
     await tester.pumpAndSettle();

@@ -34,6 +34,7 @@ class StageActions extends StatelessWidget {
     required this.activityAction,
     this.secondaryActions = const [],
     this.compact = false,
+    this.inlineWhileCompact = false,
     this.composer,
     this.presentMoreSheet,
     super.key,
@@ -59,7 +60,7 @@ class StageActions extends StatelessWidget {
   final Widget reactionAction;
   final Widget activityAction;
   final List<RoomToolbarAction> secondaryActions;
-  final bool compact;
+  final bool compact, inlineWhileCompact;
   final Widget? composer;
   final Future<VoidCallback?> Function(BuildContext, WidgetBuilder)?
   presentMoreSheet;
@@ -206,10 +207,10 @@ class StageActions extends StatelessWidget {
         if (entry != null)
           LayoutBuilder(
             builder: (context, bounds) {
-              final inline =
-                  !compact &&
-                  bounds.maxWidth >= 500 &&
-                  MediaQuery.textScalerOf(context).scale(16) <= 19;
+              final inline = compact
+                  ? inlineWhileCompact && bounds.maxWidth >= 480
+                  : bounds.maxWidth >= 500 &&
+                        MediaQuery.textScalerOf(context).scale(16) <= 19;
               final showLabel =
                   !compact &&
                   isListener &&

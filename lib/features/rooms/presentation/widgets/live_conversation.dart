@@ -358,6 +358,7 @@ class RoomCommentComposer extends StatefulWidget {
     this.replyTo,
     this.onClearReply,
     this.focusNode,
+    this.keyboardOpen = false,
     super.key,
   });
 
@@ -371,6 +372,7 @@ class RoomCommentComposer extends StatefulWidget {
   final RoomMessage? replyTo;
   final VoidCallback? onClearReply;
   final FocusNode? focusNode;
+  final bool keyboardOpen;
 
   @override
   State<RoomCommentComposer> createState() => _RoomCommentComposerState();
@@ -457,6 +459,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
     final token = '@$display ';
     final old = _controller.text;
     final next = old.replaceRange(active.start, active.end, token);
+    if (next.characters.length > roomCommentLimit) return;
     final delta = token.length - (active.end - active.start);
     _mentions = [
       for (final mention in _mentions)
@@ -485,6 +488,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
       text: next,
       selection: TextSelection.collapsed(offset: active.start + token.length),
     );
+    widget.focusNode?.requestFocus();
     setState(() {});
   }
 
@@ -615,75 +619,47 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (mentionSuggestions.isNotEmpty)
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.only(bottom: Space.xs),
-            padding: const EdgeInsets.all(Space.xs),
-            decoration: BoxDecoration(
-              color: context.colors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(SadaRadii.large),
-            ),
-            child: Wrap(
-              spacing: Space.xs,
-              runSpacing: Space.xs,
-              children: [
-                for (final participant in mentionSuggestions)
-                  ActionChip(
-                    avatar: PersonAvatar(
-                      participant.name ?? context.l.participant,
-                      radius: 12,
-                      imageUrl: participant.avatarUrl,
-                      imageOrigin: widget.imageOrigin,
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.xs),
+            child: SingleChildScrollView(
+              key: const ValueKey('room-mention-suggestions'),
+              scrollDirection: Axis.horizontal,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+              child: Row(
+                spacing: Space.xs,
+                children: [
+                  for (final participant in mentionSuggestions)
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size.square(Space.xxxxl),
+                      ),
+                      onPressed: () => _selectMention(participant),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 184),
+                        child: Text(
+                          participant.name ?? context.l.participant,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ),
-                    label: Text(
-                      participant.name ?? context.l.participant,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onPressed: () => _selectMention(participant),
-                  ),
-              ],
-            ),
-          ),
-        if (widget.replyTo != null)
-          Container(
-            margin: const EdgeInsets.only(bottom: Space.xs),
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              Space.sm,
-              Space.xs,
-              Space.xs,
-              Space.xs,
-            ),
-            decoration: BoxDecoration(
-              color: context.colors.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(SadaRadii.medium),
-              border: BorderDirectional(
-                start: BorderSide(color: context.colors.primary, width: 3),
+                ],
               ),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    context.l.replyingTo(
-                      roomCommentPreview(context, widget.replyTo!),
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.bodySmall,
-                  ),
-                ),
-                IconButton(
-                  tooltip: context.l.clearReply,
-                  onPressed: widget.onClearReply,
-                  icon: const Icon(Icons.close),
-                ),
-              ],
+          ),
+        if (widget.replyTo case final reply?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.xs),
+            child: RoomCommentReplyBanner(
+              preview: roomCommentPreview(context, reply),
+              compact: widget.keyboardOpen,
+              onClear: widget.onClearReply,
             ),
           ),
         RoomCommentInput(
           fieldKey: ValueKey('room-comment-composer-${widget.room.room.id}'),
           inDock: true,
+          compact: widget.keyboardOpen,
           controller: _controller,
           focusNode: widget.focusNode,
           onChanged: _onDraftChanged,

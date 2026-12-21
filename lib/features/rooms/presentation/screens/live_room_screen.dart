@@ -143,6 +143,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     room: joined,
     currentUserId: myId,
     compact: keyboardOpen,
+    inlineWhileCompact: keyboardOpen,
     composer: composer,
     canAct: voice.fresh && !voice.busy,
     microphoneOn: voice.micOn,
@@ -434,7 +435,68 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         }
         final connectionStatus = _connectionStatus(context, voice, room.title);
         final connectionLabel = _connectionLabel(context, voice);
-        final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+        final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+        final keyboardOpen = keyboardInset > 0;
+        final tightKeyboard = !roomHeaderFitsWithKeyboard(context);
+        final dock = joined != null && voice.connected
+            ? Material(
+                color: context.colors.surfaceContainerLow,
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: SadaBreakpoints.contentMaxWidth + 2 * Space.lg,
+                    ),
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.fromSTEB(
+                        Space.lg,
+                        keyboardOpen ? Space.xs : Space.sm,
+                        Space.lg,
+                        keyboardOpen ? Space.xs : Space.sm,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!keyboardOpen) RoomReactionBursts(voice),
+                          _buildStageActions(
+                            context,
+                            voice,
+                            joined,
+                            myId,
+                            keyboardOpen: keyboardOpen,
+                            composer: KeyedSubtree(
+                              key: _commentComposerKey,
+                              child: RoomCommentComposer(
+                                key: ValueKey(
+                                  'room-composer-${joined.room.id}',
+                                ),
+                                voice: voice,
+                                room: joined,
+                                myId: myId,
+                                nativeLanguage: profile.value!.nativeLanguage,
+                                participants: [
+                                  ...joined.speakers,
+                                  ...joined.audience,
+                                ],
+                                imageOrigin: imageOrigin,
+                                gifApiKey: configuration.klipyApiKey,
+                                focusNode: _commentFocusNode,
+                                keyboardOpen: keyboardOpen,
+                                replyTo: replyTo,
+                                onClearReply: () {
+                                  voice.draftReplyTo = null;
+                                  setState(() => _replyTo = null);
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            : null;
         return PopScope<Object?>(
           canPop: !keyboardOpen && _focus == LiveRoomFocus.conversation,
           onPopInvokedWithResult: (didPop, _) {
@@ -446,74 +508,86 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
             }
           },
           child: Scaffold(
-            appBar: roomHeaderBar(
-              context,
-              onMinimize: () =>
-                  context.canPop() ? context.pop() : context.go('/rooms'),
-              title: RoomHeaderTitle(
-                title: room.title,
-                language: room.language,
-                count: joined != null && isHere
-                    ? joined.speakers.length + joined.audienceCount
-                    : room.count,
-                connectionAnnouncement: connectionStatus,
-                status: connectionLabel != null && !voice.connected
-                    ? SadaStatusCue(
-                        icon: Icons.sync,
-                        label: connectionLabel,
-                        maxLines: 1,
-                        color: context.colors.onSurfaceVariant,
-                      )
-                    : null,
-              ),
-              actions: [
-                if (isHere && voice.connected && !keyboardOpen)
-                  RoomHeaderButton(
-                    key: const ValueKey('room-header-invite'),
-                    kind: RoomHeaderAction.invite,
-                    onPressed: voice.fresh && !voice.busy
-                        ? () => _inviteSomeone(context, voice, myId)
-                        : null,
+            appBar: tightKeyboard
+                ? null
+                : roomHeaderBar(
+                    context,
+                    onMinimize: () =>
+                        context.canPop() ? context.pop() : context.go('/rooms'),
+                    title: RoomHeaderTitle(
+                      title: room.title,
+                      language: room.language,
+                      count: joined != null && isHere
+                          ? joined.speakers.length + joined.audienceCount
+                          : room.count,
+                      connectionAnnouncement: connectionStatus,
+                      status: connectionLabel != null && !voice.connected
+                          ? SadaStatusCue(
+                              icon: Icons.sync,
+                              label: connectionLabel,
+                              maxLines: 1,
+                              color: context.colors.onSurfaceVariant,
+                            )
+                          : null,
+                    ),
+                    actions: [
+                      if (isHere && voice.connected && !keyboardOpen)
+                        RoomHeaderButton(
+                          key: const ValueKey('room-header-invite'),
+                          kind: RoomHeaderAction.invite,
+                          onPressed: voice.fresh && !voice.busy
+                              ? () => _inviteSomeone(context, voice, myId)
+                              : null,
+                        ),
+                      if (isHere &&
+                          joined != null &&
+                          !joined.standings.isEmpty &&
+                          !keyboardOpen &&
+                          roomHeaderShowsStandings(context))
+                        RoomHeaderButton(
+                          key: const ValueKey('room-header-standings'),
+                          kind: RoomHeaderAction.standings,
+                          onPressed: () =>
+                              showRoomStandings(context, voice, myId),
+                        ),
+                      if (isHere && joined != null)
+                        RoomHeaderButton(
+                          key: const ValueKey('room-toolbar-leave'),
+                          kind: RoomHeaderAction.leave,
+                          onPressed: voice.busy
+                              ? null
+                              : () => unawaited(
+                                  leaveLiveRoom(context, voice, myId),
+                                ),
+                        ),
+                    ],
                   ),
-                if (isHere &&
-                    joined != null &&
-                    !joined.standings.isEmpty &&
-                    !keyboardOpen &&
-                    roomHeaderShowsStandings(context))
-                  RoomHeaderButton(
-                    key: const ValueKey('room-header-standings'),
-                    kind: RoomHeaderAction.standings,
-                    onPressed: () => showRoomStandings(context, voice, myId),
-                  ),
-                if (isHere && joined != null)
-                  RoomHeaderButton(
-                    key: const ValueKey('room-toolbar-leave'),
-                    kind: RoomHeaderAction.leave,
-                    onPressed: voice.busy
-                        ? null
-                        : () => unawaited(leaveLiveRoom(context, voice, myId)),
-                  ),
-              ],
-            ),
             body: SafeArea(
-              top: false,
+              top: tightKeyboard,
               child: isHere && voice.connected && joined != null
-                  ? _activeRoomBody(
-                      context,
-                      voice: voice,
-                      room: joined,
-                      myId: myId,
-                      nativeLanguage: profile.value!.nativeLanguage,
-                      imageOrigin: imageOrigin,
-                      gifApiKey: configuration.klipyApiKey,
-                      replyTo: replyTo,
-                      onReplySelected: (message) {
-                        voice.draftReplyTo = message;
-                        setState(() => _replyTo = message);
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          if (mounted) _commentFocusNode.requestFocus();
-                        });
-                      },
+                  ? Column(
+                      children: [
+                        Expanded(
+                          child: _activeRoomBody(
+                            context,
+                            voice: voice,
+                            room: joined,
+                            myId: myId,
+                            nativeLanguage: profile.value!.nativeLanguage,
+                            imageOrigin: imageOrigin,
+                            gifApiKey: configuration.klipyApiKey,
+                            replyTo: replyTo,
+                            onReplySelected: (message) {
+                              voice.draftReplyTo = message;
+                              setState(() => _replyTo = message);
+                              WidgetsBinding.instance.addPostFrameCallback((_) {
+                                if (mounted) _commentFocusNode.requestFocus();
+                              });
+                            },
+                          ),
+                        ),
+                        ?dock,
+                      ],
                     )
                   : PageBody(
                       children: [
@@ -600,77 +674,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                       ],
                     ),
             ),
-            bottomNavigationBar: isHere && voice.connected && joined != null
-                ? AnimatedPadding(
-                    duration: SadaMotion.duration(context, SadaMotion.fast),
-                    curve: SadaMotion.spatialCurve,
-                    padding: EdgeInsets.only(
-                      bottom: MediaQuery.viewInsetsOf(context).bottom,
-                    ),
-                    child: SafeArea(
-                      top: false,
-                      child: Material(
-                        color: context.colors.surfaceContainerLow,
-                        child: Center(
-                          heightFactor: 1,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(
-                              maxWidth:
-                                  SadaBreakpoints.contentMaxWidth +
-                                  2 * Space.lg,
-                            ),
-                            child: Padding(
-                              padding: EdgeInsetsDirectional.fromSTEB(
-                                Space.lg,
-                                keyboardOpen ? Space.xs : Space.sm,
-                                Space.lg,
-                                keyboardOpen ? Space.xs : Space.sm,
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (!keyboardOpen) RoomReactionBursts(voice),
-                                  _buildStageActions(
-                                    context,
-                                    voice,
-                                    joined,
-                                    myId,
-                                    keyboardOpen: keyboardOpen,
-                                    composer: KeyedSubtree(
-                                      key: _commentComposerKey,
-                                      child: RoomCommentComposer(
-                                        key: ValueKey(
-                                          'room-composer-${joined.room.id}',
-                                        ),
-                                        voice: voice,
-                                        room: joined,
-                                        myId: myId,
-                                        nativeLanguage:
-                                            profile.value!.nativeLanguage,
-                                        participants: [
-                                          ...joined.speakers,
-                                          ...joined.audience,
-                                        ],
-                                        imageOrigin: imageOrigin,
-                                        gifApiKey: configuration.klipyApiKey,
-                                        focusNode: _commentFocusNode,
-                                        replyTo: replyTo,
-                                        onClearReply: () {
-                                          voice.draftReplyTo = null;
-                                          setState(() => _replyTo = null);
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                : null,
           ),
         );
       },

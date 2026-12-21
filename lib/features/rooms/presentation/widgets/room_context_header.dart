@@ -65,6 +65,14 @@ AppBar roomHeaderBar(
   ],
 );
 
+/// Give a short keyboard viewport to the composer and at least a comment row.
+bool roomHeaderFitsWithKeyboard(BuildContext context) {
+  final inset = MediaQuery.viewInsetsOf(context).bottom;
+  return inset == 0 ||
+      MediaQuery.sizeOf(context).height - inset >=
+          RoomHeaderTitle.toolbarHeight(context) + 260;
+}
+
 bool roomHeaderShowsStandings(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= 420 &&
     !SadaLayout.stacksForLargeText(context);
