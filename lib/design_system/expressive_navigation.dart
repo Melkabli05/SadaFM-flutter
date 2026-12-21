@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart' show HapticFeedback;
 
@@ -142,22 +143,90 @@ class SadaExpressiveNavigation extends StatefulWidget {
       _SadaExpressiveNavigationState();
 }
 
-class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
+class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation>
+    with SingleTickerProviderStateMixin {
   static const _flickVelocity = 300.0;
 
   final _capsuleKey = GlobalKey();
   final _tabKeys = <int, GlobalKey>{};
+  late final _pill = AnimationController.unbounded(
+    vsync: this,
+    value: widget.selectedIndex.toDouble(),
+  );
   int? _previewIndex;
-  double _dragStartX = 0;
-  double _dragStartY = 0;
-  double _dragTotalDx = 0;
-  double _dragTotalDy = 0;
-  bool _dragCancelled = false;
+  var _dragOrigin = Offset.zero;
+  var _dragDx = 0.0;
+  var _pillAtTouch = 0.0;
+  var _dragging = false;
+  ({int index, double velocity})? _released;
 
-  void _commitSelection(int index) {
-    if (index == widget.selectedIndex) return;
+  double get _direction =>
+      Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (SadaMotion.shouldReduceMotion(context)) {
+      _pill.value = selectedIndex.toDouble();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant SadaExpressiveNavigation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedIndex != selectedIndex) {
+      final release = _released;
+      _released = null;
+      _dragging = false;
+      _previewIndex = null;
+      _settlePill(
+        velocity: release?.index == selectedIndex ? release!.velocity : 0,
+      );
+    } else if (oldWidget.capsuleTucked != capsuleTucked && _dragging) {
+      _dragging = false;
+      _previewIndex = null;
+      _settlePill();
+    }
+  }
+
+  void _settlePill({double velocity = 0}) {
+    final target = selectedIndex.toDouble();
+    final offset = target - _pill.value;
+    if (SadaMotion.shouldReduceMotion(context) || offset.abs() < .001) {
+      _pill.value = target;
+      return;
+    }
+    _pill.animateWith(
+      SpringSimulation(
+        Springs.expressiveDefaultSpatial,
+        _pill.value,
+        target,
+        velocity * offset <= 0 ? 0 : velocity.clamp(-6, 6),
+        snapToEnd: true,
+        tolerance: const Tolerance(distance: .002, velocity: .02),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pill.dispose();
+    super.dispose();
+  }
+
+  void _commitSelection(int index, {double velocity = 0}) {
+    if (index == selectedIndex || _released?.index == index) return;
+    final release = (index: index, velocity: velocity);
+    _released = release;
     HapticFeedback.selectionClick();
     widget.onSelect(index);
+    // Selection belongs to the router. If it doesn't change, return to its tab.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _released != release) return;
+      _released = null;
+      if (!_dragging) _settlePill();
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   int? _indexAtLocalDx(double dx, RenderBox capsule) {
@@ -182,90 +251,75 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
   void _onDragStart(DragStartDetails details) {
     final box = _capsuleKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
-    _dragStartX = details.localPosition.dx;
-    _dragStartY = details.localPosition.dy;
-    _dragTotalDx = 0;
-    _dragTotalDy = 0;
-    _dragCancelled = false;
-    final index = _indexAtLocalDx(details.localPosition.dx, box);
-    if (_previewIndex != index) {
-      setState(() => _previewIndex = index);
-    }
+    _pill.stop();
+    _pillAtTouch = _pill.value;
+    _dragOrigin = details.localPosition;
+    _dragDx = 0;
+    setState(() {
+      _dragging = true;
+      _previewIndex = _indexAtLocalDx(_dragOrigin.dx, box);
+    });
   }
 
-  void _onDragUpdate(DragUpdateDetails details) {
+  void _onDragUpdate(DragUpdateDetails details, double? stride) {
+    if (!_dragging) return;
     final box = _capsuleKey.currentContext?.findRenderObject() as RenderBox?;
-    if (box == null) return;
+    if (box == null) {
+      _onDragCancel();
+      return;
+    }
     final pos = details.localPosition;
-    _dragTotalDx = pos.dx - _dragStartX;
-    _dragTotalDy = pos.dy - _dragStartY;
-    // Cancel if the finger drifts off the bar or if vertical travel competes.
+    final delta = pos - _dragOrigin;
+    _dragDx = delta.dx;
     final verticalCompetes =
-        _dragTotalDy.abs() > 8 && _dragTotalDx.abs() < _dragTotalDy.abs() * 1.4;
+        delta.dy.abs() > 8 && delta.dx.abs() < delta.dy.abs() * 1.4;
     if (verticalCompetes ||
         pos.dy < -Space.xl ||
         pos.dy > box.size.height + Space.xl ||
         pos.dx < -Space.md ||
         pos.dx > box.size.width + Space.md) {
-      if (!_dragCancelled || _previewIndex != null) {
-        setState(() {
-          _dragCancelled = true;
-          _previewIndex = null;
-        });
-      }
+      _onDragCancel();
       return;
     }
-    if (_dragCancelled) return;
-    final index = _indexAtLocalDx(pos.dx, box);
-    if (_previewIndex != index) {
-      setState(() => _previewIndex = index);
+    if (stride != null && !SadaMotion.shouldReduceMotion(context)) {
+      _pill.value = (_pillAtTouch + delta.dx * _direction / stride)
+          .clamp(0, destinations.length - 1)
+          .toDouble();
     }
+    final index = _indexAtLocalDx(pos.dx, box);
+    if (_previewIndex != index) setState(() => _previewIndex = index);
+  }
+
+  void _clearDrag() {
+    setState(() {
+      _dragging = false;
+      _previewIndex = null;
+    });
   }
 
   void _onDragCancel() {
-    if (_previewIndex != null || !_dragCancelled) {
-      setState(() {
-        _dragCancelled = true;
-        _previewIndex = null;
-      });
-    }
-    _dragTotalDx = 0;
-    _dragTotalDy = 0;
+    if (!_dragging) return;
+    _clearDrag();
+    _settlePill();
   }
 
-  void _onDragEnd(DragEndDetails details) {
-    final count = widget.destinations.length;
-    final deliberate =
-        _dragTotalDx.abs() >= SadaExpressiveNavigation._minCommitDrag;
-    final vx = details.primaryVelocity ?? 0;
+  void _onDragEnd(DragEndDetails details, double? stride) {
+    if (!_dragging) return;
+    final deliberate = _dragDx.abs() >= SadaExpressiveNavigation._minCommitDrag;
+    final vx = (details.primaryVelocity ?? 0) * _direction;
     int? target = _previewIndex;
-    // Quick flick that clears the horizontal threshold moves one adjacent tab
-    // in the visual direction without wrapping around first/last.
-    if (!_dragCancelled &&
-        deliberate &&
+    // A flick within the selected pill advances one tab, without wrapping.
+    if (deliberate &&
         vx.abs() >= _flickVelocity &&
-        (target == null || target == widget.selectedIndex) &&
-        count > 0) {
-      final isRtl = Directionality.of(context) == TextDirection.rtl;
-      final step = (vx > 0 ? 1 : -1) * (isRtl ? -1 : 1);
-      final candidate = widget.selectedIndex + step;
-      if (candidate >= 0 && candidate < count) {
-        target = candidate;
-      }
+        (target == null || target == selectedIndex)) {
+      final candidate = selectedIndex + (vx > 0 ? 1 : -1);
+      if (candidate >= 0 && candidate < destinations.length) target = candidate;
     }
-    final shouldCommit =
-        !_dragCancelled &&
-        deliberate &&
-        target != null &&
-        target != widget.selectedIndex;
-    setState(() {
-      _previewIndex = null;
-      _dragCancelled = false;
-      _dragTotalDx = 0;
-      _dragTotalDy = 0;
-    });
-    if (shouldCommit) {
-      _commitSelection(target);
+    _clearDrag();
+    if (deliberate && target != null && target != selectedIndex) {
+      _commitSelection(target, velocity: stride == null ? 0 : vx / stride);
+    } else {
+      _settlePill();
     }
   }
 
@@ -329,39 +383,45 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
         ? Curves.easeInCubic
         : SadaMotion.spatialCurve;
 
-    Widget wrapCapsule(Widget child, {bool scrub = true}) => Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onFocusChange: onCapsuleFocusChanged,
-      child: IgnorePointer(
-        ignoring: effectiveTucked,
-        child: ExcludeSemantics(
-          excluding: effectiveTucked,
-          child: AnimatedSlide(
-            offset: effectiveTucked ? const Offset(0, 0.35) : Offset.zero,
-            duration: animDuration,
-            curve: animCurve,
-            child: AnimatedOpacity(
-              opacity: effectiveTucked ? 0 : 1,
-              duration: reduceMotion
-                  ? Duration.zero
-                  : Duration(milliseconds: effectiveTucked ? 140 : 200),
-              curve: animCurve,
-              child: GestureDetector(
-                key: _capsuleKey,
-                behavior: HitTestBehavior.translucent,
-                dragStartBehavior: DragStartBehavior.down,
-                onHorizontalDragStart: scrub ? _onDragStart : null,
-                onHorizontalDragUpdate: scrub ? _onDragUpdate : null,
-                onHorizontalDragEnd: scrub ? _onDragEnd : null,
-                onHorizontalDragCancel: scrub ? _onDragCancel : null,
-                child: child,
+    Widget wrapCapsule(Widget child, {bool scrub = true, double? stride}) =>
+        Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: onCapsuleFocusChanged,
+          child: IgnorePointer(
+            ignoring: effectiveTucked,
+            child: ExcludeSemantics(
+              excluding: effectiveTucked,
+              child: AnimatedSlide(
+                offset: effectiveTucked ? const Offset(0, 0.35) : Offset.zero,
+                duration: animDuration,
+                curve: animCurve,
+                child: AnimatedOpacity(
+                  opacity: effectiveTucked ? 0 : 1,
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : Duration(milliseconds: effectiveTucked ? 140 : 200),
+                  curve: animCurve,
+                  child: GestureDetector(
+                    key: _capsuleKey,
+                    behavior: HitTestBehavior.translucent,
+                    excludeFromSemantics: true,
+                    dragStartBehavior: DragStartBehavior.down,
+                    onHorizontalDragStart: scrub ? _onDragStart : null,
+                    onHorizontalDragUpdate: scrub
+                        ? (details) => _onDragUpdate(details, stride)
+                        : null,
+                    onHorizontalDragEnd: scrub
+                        ? (details) => _onDragEnd(details, stride)
+                        : null,
+                    onHorizontalDragCancel: scrub ? _onDragCancel : null,
+                    child: child,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-      ),
-    );
+        );
 
     final create = SizedBox.square(
       dimension: SadaExpressiveNavigation.createExtent,
@@ -516,23 +576,42 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
                     child: Stack(
                       clipBehavior: Clip.hardEdge,
                       children: [
-                        AnimatedPositionedDirectional(
-                          key: ValueKey(reduceMotion),
-                          duration: SadaMotion.duration(
-                            context,
-                            SadaExpressiveNavigation._selectionDuration,
-                          ),
-                          curve: SadaMotion.spatialCurve,
-                          start: selectedIndex * (base - 0.01),
+                        PositionedDirectional(
+                          start: 0,
                           width: base + extra - 0.01,
                           top: 0,
                           bottom: 0,
                           child: IgnorePointer(
-                            child: DecoratedBox(
-                              key: const ValueKey('sada-nav-selection-pill'),
-                              decoration: ShapeDecoration(
-                                shape: SadaShapes.pill,
-                                color: context.colors.primaryContainer,
+                            child: AnimatedBuilder(
+                              animation: _pill,
+                              builder: (context, child) => Transform.translate(
+                                offset: Offset(
+                                  _pill.value.clamp(
+                                        0,
+                                        destinations.length - 1,
+                                      ) *
+                                      (base - 0.01) *
+                                      _direction,
+                                  0,
+                                ),
+                                child: child,
+                              ),
+                              child: AnimatedScale(
+                                scale: _dragging && !reduceMotion ? 0.96 : 1,
+                                duration: SadaMotion.duration(
+                                  context,
+                                  SadaMotion.fast,
+                                ),
+                                curve: SadaMotion.spatialCurve,
+                                child: DecoratedBox(
+                                  key: const ValueKey(
+                                    'sada-nav-selection-pill',
+                                  ),
+                                  decoration: ShapeDecoration(
+                                    shape: SadaShapes.pill,
+                                    color: context.colors.primaryContainer,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -572,13 +651,15 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
                     ),
                   ),
                 );
-                if (!showCreate) return wrapCapsule(capsule);
+                if (!showCreate) {
+                  return wrapCapsule(capsule, stride: base - 0.01);
+                }
                 if (!inline) {
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      wrapCapsule(capsule),
+                      wrapCapsule(capsule, stride: base - 0.01),
                       if (showCreate) ...[
                         const SizedBox(height: Space.xs),
                         Align(
@@ -591,7 +672,7 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
                 }
                 return Row(
                   children: [
-                    Expanded(child: wrapCapsule(capsule)),
+                    Expanded(child: wrapCapsule(capsule, stride: base - 0.01)),
                     const SizedBox(width: Space.xs * 2),
                     create,
                   ],
@@ -621,6 +702,7 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
   }) => _NavDestinationTile(
     key: _tabKeys.putIfAbsent(index, GlobalKey.new),
     slidingPill: slidingPill,
+    scrubbing: slidingPill && _dragging,
     index: index,
     destination: destinations[index],
     selected: index == selectedIndex,
@@ -641,6 +723,7 @@ class _NavDestinationTile extends StatefulWidget {
     this.previewed = false,
     this.labeled = false,
     this.slidingPill = false,
+    this.scrubbing = false,
     this.labelProgress = 0,
     this.labelWidth = 0,
     super.key,
@@ -654,6 +737,7 @@ class _NavDestinationTile extends StatefulWidget {
   final ValueChanged<int> onSelect;
   final bool labeled;
   final bool slidingPill;
+  final bool scrubbing;
   final double labelProgress;
   final double labelWidth;
 
@@ -675,7 +759,7 @@ class _NavDestinationTileState extends State<_NavDestinationTile> {
   Widget build(BuildContext context) {
     final reduceMotion = SadaMotion.shouldReduceMotion(context);
     final selected = widget.selected;
-    final foreground = selected
+    final foreground = (selected || widget.previewed)
         ? context.colors.onPrimaryContainer
         : context.colors.onSurfaceVariant;
     final selectionDuration = SadaMotion.duration(
@@ -757,9 +841,17 @@ class _NavDestinationTileState extends State<_NavDestinationTile> {
                         maxWidth: widget.labelWidth,
                         child: Opacity(
                           opacity: labelOpacity,
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: label,
+                          child: AnimatedOpacity(
+                            opacity: widget.scrubbing && !reduceMotion ? 0 : 1,
+                            duration: SadaMotion.duration(
+                              context,
+                              SadaMotion.fast,
+                            ),
+                            curve: SadaMotion.effectsCurve,
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: label,
+                            ),
                           ),
                         ),
                       ),
@@ -788,7 +880,7 @@ class _NavDestinationTileState extends State<_NavDestinationTile> {
                   child: AnimatedOpacity(
                     opacity: selected && !widget.slidingPill
                         ? 1.0
-                        : widget.previewed
+                        : widget.previewed && !widget.slidingPill
                         ? 0.45
                         : 0.0,
                     duration: widget.previewed

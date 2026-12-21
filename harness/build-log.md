@@ -980,3 +980,9 @@ Matched both owner-profile references: identity with saved country and language 
 - Align the demo action overlay logically in RTL and use one scroll surface when text or keyboard leaves too little room to anchor it. Maintain 48 dp reaction and action targets; use a fixed-size press shape for Send. Keep native Create Room/session sheets with bounded timings and an instant Reduce Motion path.
 - Flutter 3.50.3: analyzer, scoped formatting, structure and diff checks passed. Focused chat/actions, room moderation/composer/creation and demo suites include the new Arabic keyboard, no-replay, reduced-motion and acknowledged-state regressions. The combined verification script stops on ten existing format failures in untouched files.
 - Captures are from the offline demo route and show the long-press palette, the applied reaction and Create Room mid-transition. No physical device or live service was used.
+
+## 2026-12-21 · Finger-led tab selection
+
+- One Ocean pill tracks drag displacement directly and settles from its released position using the Flutter Material Expressive Default Spatial spring. The route and hit targets remain still while scrubbing. Off-dock motion cancels and springs back even after re-entry; a short flick can advance one tab without wrapping. RTL mirrors movement, and reduced motion snaps only after selection.
+- Scoped Flutter navigation, room banner, restoration and preview checks exercised both simulated drag frames and release/return geometry, including large-text fallback and Reduce Motion. Changed-file formatting, analyzer, widget capture, diff and source-boundary checks passed.
+- Captures show the real offline demo before, during, and after a swipe. No physical-device motion or native rebuild was verified.

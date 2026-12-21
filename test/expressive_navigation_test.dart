@@ -138,6 +138,90 @@ void main() {
     );
   }
 
+  for (final (rtl, reduceMotion) in [
+    (false, false),
+    (true, false),
+    (false, true),
+  ]) {
+    testWidgets(
+      'pill tracks individual drag frames: RTL=$rtl reduce=$reduceMotion',
+      (tester) async {
+        viewport(tester, 440);
+        final selected = <int>[];
+        await tester.pumpWidget(
+          app(
+            select: selected.add,
+            create: () {},
+            rtl: rtl,
+            reduceMotion: reduceMotion,
+          ),
+        );
+        final pill = find.byKey(const ValueKey('sada-nav-selection-pill'));
+        final active = find.byKey(const ValueKey('sada-nav-destination-0'));
+        final next = find.byKey(const ValueKey('sada-nav-destination-1'));
+        final original = tester.getCenter(pill);
+        final originalActiveBounds = tester.getRect(active);
+        final sign = rtl ? -1.0 : 1.0;
+        final gesture = await tester.startGesture(original);
+        await gesture.moveBy(Offset(sign * 28, 0));
+        await tester.pump();
+        expect(
+          tester.getCenter(pill).dx,
+          closeTo(original.dx + (reduceMotion ? 0 : sign * 28), 1),
+        );
+        // A tiny adjustment within the same tab still moves the indicator.
+        await gesture.moveBy(Offset(sign * 9, 0));
+        await tester.pump();
+        expect(
+          tester.getCenter(pill).dx,
+          closeTo(original.dx + (reduceMotion ? 0 : sign * 37), 1),
+        );
+        expect(tester.getRect(active), originalActiveBounds);
+        expect(selected, isEmpty);
+
+        await gesture.moveTo(tester.getCenter(next));
+        await tester.pump();
+        expect(selected, isEmpty);
+        final beforeRelease = tester.getCenter(pill).dx;
+        await gesture.up();
+        await tester.pump();
+        expect(selected, [1]);
+        if (!reduceMotion) {
+          expect(tester.getCenter(pill).dx, closeTo(beforeRelease, 1));
+        }
+        await tester.pumpAndSettle();
+        expect(
+          tester.getCenter(pill).dx,
+          closeTo(tester.getCenter(next).dx, .1),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('off-dock drag springs back even if the pointer re-enters', (
+    tester,
+  ) async {
+    viewport(tester, 440);
+    final selected = <int>[];
+    await tester.pumpWidget(app(select: selected.add, create: () {}));
+    final pill = find.byKey(const ValueKey('sada-nav-selection-pill'));
+    final original = tester.getCenter(pill);
+    final next = find.byKey(const ValueKey('sada-nav-destination-1'));
+    final gesture = await tester.startGesture(original);
+    await gesture.moveTo(tester.getCenter(next));
+    await tester.pump();
+    expect(tester.getCenter(pill).dx, greaterThan(original.dx));
+    await gesture.moveBy(const Offset(5, -70));
+    await tester.pump();
+    await gesture.moveTo(tester.getCenter(next));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(pill), original);
+    expect(selected, isEmpty);
+  });
+
   testWidgets('Create changes shape on press without moving its target', (
     tester,
   ) async {
