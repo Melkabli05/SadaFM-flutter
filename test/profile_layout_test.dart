@@ -73,31 +73,51 @@ void main() {
           matching: find.byType(Scrollable),
         )
         .first;
-    final preferences = find.text('Conversation preferences');
+    final preferences = find.text('Weekly availability');
     await tester.scrollUntilVisible(preferences, 220, scrollable: list);
+    await Scrollable.ensureVisible(tester.element(preferences), alignment: .45);
+    await tester.pumpAndSettle();
     await tester.tap(preferences.hitTestable());
     await tester.pumpAndSettle();
-    final preset = find.widgetWithText(FilterChip, 'Every evening');
-    await tester.scrollUntilVisible(preset, 200, scrollable: list);
-    await Scrollable.ensureVisible(tester.element(preset), alignment: .45);
-    await tester.pumpAndSettle();
-    await tester.tap(preset.hitTestable());
-    await tester.pumpAndSettle();
-    expect(tester.widget<FilterChip>(preset).selected, isTrue);
-    final mondayEvening = find.byWidgetPredicate(
-      (widget) => widget is IconButton && widget.tooltip == 'Mon, Evening',
-    );
-    expect(tester.widget<IconButton>(mondayEvening).isSelected, isTrue);
-    expect(container.read(profileProvider), same(original));
     final save = find.byKey(const ValueKey('profile-editor-save'));
+    final monday = find.byKey(const ValueKey('profile-availability-day-1'));
+    final tuesday = find.byKey(const ValueKey('profile-availability-day-2'));
+    final morning = find.byKey(
+      const ValueKey('profile-availability-slot-MORNING'),
+    );
+    Finder dayHeading(int day) =>
+        find.byKey(ValueKey('profile-availability-heading-$day'));
+    await tester.scrollUntilVisible(monday, 180, scrollable: list);
+    await Scrollable.ensureVisible(tester.element(monday), alignment: .35);
+    await tester.pumpAndSettle();
+    expect(dayHeading(2), findsOneWidget);
+    await tester.tap(monday.hitTestable());
+    await tester.pumpAndSettle();
+    expect(dayHeading(1), findsOneWidget);
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    await Scrollable.ensureVisible(tester.element(morning), alignment: .45);
+    await tester.pumpAndSettle();
+    await tester.tap(morning.hitTestable());
+    await tester.pumpAndSettle();
+
+    // Day switches are visual only: Monday's added slot must not leak to Tuesday.
+    await Scrollable.ensureVisible(tester.element(tuesday), alignment: .35);
+    await tester.pumpAndSettle();
+    await tester.tap(tuesday.hitTestable());
+    await tester.pumpAndSettle();
+    expect(dayHeading(2), findsOneWidget);
+    final morningState = tester.widget<Semantics>(
+      find.ancestor(of: morning, matching: find.byType(Semantics)).first,
+    );
+    expect(morningState.properties.toggled, isFalse);
+    expect(container.read(profileProvider), same(original));
     await tester.tap(save.hitTestable());
     await tester.pumpAndSettle();
     final details = container.read(profileProvider).details;
-    expect(details.availability, hasLength(7));
-    expect(
-      details.availability.every((entry) => entry.slot == 'EVENING'),
-      isTrue,
-    );
+    expect(details.availability.toSet(), {
+      ...original.details.availability,
+      (dayOfWeek: DateTime.monday, slot: 'MORNING'),
+    });
     expect(details.timezone, original.details.timezone);
     expect(details.interests, original.details.interests);
     expect(tester.takeException(), isNull);

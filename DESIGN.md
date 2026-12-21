@@ -60,7 +60,7 @@ Deep Ocean, Warm Coral and Soft Iris form the shared Flutter identity, over quie
 - Frame the bio in a quiet surface with no generated filler. Keep the existing Conversation and Availability sections and do not add mock badges or activity claims. Use Material press feedback and no idle animation.
 - Weekly availability previews saved days as a non-interactive week strip. Its Iris schedule sheet uses stacked day cards with localized times and the saved time zone. Short schedules use a short sheet; the list scrolls on small or large-text layouts. Do not imply live presence or convert time zones.
 
-- Edit profile groups identity and language controls into the same tonal surfaces as My profile. Save stays outside the scroll area and above the keyboard. In demo mode, language levels and conversation preferences are local drafts until Save; signed-in validation and restoration remain unchanged.
+- Edit profile groups identity and language controls into the same tonal surfaces as My profile. Save stays outside the scroll area and above the keyboard. Conversation preferences and Weekly availability open separately. Edit one day at a time with labeled time buttons, or apply a preset. Day navigation never changes the draft. In demo mode changes are local until Save; signed-in validation and restoration remain unchanged.
 
 ### Conversation energy and state cues
 

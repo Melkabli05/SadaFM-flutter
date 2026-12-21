@@ -497,6 +497,10 @@ void main() {
       await tester.ensureVisible(work);
       await tester.tap(work);
       await tester.pump();
+      final weekly = find.text('التوفر الأسبوعي');
+      await tester.ensureVisible(weekly);
+      await tester.tap(weekly.hitTestable());
+      await tester.pumpAndSettle();
       final weekdays = find.widgetWithText(FilterChip, 'أمسيات أيام الأسبوع');
       await tester.ensureVisible(weekdays);
       await tester.tap(weekdays);

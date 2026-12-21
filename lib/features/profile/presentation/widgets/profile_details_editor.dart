@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
@@ -78,24 +79,15 @@ class ProfileDetailsEditor extends StatelessWidget {
   final VoidCallback? onRetryTimezone;
 
   @override
-  Widget build(BuildContext context) => ExpansionTile(
-    leading: const SadaAccentIcon(
-      icon: Icons.chat_bubble_outline,
-      accent: SadaAccent.lavender,
-      extent: Space.xxxl,
-      shape: SadaShapes.expressiveSurface,
-    ),
-    title: Text(context.l.profileConversationPreferences),
-    shape: SadaShapes.expressiveSurface,
-    collapsedShape: SadaShapes.expressiveSurface,
-    backgroundColor: context.colors.surfaceContainerLow,
-    collapsedBackgroundColor: context.colors.surfaceContainerLow,
-    childrenPadding: const EdgeInsets.only(bottom: 12),
-    children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) {
+    final scheduledDays = availability.map((entry) => entry.dayOfWeek).toSet();
+    return Column(
+      spacing: Space.sm,
+      children: [
+        _EditDisclosure(
+          key: const PageStorageKey('profile-edit-conversation'),
+          title: context.l.profileConversationPreferences,
+          icon: Icons.chat_bubble_outline,
           children: [
             _buildOptions(
               context,
@@ -118,21 +110,33 @@ class ProfileDetailsEditor extends StatelessWidget {
               onSelected: onToggleObjective,
               limit: 4,
             ),
-            const SizedBox(height: Space.lg),
-            Text(
-              context.l.profileAvailability,
-              style: context.text.titleMedium,
-            ),
-            const SizedBox(height: Space.sm),
+          ],
+        ),
+        _EditDisclosure(
+          key: const PageStorageKey('profile-edit-availability'),
+          title: context.l.profileWeeklySchedule,
+          icon: Icons.calendar_month_outlined,
+          horizontalPadding: Space.sm,
+          summary: scheduledDays.isEmpty
+              ? null
+              : _availabilityDays
+                    .where(scheduledDays.contains)
+                    .map((day) => availabilityDayLabel(context, day))
+                    .join(' · '),
+          children: [
             _buildPresets(context),
-            const SizedBox(height: Space.sm),
-            _buildSchedule(context),
+            const SizedBox(height: Space.md),
+            _AvailabilityDayEditor(
+              availability: availability,
+              enabled: !isSaving,
+              onToggle: onToggleAvailability,
+            ),
             if (availability.isNotEmpty) _buildTimezone(context),
           ],
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   Widget _buildOptions(
     BuildContext context, {
@@ -223,47 +227,6 @@ class ProfileDetailsEditor extends StatelessWidget {
     );
   }
 
-  Widget _buildSchedule(BuildContext context) {
-    return Column(
-      children: [
-        Row(
-          children: [
-            const SizedBox(width: 42),
-            for (final slot in _availabilitySlots)
-              Expanded(
-                child: Text(
-                  availabilitySlotLabel(context, slot),
-                  textAlign: TextAlign.center,
-                  style: context.text.labelSmall?.copyWith(
-                    color: context.colors.onSurfaceVariant,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: Space.xxs),
-        for (final day in _availabilityDays)
-          Row(
-            children: [
-              SizedBox(
-                width: 42,
-                child: Text(availabilityDayLabel(context, day)),
-              ),
-              for (final slot in _availabilitySlots)
-                _AvailabilityButton(
-                  day: day,
-                  slot: slot,
-                  selected: availability.contains((dayOfWeek: day, slot: slot)),
-                  enabled: !isSaving,
-                  onPressed: () =>
-                      onToggleAvailability((dayOfWeek: day, slot: slot)),
-                ),
-            ],
-          ),
-      ],
-    );
-  }
-
   Widget _buildTimezone(BuildContext context) {
     final displayedTimezone = timezone ?? deviceTimezone;
     return ListTile(
@@ -326,45 +289,260 @@ class ProfileDetailsEditor extends StatelessWidget {
   }
 }
 
-class _AvailabilityButton extends StatelessWidget {
-  const _AvailabilityButton({
-    required this.day,
-    required this.slot,
-    required this.selected,
-    required this.enabled,
-    required this.onPressed,
+class _EditDisclosure extends StatelessWidget {
+  const _EditDisclosure({
+    required this.title,
+    required this.icon,
+    required this.children,
+    this.summary,
+    this.horizontalPadding = Space.md,
+    super.key,
   });
 
-  final int day;
-  final String slot;
-  final bool selected;
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+  final String? summary;
+  final double horizontalPadding;
+
+  @override
+  Widget build(BuildContext context) => ExpansionTile(
+    leading: SadaAccentIcon(
+      icon: icon,
+      accent: SadaAccent.lavender,
+      extent: Space.xxxl,
+      shape: SadaShapes.expressiveSurface,
+    ),
+    title: Text(title),
+    subtitle: summary == null ? null : Text(summary!),
+    shape: SadaShapes.expressiveSurface,
+    collapsedShape: SadaShapes.expressiveSurface,
+    backgroundColor: context.colors.surfaceContainerLow,
+    collapsedBackgroundColor: context.colors.surfaceContainerLow,
+    expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+    childrenPadding: EdgeInsets.fromLTRB(
+      horizontalPadding,
+      0,
+      horizontalPadding,
+      Space.md,
+    ),
+    children: children,
+  );
+}
+
+/// Choosing a day only changes the visible controls, not the schedule draft.
+class _AvailabilityDayEditor extends StatefulWidget {
+  const _AvailabilityDayEditor({
+    required this.availability,
+    required this.enabled,
+    required this.onToggle,
+  });
+
+  final Set<AvailabilityEntry> availability;
   final bool enabled;
-  final VoidCallback onPressed;
+  final ValueChanged<AvailabilityEntry> onToggle;
+
+  @override
+  State<_AvailabilityDayEditor> createState() => _AvailabilityDayEditorState();
+}
+
+class _AvailabilityDayEditorState extends State<_AvailabilityDayEditor> {
+  late int _day = _availabilityDays.firstWhere(
+    (day) => widget.availability.any((entry) => entry.dayOfWeek == day),
+    orElse: () => DateTime.monday,
+  );
+
+  String _fullDay(BuildContext context, int day) =>
+      DateFormat.EEEE(Localizations.localeOf(context).toLanguageTag())
+          .format(DateTime(2024, 1, day));
 
   @override
   Widget build(BuildContext context) {
-    final dayLabel = availabilityDayLabel(context, day);
-    final slotLabel = availabilitySlotLabel(context, slot);
-    return Expanded(
-      child: IconButton(
-        tooltip: '$dayLabel, $slotLabel',
-        isSelected: selected,
-        selectedIcon: const Icon(Icons.check),
-        onPressed: enabled ? onPressed : null,
-        style: IconButton.styleFrom(
-          backgroundColor: selected
-              ? context.colors.tertiaryContainer
-              : context.colors.surfaceContainerLow,
-          foregroundColor: selected
-              ? context.colors.onTertiaryContainer
-              : context.colors.onSurfaceVariant,
+    final colors = context.colors;
+    final active = widget.availability.map((entry) => entry.dayOfWeek).toSet();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.sm,
+      children: [
+        LayoutBuilder(
+          builder: (context, bounds) {
+            final buttons = [
+              for (final day in _availabilityDays)
+                _dayButton(context, day, hasSlots: active.contains(day)),
+            ];
+            Widget row(Iterable<Widget> days) =>
+                Row(children: [for (final day in days) Expanded(child: day)]);
+            if (bounds.maxWidth >= Space.xxxxl * 7 &&
+                !SadaLayout.stacksForLargeText(context)) {
+              return row(buttons);
+            }
+            if (bounds.maxWidth >= Space.xxxxl * 4) {
+              return Column(
+                spacing: Space.xxs,
+                children: [row(buttons.take(4)), row(buttons.skip(4))],
+              );
+            }
+            return Wrap(
+              spacing: Space.xxs,
+              runSpacing: Space.xxs,
+              children: buttons,
+            );
+          },
         ),
-        icon: Icon(switch (slot) {
-          'MORNING' => Icons.wb_sunny_outlined,
-          'AFTERNOON' => Icons.light_mode_outlined,
-          'EVENING' => Icons.wb_twilight,
-          _ => Icons.nights_stay_outlined,
-        }),
+        Material(
+          color: colors.surfaceContainerLowest,
+          shape: SadaShapes.expressiveSurface,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: Space.xs,
+              children: [
+                AnimatedSwitcher(
+                  duration: SadaMotion.duration(context, SadaMotion.fast),
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: AlignmentDirectional.centerStart,
+                    children: [
+                      for (final old in previous) ExcludeSemantics(child: old),
+                      ?current,
+                    ],
+                  ),
+                  child: Semantics(
+                    key: ValueKey('profile-availability-heading-$_day'),
+                    header: true,
+                    child: Text(
+                      _fullDay(context, _day),
+                      style: context.text.titleSmall,
+                    ),
+                  ),
+                ),
+                LayoutBuilder(
+                  builder: (context, bounds) {
+                    final wide =
+                        bounds.maxWidth >= 240 &&
+                        !SadaLayout.stacksForLargeText(context);
+                    final width = wide
+                        ? (bounds.maxWidth - Space.xs) / 2
+                        : bounds.maxWidth;
+                    return Wrap(
+                      spacing: Space.xs,
+                      runSpacing: Space.xs,
+                      children: [
+                        for (final slot in _availabilitySlots)
+                          SizedBox(
+                            width: width,
+                            child: _slotButton(context, slot),
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _dayButton(BuildContext context, int day, {required bool hasSlots}) {
+    final colors = context.colors;
+    final selected = _day == day;
+    final ink = selected ? colors.onTertiary : colors.onSurface;
+    final periods = _availabilitySlots
+        .where(
+          (slot) => widget.availability.contains((dayOfWeek: day, slot: slot)),
+        )
+        .map((slot) => availabilitySlotLabel(context, slot));
+    return Semantics(
+      selected: selected,
+      label: [_fullDay(context, day), ...periods].join(', '),
+      child: TextButton(
+        key: ValueKey('profile-availability-day-$day'),
+        onPressed: widget.enabled ? () => setState(() => _day = day) : null,
+        style:
+            TextButton.styleFrom(
+              minimumSize: const Size(Space.xxxxl, Space.xxxxl),
+              padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+              backgroundColor: selected
+                  ? colors.tertiary
+                  : colors.surfaceContainer,
+              foregroundColor: ink,
+              animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+            ).copyWith(
+              shape: SadaShapes.press(
+                context,
+                rest: selected ? SadaShapes.pill : SadaShapes.medium,
+              ),
+            ),
+        child: ExcludeSemantics(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: Space.xxs,
+            children: [
+              Text(
+                availabilityDayLabel(context, day),
+                textAlign: TextAlign.center,
+                style: context.text.labelSmall?.copyWith(
+                  color: ink,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: hasSlots ? ink : Colors.transparent,
+                ),
+                child: const SizedBox.square(dimension: Space.xxs),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _slotButton(BuildContext context, String slot) {
+    final colors = context.colors;
+    final entry = (dayOfWeek: _day, slot: slot);
+    final selected = widget.availability.contains(entry);
+    return Semantics(
+      toggled: selected,
+      child: TextButton.icon(
+        key: ValueKey('profile-availability-slot-$slot'),
+        icon: Icon(
+          selected
+              ? Icons.check
+              : switch (slot) {
+                  'MORNING' => Icons.wb_sunny_outlined,
+                  'AFTERNOON' => Icons.light_mode_outlined,
+                  'EVENING' => Icons.wb_twilight,
+                  _ => Icons.nights_stay_outlined,
+                },
+          size: Space.md,
+        ),
+        label: Text(
+          availabilitySlotLabel(context, slot),
+          textAlign: TextAlign.center,
+        ),
+        style:
+            TextButton.styleFrom(
+              minimumSize: const Size(0, Space.xxxxl),
+              padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+              backgroundColor: selected
+                  ? colors.tertiaryContainer
+                  : colors.surfaceContainerLow,
+              foregroundColor: selected
+                  ? colors.onTertiaryContainer
+                  : colors.onSurfaceVariant,
+              animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+            ).copyWith(
+              shape: SadaShapes.press(
+                context,
+                rest: selected ? SadaShapes.large : SadaShapes.medium,
+              ),
+            ),
+        onPressed: widget.enabled ? () => widget.onToggle(entry) : null,
       ),
     );
   }
