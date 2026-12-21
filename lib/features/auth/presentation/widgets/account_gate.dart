@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -73,54 +76,107 @@ class _SignedOutPage extends StatelessWidget {
   final Object? error;
   final VoidCallback onSignIn, onCreateAccount;
 
+  static const _canvas = Color(0xFF101010);
+  static const _dock = Color(0xFF202022);
+  static const _accent = Color(0xFFA8C7FA);
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark =
+        ColorScheme.fromSeed(
+          seedColor: _accent,
+          brightness: Brightness.dark,
+        ).copyWith(
+          primary: _accent,
+          onPrimary: const Color(0xFF101721),
+          surface: _canvas,
+          onSurface: Colors.white,
+          onSurfaceVariant: const Color(0xFFB0AFB3),
+          surfaceContainerLowest: _dock,
+        );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: _canvas,
+      ),
+      child: Theme(
+        data: theme.copyWith(
+          colorScheme: dark,
+          scaffoldBackgroundColor: _canvas,
+          textTheme: theme.textTheme.apply(
+            bodyColor: dark.onSurface,
+            displayColor: dark.onSurface,
+          ),
+        ),
+        child: Builder(builder: _buildWelcome),
+      ),
+    );
+  }
+
+  Widget _buildWelcome(BuildContext context) {
     final colors = context.colors;
-    final tone = SadaAccent.ocean.colors(colors);
     final viewport = MediaQuery.sizeOf(context);
+    final height = viewport.height - MediaQuery.paddingOf(context).vertical;
     final sideBySide =
         viewport.width >= SadaBreakpoints.extraCompact &&
         !SadaLayout.stacksForLargeText(context, at: 16);
-    final height = viewport.height - MediaQuery.paddingOf(context).vertical;
-    final leadWithPreview = configured && sideBySide && height >= 620;
-    final roomy = leadWithPreview && height >= 700;
-    final stageHeight = roomy ? (height - 570).clamp(160.0, 278.0) : 58.0;
-    final heading = sideBySide
-        ? context.text.displayMedium
-        : context.text.headlineSmall;
+    final editorial =
+        configured &&
+        viewport.width >= 370 &&
+        height >= 690 &&
+        MediaQuery.textScalerOf(context).scale(16) <= 17;
 
     final signIn = FilledButton(
       key: const ValueKey('account-entry-sign-in'),
       style:
           FilledButton.styleFrom(
-            minimumSize: const Size(48, 48),
+            minimumSize: editorial
+                ? const Size.square(108)
+                : const Size(48, 48),
+            fixedSize: editorial ? const Size.square(108) : null,
+            padding: editorial ? EdgeInsets.zero : null,
+            backgroundColor: colors.primary,
+            foregroundColor: colors.onPrimary,
             tapTargetSize: MaterialTapTargetSize.padded,
             animationDuration: SadaMotion.duration(context, SadaMotion.fast),
           ).copyWith(
             shape: SadaShapes.press(
               context,
-              rest: sideBySide
+              rest: editorial
+                  ? const CircleBorder()
+                  : sideBySide
                   ? SadaShapes.actionGroupStart
                   : SadaShapes.connectedTop,
             ),
           ),
       onPressed: loading ? null : onSignIn,
-      child: Text(context.l.signIn, textAlign: TextAlign.center),
+      child: editorial
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.arrow_forward_rounded, size: 28),
+                Text(context.l.signIn),
+              ],
+            )
+          : Text(context.l.signIn, textAlign: TextAlign.center),
     );
     final create = OutlinedButton(
       key: const ValueKey('account-entry-create'),
       style:
           OutlinedButton.styleFrom(
-            minimumSize: const Size(48, 48),
+            minimumSize: Size(48, editorial ? 58 : 48),
             tapTargetSize: MaterialTapTargetSize.padded,
             animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-            backgroundColor: tone.container,
-            foregroundColor: tone.onContainer,
+            backgroundColor: _dock,
+            foregroundColor: colors.onSurface,
             side: BorderSide.none,
           ).copyWith(
             shape: SadaShapes.press(
               context,
-              rest: sideBySide
+              rest: editorial
+                  ? const StadiumBorder()
+                  : sideBySide
                   ? SadaShapes.actionGroupEnd
                   : SadaShapes.connectedBottom,
             ),
@@ -128,16 +184,28 @@ class _SignedOutPage extends StatelessWidget {
       onPressed: loading ? null : onCreateAccount,
       child: Text(context.l.authCreateAccount, textAlign: TextAlign.center),
     );
-    const footer = Padding(
-      padding: EdgeInsets.fromLTRB(Space.lg, Space.xs, Space.lg, Space.sm),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: Space.xs,
-        children: [
-          PublicResourceLink(PublicResource.about, asTextButton: true),
-          PublicResourceLink(PublicResource.privacy, asTextButton: true),
-        ],
+    final heading = Semantics(
+      header: true,
+      child: _WelcomeHeading(
+        editorial: editorial,
+        label: context.l.signInTitle,
+        style:
+            (editorial ? context.text.displayLarge : context.text.headlineLarge)
+                ?.copyWith(
+                  fontSize: editorial ? 58 : null,
+                  fontWeight: FontWeight.w900,
+                  height: .98,
+                  letterSpacing: editorial ? -3 : null,
+                  color: colors.onSurface,
+                ),
       ),
+    );
+    final intro = Text(
+      context.l.signInHint,
+      style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+    );
+    final preview = _WelcomeRoomPreview(
+      stageHeight: editorial ? (height - 430).clamp(235.0, 428.0) : 58,
     );
 
     return Scaffold(
@@ -149,64 +217,49 @@ class _SignedOutPage extends StatelessWidget {
             child: CustomScrollView(
               slivers: [
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Space.lg,
-                    Space.lg,
-                    Space.lg,
-                    Space.sm,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                   sliver: SliverList.list(
                     children: [
                       Row(
                         spacing: Space.xs,
                         children: [
                           Image.asset(
-                            Theme.of(context).brightness == Brightness.dark
-                                ? 'assets/brand/mark_dark.png'
-                                : 'assets/brand/mark.png',
+                            'assets/brand/mark_dark.png',
                             width: 28,
                             height: 24,
+                            color: colors.primary,
                             excludeFromSemantics: true,
                           ),
-                          Flexible(
-                            child: Text(
-                              'SadaFM',
-                              style: context.text.brandTitle,
-                            ),
-                          ),
+                          Text('SadaFM', style: context.text.brandTitle),
                         ],
                       ),
-                      SizedBox(height: roomy ? Space.xxl : Space.md),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          context.l.signInTitle,
-                          style: heading?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            height: 1.08,
-                            color: colors.onSurface,
-                          ),
-                        ),
-                      ),
+                      SizedBox(height: editorial ? 34 : Space.lg),
+                      if (editorial)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          spacing: Space.sm,
+                          children: [
+                            Expanded(child: heading),
+                            signIn,
+                          ],
+                        )
+                      else
+                        heading,
                       const SizedBox(height: Space.sm),
-                      Text(
-                        context.l.signInHint,
-                        style: context.text.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      if (leadWithPreview) ...[
+                      intro,
+                      if (!configured) ...[
                         const SizedBox(height: Space.lg),
-                        _WelcomeRoomPreview(stageHeight: stageHeight),
-                      ],
-                      const SizedBox(height: Space.lg),
-                      if (!configured)
                         SadaStatusCue(
                           icon: Icons.info_outline,
                           label: context.l.setupPending,
-                        )
-                      else ...[
-                        if (sideBySide)
+                        ),
+                      ] else ...[
+                        const SizedBox(height: Space.lg),
+                        if (editorial) ...[
+                          preview,
+                          const SizedBox(height: Space.sm),
+                          create,
+                        ] else if (sideBySide)
                           Row(
                             spacing: Space.xxs,
                             children: [
@@ -239,23 +292,28 @@ class _SignedOutPage extends StatelessWidget {
                             ),
                           ),
                         ),
-                      if (configured && !leadWithPreview) ...[
+                      if (configured && !editorial) ...[
                         const SizedBox(height: Space.lg),
-                        const _WelcomeRoomPreview(),
+                        preview,
                       ],
                     ],
                   ),
                 ),
-                if (roomy)
-                  const SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: footer,
-                    ),
-                  )
-                else
-                  const SliverToBoxAdapter(child: footer),
+                const SliverToBoxAdapter(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    children: [
+                      PublicResourceLink(
+                        PublicResource.about,
+                        asTextButton: true,
+                      ),
+                      PublicResourceLink(
+                        PublicResource.privacy,
+                        asTextButton: true,
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -265,79 +323,64 @@ class _SignedOutPage extends StatelessWidget {
   }
 }
 
-/// A bundled example, not a live listing or an unauthenticated room entrance.
-class _WelcomeRoomPreview extends StatelessWidget {
-  const _WelcomeRoomPreview({this.stageHeight = 58});
+class _WelcomeHeading extends StatelessWidget {
+  const _WelcomeHeading({
+    required this.editorial,
+    required this.label,
+    this.style,
+  });
 
-  final double stageHeight;
-  bool get expanded => stageHeight > 58;
+  final bool editorial;
+  final String label;
+  final TextStyle? style;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final tone = SadaAccent.lavender.colors(colors);
-    return Column(
-      key: const ValueKey('welcome-room-preview'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: Space.sm,
-      children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: Space.sm,
-          children: [
-            Text(
-              context.l.welcomeRoomPreview,
-              style: context.text.labelMedium?.copyWith(color: tone.ink),
-            ),
-            Text(context.l.welcomeRoomTitle, style: context.text.titleSmall),
-          ],
-        ),
-        ExcludeSemantics(
-          child: SizedBox(
-            key: const ValueKey('welcome-portrait-stage'),
-            height: stageHeight,
-            width: double.infinity,
-            child: expanded
-                ? const _PortraitCollage()
-                : const _CompactPortraits(),
-          ),
-        ),
-        DecoratedBox(
-          decoration: ShapeDecoration(
-            color: tone.container,
-            shape: SadaShapes.actionGroupStart,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.md,
-              vertical: Space.sm,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: Space.sm,
-              children: [
-                ExcludeSemantics(
-                  child: Icon(
-                    Icons.format_quote_rounded,
-                    color: tone.ink,
-                    size: 20,
-                  ),
-                ),
-                Flexible(
-                  child: Text(
-                    context.l.welcomeRoomPrompt,
-                    style: context.text.bodyMedium?.copyWith(
-                      color: tone.onContainer,
-                    ),
-                  ),
-                ),
-              ],
+  Widget build(BuildContext context) => editorial
+      ? FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(label, style: style),
+        )
+      : Text(label.replaceAll('\n', ' '), style: style);
+}
+
+/// Bundled artwork, not a live listing or an unauthenticated room entrance.
+class _WelcomeRoomPreview extends StatelessWidget {
+  const _WelcomeRoomPreview({required this.stageHeight});
+
+  final double stageHeight;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const ValueKey('welcome-room-preview'),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: Space.xs,
+    children: [
+      Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: Space.sm,
+        children: [
+          Text(
+            context.l.welcomeRoomPreview,
+            style: context.text.labelMedium?.copyWith(
+              color: context.colors.onSurfaceVariant,
             ),
           ),
+          Text(context.l.welcomeRoomTitle, style: context.text.titleSmall),
+        ],
+      ),
+      ExcludeSemantics(
+        child: SizedBox(
+          key: const ValueKey('welcome-portrait-stage'),
+          height: stageHeight,
+          width: double.infinity,
+          child: stageHeight > 58
+              ? const _PortraitCollage()
+              : const _CompactPortraits(),
         ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
 }
 
 class _PortraitCollage extends StatelessWidget {
@@ -348,56 +391,40 @@ class _PortraitCollage extends StatelessWidget {
     builder: (context, bounds) {
       final width = bounds.maxWidth;
       final height = bounds.maxHeight;
-      final tone = SadaAccent.ocean.colors(context.colors);
       return Stack(
         children: [
           PositionedDirectional(
             start: width * .20,
-            top: height * .08,
-            width: width * .62,
-            height: height * .84,
+            top: height * .035,
+            width: width * .57,
+            height: height * .90,
             child: Transform.rotate(
-              angle: -.24,
+              angle: .55,
               child: const _PreviewPortrait(
-                asset: 'assets/avatars/nora.jpg',
+                asset: 'assets/brand/welcome-conversation.webp',
                 shape: StadiumBorder(),
+                counterRotation: -.55,
               ),
             ),
           ),
           PositionedDirectional(
-            start: width * .015,
-            top: height * .14,
-            width: width * .23,
-            height: width * .23,
-            child: _PreviewPortrait(
+            start: 0,
+            top: height * .055,
+            width: width * .25,
+            height: width * .25,
+            child: const _PreviewPortrait(
               asset: 'assets/avatars/jilali.jpg',
-              shape: MaterialShapeBorder(shape: MaterialShapes.arch),
+              shape: CircleBorder(),
             ),
           ),
           PositionedDirectional(
-            end: width * .015,
-            bottom: height * .06,
-            width: width * .24,
-            height: width * .24,
-            child: _PreviewPortrait(
+            end: 0,
+            bottom: height * .015,
+            width: width * .27,
+            height: width * .27,
+            child: const _PreviewPortrait(
               asset: 'assets/avatars/chadia.jpg',
-              shape: MaterialShapeBorder(shape: MaterialShapes.puffy),
-            ),
-          ),
-          PositionedDirectional(
-            end: width * .055,
-            top: height * .05,
-            child: Material(
-              color: tone.container,
-              shape: SadaShapes.voiceGlyph,
-              child: SizedBox.square(
-                dimension: Space.xxxl,
-                child: Icon(
-                  Icons.graphic_eq_rounded,
-                  color: tone.onContainer,
-                  size: 20,
-                ),
-              ),
+              shape: CircleBorder(),
             ),
           ),
         ],
@@ -439,16 +466,44 @@ class _CompactPortraits extends StatelessWidget {
 }
 
 class _PreviewPortrait extends StatelessWidget {
-  const _PreviewPortrait({required this.asset, required this.shape});
+  const _PreviewPortrait({
+    required this.asset,
+    required this.shape,
+    this.counterRotation = 0,
+  });
 
   final String asset;
   final ShapeBorder shape;
+  final double counterRotation;
 
   @override
   Widget build(BuildContext context) => Material(
     color: context.colors.surfaceContainerLowest,
     shape: shape,
     clipBehavior: Clip.antiAlias,
-    child: Image.asset(asset, fit: BoxFit.cover, excludeFromSemantics: true),
+    child: counterRotation == 0
+        ? _image()
+        : LayoutBuilder(
+            builder: (context, bounds) {
+              // The upright photo must cover the capsule even along its slant.
+              final cos = math.cos(counterRotation).abs();
+              final sin = math.sin(counterRotation).abs();
+              final width = bounds.maxWidth * cos + bounds.maxHeight * sin;
+              final height = bounds.maxWidth * sin + bounds.maxHeight * cos;
+              return OverflowBox(
+                minWidth: width,
+                maxWidth: width,
+                minHeight: height,
+                maxHeight: height,
+                child: Transform.rotate(
+                  angle: counterRotation,
+                  child: _image(),
+                ),
+              );
+            },
+          ),
   );
+
+  Widget _image() =>
+      Image.asset(asset, fit: BoxFit.cover, excludeFromSemantics: true);
 }

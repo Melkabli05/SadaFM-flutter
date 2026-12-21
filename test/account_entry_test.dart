@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/app/app.dart';
-import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 
@@ -124,7 +123,7 @@ void main() {
     },
   );
 
-  testWidgets('connected actions sit below the preview on a regular phone', (
+  testWidgets('dark editorial welcome puts sign-in beside the headline', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -149,33 +148,24 @@ void main() {
           .height,
       greaterThanOrEqualTo(160),
     );
-    expect(
-      tester.getBottomLeft(find.text('Privacy policy')).dy,
-      greaterThan(780),
-    );
     final signIn = find.byKey(const ValueKey('account-entry-sign-in'));
     final create = find.byKey(const ValueKey('account-entry-create'));
     expect(
-      tester.getBottomLeft(preview).dy,
-      lessThan(tester.getTopLeft(signIn).dy),
+      tester.getBottomLeft(signIn).dy,
+      lessThan(tester.getTopLeft(preview).dy),
     );
-    expect(tester.getCenter(signIn).dy, tester.getCenter(create).dy);
-    expect(tester.getSize(signIn).height, greaterThanOrEqualTo(48));
-    expect(tester.getBottomLeft(create).dy, lessThan(770));
+    expect(
+      tester.getBottomLeft(preview).dy,
+      lessThanOrEqualTo(tester.getTopLeft(create).dy),
+    );
+    expect(tester.getSize(signIn), const Size.square(108));
+    expect(tester.getSize(create).height, greaterThanOrEqualTo(48));
     expect(create.hitTestable(), findsOneWidget);
     expect(signIn.hitTestable(), findsOneWidget);
-    final shape = tester.widget<FilledButton>(signIn).style!.shape!;
-    expect(shape.resolve({}), SadaShapes.actionGroupStart);
-    expect(shape.resolve({WidgetState.pressed}), SadaShapes.medium);
-    expect(
-      find.descendant(
-        of: preview,
-        matching: find.byWidgetPredicate(
-          (widget) => widget is Material && widget.shape is MaterialShapeBorder,
-        ),
-      ),
-      findsNWidgets(3),
-    );
+    expect(Theme.of(tester.element(signIn)).brightness, Brightness.dark);
+    final style = tester.widget<FilledButton>(signIn).style!;
+    expect(style.shape!.resolve({}), const CircleBorder());
+    expect(style.backgroundColor!.resolve({}), const Color(0xFFA8C7FA));
     expect(tester.takeException(), isNull);
   });
 
