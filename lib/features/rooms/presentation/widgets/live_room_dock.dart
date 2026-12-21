@@ -1,9 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
@@ -103,33 +104,44 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
       startAction = control;
     } else if (widget.onStage) {
       final isLive = !widget.muted;
-      startAction = Semantics(
-        button: true,
-        toggled: isLive,
-        label: isLive ? context.l.mute : context.l.unmute,
-        child: IconButton(
-          key: const ValueKey('room-dock-mic'),
-          tooltip: isLive ? context.l.mute : context.l.unmute,
-          onPressed: () {
-            HapticFeedback.selectionClick();
-            widget.onToggleMic();
-          },
-          icon: Icon(isLive ? Icons.mic : Icons.mic_off_outlined, size: 18),
-          style: IconButton.styleFrom(
-            minimumSize: roomDockButtonSize,
-            fixedSize: roomDockButtonSize,
-            visualDensity: VisualDensity.standard,
-            tapTargetSize: MaterialTapTargetSize.padded,
-            shape: const CircleBorder(),
-            backgroundColor: isLive
-                ? ocean.ink
-                : colors.surfaceContainerHighest,
-            foregroundColor: isLive
-                ? colors.onPrimary
-                : colors.onSurfaceVariant,
-          ),
-        ),
-      );
+      final micLabel = isLive ? context.l.mute : context.l.unmute;
+      final micIcon = isLive ? Icons.mic : Icons.mic_off_outlined;
+      final micBackground = isLive ? ocean.ink : colors.surfaceContainerHighest;
+      final micForeground = isLive ? colors.onPrimary : colors.onSurfaceVariant;
+      void toggleMic() {
+        HapticFeedback.selectionClick();
+        widget.onToggleMic();
+      }
+
+      startAction = usesCupertinoRoomControls(context)
+          ? RoomCupertinoDockButton(
+              key: const ValueKey('room-dock-mic'),
+              label: micLabel,
+              icon: micIcon,
+              foreground: micForeground,
+              background: micBackground,
+              toggled: isLive,
+              onPressed: toggleMic,
+            )
+          : Semantics(
+              button: true,
+              toggled: isLive,
+              child: IconButton(
+                key: const ValueKey('room-dock-mic'),
+                tooltip: micLabel,
+                onPressed: toggleMic,
+                icon: Icon(micIcon, size: 18),
+                style: IconButton.styleFrom(
+                  minimumSize: roomDockButtonSize,
+                  fixedSize: roomDockButtonSize,
+                  visualDensity: VisualDensity.standard,
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                  shape: const CircleBorder(),
+                  backgroundColor: micBackground,
+                  foregroundColor: micForeground,
+                ),
+              ),
+            );
     } else {
       final handLabel = widget.handRaised
           ? context.l.cancelHand
@@ -137,7 +149,20 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
       final handIcon = widget.handRaised
           ? Icons.back_hand
           : Icons.back_hand_outlined;
-      if (veryNarrow || widget.handOnly) {
+      if (usesCupertinoRoomControls(context)) {
+        startAction = RoomCupertinoDockButton(
+          key: const ValueKey('room-dock-hand'),
+          label: handLabel,
+          icon: handIcon,
+          toggled: widget.handRaised,
+          foreground: widget.handRaised ? colors.onPrimary : colors.onSurface,
+          background: widget.handRaised ? ocean.ink : colors.surface,
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            widget.onToggleHand();
+          },
+        );
+      } else if (veryNarrow || widget.handOnly) {
         startAction = IconButton.filledTonal(
           key: const ValueKey('room-dock-hand'),
           tooltip: handLabel,

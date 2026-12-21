@@ -1,6 +1,7 @@
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
@@ -88,6 +89,28 @@ class _RoomParticipationButtonState extends State<RoomParticipationButton>
   @override
   Widget build(BuildContext context) {
     final emphasized = _active || widget.attention || widget.prominent;
+    if (usesCupertinoRoomControls(context) && !widget.showLabel) {
+      final colors = context.colors;
+      return Semantics(
+        liveRegion: widget.attention,
+        child: RoomCupertinoDockButton(
+          key: const ValueKey('room-participation'),
+          label: widget.label,
+          icon: widget.icon,
+          toggled: widget.toggled,
+          iconSize: 20,
+          onPressed: widget.onPressed,
+          foreground: emphasized ? colors.onPrimary : colors.onPrimaryContainer,
+          background: widget.onPressed == null
+              ? colors.surfaceContainerHigh
+              : emphasized
+              ? colors.primary
+              : widget.onAccentSurface
+              ? colors.surface
+              : colors.primaryContainer,
+        ),
+      );
+    }
     return Semantics(
       liveRegion: widget.attention,
       toggled: widget.toggled,
@@ -184,6 +207,21 @@ class RoomReturnToAudienceButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = SadaAccent.lavender.colors(context.colors);
+    void onReturn() {
+      HapticFeedback.selectionClick();
+      onPressed!();
+    }
+
+    if (usesCupertinoRoomControls(context)) {
+      return RoomCupertinoDockButton(
+        key: const ValueKey('room-return-to-audience'),
+        label: context.l.roomBackToAudience,
+        icon: roomBackToAudienceIcon,
+        onPressed: onPressed == null ? null : onReturn,
+        foreground: tone.onContainer,
+        background: tone.container,
+      );
+    }
     return IconButton.filledTonal(
       key: const ValueKey('room-return-to-audience'),
       tooltip: context.l.roomBackToAudience,
@@ -198,12 +236,7 @@ class RoomReturnToAudienceButton extends StatelessWidget {
         foregroundColor: tone.onContainer,
         animationDuration: SadaMotion.duration(context, SadaMotion.fast),
       ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.large)),
-      onPressed: onPressed == null
-          ? null
-          : () {
-              HapticFeedback.selectionClick();
-              onPressed!();
-            },
+      onPressed: onPressed == null ? null : onReturn,
       icon: Icon(roomBackToAudienceIcon, size: compact ? 18 : 22),
     );
   }

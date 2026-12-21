@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_dock.dart';
@@ -5,13 +6,16 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_c
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
-  for (final (width, scale, direction) in [
-    (320.0, 1.5, TextDirection.ltr),
-    (320.0, 1.5, TextDirection.rtl),
-    (390.0, 1.0, TextDirection.ltr),
+  for (final (width, scale, direction, platform) in [
+    (320.0, 1.5, TextDirection.ltr, TargetPlatform.android),
+    (320.0, 1.5, TextDirection.ltr, TargetPlatform.iOS),
+    (320.0, 1.5, TextDirection.rtl, TargetPlatform.android),
+    (320.0, 2.0, TextDirection.rtl, TargetPlatform.iOS),
+    (390.0, 1.0, TextDirection.ltr, TargetPlatform.android),
+    (390.0, 1.0, TextDirection.ltr, TargetPlatform.iOS),
   ]) {
     testWidgets(
-      'room composer stays compact and labeled at ${width.toInt()}dp ($direction)',
+      'room composer stays compact and labeled at ${width.toInt()}dp ($direction, $platform)',
       (tester) async {
         tester.view.devicePixelRatio = 1;
         tester.view.physicalSize = Size(width, 640);
@@ -26,6 +30,7 @@ void main() {
         var reactions = 0;
         await tester.pumpWidget(
           MaterialApp(
+            theme: ThemeData(platform: platform),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Builder(
@@ -66,12 +71,24 @@ void main() {
         );
         final field = find.byKey(fieldKey);
         final dock = find.byKey(const ValueKey('live-room-dock'));
-        final mic = find.byTooltip('Unmute');
+        final mic = find.byKey(const ValueKey('room-dock-mic'));
         final tools = find.byTooltip('Comment tools');
-        final send = find.byTooltip('Send comment');
-        final reaction = find.byTooltip('React to the room');
+        final send = find.byKey(const ValueKey('room-send-comment'));
+        final reaction = find.byKey(const ValueKey('room-reaction-shortcut'));
         final micX = tester.getCenter(mic).dx;
-        expect(tester.getSize(dock).height, lessThanOrEqualTo(60));
+        final ios = platform == TargetPlatform.iOS;
+        expect(tester.widget<TextField>(field).style?.fontSize, ios ? 15 : 14);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('room-dock-mic')),
+            matching: find.byType(CupertinoButton),
+          ),
+          ios ? findsOneWidget : findsNothing,
+        );
+        expect(
+          tester.getSize(dock).height,
+          lessThanOrEqualTo(scale > 1.5 ? 72 : 60),
+        );
         expect(tools, findsOneWidget);
         expect(reaction.hitTestable(), findsOneWidget);
         expect(find.text('Choose a GIF'), findsNothing);
@@ -96,6 +113,9 @@ void main() {
         expect(micX, greaterThan(tester.getCenter(send).dx));
         expect(tester.getSize(tools).shortestSide, greaterThanOrEqualTo(48));
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        if (ios) {
+          await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        }
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
         await tester.tap(reaction);

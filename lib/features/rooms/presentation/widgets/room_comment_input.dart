@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -59,6 +60,13 @@ class RoomCommentInput extends StatelessWidget {
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.newline,
                   textAlignVertical: TextAlignVertical.center,
+                  style: inDock
+                      ? context.text.bodyMedium?.copyWith(
+                          fontSize: usesCupertinoRoomControls(context)
+                              ? 15
+                              : 14,
+                        )
+                      : null,
                   onChanged: onChanged,
                   decoration: InputDecoration(
                     hintText: disabledReason ?? context.l.roomWriteComment,
@@ -182,6 +190,23 @@ class RoomCommentSendButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    void send() {
+      HapticFeedback.lightImpact();
+      onSend!();
+    }
+
+    if (usesCupertinoRoomControls(context)) {
+      return RoomCupertinoDockButton(
+        key: const ValueKey('room-send-comment'),
+        label: context.l.roomSendComment,
+        icon: Icons.arrow_upward_rounded,
+        onPressed: onSend == null ? null : send,
+        foreground: colors.onPrimary,
+        background: onSend == null
+            ? colors.surfaceContainerHigh
+            : colors.primary,
+      );
+    }
     return IconButton.filled(
       key: const ValueKey('room-send-comment'),
       tooltip: context.l.roomSendComment,
@@ -195,12 +220,7 @@ class RoomCommentSendButton extends StatelessWidget {
         foregroundColor: colors.onPrimary,
       ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.extraLarge)),
       icon: const Icon(Icons.arrow_upward_rounded, size: 18),
-      onPressed: onSend == null
-          ? null
-          : () {
-              HapticFeedback.lightImpact();
-              onSend!();
-            },
+      onPressed: onSend == null ? null : send,
     );
   }
 }

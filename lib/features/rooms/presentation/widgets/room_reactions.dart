@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -17,23 +18,37 @@ class RoomReactionShortcut extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextFieldTapRegion(
-    child: IconButton(
-      key: const ValueKey('room-reaction-shortcut'),
-      tooltip: context.l.reactToRoom,
-      onPressed: onPressed,
-      isSelected: selected,
-      icon: const Icon(Icons.sentiment_satisfied_alt_outlined, size: 18),
-      selectedIcon: const Icon(Icons.sentiment_satisfied_alt, size: 18),
-      style: IconButton.styleFrom(
-        foregroundColor: context.colors.onPrimaryContainer,
-        backgroundColor: selected ? context.colors.primaryContainer : null,
-        animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-      ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.pill)),
-      constraints: const BoxConstraints.tightFor(
-        width: Space.xxxxl,
-        height: Space.xxxxl,
-      ),
-    ),
+    child: usesCupertinoRoomControls(context)
+        ? RoomCupertinoDockButton(
+            key: const ValueKey('room-reaction-shortcut'),
+            label: context.l.reactToRoom,
+            icon: selected
+                ? Icons.sentiment_satisfied_alt
+                : Icons.sentiment_satisfied_alt_outlined,
+            toggled: selected,
+            foreground: context.colors.onPrimaryContainer,
+            background: selected ? context.colors.primaryContainer : null,
+            onPressed: onPressed,
+          )
+        : IconButton(
+            key: const ValueKey('room-reaction-shortcut'),
+            tooltip: context.l.reactToRoom,
+            onPressed: onPressed,
+            isSelected: selected,
+            icon: const Icon(Icons.sentiment_satisfied_alt_outlined, size: 18),
+            selectedIcon: const Icon(Icons.sentiment_satisfied_alt, size: 18),
+            style: IconButton.styleFrom(
+              foregroundColor: context.colors.onPrimaryContainer,
+              backgroundColor: selected
+                  ? context.colors.primaryContainer
+                  : null,
+              animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+            ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.pill)),
+            constraints: const BoxConstraints.tightFor(
+              width: Space.xxxxl,
+              height: Space.xxxxl,
+            ),
+          ),
   );
 }
 

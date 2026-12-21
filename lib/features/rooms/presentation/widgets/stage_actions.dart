@@ -1,10 +1,12 @@
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/expressive_toolbar.dart';
-import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 
 typedef RoomToolbarAction = ({
   String label,
@@ -153,6 +155,12 @@ class StageActions extends StatelessWidget {
         ? (room.snapshot['handRaiseQueue'] as List?)?.length ?? 0
         : 0;
     final moreActions = <RoomToolbarAction>[
+      if (foldKeyboard && keyboardAction != null)
+        (
+          label: context.l.roomHideKeyboard,
+          icon: Icons.keyboard_hide_outlined,
+          onPressed: dismissRoomKeyboard,
+        ),
       if (invited)
         (
           label: context.l.decline,
@@ -258,6 +266,7 @@ class StageActions extends StatelessWidget {
                   : standardText && bounds.maxWidth >= 500;
               final showLabel =
                   !compact &&
+                  !usesCupertinoRoomControls(context) &&
                   !phoneDock &&
                   isListener &&
                   !invited &&

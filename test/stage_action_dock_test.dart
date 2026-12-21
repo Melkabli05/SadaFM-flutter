@@ -4,6 +4,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/expressive_toolbar.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 JoinedRoom _room({
@@ -47,6 +48,7 @@ Widget _dock(
   bool canAct = true,
   bool withComposer = false,
   bool compact = false,
+  bool foldKeyboard = false,
   bool canPublish = true,
   int? microMicSeconds,
   double textScale = 1,
@@ -74,6 +76,8 @@ Widget _dock(
             ? const TextField(key: ValueKey('composer-fixture'))
             : null,
         compact: compact,
+        foldKeyboardIntoMore: foldKeyboard,
+        keyboardAction: foldKeyboard ? const RoomHideKeyboardButton() : null,
         currentUserId: 'self',
         canAct: canAct,
         microphoneOn: microphoneOn,
@@ -113,6 +117,33 @@ Widget _dock(
 );
 
 void main() {
+  testWidgets('phone overflow offers keyboard dismissal and keeps the draft', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      _dock(
+        _room(seated: true),
+        compact: true,
+        withComposer: true,
+        foldKeyboard: true,
+      ),
+    );
+    final field = find.byKey(const ValueKey('composer-fixture'));
+    await tester.enterText(field, 'Unsent reply');
+    await tester.tap(find.byKey(const ValueKey('room-toolbar-more')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hide keyboard'));
+    await tester.pumpAndSettle();
+    final editor = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editor.focusNode.hasFocus, isFalse);
+    expect(editor.controller.text, 'Unsent reply');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('short-turn expiry keeps mic and exposes extension at 320dp', (
     tester,
   ) async {

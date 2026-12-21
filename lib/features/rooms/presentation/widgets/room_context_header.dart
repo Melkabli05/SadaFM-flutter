@@ -8,7 +8,8 @@ import 'package:cupertino_ui/cupertino_ui.dart'
         CupertinoTheme,
         CupertinoThemeData,
         DefaultCupertinoLocalizations;
-import 'package:flutter/foundation.dart' show SynchronousFuture, kIsWeb;
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -48,14 +49,11 @@ class RoomContextHeader extends StatelessWidget {
   );
 }
 
-bool _usesCupertinoRoomHeader(BuildContext context) =>
-    !kIsWeb && Theme.of(context).platform == TargetPlatform.iOS;
-
 const _roomHeaderMetadataSize = 11.0;
 double _roomHeaderTitleSize(BuildContext context, {required bool compact}) =>
     compact
     ? 15.0
-    : _usesCupertinoRoomHeader(context)
+    : usesCupertinoRoomControls(context)
     ? 17.0
     : 18.0;
 
@@ -71,7 +69,7 @@ AppBar roomHeaderBar(
   automaticallyImplyLeading: false,
   leadingWidth: onMinimize == null
       ? 0
-      : _usesCupertinoRoomHeader(context)
+      : usesCupertinoRoomControls(context)
       ? 52
       : 56,
   titleSpacing: compact ? Space.md : Space.xs,
@@ -161,7 +159,7 @@ class RoomHeaderButton extends StatelessWidget {
       RoomHeaderAction.invite => (l.inviteSomeone, Icons.group_add_outlined),
       RoomHeaderAction.leave => (l.roomLeave, Icons.logout_rounded),
     };
-    if (_usesCupertinoRoomHeader(context)) {
+    if (usesCupertinoRoomControls(context)) {
       final glyph = switch (kind) {
         RoomHeaderAction.minimize => Icons.keyboard_arrow_down,
         RoomHeaderAction.invite => Icons.person_add_alt_1_outlined,
@@ -309,7 +307,7 @@ class RoomHeaderMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final regular = actions.where((action) => !action.destructive);
     final destructive = actions.where((action) => action.destructive);
-    if (_usesCupertinoRoomHeader(context)) {
+    if (usesCupertinoRoomControls(context)) {
       final enabled = [
         ...regular,
         ...destructive,
@@ -456,7 +454,7 @@ class RoomHeaderTitle extends StatelessWidget {
       );
     }
     final titleLines = SadaLayout.stacksForLargeText(context) ? 2 : 1;
-    final minHeight = _usesCupertinoRoomHeader(context) ? 48.0 : 56.0;
+    final minHeight = usesCupertinoRoomControls(context) ? 48.0 : 56.0;
     return (scaler.scale(titleSize) * 1.12 * titleLines +
             scaler.scale(_roomHeaderMetadataSize) * 1.4 +
             Space.sm)
