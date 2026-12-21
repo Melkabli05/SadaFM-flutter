@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/design_system/theme.dart';
+
 /// Stable seat geometry shared by the live and preview stages.
 /// Width is the available pane width, not the device width.
 int stageColumnCount(double width, int count, bool largeText) {
@@ -36,4 +38,48 @@ double stageGridBudget(
       (preview / columns).ceil() * (78 + textSize * 1.4) +
       (count > preview ? 56 : 0) +
       61;
+}
+
+typedef RoomStageFit = ({
+  bool grid,
+  bool summary,
+  bool summaryWithAudience,
+  bool activityPeek,
+});
+
+/// Reserve readable space for comments first. Both room routes make the same
+/// decision using the body/pane constraints after the dock and keyboard.
+RoomStageFit fitRoomStage({
+  required double paneWidth,
+  required double paneHeight,
+  required int speakers,
+  required double textSize,
+  required bool largeText,
+  required bool keyboardOpen,
+  required bool split,
+  required bool hasActivityPeek,
+  double gridExtra = 0,
+}) {
+  final commentReserve = split
+      ? 0.0
+      : textSize * (keyboardOpen ? 2 : 4) + Space.xxl;
+  final summaryHeight = (textSize * 2.75 + 16).clamp(56.0, double.infinity);
+  final peekHeight = textSize * 2 + Space.xxxxl;
+  final activityPeek =
+      !keyboardOpen &&
+      hasActivityPeek &&
+      paneHeight >= commentReserve + summaryHeight + peekHeight;
+  final available =
+      paneHeight - commentReserve - (activityPeek ? peekHeight : 0);
+  return (
+    grid:
+        !keyboardOpen &&
+        !largeText &&
+        available >=
+            stageGridBudget(paneWidth, speakers, textSize, largeText) +
+                gridExtra,
+    summary: available >= summaryHeight,
+    summaryWithAudience: !keyboardOpen && available >= summaryHeight + 61,
+    activityPeek: activityPeek,
+  );
 }

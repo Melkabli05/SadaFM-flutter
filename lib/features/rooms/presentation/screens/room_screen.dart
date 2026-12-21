@@ -538,54 +538,14 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       compact: true,
       summaryOnly: true,
     );
-    Widget stageContent({
-      required bool compact,
-      required bool allowExpansion,
-    }) => Column(
+    final topic = distinctRoomTopic(room.topic);
+    Widget stageContent() => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (!keyboard)
-          if (distinctRoomTopic(room.topic) case final topic?)
-            RoomTopicCue(topic),
-        ParticipantStage(
-          room: room,
-          session: session,
-          compact: compact,
-          allowExpansion: allowExpansion,
-        ),
+        if (topic != null) RoomTopicCue(topic),
+        ParticipantStage(room: room, session: session, allowExpansion: false),
       ],
-    );
-    Widget activityPeek() => _buildActivityPeek(activity!, session);
-
-    final stagePane = LayoutBuilder(
-      builder: (context, bounds) {
-        final textSize = MediaQuery.textScalerOf(context).scale(16);
-        final gridBudget = stageGridBudget(
-          bounds.maxWidth - 2 * Space.sm,
-          session.speakers.length,
-          textSize,
-          compactStage,
-        );
-        if (keyboard && bounds.maxHeight < 64) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.all(Space.sm),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!keyboard &&
-                    !compactStage &&
-                    bounds.maxHeight >= gridBudget)
-                  stageContent(compact: false, allowExpansion: false)
-                else
-                  stageSummary,
-                if (hasActivity && !keyboard) activityPeek(),
-              ],
-            ),
-          ),
-        );
-      },
     );
 
     final visibleComments = session.visibleComments.toList();
@@ -641,7 +601,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           myReaction: session.myReactions[comment.id],
         ),
     ];
-    Widget commentsPane() => ListView(
+    final commentsPane = ListView(
       key: const ValueKey('preview-room-comments-scroll'),
       controller: commentsScroll,
       scrollCacheExtent: _commentJump.scrollCacheExtent,
@@ -796,46 +756,73 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       ],
     );
 
-    // Tablets and short landscape share the same composer and dock.
-    if (splitLayout) {
-      return Scaffold(
-        appBar: tightKeyboard ? null : header,
-        body: SafeArea(
+    // Change the axis, not the widget tree. The feed and dock stay mounted.
+    final content = LayoutBuilder(
+      builder: (context, bounds) {
+        final inset = splitLayout ? Space.sm : Space.md;
+        final paneWidth = splitLayout
+            ? (bounds.maxWidth - 1) / 2
+            : bounds.maxWidth;
+        final textSize = MediaQuery.textScalerOf(context).scale(16);
+        final fit = fitRoomStage(
+          paneWidth: paneWidth - inset * 2,
+          paneHeight: splitLayout
+              ? bounds.maxHeight - Space.sm * 2
+              : bounds.maxHeight,
+          speakers: session.speakers.length,
+          textSize: textSize,
+          largeText: compactStage,
+          keyboardOpen: keyboard,
+          split: splitLayout,
+          hasActivityPeek: hasActivity,
+          gridExtra: topic == null ? 0 : textSize * 2 + Space.sm,
+        );
+        final stage = Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: inset,
+            vertical: splitLayout ? Space.sm : 0,
+          ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Expanded(child: stagePane),
-                    const VerticalDivider(width: 1),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          if (!keyboard)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Space.sm,
-                              ),
-                              child: Text(
-                                context.l.roomComments,
-                                style: context.text.titleMedium,
-                              ),
-                            ),
-                          Expanded(child: commentsPane()),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              mobileDock,
+              if (fit.summary)
+                if (fit.grid) stageContent() else stageSummary,
+              if (fit.activityPeek) _buildActivityPeek(activity!, session),
             ],
           ),
-        ),
-      );
-    }
-
-    // Stacked portrait: one full-width dock with Leave in the room header.
+        );
+        return Flex(
+          direction: splitLayout ? Axis.horizontal : Axis.vertical,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (splitLayout)
+              Expanded(child: SingleChildScrollView(child: stage))
+            else
+              stage,
+            if (splitLayout)
+              const VerticalDivider(width: 1)
+            else
+              const SizedBox.shrink(),
+            Expanded(
+              child: Column(
+                children: [
+                  if (splitLayout && !keyboard)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+                      child: Text(
+                        context.l.roomComments,
+                        style: context.text.titleMedium,
+                      ),
+                    ),
+                  Expanded(child: commentsPane),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
     return Scaffold(
       appBar: tightKeyboard ? null : header,
       body: SafeArea(
@@ -843,65 +830,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           children: [
             Column(
               children: [
-                Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, bounds) {
-                      final textSize = MediaQuery.textScalerOf(context)
-                          .scale(16);
-                      final commentBudget = textSize * 4 + Space.xl;
-                      final activityBudget = hasActivity && !keyboard
-                          ? textSize * 2 + 48
-                          : 0.0;
-                      final showActivity =
-                          hasActivity &&
-                          !keyboard &&
-                          bounds.maxHeight >= commentBudget + activityBudget;
-                      final stageBudget =
-                          bounds.maxHeight -
-                          commentBudget -
-                          (showActivity ? activityBudget : 0);
-                      final roomForStage = stageBudget >= textSize * 3 + 42;
-                      final roomForGrid =
-                          !keyboard &&
-                          !compactStage &&
-                          stageBudget >=
-                              stageGridBudget(
-                                    bounds.maxWidth - Space.md * 2,
-                                    session.speakers.length,
-                                    textSize,
-                                    compactStage,
-                                  ) +
-                                  (distinctRoomTopic(room.topic) == null
-                                      ? 0
-                                      : textSize * 2 + Space.sm);
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (roomForStage)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Space.md,
-                              ),
-                              child: roomForGrid
-                                  ? stageContent(
-                                      compact: false,
-                                      allowExpansion: false,
-                                    )
-                                  : stageSummary,
-                            ),
-                          if (showActivity)
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Space.md,
-                              ),
-                              child: activityPeek(),
-                            ),
-                          Expanded(child: commentsPane()),
-                        ],
-                      );
-                    },
-                  ),
-                ),
+                Expanded(child: content),
                 mobileDock,
               ],
             ),

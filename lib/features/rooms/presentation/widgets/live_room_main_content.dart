@@ -64,39 +64,20 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final hasActivity = hasGame || hasPoll;
       final showingPoll = hasPoll && (_preferPoll || !hasGame);
       final canSwitchActivity = hasGame && hasPoll;
-      final textSize = MediaQuery.textScalerOf(context).scale(16);
-      final reserveForComments = textSize * 4 + Space.xl;
-      final stripBudget = textSize * 2 + 36;
-      final allowStrip =
-          !widget.keyboardOpen &&
-          !activityFocus &&
-          hasActivity &&
-          bounds.maxHeight >= reserveForComments + stripBudget;
-      final stageBudget = wide
-          ? bounds.maxHeight
-          : bounds.maxHeight -
-                reserveForComments -
-                (allowStrip ? stripBudget : 0);
-      final paneWidth = wide
-          ? (bounds.maxWidth - Space.lg) / 2
-          : bounds.maxWidth;
-      final largeText = SadaLayout.stacksForLargeText(context);
-      final gridBudget = stageGridBudget(
-        paneWidth,
-        room.speakers.length,
-        textSize,
-        largeText,
+      final fit = fitRoomStage(
+        paneWidth: wide ? (bounds.maxWidth - Space.lg) / 2 : bounds.maxWidth,
+        paneHeight: bounds.maxHeight,
+        speakers: room.speakers.length,
+        textSize: MediaQuery.textScalerOf(context).scale(16),
+        largeText: SadaLayout.stacksForLargeText(context),
+        keyboardOpen: widget.keyboardOpen,
+        split: wide,
+        hasActivityPeek: hasActivity && !activityFocus,
       );
-      final gridFits =
-          !widget.keyboardOpen &&
-          !SadaLayout.stacksForLargeText(context) &&
-          stageBudget >= gridBudget;
-      final canShowGrid = gridFits && !activityFocus && !commentsFocus;
+      final canShowGrid = fit.grid && !activityFocus && !commentsFocus;
       final compactStage = !canShowGrid || (_compactConversationStage ?? false);
-      final presenceHeight = textSize * 3 + 42;
-      final showPresence = stageBudget >= presenceHeight;
-      final showStageTools =
-          stageBudget >= (compactStage ? presenceHeight + 61 : gridBudget);
+      final showPresence = fit.summary;
+      final showStageTools = compactStage ? fit.summaryWithAudience : fit.grid;
 
       void showSpeakers() => showRoomStageRoster(
         context: context,
@@ -196,7 +177,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
                       height: Space.xxxxl,
                     ),
                     onPressed: () {
-                      if (compactStage && !gridFits) {
+                      if (compactStage && !fit.grid) {
                         showSpeakers();
                       } else {
                         if (focus != LiveRoomFocus.conversation) {
@@ -309,7 +290,10 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
                       child: SingleChildScrollView(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [stage, if (allowStrip) activityPreview()],
+                          children: [
+                            stage,
+                            if (fit.activityPeek) activityPreview(),
+                          ],
                         ),
                       ),
                     ),
@@ -373,7 +357,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               thickness: 1,
               color: context.colors.outlineVariant,
             ),
-          if (allowStrip) activityPreview(),
+          if (fit.activityPeek) activityPreview(),
           Expanded(child: conversation),
         ],
       );

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_rail.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
@@ -72,11 +73,14 @@ void main() {
     },
   );
 
-  testWidgets('large Arabic names fit the avatar rail', (tester) async {
+  testWidgets('320dp Arabic RTL shows two names and the undisplayed count', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    var audienceCalls = 0;
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('ar'),
@@ -91,22 +95,45 @@ void main() {
           body: RoomAudienceRail(
             count: 15,
             avatarCount: 15,
-            onViewAll: () {},
-            avatarBuilder: (context, index) =>
-                const RoomAudienceAvatar(name: 'مستمع'),
+            onViewAll: () => audienceCalls++,
+            avatarBuilder: (context, index) => RoomAudienceAvatar(
+              key: ValueKey('rtl-listener-$index'),
+              name: 'مستمع $index',
+              onPressed: () {},
+            ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
     final rail = find.byKey(const ValueKey('room-listener-avatars'));
-    expect(tester.getSize(rail).height, 62);
+    final count = find.byKey(const ValueKey('room-listener-count'));
+    final first = find.byKey(const ValueKey('rtl-listener-0'));
+    expect(find.text('مستمع 0'), findsOneWidget);
+    expect(find.text('مستمع 1'), findsOneWidget);
+    expect(find.text('مستمع 2'), findsNothing);
+    final undisplayed = NumberFormat.compact(locale: 'ar').format(13);
+    expect(
+      find.descendant(of: count, matching: find.text('+$undisplayed')),
+      findsOneWidget,
+    );
+    expect(tester.getTopLeft(count).dx, lessThan(tester.getTopLeft(first).dx));
+    expect(tester.getSize(first).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(count).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(count).height, greaterThanOrEqualTo(48));
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('المستمعون: 15'), findsOneWidget);
+    semantics.dispose();
+    final firstPosition = tester.getTopLeft(first);
     await tester.drag(rail, const Offset(130, 0));
     await tester.pumpAndSettle();
     expect(
       find.descendant(of: rail, matching: find.byType(Scrollable)),
       findsNothing,
     );
+    expect(tester.getTopLeft(first), firstPosition);
+    await tester.tap(find.byTooltip('عرض جميع المستمعين'));
+    expect(audienceCalls, 1);
     expect(tester.takeException(), isNull);
   });
 }
