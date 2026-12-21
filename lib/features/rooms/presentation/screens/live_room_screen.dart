@@ -165,7 +165,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     onToggleMicroMic: (enabled) =>
         voice.perform((roomId) => voice.api.microMic(roomId, enabled)),
     onLeaveRoom: null,
-    reactionAction: RoomReactions(voice, showBursts: false, tonal: false),
+    reactionAction: RoomReactions(voice, tonal: false),
     activityAction: _activityButton(context, voice, joined),
     presentMoreSheet: (context, builder) => showRoomSessionSheet<VoidCallback>(
       context: context,
@@ -629,7 +629,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  if (!keyboardOpen) RoomReactionBursts(voice),
                                   _buildStageActions(
                                     context,
                                     voice,

@@ -190,6 +190,7 @@ class StageActions extends StatelessWidget {
       icon: icon,
       onPressed: press,
       attention: invited && !canUseMicrophone,
+      handCue: isListener && !room.canManage && !invited,
       showLabel: showLabel,
       onAccentSurface: composer != null,
       toggled: canUseMicrophone

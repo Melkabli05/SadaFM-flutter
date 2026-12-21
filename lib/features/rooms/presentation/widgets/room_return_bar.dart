@@ -11,6 +11,7 @@ class RoomReturnBar extends StatelessWidget {
     required this.status,
     required this.onReturn,
     this.hostAction,
+    this.decorateWaveform,
     this.actions = const [],
     this.compact = false,
     this.includeBottomInset = true,
@@ -22,6 +23,7 @@ class RoomReturnBar extends StatelessWidget {
   final Widget status;
   final VoidCallback onReturn;
   final Widget? hostAction;
+  final Widget Function(Widget)? decorateWaveform;
   final List<Widget> actions;
   final bool compact, includeBottomInset;
 
@@ -84,7 +86,10 @@ class RoomReturnBar extends StatelessWidget {
                   return Row(
                     children: [
                       if (showWave) ...[
-                        _RoomWaveform(icon: icon, compact: compact),
+                        if (decorateWaveform case final decorate?)
+                          decorate(_RoomWaveform(icon: icon, compact: compact))
+                        else
+                          _RoomWaveform(icon: icon, compact: compact),
                         const SizedBox(width: Space.xs),
                       ],
                       if (showHost) ...[
@@ -193,6 +198,7 @@ class RoomReturnAction extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.active = false,
+    this.handCue = false,
     this.buttonKey,
     super.key,
   });
@@ -201,6 +207,7 @@ class RoomReturnAction extends StatelessWidget {
   final String tooltip;
   final VoidCallback? onPressed;
   final bool active;
+  final bool handCue;
   final Key? buttonKey;
 
   @override
@@ -212,12 +219,14 @@ class RoomReturnAction extends StatelessWidget {
       onPressed: onPressed,
       style: IconButton.styleFrom(
         minimumSize: const Size.square(Space.xxxxl),
-        shape: const CircleBorder(),
+        shape: active ? SadaShapes.large : const CircleBorder(),
         animationDuration: SadaMotion.duration(context, SadaMotion.fast),
         backgroundColor: active
-            ? colors.primaryContainer
+            ? (handCue ? colors.tertiaryContainer : colors.primaryContainer)
             : colors.surfaceContainerHigh,
-        foregroundColor: active ? colors.onPrimaryContainer : colors.onSurface,
+        foregroundColor: active
+            ? (handCue ? colors.onTertiaryContainer : colors.onPrimaryContainer)
+            : colors.onSurface,
       ),
       icon: Icon(icon, size: Space.page),
     );

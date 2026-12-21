@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_act
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 
@@ -94,13 +95,18 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
           Visibility(
             visible: showPresence,
             maintainState: true,
-            child: StageSpeakers(
-              key: _stageKey,
-              voice: widget.voice,
-              room: room,
-              currentUserId: widget.currentUserId,
-              imageOrigin: widget.imageOrigin,
-              compact: compactStage,
+            child: RoomReactionStage(
+              bursts: showStageTools && !commentsFocus
+                  ? widget.voice.reactionBursts
+                  : const [],
+              child: StageSpeakers(
+                key: _stageKey,
+                voice: widget.voice,
+                room: room,
+                currentUserId: widget.currentUserId,
+                imageOrigin: widget.imageOrigin,
+                compact: compactStage,
+              ),
             ),
           ),
           if (showStageTools)

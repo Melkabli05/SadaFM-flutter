@@ -14,6 +14,7 @@ import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_in_room_banner.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_cue.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 class _Member extends MemberProfileController {
@@ -29,6 +30,25 @@ class _Voice extends LiveVoice {
       publishing = true,
       microphoneOn = false;
   final toggles = <bool>[];
+  final levels = ValueNotifier(0);
+  Set<String> speaking = {};
+  Set<String> mutedParticipants = {};
+
+  @override
+  Listenable? participantListenable(String userId) => levels;
+
+  @override
+  bool? participantIsSpeaking(String userId) => speaking.contains(userId);
+
+  @override
+  bool? participantIsMuted(String userId) => mutedParticipants.contains(userId);
+
+  @override
+  void dispose() {
+    levels.dispose();
+    super.dispose();
+  }
+
   int leaves = 0;
   String? selectedSuccessor;
 
@@ -196,6 +216,32 @@ final _leave = find.byKey(const ValueKey('mini-room-leave'));
 final _return = find.byKey(const ValueKey('mini-room-return'));
 
 void main() {
+  testWidgets('minimized speaking halo follows audible stage audio only', (
+    tester,
+  ) async {
+    _size(tester, const Size(390, 844));
+    final voice = _voice(tester);
+    await _pump(tester, voice);
+    final cue = find.byKey(const ValueKey('mini-room-speaking'));
+    final before = tester.getRect(cue);
+    bool showing() => tester.widget<RoomSpeakingCue>(cue).speaking;
+    expect(showing(), isFalse);
+    voice.speaking = {'listener-not-on-stage'};
+    voice.levels.value++;
+    await tester.pumpAndSettle();
+    expect(showing(), isFalse);
+    voice.speaking = {'host'};
+    voice.levels.value++;
+    await tester.pumpAndSettle();
+    expect(showing(), isTrue);
+    expect(tester.getRect(cue), before);
+    voice.mutedParticipants = {'host'};
+    voice.levels.value++;
+    await tester.pumpAndSettle();
+    expect(showing(), isFalse);
+    expect(tester.getRect(cue), before);
+  });
+
   testWidgets('web banner uses a low surface and a tonal chat variant', (
     tester,
   ) async {

@@ -8,6 +8,7 @@ import 'package:sadafm_mobile/features/profile/presentation/providers/member_pro
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_return_bar.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_cue.dart';
 
 /// Persistent player for a minimized live room. The app-scoped voice session
 /// owns every state transition; this widget does not join, poll, or publish.
@@ -146,6 +147,29 @@ class LiveInRoomBanner extends ConsumerWidget {
           compact: compact,
           title: joined?.room.title ?? context.l.returnRoom,
           icon: voice.connected ? Icons.graphic_eq : Icons.headset_off,
+          decorateWaveform: joined == null
+              ? null
+              : (waveform) => ListenableBuilder(
+                  listenable: Listenable.merge([
+                    for (final speaker in joined.speakers)
+                      voice.participantListenable(speaker.id),
+                  ]),
+                  child: waveform,
+                  builder: (context, child) {
+                    final speaking = joined.speakers.any(
+                      (speaker) =>
+                          isAudibleRoomSpeaker(voice, joined, speaker.id),
+                    );
+                    return Semantics(
+                      label: speaking ? context.l.speaking : null,
+                      child: RoomSpeakingCue(
+                        key: const ValueKey('mini-room-speaking'),
+                        speaking: speaking,
+                        child: child!,
+                      ),
+                    );
+                  },
+                ),
           onReturn: () {
             if (voice.roomId == roomId) {
               context.push('/room/${Uri.encodeComponent(roomId)}');
