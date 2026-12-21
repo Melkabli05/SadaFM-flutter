@@ -184,7 +184,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
           setState(() => _revealedAlert = null);
         }
       },
-      onOpenSettings: () => context.push('/settings/notifications'),
+      onOpenSettings: () => context.push('/settings'),
       onRetry: () {},
       onRetryStream: () {},
       onLoadMore: () {},

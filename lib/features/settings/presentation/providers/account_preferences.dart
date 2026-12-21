@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/settings/data/preferences_api.dart';
 
@@ -65,6 +68,10 @@ class AccountPreferences {
   AccountPreferences.fromJson(Map<String, dynamic> data, this.etag)
     : theme = ThemeMode.values.byName((data['theme'] as String).toLowerCase()),
       locale = Locale(data['uiLanguage'] as String),
+      roomLanguages = switch (data['roomLanguages']) {
+        final List values => List.unmodifiable(values.whereType<String>()),
+        _ => null,
+      },
       engagement = _parseActivityPreferences(data['engagement']),
       stageHandRaiseSound = _boolSetting(data, 'stageHandRaiseSound'),
       stageHandRaiseVibration = _boolSetting(data, 'stageHandRaiseVibration'),
@@ -96,6 +103,10 @@ class AccountPreferences {
       commentMentions =
           ((data['notifications'] as Map?)?['commentMentions'] as bool?) ??
           true,
+      commentReply =
+          ((data['notifications'] as Map?)?['commentReply'] as bool?) ??
+          ((data['notifications'] as Map?)?['commentMentions'] as bool?) ??
+          true,
       newFollower =
           ((data['notifications'] as Map?)?['newFollower'] as bool?) ?? true,
       privateMessages =
@@ -106,6 +117,8 @@ class AccountPreferences {
           true;
   final ThemeMode theme;
   final Locale locale;
+  // Null means the server did not advertise this shared preference.
+  final List<String>? roomLanguages;
   final QuietHours? quietHours;
   final ActivityPreferences? engagement;
   final bool? stageHandRaiseSound, stageHandRaiseVibration;
@@ -119,6 +132,7 @@ class AccountPreferences {
       hostWentLive,
       roomDirectInvite,
       commentMentions,
+      commentReply,
       newFollower,
       privateMessages,
       messageRequests;
@@ -172,7 +186,8 @@ final readReceiptSharingProvider = Provider.autoDispose<bool>((ref) {
 
 class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
   late PreferencesApi api;
-  bool _saving = false;
+  Completer<void>? _write;
+  int _roomLanguageRevision = 0;
   @override
   Future<AccountPreferences> build() async {
     api = PreferencesApi(ref.watch(userClientProvider));
@@ -216,6 +231,33 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
       'notifications': {notification: enabled},
   }, receiptWrite: showReadReceipts != null);
 
+  /// Sync one discovery filter, without writing unrelated preferences or
+  /// losing the last selection when someone picks languages in quick succession.
+  Future<void> saveRoomLanguage(String? language) async {
+    final target = api;
+    final revision = ++_roomLanguageRevision;
+    var pending = _write;
+    while (pending != null) {
+      await pending.future;
+      if (!ref.mounted ||
+          !identical(api.http, target.http) ||
+          revision != _roomLanguageRevision) {
+        return;
+      }
+      pending = _write;
+    }
+    final saved = state.asData?.value.roomLanguages;
+    if (saved == null ||
+        (language == null
+            ? saved.isEmpty
+            : saved.length == 1 && saved.single == language)) {
+      return;
+    }
+    await _update({
+      'roomLanguages': [?language],
+    }, reloadOnError: false);
+  }
+
   Future<void> saveQuietHours(QuietHours? value) => _update({
     'notifications': {
       'quietHours': value == null
@@ -231,53 +273,55 @@ class AccountPreferenceController extends AsyncNotifier<AccountPreferences> {
   Future<void> _update(
     Map<String, Object?> changes, {
     bool receiptWrite = false,
+    bool reloadOnError = true,
+  }) => _writePreference(
+    (target) => target.update(changes),
+    receiptWrite: receiptWrite,
+    reloadOnError: reloadOnError,
+  );
+
+  Future<void> resetPreferences() =>
+      _writePreference((target) => target.reset(), receiptWrite: true);
+
+  Future<void> _writePreference(
+    Future<ApiResponse> Function(PreferencesApi) request, {
+    required bool receiptWrite,
+    bool reloadOnError = true,
   }) async {
-    if (_saving) return;
-    _saving = true;
+    final target = api;
     final receiptWrites = receiptWrite
         ? ref.read(_receiptWritesProvider.notifier)
         : null;
     receiptWrites?.start();
     try {
-      final result = await api.update(changes);
-      if (ref.mounted) {
-        state = AsyncData(
-          AccountPreferences.fromJson(
-            result.data as Map<String, dynamic>,
-            result.etag,
-          ),
-        );
+      var pending = _write;
+      while (pending != null) {
+        await pending.future;
+        if (!ref.mounted || !identical(api.http, target.http)) return;
+        pending = _write;
       }
-    } catch (_) {
-      if (ref.mounted) ref.invalidateSelf();
-      rethrow;
+      final write = _write = Completer<void>();
+      try {
+        final result = await request(target);
+        if (ref.mounted && identical(api.http, target.http)) {
+          state = AsyncData(
+            AccountPreferences.fromJson(
+              result.data as Map<String, dynamic>,
+              result.etag,
+            ),
+          );
+        }
+      } catch (_) {
+        if (reloadOnError && ref.mounted && identical(api.http, target.http)) {
+          ref.invalidateSelf();
+        }
+        rethrow;
+      } finally {
+        _write = null;
+        write.complete();
+      }
     } finally {
-      _saving = false;
       receiptWrites?.finish();
-    }
-  }
-
-  Future<void> resetPreferences() async {
-    if (_saving) return;
-    _saving = true;
-    final receiptWrites = ref.read(_receiptWritesProvider.notifier);
-    receiptWrites.start();
-    try {
-      final result = await api.reset();
-      if (ref.mounted) {
-        state = AsyncData(
-          AccountPreferences.fromJson(
-            result.data as Map<String, dynamic>,
-            result.etag,
-          ),
-        );
-      }
-    } catch (_) {
-      if (ref.mounted) ref.invalidateSelf();
-      rethrow;
-    } finally {
-      _saving = false;
-      receiptWrites.finish();
     }
   }
 }

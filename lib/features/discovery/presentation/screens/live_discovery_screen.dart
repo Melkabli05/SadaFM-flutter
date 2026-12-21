@@ -17,6 +17,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/create_room_sh
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class LiveDiscoveryScreen extends ConsumerStatefulWidget {
@@ -51,6 +52,9 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
   final List<String> _pinnedRoomOrder = [];
   final Set<String> _hiddenRoomIds = {};
   int _loadGeneration = 0;
+  int _languageSyncRevision = 0;
+  bool _languageSyncPending = false;
+  bool _discoveryInitialized = false;
   bool _loading = false, _loadingMore = false, _hasNextPage = false;
   bool _restoreScrollAfterLoad = false;
   String? _joiningRoomId;
@@ -99,10 +103,29 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
 
   Future<void> _initializeDiscovery() async {
     final generation = _loadGeneration;
-    if (!_languageChosen.value) {
+    List<String>? accountLanguages;
+    try {
+      accountLanguages = (await ref.read(accountPreferencesProvider.future))
+          .roomLanguages;
+    } catch (_) {
+      // A missing/unavailable account preference never blocks discovery.
+    }
+    if (!mounted) return;
+    _discoveryInitialized = true;
+    if (generation != _loadGeneration) return;
+
+    if (accountLanguages != null && !_languageSyncPending) {
+      final language = _accountLanguage(accountLanguages);
+      if (_selectedLanguage.value != language) {
+        _scrollOffset.value = 0;
+        _restoreScrollAfterLoad = false;
+      }
+      _selectedLanguage.value = language;
+      _languageChosen.value = true;
+    } else if (!_languageChosen.value) {
       try {
         final profile = await ref.read(memberProfileProvider.future);
-        if (!mounted) return;
+        if (!mounted || generation != _loadGeneration) return;
         _applyProfileDefault(profile);
       } catch (_) {
         if (!mounted) return;
@@ -110,6 +133,49 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
       }
     }
     if (mounted && generation == _loadGeneration) await _loadRooms();
+  }
+
+  // The web client stores one filter in the list. Empty means All.
+  String? _accountLanguage(List<String> languages) => languages
+      .map((code) => baseLanguageCode(code.replaceAll('_', '-')))
+      .where(languageByCode.containsKey)
+      .firstOrNull;
+
+  Future<void> _syncLanguage(String? language) async {
+    final revision = ++_languageSyncRevision;
+    _languageSyncPending = true;
+    try {
+      final status = await ref.read(accountPreferencesProvider.future);
+      if (!mounted ||
+          revision != _languageSyncRevision ||
+          status.roomLanguages == null) {
+        return;
+      }
+      await ref
+          .read(accountPreferencesProvider.notifier)
+          .saveRoomLanguage(language);
+    } catch (_) {
+      if (!mounted || revision != _languageSyncRevision) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(context.l.roomLanguageSyncFailed),
+            action: SnackBarAction(
+              label: context.l.tryAgain,
+              onPressed: () {
+                if (mounted && revision == _languageSyncRevision) {
+                  unawaited(_syncLanguage(language));
+                }
+              },
+            ),
+          ),
+        );
+    } finally {
+      if (mounted && revision == _languageSyncRevision) {
+        _languageSyncPending = false;
+      }
+    }
   }
 
   void _applyProfileDefault(MemberProfile? profile) {
@@ -151,7 +217,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     if (forYou &&
         selected != null &&
         !(preferred?.contains(selected) ?? false)) {
-      _selectLanguage(null);
+      _selectLanguage(null, sync: false);
     } else {
       if (_scrollController.hasClients) _scrollController.jumpTo(0);
       _loadNextPageIfNeeded();
@@ -220,8 +286,11 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     });
   }
 
-  void _selectLanguage(String? language) {
-    if (_selectedLanguage.value == language && _languageChosen.value) return;
+  void _selectLanguage(String? language, {bool sync = true}) {
+    if (_selectedLanguage.value == language && _languageChosen.value) {
+      if (sync) unawaited(_syncLanguage(language));
+      return;
+    }
     setState(() {
       _selectedLanguage.value = language;
       _languageChosen.value = true;
@@ -241,6 +310,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
     unawaited(_loadRooms());
+    if (sync) unawaited(_syncLanguage(language));
   }
 
   void _clearFilters() {
@@ -257,6 +327,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
     });
     if (_scrollController.hasClients) _scrollController.jumpTo(0);
     if (reload) unawaited(_loadRooms());
+    unawaited(_syncLanguage(null));
   }
 
   Future<void> _loadRooms({
@@ -451,6 +522,21 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(accountPreferencesProvider, (previous, next) {
+      if (!_discoveryInitialized || _languageSyncPending || next.isLoading) {
+        return;
+      }
+      final languages = next.asData?.value.roomLanguages;
+      if (languages == null) return;
+      final language = _accountLanguage(languages);
+      final oldLanguages = previous?.asData?.value.roomLanguages;
+      if (oldLanguages != null && _accountLanguage(oldLanguages) == language) {
+        return;
+      }
+      if (_selectedLanguage.value != language) {
+        _selectLanguage(language, sync: false);
+      }
+    });
     final language = _selectedLanguage.value;
     final directory = liveDirectoryProvider(null);
     final liveDirectory = ref.watch(directory);

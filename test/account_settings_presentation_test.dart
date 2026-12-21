@@ -27,6 +27,24 @@ class _RetryPreferences extends AccountPreferenceController {
 }
 
 void main() {
+  test('reply alerts inherit mentions only until set independently', () {
+    final base = {'theme': 'LIGHT', 'uiLanguage': 'en'};
+    expect(
+      AccountPreferences.fromJson({
+        ...base,
+        'notifications': {'commentMentions': false},
+      }, null).commentReply,
+      isFalse,
+    );
+    expect(
+      AccountPreferences.fromJson({
+        ...base,
+        'notifications': {'commentMentions': false, 'commentReply': true},
+      }, null).commentReply,
+      isTrue,
+    );
+  });
+
   testWidgets('responsive setting state respects reduced motion', (
     tester,
   ) async {
@@ -244,21 +262,24 @@ void main() {
       await open(find.text('Dark'));
       await open(find.text('Appearance'));
       await open(find.text('Notifications'));
-      expect(find.byType(SwitchListTile), findsNWidgets(6));
+      expect(find.byType(SwitchListTile), findsNWidgets(7));
       expect(find.text('Messaging'), findsOneWidget);
       expect(find.text('Rooms & people'), findsOneWidget);
       await open(find.text('Rooms you follow go live'));
       await open(find.text('Message request alerts'));
+      await open(find.text('Replies to your comments'));
       await open(find.text('Private message alerts'));
       await open(find.text('Notifications'));
       await open(find.text('Privacy & safety'));
-      expect(find.text('Future messaging preference'), findsNothing);
+      expect(find.text('Who can message you'), findsNothing);
       await open(find.text('Blocked people'));
       expect(updates, [
         ThemeMode.dark,
         'hostWentLive',
         false,
         'messageRequests',
+        false,
+        'commentReply',
         false,
         'privateMessages',
         false,

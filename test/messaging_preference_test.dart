@@ -22,9 +22,7 @@ void main() {
     expect(prefs.messagingPreference, isNull);
   });
 
-  testWidgets('shows the limitation and saves just the web preference', (
-    tester,
-  ) async {
+  testWidgets('shows and updates the messaging policy', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 640);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -106,12 +104,9 @@ void main() {
     }
 
     await tapVisible(find.text('الخصوصية والأمان'));
-    final future = find.text('تفضيل المراسلة مستقبلاً');
-    expect(
-      find.textContaining('لا يغيّر هذا من يمكنه مراسلتك الآن.'),
-      findsOneWidget,
-    );
-    await tapVisible(future);
+    final policy = find.text('من يمكنه مراسلتك');
+    expect(find.textContaining('مستقبلاً'), findsNothing);
+    await tapVisible(policy);
     final mutual = find.widgetWithText(
       RadioListTile<MessagingPreference>,
       'المتابعون المتبادلون',
@@ -123,7 +118,7 @@ void main() {
       },
     ]);
     expect(
-      find.textContaining('الاختيار المحفوظ: المتابعون المتبادلون.'),
+      find.textContaining('الاختيار المحفوظ: المتابعون المتبادلون'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

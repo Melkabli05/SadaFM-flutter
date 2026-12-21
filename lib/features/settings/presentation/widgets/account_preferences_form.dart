@@ -318,9 +318,9 @@ class AccountPreferencesForm extends StatelessWidget {
     tilePadding: const EdgeInsets.symmetric(horizontal: Space.sm),
     leading: const Icon(Icons.chat_bubble_outline, size: 20),
     iconColor: context.colors.primary,
-    title: Text(context.l.settingsFutureMessaging),
+    title: Text(context.l.settingsMessagingAccess),
     subtitle: Text(
-      context.l.settingsFutureMessagingStatus(_messagingLabel(context, value)),
+      context.l.settingsMessagingAccessStatus(_messagingLabel(context, value)),
     ),
     children: [
       RadioGroup<MessagingPreference>(
@@ -475,6 +475,12 @@ class AccountPreferencesForm extends StatelessWidget {
               context.l.mentionAlerts,
               preferences.commentMentions,
               Icons.alternate_email,
+            ),
+            (
+              'commentReply',
+              context.l.replyAlerts,
+              preferences.commentReply,
+              Icons.reply_outlined,
             ),
             (
               'newFollower',

@@ -23,6 +23,7 @@ import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 Map<String, dynamic> _room(
@@ -71,6 +72,7 @@ Widget _app(
   ApiClient api,
   LiveDirectoryUpdate update, {
   LiveVoice? voice,
+  ApiClient? preferenceApi,
   String? restorationScopeId,
   Locale? locale,
   ThemeData? theme,
@@ -79,6 +81,10 @@ Widget _app(
 }) => ProviderScope(
   overrides: [
     roomClientProvider.overrideWith((ref) => api),
+    if (preferenceApi != null)
+      userClientProvider.overrideWithValue(preferenceApi)
+    else
+      accountPreferencesProvider.overrideWith(_LegacyPreferences.new),
     liveDirectoryProvider.overrideWith(
       (ref, language) =>
           directoryStream?.call(language) ?? Stream.value(update),
@@ -102,6 +108,12 @@ Widget _app(
     home: const LiveDiscoveryScreen(),
   ),
 );
+
+class _LegacyPreferences extends AccountPreferenceController {
+  @override
+  Future<AccountPreferences> build() async =>
+      AccountPreferences.fromJson({'theme': 'LIGHT', 'uiLanguage': 'en'}, null);
+}
 
 void main() {
   testWidgets(
@@ -1437,6 +1449,75 @@ void main() {
     expect(find.byTooltip('لغات أخرى'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'Rooms uses the account language, saves a pick, and clears to All',
+    (tester) async {
+      final roomRequests = <String?>[];
+      final accountWrites = <Object?>[];
+      var savedLanguages = <String>['en'];
+      final rooms = _api(
+        MockClient((request) async {
+          roomRequests.add(request.url.queryParameters['targetLanguage']);
+          return http.Response(
+            jsonEncode(
+              _page([_room('room-1'), _room('room-2', language: 'fr')]),
+            ),
+            200,
+          );
+        }),
+      );
+      final prefs = _api(
+        MockClient((request) async {
+          expect(request.url.path, '/api/v1/users/me/preferences');
+          if (request.method == 'PATCH') {
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            accountWrites.add(body);
+            savedLanguages = List<String>.from(body['roomLanguages'] as List);
+          }
+          return http.Response(
+            jsonEncode({
+              'theme': 'LIGHT',
+              'uiLanguage': 'en',
+              'roomLanguages': savedLanguages,
+            }),
+            200,
+          );
+        }),
+      );
+      addTearDown(rooms.client.close);
+      addTearDown(prefs.client.close);
+      await tester.pumpWidget(
+        _app(rooms, const LiveDirectoryUpdate([], {}), preferenceApi: prefs),
+      );
+      await tester.pumpAndSettle();
+      expect(roomRequests, ['en']);
+      expect(accountWrites, isEmpty);
+
+      await tester.tap(find.text('French').first);
+      await tester.pumpAndSettle();
+      expect(roomRequests.last, 'fr');
+      await tester.tap(find.text('All').first);
+      await tester.pumpAndSettle();
+      expect(roomRequests.last, isNull);
+      expect(accountWrites, [
+        {
+          'roomLanguages': ['fr'],
+        },
+        {'roomLanguages': <String>[]},
+      ]);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        _app(rooms, const LiveDirectoryUpdate([], {}), preferenceApi: prefs),
+      );
+      await tester.pumpAndSettle();
+      expect(roomRequests.last, isNull);
+      expect(accountWrites, hasLength(2));
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('changing language reloads the same first-page contract', (
     tester,
