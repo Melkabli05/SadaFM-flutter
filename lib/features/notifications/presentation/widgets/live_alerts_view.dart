@@ -303,7 +303,6 @@ class LiveAlertsView extends StatelessWidget {
       side: side,
       enabled: !busy,
       destructiveSide: rightward,
-      primarySide: leftward,
       onFullSwipe: remove.onPressed,
       onSideChanged: (side) => swipe(item.id, side),
       actions: rtl ? [remove] : [if (!item.read) read],

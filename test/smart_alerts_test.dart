@@ -1123,15 +1123,11 @@ void main() {
         await tester.pump();
         expect(open, isNull);
         expect(icon, findsOneWidget);
-        final fade = find.ancestor(of: icon, matching: find.byType(Opacity));
-        if (reduceMotion) {
-          expect(fade, findsNothing);
-        } else {
-          expect(
-            tester.widget<Opacity>(fade.first).opacity,
-            inExclusiveRange(0, 1),
-          );
-        }
+        // The stadium is exposed by the row's movement, not a separate fade.
+        expect(
+          find.ancestor(of: icon, matching: find.byType(Opacity)),
+          findsNothing,
+        );
         expect(icon.hitTestable(), findsNothing);
         expect(removals, isEmpty);
         await touch.moveBy(const Offset(22, 0));

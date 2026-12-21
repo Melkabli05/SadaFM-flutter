@@ -16,10 +16,6 @@ void main() {
       await tester.pumpAndSettle();
       final pin = find.byTooltip('Pin first chat');
       expect(pin.hitTestable(), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('swipe-ocean-wash-Pin first chat')),
-        findsOneWidget,
-      );
       expect(fixture.actions, isEmpty);
       await tester.tap(pin);
       await tester.pumpAndSettle();
@@ -97,19 +93,40 @@ void main() {
     expect(fixture.actions, isEmpty);
   });
 
-  testWidgets('Ocean wash is gesture-only and disappears in high contrast', (
-    tester,
-  ) async {
-    await _pumpInbox(tester, direction: TextDirection.ltr, highContrast: true);
-    final pin = find.byTooltip('Pin first chat');
-    final wash = find.byKey(const ValueKey('swipe-ocean-wash-Pin first chat'));
-    expect(pin, findsNothing);
-    expect(wash, findsNothing);
-    await tester.drag(find.text('First chat'), const Offset(90, 0));
-    await tester.pumpAndSettle();
-    expect(pin.hitTestable(), findsOneWidget);
-    expect(wash, findsNothing);
-  });
+  testWidgets(
+    'reveal uses full-height stadium pills with a stronger outer action',
+    (tester) async {
+      await _pumpInbox(
+        tester,
+        direction: TextDirection.ltr,
+        highContrast: true,
+      );
+      final row = find.text('First chat');
+      final archive = find.byTooltip('Archive first chat');
+      final mute = find.byTooltip('Mute first chat');
+      expect(archive, findsNothing);
+      await tester.drag(row, const Offset(-100, 0));
+      await tester.pumpAndSettle();
+      IconButton button(Finder tooltip) => tester.widget(
+        find.ancestor(of: tooltip, matching: find.byType(IconButton)),
+      );
+      final muteRect = tester.getRect(mute);
+      final archiveRect = tester.getRect(archive);
+      expect(muteRect.size, const Size(50, 64));
+      expect(archiveRect.size, muteRect.size);
+      expect(archiveRect.left - muteRect.right, 2);
+      expect(button(archive).style!.shape!.resolve({}), const StadiumBorder());
+      final colors = Theme.of(tester.element(archive)).colorScheme;
+      expect(
+        button(archive).style!.backgroundColor!.resolve({}),
+        colors.primary,
+      );
+      expect(
+        button(mute).style!.backgroundColor!.resolve({}),
+        colors.primaryContainer,
+      );
+    },
+  );
 
   testWidgets('vertical scroll works and reduced motion settles immediately', (
     tester,

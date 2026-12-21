@@ -23,7 +23,6 @@ class SwipeActionReveal extends StatefulWidget {
     this.leadingActions = const [],
     this.enabled = true,
     this.destructiveSide,
-    this.primarySide = SwipeRevealSide.leading,
     this.onFullSwipe,
     required this.child,
     super.key,
@@ -34,7 +33,6 @@ class SwipeActionReveal extends StatefulWidget {
   final List<SwipeActionRevealAction> actions, leadingActions;
   final bool enabled;
   final SwipeRevealSide? destructiveSide;
-  final SwipeRevealSide primarySide;
 
   /// Optional shortcut on [destructiveSide] to open a confirmation.
   /// It must not apply a mutation directly.
@@ -47,14 +45,17 @@ class SwipeActionReveal extends StatefulWidget {
 
 class _SwipeActionRevealState extends State<SwipeActionReveal>
     with SingleTickerProviderStateMixin {
-  double get _trailingWidth => widget.actions.length * 64.0;
-  double get _leadingWidth => widget.leadingActions.length * 64.0;
+  static const _actionSlot = 52.0;
+  double get _trailingWidth => widget.actions.length * _actionSlot;
+  double get _leadingWidth => widget.leadingActions.length * _actionSlot;
   double _target(SwipeRevealSide? side) => switch (side) {
     SwipeRevealSide.trailing => _trailingWidth,
     SwipeRevealSide.leading => -_leadingWidth,
     null => 0,
   };
   static const _threshold = 44.0;
+  static const _confirmationThreshold = 128.0;
+  static const _confirmationDragLimit = 160.0;
   static const _edge = 24.0;
 
   late final _position = AnimationController.unbounded(
@@ -74,8 +75,7 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
 
   bool get _fullSwipeReady {
     final side = _sideOf(_dragDistance);
-    final width = _target(side).abs();
-    return _canArm(side) && width > 0 && _dragDistance.abs() >= width * 2;
+    return _canArm(side) && _dragDistance.abs() >= _confirmationThreshold;
   }
 
   @override
@@ -122,8 +122,12 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
         ? -delta
         : delta;
     _dragDistance = (_dragDistance + towardStart).clamp(
-      -_leadingWidth * (_canArm(SwipeRevealSide.leading) ? 2.5 : 1),
-      _trailingWidth * (_canArm(SwipeRevealSide.trailing) ? 2.5 : 1),
+      _canArm(SwipeRevealSide.leading)
+          ? -_confirmationDragLimit
+          : -_leadingWidth,
+      _canArm(SwipeRevealSide.trailing)
+          ? _confirmationDragLimit
+          : _trailingWidth,
     );
     final revealed = _dragDistance.clamp(-_leadingWidth, _trailingWidth);
     // Only the confirmation gesture has a second, resistant part.
@@ -196,7 +200,6 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    final animateAction = !SadaMotion.shouldReduceMotion(context);
     final enabled =
         widget.enabled &&
         (widget.actions.isNotEmpty || widget.leadingActions.isNotEmpty);
@@ -227,79 +230,64 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
           final destructive = side == widget.destructiveSide;
           final armed = _dragging && destructive && _fullSwipeReady;
           final colors = Theme.of(context).colorScheme;
-          final (surface, ink) = switch ((
-            destructive,
-            armed,
-            side == widget.primarySide,
-          )) {
-            (true, true, _) => (colors.error, colors.onError),
-            (true, false, _) => (
-              colors.errorContainer,
-              colors.onErrorContainer,
-            ),
-            (_, _, true) => (
-              colors.primaryContainer,
-              colors.onPrimaryContainer,
-            ),
-            _ => (colors.surfaceContainerHigh, colors.onSurface),
-          };
           final width = leading ? _leadingWidth : _trailingWidth;
           final actions = leading ? widget.leadingActions : widget.actions;
-          final progress = animateAction && width > 0
-              ? SadaMotion.effectsCurve.transform(
-                  (distance.abs() / width).clamp(0.0, 1.0),
-                )
-              : 1.0;
           final canActivate =
               enabled &&
               widget.side != null &&
               !_dragging &&
               !_position.isAnimating &&
               (distance - _target(widget.side)).abs() < .01;
-          final wash = !destructive && side == widget.primarySide
-              ? SadaAccent.ocean.wash(context)
-              : null;
-          Widget actionButton(SwipeActionRevealAction action) {
-            final button = IconButton.filledTonal(
-              tooltip: action.label,
-              icon: Icon(action.icon),
-              style: IconButton.styleFrom(
-                minimumSize: const Size.square(48),
-                backgroundColor: wash == null ? surface : Colors.transparent,
-                foregroundColor: ink,
-                animationDuration: SadaMotion.duration(
-                  context,
-                  SadaMotion.fast,
-                ),
-              ).copyWith(shape: SadaShapes.press(context)),
-              onPressed: () {
-                widget.onSideChanged(null);
-                action.onPressed();
-              },
-            );
-            // One hue family per cue, and only while the action is revealed.
-            // The shared wash is removed automatically in high contrast.
-            if (wash == null) return button;
-            return DecoratedBox(
-              key: ValueKey('swipe-ocean-wash-${action.label}'),
-              decoration: ShapeDecoration(
-                gradient: wash,
-                shape: SadaShapes.pill,
+
+          Widget actionPill(int index, SwipeActionRevealAction action) {
+            final outermost = index == (leading ? 0 : actions.length - 1);
+            final (surface, ink) = switch ((destructive, armed, outermost)) {
+              (true, true, _) => (colors.error, colors.onError),
+              (true, false, _) => (
+                colors.errorContainer,
+                colors.onErrorContainer,
               ),
-              child: button,
+              (_, _, true) => (colors.primary, colors.onPrimary),
+              _ => (colors.primaryContainer, colors.onPrimaryContainer),
+            };
+            return Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 1),
+                child: IconButton.filled(
+                  tooltip: action.label,
+                  icon: Icon(action.icon),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(48),
+                    padding: EdgeInsets.zero,
+                    shape: const StadiumBorder(),
+                    backgroundColor: surface,
+                    foregroundColor: ink,
+                    animationDuration: SadaMotion.duration(
+                      context,
+                      SadaMotion.fast,
+                    ),
+                  ),
+                  onPressed: () {
+                    widget.onSideChanged(null);
+                    action.onPressed();
+                  },
+                ),
+              ),
             );
           }
 
-          final rail = Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: actions.map(actionButton).toList(),
-          );
           return ClipRect(
             child: Stack(
               children: [
                 Transform.translate(
                   offset: Offset(rtl ? distance : -distance, 0),
-                  child: child,
+                  child: ClipRRect(
+                    clipBehavior: distance == 0 ? Clip.none : Clip.antiAlias,
+                    borderRadius: BorderRadius.circular(
+                      16 * (distance.abs() / 24).clamp(0.0, 1.0),
+                    ),
+                    child: child,
+                  ),
                 ),
                 if (distance != 0 && width > 0)
                   PositionedDirectional(
@@ -314,15 +302,13 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
                         excluding: !canActivate,
                         child: IgnorePointer(
                           ignoring: !canActivate,
-                          child: !animateAction
-                              ? rail
-                              : Opacity(
-                                  opacity: progress,
-                                  child: Transform.scale(
-                                    scale: .90 + .10 * progress,
-                                    child: rail,
-                                  ),
-                                ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final (index, action) in actions.indexed)
+                                actionPill(index, action),
+                            ],
+                          ),
                         ),
                       ),
                     ),

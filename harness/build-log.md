@@ -1212,3 +1212,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Alerts swipe right to reveal Trash (a longer swipe opens confirmation on release), or left to reveal Mark as read on unread items. Chats retain their logical Pin and Mute/Archive sides and require an explicit tap. Both use a shared spring settle, and Reduce Motion snaps the settle into place.
 - A restrained Ocean-to-Sky wash identifies only the revealed primary action; danger and high-contrast states remain solid. 23 scoped widget tests and one demo screenshot fixture passed. Scoped analysis and source boundaries passed. The full verification script stopped on formatting in seven untouched files.
+
+## 2026-12-21 · Match the Material list swipe reference
+
+- The rounded displaced row exposes full-height icon pills separated by 2 dp, with a solid stronger outer action. Overflow alternatives, RTL, reduced motion and alert confirmation behavior remain in place.
+- 23 focused widget tests passed, including pill dimensions, shape, spacing and color hierarchy. Captured the four revealed states from the Flutter demo.
