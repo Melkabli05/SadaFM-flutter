@@ -1,5 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoActionSheet, CupertinoActionSheetAction, CupertinoButton;
+    show
+        CupertinoActionSheet,
+        CupertinoActionSheetAction,
+        CupertinoButton,
+        CupertinoNavigationBar;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
@@ -56,7 +60,14 @@ void main() {
         ),
       ),
     );
-    expect(tester.widget<AppBar>(find.byType(AppBar)).toolbarHeight, 48);
+    final bar = find.byType(CupertinoNavigationBar);
+    expect(bar, findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
+    expect(tester.getSize(bar).height, 44);
+    expect(
+      tester.getCenter(find.text('Everyday English')).dx,
+      tester.getCenter(bar).dx,
+    );
     expect(
       tester.widget<Text>(find.text('Everyday English')).style!.fontSize,
       17,
@@ -80,7 +91,8 @@ void main() {
     expect(find.bySemanticsLabel('Room actions'), findsOneWidget);
     semantics.dispose();
     final minimize = control(Icons.keyboard_arrow_down);
-    expect(tester.getSize(minimize).shortestSide, greaterThanOrEqualTo(48));
+    expect(tester.getSize(minimize).width, greaterThanOrEqualTo(48));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await tester.tap(minimize);
     expect(minimized, 1);
 
@@ -143,12 +155,13 @@ void main() {
         ),
       ),
     );
-    expect(tester.widget<AppBar>(find.byType(AppBar)).toolbarHeight, 56);
+    expect(tester.getSize(find.byType(AppBar)).height, 56);
     expect(
       tester.widget<Text>(find.text('Everyday English')).style!.fontSize,
       18,
     );
     expect(find.byType(CupertinoButton), findsNothing);
+    expect(find.byType(CupertinoNavigationBar), findsNothing);
     await tester.tap(find.byTooltip('Room actions'));
     await tester.pumpAndSettle();
     expect(find.text('Leave room'), findsOneWidget);
@@ -157,7 +170,7 @@ void main() {
   });
 
   testWidgets(
-    'iOS keeps its 48dp controls and scales an Arabic title at 200%',
+    'iOS lays out the full size Arabic title below the toolbar at 200%',
     (tester) async {
       tester.view.physicalSize = const Size(320, 740);
       tester.view.devicePixelRatio = 1;
@@ -202,7 +215,7 @@ void main() {
       expect(tester.getSize(heading).height, greaterThan(60));
       expect(MediaQuery.textScalerOf(tester.element(heading)).scale(17), 34);
       expect(
-        tester.widget<AppBar>(find.byType(AppBar)).toolbarHeight,
+        tester.getSize(find.byType(CupertinoNavigationBar)).height,
         greaterThan(48),
       );
       final leading = find.byIcon(Icons.keyboard_arrow_down);
@@ -211,6 +224,11 @@ void main() {
         tester.getCenter(leading).dx,
         greaterThan(tester.getCenter(trailing).dx),
       );
+      expect(
+        tester.getTopLeft(heading).dy,
+        greaterThan(tester.getCenter(leading).dy),
+      );
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       for (final button in tester.widgetList<CupertinoButton>(
         find.byType(CupertinoButton),
       )) {

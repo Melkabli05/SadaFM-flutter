@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
         CupertinoButton,
         CupertinoLocalizations,
         CupertinoModalPopupRoute,
+        CupertinoNavigationBar,
         CupertinoTheme,
         CupertinoThemeData,
         DefaultCupertinoLocalizations;
@@ -57,50 +58,97 @@ double _roomHeaderTitleSize(BuildContext context, {required bool compact}) =>
     ? 17.0
     : 18.0;
 
-/// One compact header layout for live rooms and the offline demo.
-AppBar roomHeaderBar(
+/// Same room state and actions, under the platform's own Flutter navigation bar.
+PreferredSizeWidget roomHeaderBar(
   BuildContext context, {
   required Widget title,
   required VoidCallback? onMinimize,
   required List<Widget> actions,
   bool compact = false,
-}) => AppBar(
-  toolbarHeight: RoomHeaderTitle.toolbarHeight(context, compact: compact),
-  automaticallyImplyLeading: false,
-  leadingWidth: onMinimize == null
-      ? 0
-      : usesCupertinoRoomControls(context)
-      ? 52
-      : 56,
-  titleSpacing: compact ? Space.md : Space.xs,
-  centerTitle: false,
-  // Material AppBar caps title scaling by default. This room title measures
-  // its preferred height against the full platform scaler instead.
-  title: Builder(
-    builder: (titleContext) => MediaQuery(
-      data: MediaQuery.of(titleContext)
-          .copyWith(textScaler: MediaQuery.textScalerOf(context)),
+}) {
+  final scaler = MediaQuery.textScalerOf(context);
+  final titleWithSystemScaling = Builder(
+    builder: (context) => MediaQuery(
+      // Both stock toolbars cap their title scaling. This room title measures
+      // its own space against the original system scaler instead.
+      data: MediaQuery.of(context).copyWith(textScaler: scaler),
       child: title,
     ),
-  ),
-  leading: onMinimize == null
+  );
+  final minimize = onMinimize == null
       ? null
-      : Padding(
-          padding: const EdgeInsetsDirectional.only(start: Space.xs),
-          child: RoomHeaderButton(
-            key: const ValueKey('room-header-minimize'),
-            kind: RoomHeaderAction.minimize,
-            onPressed: onMinimize,
+      : RoomHeaderButton(
+          key: const ValueKey('room-header-minimize'),
+          kind: RoomHeaderAction.minimize,
+          onPressed: onMinimize,
+        );
+  final height = RoomHeaderTitle.toolbarHeight(context, compact: compact);
+  if (usesCupertinoRoomControls(context)) {
+    // At large sizes give the title a full-width second row instead of
+    // squeezing it into the 44pt navigation/controls row or scaling it down.
+    final standaloneTitle = _cupertinoRoomNeedsTitleRow(context);
+    return CupertinoNavigationBar(
+      automaticallyImplyLeading: false,
+      automaticallyImplyMiddle: false,
+      transitionBetweenRoutes: false,
+      enableBackgroundFilterBlur: false,
+      automaticBackgroundVisibility: false,
+      backgroundColor: context.colors.surface,
+      brightness: Theme.of(context).brightness,
+      border: Border(bottom: BorderSide(color: context.colors.outlineVariant)),
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.xs),
+      leading: minimize,
+      middle: standaloneTitle ? null : titleWithSystemScaling,
+      trailing: actions.isEmpty
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Space.xs,
+              children: actions,
+            ),
+      bottom: standaloneTitle
+          ? PreferredSize(
+              preferredSize: Size.fromHeight(height - _cupertinoRoomBarHeight),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  Space.md,
+                  Space.xs,
+                  Space.md,
+                  Space.xs,
+                ),
+                child: Center(child: titleWithSystemScaling),
+              ),
+            )
+          : null,
+    );
+  }
+  return AppBar(
+    toolbarHeight: height,
+    automaticallyImplyLeading: false,
+    leadingWidth: minimize == null ? 0 : 56,
+    titleSpacing: compact ? Space.md : Space.xs,
+    centerTitle: false,
+    title: titleWithSystemScaling,
+    leading: minimize == null
+        ? null
+        : Padding(
+            padding: const EdgeInsetsDirectional.only(start: Space.xs),
+            child: minimize,
           ),
-        ),
-  actionsPadding: const EdgeInsetsDirectional.only(end: Space.sm),
-  actions: [
-    for (var index = 0; index < actions.length; index++) ...[
-      if (index > 0) const SizedBox(width: Space.xs),
-      actions[index],
+    actionsPadding: const EdgeInsetsDirectional.only(end: Space.sm),
+    actions: [
+      for (var index = 0; index < actions.length; index++) ...[
+        if (index > 0) const SizedBox(width: Space.xs),
+        actions[index],
+      ],
     ],
-  ],
-);
+  );
+}
+
+const _cupertinoRoomBarHeight = 44.0;
+
+bool _cupertinoRoomNeedsTitleRow(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(17) > 20;
 
 /// Give a short keyboard viewport to the composer and at least a comment row.
 bool roomHeaderFitsWithKeyboard(BuildContext context) {
@@ -238,16 +286,6 @@ class RoomHeaderButton extends StatelessWidget {
           onPressed: onPressed,
           style: style,
         ),
-        RoomHeaderAction.leave => IconButton.outlined(
-          tooltip: label,
-          icon: Icon(icon, size: 21),
-          onPressed: onPressed,
-          style: style.copyWith(
-            side: WidgetStatePropertyAll(
-              BorderSide(color: colors.outlineVariant),
-            ),
-          ),
-        ),
         _ => IconButton(
           tooltip: label,
           icon: Icon(icon, size: 23),
@@ -259,7 +297,7 @@ class RoomHeaderButton extends StatelessWidget {
   }
 }
 
-/// Keep the same tap area as Material while using iOS press feedback.
+/// Cupertino feedback with a 48pt-wide, native-height navigation target.
 class _CupertinoRoomHeaderButton extends StatelessWidget {
   const _CupertinoRoomHeaderButton({
     required this.label,
@@ -278,7 +316,9 @@ class _CupertinoRoomHeaderButton extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) => Align(
+    widthFactor: 1,
+    heightFactor: 1,
     child: Tooltip(
       message: label,
       excludeFromSemantics: true,
@@ -447,6 +487,15 @@ class RoomHeaderTitle extends StatelessWidget {
   static double toolbarHeight(BuildContext context, {bool compact = false}) {
     final scaler = MediaQuery.textScalerOf(context);
     final titleSize = _roomHeaderTitleSize(context, compact: compact);
+    if (usesCupertinoRoomControls(context)) {
+      if (!_cupertinoRoomNeedsTitleRow(context)) return _cupertinoRoomBarHeight;
+      return _cupertinoRoomBarHeight +
+          Space.sm +
+          scaler.scale(titleSize) * (compact ? 1.2 : 2 * 1.12) +
+          (compact
+              ? 0
+              : Space.xxs + scaler.scale(_roomHeaderMetadataSize) * 1.4);
+    }
     if (compact) {
       return (scaler.scale(titleSize) * 1.2 + Space.sm).clamp(
         32.0,
@@ -454,16 +503,20 @@ class RoomHeaderTitle extends StatelessWidget {
       );
     }
     final titleLines = SadaLayout.stacksForLargeText(context) ? 2 : 1;
-    final minHeight = usesCupertinoRoomControls(context) ? 48.0 : 56.0;
     return (scaler.scale(titleSize) * 1.12 * titleLines +
             scaler.scale(_roomHeaderMetadataSize) * 1.4 +
             Space.sm)
-        .clamp(minHeight, double.infinity);
+        .clamp(56.0, double.infinity);
   }
 
   @override
   Widget build(BuildContext context) {
-    final wrapTitle = !compact && SadaLayout.stacksForLargeText(context);
+    final centered = usesCupertinoRoomControls(context);
+    final wrapTitle =
+        !compact &&
+        (centered
+            ? _cupertinoRoomNeedsTitleRow(context)
+            : SadaLayout.stacksForLargeText(context));
     final visibleTitle = compact
         ? [if (demo) context.l.demoPreview else ?status, title].join(' · ')
         : title;
@@ -486,7 +539,9 @@ class RoomHeaderTitle extends StatelessWidget {
       explicitChildNodes: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: centered
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
         spacing: Space.xxs,
         children: [
           Semantics(
@@ -497,6 +552,7 @@ class RoomHeaderTitle extends StatelessWidget {
               visibleTitle,
               maxLines: wrapTitle ? 2 : 1,
               softWrap: wrapTitle,
+              textAlign: centered ? TextAlign.center : TextAlign.start,
               overflow: TextOverflow.ellipsis,
               style: context.text.titleLarge?.copyWith(
                 fontSize: _roomHeaderTitleSize(context, compact: compact),
@@ -508,6 +564,7 @@ class RoomHeaderTitle extends StatelessWidget {
           ),
           if (!compact)
             Row(
+              mainAxisSize: centered ? MainAxisSize.min : MainAxisSize.max,
               spacing: Space.xs,
               children: [
                 if (connected && !demo)
@@ -516,6 +573,7 @@ class RoomHeaderTitle extends StatelessWidget {
                   child: Text(
                     metadata,
                     maxLines: 1,
+                    textAlign: centered ? TextAlign.center : TextAlign.start,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
