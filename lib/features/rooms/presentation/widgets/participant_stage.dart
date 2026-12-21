@@ -8,6 +8,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_overflow.dart';
 
 class ParticipantStage extends StatefulWidget {
   const ParticipantStage({
@@ -16,12 +17,13 @@ class ParticipantStage extends StatefulWidget {
     this.compact = false,
     this.summaryOnly = false,
     this.allowExpansion = true,
+    this.allSpeakers = false,
     super.key,
   });
 
   final DemoRoom room;
   final RoomSession session;
-  final bool compact, summaryOnly, allowExpansion;
+  final bool compact, summaryOnly, allowExpansion, allSpeakers;
 
   @override
   State<ParticipantStage> createState() => _ParticipantStageState();
@@ -37,24 +39,82 @@ class _ParticipantStageState extends State<ParticipantStage> {
     final speakers = session.speakers;
     final audience = session.listeners;
     final listenerCount = audience.length;
+    String decimal(int value) =>
+        MaterialLocalizations.of(context).formatDecimal(value);
+    final occupancy =
+        '${context.l.stage} · ${decimal(speakers.length)}/${decimal(room.maxStageSeats)}';
+    final active =
+        speakers.contains(room.previewSpeaker) &&
+            !(room.previewSpeaker == room.viewer && session.muted)
+        ? room.previewSpeaker
+        : null;
     if (widget.summaryOnly) {
+      final featured = active ?? speakers.firstOrNull;
       return Row(
+        key: const ValueKey('preview-room-stage-summary'),
         children: [
           Expanded(
             child: TextButton(
-              onPressed: () => _showAudience(context, speakers, stage: true),
-              child: Text(
-                '${context.l.stage} · ${speakers.length}/${room.maxStageSeats}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              key: const ValueKey('preview-room-open-stage'),
+              onPressed: () =>
+                  showPreviewRoomRoster(context, room, session, stage: true),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.all(Space.xs),
+                minimumSize: const Size(48, 48),
+              ),
+              child: Row(
+                children: [
+                  if (featured != null) ...[
+                    RoomSpeakingRing(
+                      speaking: featured == active,
+                      child: PersonAvatar(
+                        featured,
+                        radius: 20,
+                        imageUrl: demoAvatarFor(featured),
+                      ),
+                    ),
+                    const SizedBox(width: Space.sm),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (featured != null)
+                          Text(
+                            featured == active
+                                ? '$featured · ${context.l.speaking}'
+                                : featured,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.labelLarge,
+                          ),
+                        Text(occupancy, style: context.text.labelMedium),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
           if (listenerCount > 0)
             TextButton(
               key: const ValueKey('room-listener-count'),
-              onPressed: () => _showAudience(context, audience),
-              child: Text('${context.l.listeners} · $listenerCount'),
+              onPressed: () => showPreviewRoomRoster(context, room, session),
+              style: TextButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.headphones_outlined),
+                  const SizedBox(width: Space.xs),
+                  Text(
+                    decimal(listenerCount),
+                    semanticsLabel: '${context.l.listeners}: $listenerCount',
+                  ),
+                ],
+              ),
             ),
         ],
       );
@@ -70,10 +130,7 @@ class _ParticipantStageState extends State<ParticipantStage> {
           children: [
             Semantics(
               header: true,
-              child: Text(
-                '${context.l.stage} · ${speakers.length}/${room.maxStageSeats}',
-                style: context.text.titleMedium,
-              ),
+              child: Text(occupancy, style: context.text.titleMedium),
             ),
           ],
         ),
@@ -89,6 +146,11 @@ class _ParticipantStageState extends State<ParticipantStage> {
             const spacing = Space.xs;
             final width = (bounds.maxWidth - spacing * (columns - 1)) / columns;
             final previewLimit = widget.compact ? columns : columns * 2;
+            final radius = stageAvatarRadius(
+              bounds.maxWidth,
+              width,
+              speakers.length,
+            );
             return Column(
               children: [
                 Wrap(
@@ -97,16 +159,18 @@ class _ParticipantStageState extends State<ParticipantStage> {
                   runSpacing: Space.xs,
                   children: [
                     for (final name in speakers.take(
-                      showAll && widget.allowExpansion
+                      widget.allSpeakers || (showAll && widget.allowExpansion)
                           ? speakers.length
                           : previewLimit,
                     ))
                       SizedBox(
                         width: width,
                         child: _SpeakerTile(
+                          key: ValueKey('preview-stage-speaker-$name'),
                           name: name,
+                          radius: radius,
                           host: name == room.host,
-                          speaking: name == room.previewSpeaker,
+                          speaking: name == active,
                           muted: name == room.viewer ? session.muted : null,
                           moderator:
                               name == room.viewer &&
@@ -116,32 +180,36 @@ class _ParticipantStageState extends State<ParticipantStage> {
                       ),
                   ],
                 ),
-                if (speakers.length > previewLimit)
-                  TextButton.icon(
+                if (!widget.allSpeakers && speakers.length > previewLimit)
+                  RoomStageOverflow(
                     key: const ValueKey('preview-toggle-speakers'),
+                    hiddenCount: speakers.length - previewLimit,
+                    expanded: showAll,
+                    activeName: speakers.skip(previewLimit).contains(active)
+                        ? active
+                        : null,
                     onPressed: () {
                       if (widget.allowExpansion) {
                         setState(() => showAll = !showAll);
                       } else {
-                        _showAudience(context, speakers, stage: true);
+                        showPreviewRoomRoster(
+                          context,
+                          room,
+                          session,
+                          stage: true,
+                        );
                       }
                     },
-                    icon: Icon(showAll ? Icons.expand_less : Icons.expand_more),
-                    label: Text(
-                      showAll
-                          ? context.l.roomShowFewerSpeakers
-                          : context.l.roomSeeAllSpeakers,
-                    ),
                   ),
               ],
             );
           },
         ),
-        if (listenerCount > 0)
+        if (!widget.allSpeakers && listenerCount > 0)
           RoomAudienceRail(
             count: listenerCount,
             avatarCount: audience.length,
-            onViewAll: () => _showAudience(context, audience),
+            onViewAll: () => showPreviewRoomRoster(context, room, session),
             avatarBuilder: (context, index) => RoomAudienceAvatar(
               name: audience[index],
               imageUrl: demoAvatarFor(audience[index]),
@@ -150,123 +218,137 @@ class _ParticipantStageState extends State<ParticipantStage> {
       ],
     );
   }
+}
 
-  Future<void> _showAudience(
-    BuildContext context,
-    List<String> audience, {
-    bool stage = false,
-  }) => showModalBottomSheet<void>(
-    context: context,
-    useSafeArea: true,
-    isScrollControlled: true,
-    showDragHandle: true,
-    shape: SadaShapes.sheet,
-    sheetAnimationStyle: SadaMotion.controlSheet(context),
-    builder: (context) => FractionallySizedBox(
-      heightFactor: .6,
-      child: SafeArea(
-        top: false,
-        child: ListView.builder(
-          padding: const EdgeInsets.symmetric(horizontal: Space.md),
-          itemCount: audience.length + 1,
-          itemBuilder: (context, index) {
-            if (index == 0) {
-              return Semantics(
-                header: true,
-                child: Padding(
-                  padding: const EdgeInsets.all(Space.sm),
-                  child: Text(
-                    stage ? context.l.stage : context.l.listeners,
-                    style: context.text.titleLarge,
-                  ),
-                ),
-              );
-            }
-            final name = audience[index - 1];
-            return ListTile(
-              leading: ExcludeSemantics(
-                child: PersonAvatar(
-                  name,
-                  radius: 18,
-                  imageUrl: demoAvatarFor(name),
+/// Local fixture roster; never calls the authenticated room API.
+Future<void> showPreviewRoomRoster(
+  BuildContext context,
+  DemoRoom room,
+  RoomSession session, {
+  bool stage = false,
+}) => showModalBottomSheet<void>(
+  context: context,
+  useSafeArea: true,
+  isScrollControlled: true,
+  showDragHandle: true,
+  shape: SadaShapes.sheet,
+  sheetAnimationStyle: SadaMotion.controlSheet(context),
+  builder: (context) => FractionallySizedBox(
+    heightFactor: .82,
+    child: SafeArea(
+      top: false,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: Space.md),
+        children: [
+          if (stage)
+            ParticipantStage(
+              room: room,
+              session: session,
+              allSpeakers: true,
+              allowExpansion: false,
+            )
+          else ...[
+            Semantics(
+              header: true,
+              child: Padding(
+                padding: const EdgeInsets.all(Space.sm),
+                child: Text(
+                  context.l.listeners,
+                  style: context.text.titleLarge,
                 ),
               ),
-              title: Text(name),
-              subtitle: name == widget.room.host
-                  ? Text(context.l.host)
-                  : name == widget.room.viewer && widget.room.canManage
-                  ? Text(context.l.moderatorRole)
-                  : null,
-            );
-          },
-        ),
+            ),
+            for (final name in session.listeners)
+              ListTile(
+                leading: ExcludeSemantics(
+                  child: PersonAvatar(
+                    name,
+                    radius: 18,
+                    imageUrl: demoAvatarFor(name),
+                  ),
+                ),
+                title: Text(name),
+                subtitle: name == room.host
+                    ? Text(context.l.host)
+                    : name == room.viewer && room.canManage
+                    ? Text(context.l.moderatorRole)
+                    : null,
+              ),
+          ],
+        ],
       ),
     ),
-  );
-}
+  ),
+);
 
 class _SpeakerTile extends StatelessWidget {
   const _SpeakerTile({
     required this.name,
+    required this.radius,
     required this.host,
     required this.moderator,
     required this.muted,
     required this.speaking,
+    super.key,
   });
 
   final String name;
+  final double radius;
   final bool host, moderator, speaking;
   final bool? muted;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Semantics(
-            label: muted == true
-                ? context.l.micOff
-                : speaking
-                ? context.l.speaking
-                : muted == false
-                ? context.l.micOn
-                : null,
-            child: RoomSpeakingRing(
-              speaking: speaking,
-              child: PersonAvatar(
-                name,
-                radius: 22,
-                imageUrl: demoAvatarFor(name),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Space.xs),
+    child: Column(
+      children: [
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Semantics(
+              label: muted == true
+                  ? context.l.micOff
+                  : speaking
+                  ? context.l.speaking
+                  : muted == false
+                  ? context.l.micOn
+                  : null,
+              child: RoomSpeakingRing(
+                speaking: speaking,
+                child: PersonAvatar(
+                  name,
+                  radius: radius,
+                  imageUrl: demoAvatarFor(name),
+                ),
               ),
             ),
-          ),
-          PositionedDirectional(
-            end: -2,
-            bottom: -2,
-            child: RoomSpeakerStateBadge(speaking: speaking, muted: muted),
-          ),
-        ],
-      ),
-      const SizedBox(height: Space.xs),
-      if (host)
-        RoomHostName(name)
-      else
-        Text(
-          name,
-          style: context.text.labelLarge,
-          textAlign: TextAlign.center,
-          maxLines: SadaLayout.stacksForLargeText(context) ? 2 : 1,
-          overflow: TextOverflow.ellipsis,
+            PositionedDirectional(
+              end: -2,
+              bottom: -2,
+              child: RoomSpeakerStateBadge(speaking: speaking, muted: muted),
+            ),
+          ],
         ),
-      if (moderator && !host)
-        Text(
-          context.l.moderatorRole,
-          style: context.text.labelSmall?.copyWith(
-            color: context.colors.primary,
+        const SizedBox(height: Space.xs),
+        if (host)
+          RoomHostName(name)
+        else
+          Text(
+            name,
+            style: context.text.labelLarge,
+            textAlign: TextAlign.center,
+            maxLines: SadaLayout.stacksForLargeText(context) ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          textAlign: TextAlign.center,
-        ),
-    ],
+        if (moderator && !host)
+          Text(
+            context.l.moderatorRole,
+            style: context.text.labelSmall?.copyWith(
+              color: context.colors.primary,
+            ),
+            textAlign: TextAlign.center,
+          ),
+      ],
+    ),
   );
 }

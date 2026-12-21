@@ -8,6 +8,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_overflow.dart';
 
 class StageSpeakers extends StatefulWidget {
   const StageSpeakers({
@@ -120,10 +121,11 @@ class _StageSpeakersState extends State<StageSpeakers> {
       );
       const spacing = Space.xs;
       final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
-      final phone = constraints.maxWidth < 440;
-      final avatarRadius = speakers.length == 1
-          ? (phone ? 28.0 : 38.0)
-          : (width * .33).clamp(20.0, phone ? 28.0 : 30.0);
+      final avatarRadius = stageAvatarRadius(
+        constraints.maxWidth,
+        width,
+        speakers.length,
+      );
       final previewLimit = columns * 2;
 
       Widget tiles(Iterable<RoomSpeaker> visible) => Wrap(
@@ -176,41 +178,16 @@ class _StageSpeakersState extends State<StageSpeakers> {
                                     true,
                           )
                           .firstOrNull;
-                final hidden = MaterialLocalizations.of(context)
-                    .formatDecimal(speakers.length - previewLimit);
-                return TextButton(
+                return RoomStageOverflow(
                   key: const ValueKey('room-toggle-speaker-preview'),
-                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  hiddenCount: speakers.length - previewLimit,
+                  expanded: _showAll,
+                  activeName: active == null
+                      ? null
+                      : active.name ?? context.l.participant,
                   onPressed:
                       widget.onShowAll ??
                       () => setState(() => _showAll = !_showAll),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _showAll ? Icons.expand_less : Icons.groups_outlined,
-                      ),
-                      const SizedBox(width: Space.xs),
-                      Expanded(
-                        child: Text(
-                          _showAll
-                              ? context.l.roomShowFewerSpeakers
-                              : '${context.l.roomSeeAllSpeakers} · +$hidden',
-                        ),
-                      ),
-                      if (active != null) ...[
-                        const SizedBox(width: Space.xs),
-                        Flexible(
-                          child: Text(
-                            '${active.name ?? context.l.participant} · ${context.l.speaking}',
-                            key: const ValueKey('room-hidden-active-speaker'),
-                            overflow: TextOverflow.ellipsis,
-                            maxLines: 1,
-                            style: context.text.labelSmall,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
                 );
               },
             ),

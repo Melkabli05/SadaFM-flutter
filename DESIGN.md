@@ -437,3 +437,7 @@ non-blocking notice and leaves the listener in the audience. The solo-host idle 
 keeps the Stay live action beside the warning when space allows. A compact
 pinned-comment spotlight jumps to the existing feed row and does not request
 history; omit it when the viewport cannot preserve useful comment space.
+
+### Offline room preview parity
+
+The independent preview must use the same local-width stage geometry, capacity heading, host identity, speaking ring, counted overflow and roster access as the live room, driven only by local fixtures. The 8-, 10- and 12-seat scenarios have a compact featured speaker when a grid cannot fit; an off-grid scripted speaker is named beside overflow. Show the activity peek independently of the stage height. When the keyboard or a small window limits the dock, combine GIFs, roster shortcuts, activity and keyboard/leave recovery in the existing anchored More menu instead of shrinking the writing area. Preview never publishes voice or accesses room services.

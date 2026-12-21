@@ -126,15 +126,17 @@ class RoomCommentTools extends StatelessWidget {
   const RoomCommentTools({
     required this.onOpenGif,
     this.offerKeyboardDismiss = false,
+    this.additionalActions = const [],
     super.key,
   });
 
   final VoidCallback onOpenGif;
   final bool offerKeyboardDismiss;
+  final List<SadaMenuAction> additionalActions;
 
   @override
   Widget build(BuildContext context) {
-    if (!offerKeyboardDismiss) {
+    if (!offerKeyboardDismiss && additionalActions.isEmpty) {
       return IconButton(
         key: const ValueKey('room-comment-gif'),
         tooltip: context.l.openGifs,
@@ -148,7 +150,9 @@ class RoomCommentTools extends StatelessWidget {
     }
     return SadaContextMenu(
       key: const ValueKey('room-comment-tools'),
-      tooltip: context.l.roomCommentTools,
+      tooltip: additionalActions.isEmpty
+          ? context.l.roomCommentTools
+          : context.l.moreActions,
       icon: Icons.more_horiz_rounded,
       alignToStart: true,
       items: [
@@ -157,11 +161,13 @@ class RoomCommentTools extends StatelessWidget {
           icon: Icons.gif_box_outlined,
           onPressed: onOpenGif,
         ),
-        SadaMenuAction(
-          label: context.l.roomHideKeyboard,
-          icon: Icons.keyboard_hide_outlined,
-          onPressed: dismissRoomKeyboard,
-        ),
+        if (offerKeyboardDismiss)
+          SadaMenuAction(
+            label: context.l.roomHideKeyboard,
+            icon: Icons.keyboard_hide_outlined,
+            onPressed: dismissRoomKeyboard,
+          ),
+        ...additionalActions,
       ],
     );
   }

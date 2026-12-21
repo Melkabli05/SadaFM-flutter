@@ -212,6 +212,7 @@ const demoRooms = [
     topic: 'Travel & culture',
     nativeLanguage: 'fr',
     entry: DemoRoomEntry.listener,
+    previewSpeaker: 'Karim',
     maxStageSeats: 12,
     audience: [
       'Rania',
@@ -294,6 +295,7 @@ const demoRooms = [
     topic: 'Movies & books',
     nativeLanguage: 'fr',
     entry: DemoRoomEntry.moderator,
+    previewSpeaker: 'Youssef',
     maxStageSeats: 10,
     audience: ['Rania', 'Hamza', 'Amina', 'Tarek', 'Zineb', 'Mehdi'],
     seedComments: [

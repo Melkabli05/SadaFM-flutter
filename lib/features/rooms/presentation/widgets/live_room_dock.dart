@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
@@ -35,6 +36,7 @@ class LiveRoomDock extends StatefulWidget {
     this.showStartAction = true,
     this.handOnly = false,
     this.keyboardOpen = false,
+    this.roomActions = const [],
     super.key,
   });
 
@@ -57,6 +59,7 @@ class LiveRoomDock extends StatefulWidget {
   final Widget? contextBanner, participationOverride;
   final bool showStartAction;
   final bool handOnly, keyboardOpen;
+  final List<SadaMenuAction> roomActions;
 
   @override
   State<LiveRoomDock> createState() => _LiveRoomDockState();
@@ -254,6 +257,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                           ? RoomCommentTools(
                               onOpenGif: widget.onOpenGif!,
                               offerKeyboardDismiss: hideKeyboardInTools,
+                              additionalActions: widget.roomActions,
                             )
                           : null,
                       reactionAction: widget.onOpenReactions == null

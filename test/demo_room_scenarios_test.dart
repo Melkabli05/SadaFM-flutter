@@ -1,0 +1,135 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/app/app.dart';
+import 'package:sadafm_mobile/app/router.dart';
+import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
+
+Future<ProviderContainer> openPreviewRoom(
+  WidgetTester tester,
+  String id, {
+  Size size = const Size(390, 844),
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final container = ProviderContainer();
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const SadaApp.preview(),
+    ),
+  );
+  container
+      .read(roomSessionProvider.notifier)
+      .join(demoRooms.singleWhere((room) => room.id == id));
+  container.read(routerProvider).go('/room/$id');
+  await tester.pumpAndSettle();
+  return container;
+}
+
+void main() {
+  for (final (id, capacity) in [
+    ('english', 8),
+    ('long-title', 10),
+    ('full-stage', 12),
+  ]) {
+    testWidgets(
+      'preview $capacity-seat roster and draft fit compact keyboard',
+      (tester) async {
+        final container = await openPreviewRoom(
+          tester,
+          id,
+          size: const Size(320, 568),
+        );
+        final session = container.read(roomSessionProvider);
+        expect(session.speakers, hasLength(capacity));
+        final field = find.byKey(ValueKey('preview-room-comment-$id'));
+        final editor = tester.widget<TextField>(field).controller;
+        await tester.enterText(field, 'My unsent draft');
+        tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(field).bottom, lessThanOrEqualTo(308));
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byTooltip('More actions'));
+        await tester.pumpAndSettle();
+        final open = find.text('See all speakers');
+        expect(open, findsOneWidget);
+        await tester.tap(open);
+        await tester.pumpAndSettle();
+        final roster = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is ParticipantStage && widget.allSpeakers,
+          ),
+        );
+        expect(roster, findsOneWidget);
+        expect(
+          find.descendant(
+            of: roster,
+            matching: find.byKey(
+              ValueKey('preview-stage-speaker-${session.speakers.last}'),
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: roster,
+            matching: find.text('On stage · $capacity/$capacity'),
+          ),
+          findsOneWidget,
+        );
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('More actions'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('View all listeners'));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(BottomSheet),
+            matching: find.text(session.listeners.first),
+          ),
+          findsOneWidget,
+        );
+        await tester.binding.handlePopRoute();
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(field).controller, same(editor));
+        expect(container.read(roomSessionProvider).draft, 'My unsent draft');
+        expect(container.read(roomSessionProvider).room?.id, id);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets(
+    'dense demo identifies the scripted hidden speaker without reordering seats',
+    (tester) async {
+      final container = await openPreviewRoom(tester, 'full-stage');
+      final first = find.byKey(const ValueKey('preview-stage-speaker-Omar'));
+      final last = find.byKey(const ValueKey('preview-stage-speaker-Karim'));
+      expect(first, findsOneWidget);
+      expect(last, findsNothing);
+      expect(find.text('See all speakers · +4'), findsOneWidget);
+      expect(find.text('Karim · Speaking'), findsOneWidget);
+      final position = tester.getTopLeft(first);
+      await tester.tap(find.byKey(const ValueKey('preview-toggle-speakers')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: find.byType(BottomSheet), matching: last),
+        findsOneWidget,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(first), position);
+      expect(container.read(roomSessionProvider).speakers.last, 'Karim');
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

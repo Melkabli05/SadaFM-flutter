@@ -81,18 +81,12 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
           ? (bounds.maxWidth - Space.lg) / 2
           : bounds.maxWidth;
       final largeText = SadaLayout.stacksForLargeText(context);
-      final columns = stageColumnCount(
+      final gridBudget = stageGridBudget(
         paneWidth,
         room.speakers.length,
+        textSize,
         largeText,
       );
-      final previewCount = room.speakers.length.clamp(0, columns * 2);
-      final rows = (previewCount / columns).ceil();
-      final gridBudget =
-          28.0 +
-          rows * (78 + textSize * 1.4) +
-          (room.speakers.length > previewCount ? 56 : 0) +
-          61;
       final gridFits =
           !widget.keyboardOpen &&
           !SadaLayout.stacksForLargeText(context) &&
