@@ -5,7 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoModalPopupRoute;
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_routes_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_invitation_card.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_invitation_prompt.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_bar.dart';
@@ -508,42 +508,16 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final tightKeyboard = !roomHeaderFitsWithKeyboard(context);
     final compactStage = SadaLayout.stacksForLargeText(context);
     final canHost = room.owned;
-    final stageAction = switch ((
-      session.onStage,
-      session.invited,
-      room.canManage,
-      session.hasSeat,
-    )) {
-      (false, true, _, final hasSeat) => (
-        label: hasSeat ? context.l.acceptInvite : context.l.stageAtCapacity,
-        icon: roomJoinStageIcon,
-        press: session.hasSeat ? controller.joinStage : null,
-      ),
-      (false, false, true, true) => (
-        label: context.l.joinStage,
-        icon: roomJoinStageIcon,
-        press: controller.joinStage,
-      ),
-      (false, false, true, false) => (
-        label: context.l.stageAtCapacity,
-        icon: Icons.groups_outlined,
-        press: null,
-      ),
-      _ => null,
-    };
     final inviteSeconds = session.microMicInviteSeconds;
-    final showStageInvitation =
-        !keyboard &&
+    final regularInvite =
         session.invited &&
         !session.onStage &&
         (inviteSeconds == null || inviteSeconds == 0);
-    final stageBanner = showStageInvitation
-        ? StageInvitationCard(
-            hasSeat: session.hasSeat,
-            onJoin: session.hasSeat ? controller.joinStage : null,
-            onDecline: controller.declineInvite,
-          )
-        : stageAction != null && !session.hasSeat
+    final stageBanner =
+        room.canManage &&
+            !session.onStage &&
+            !session.invited &&
+            !session.hasSeat
         ? Text(context.l.stageAtCapacity, style: context.text.labelMedium)
         : null;
     final turnSeconds = session.microMicTurnSeconds;
@@ -696,119 +670,155 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       children: commentsList,
     );
 
-    final dock = Material(
-      color: context.colors.surface,
-      child: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: SadaBreakpoints.contentMaxWidth,
+    final dock = StageInvitationPrompt(
+      key: ValueKey(room.id),
+      active: regularInvite,
+      editorFocus: commentFocus,
+      offerAutomatically: !keyboard,
+      hasSeat: session.hasSeat,
+      onJoin: controller.joinStage,
+      onDecline: controller.declineInvite,
+      builder: (showInvitation) {
+        final stageAction = switch ((
+          session.onStage,
+          regularInvite,
+          room.canManage,
+          session.hasSeat,
+        )) {
+          (false, true, _, final hasSeat) => (
+            label: hasSeat ? context.l.acceptInvite : context.l.stageAtCapacity,
+            icon: roomJoinStageIcon,
+            press: showInvitation,
           ),
-          child: Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              Space.sm,
-              Space.xs,
-              Space.sm,
-              keyboard ? Space.xs : Space.sm,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: Space.xs,
-              children: [
-                if (_reactionsOpen) _reactionStrip(),
-                replyBanner,
-                mentionBar,
-                ?microMic,
-                LiveRoomDock(
-                  focusNode: commentFocus,
-                  fieldKey: ValueKey('preview-room-comment-${room.id}'),
-                  controller: draft,
-                  onSend: send,
-                  onStage: session.onStage,
-                  muted: session.muted,
-                  handRaised: session.handRaised,
-                  onToggleMic: controller.toggleMic,
-                  onToggleHand: controller.raiseHand,
-                  onReturnToAudience: returnToAudience,
-                  showStartAction:
-                      !showStageInvitation &&
-                      (inviteSeconds == null || inviteSeconds == 0),
-                  handOnly: keyboard,
-                  keyboardOpen: keyboard,
-                  contextBanner: stageBanner,
-                  participationOverride: stageAction == null
-                      ? null
-                      : SizedBox(
-                          height: 48,
-                          width: 48,
-                          child: RoomParticipationButton(
-                            label: stageAction.label,
-                            icon: stageAction.icon,
-                            onPressed: stageAction.press,
-                            attention: session.invited,
-                            prominent: !session.invited && session.hasSeat,
-                            onAccentSurface: true,
-                          ),
-                        ),
-                  onOpenGames: canHost && !keyboard ? chooseActivity : null,
-                  onOpenReactions: _toggleReactions,
-                  reactionsOpen: _reactionsOpen,
-                  onOpenGif: _showPreviewGifPicker,
-                  roomActions:
-                      keyboard ||
-                          MediaQuery.sizeOf(context).width < 360 ||
-                          MediaQuery.sizeOf(context).height < 700
-                      ? [
-                          if (keyboard && session.invited && !session.onStage)
-                            SadaMenuAction(
-                              label: context.l.decline,
-                              icon: Icons.close,
-                              onPressed: controller.declineInvite,
-                            ),
-                          SadaMenuAction(
-                            label: context.l.roomSeeAllSpeakers,
-                            icon: Icons.groups_outlined,
-                            onPressed: () => showPreviewRoomRoster(
-                              context,
-                              room,
-                              session,
-                              stage: true,
-                            ),
-                          ),
-                          if (session.listeners.isNotEmpty)
-                            SadaMenuAction(
-                              label: context.l.viewAllListeners,
-                              icon: Icons.headphones_outlined,
-                              onPressed: () =>
-                                  showPreviewRoomRoster(context, room, session),
-                            ),
-                          if (hasActivity)
-                            SadaMenuAction(
-                              label: activityLabel,
-                              icon: activityIcon(activity.code),
-                              onPressed: () => showDemoActivityWorkspace(
-                                context,
-                                room.id,
-                                activity,
+          (false, false, true, true) => (
+            label: context.l.joinStage,
+            icon: roomJoinStageIcon,
+            press: controller.joinStage,
+          ),
+          (false, false, true, false) => (
+            label: context.l.stageAtCapacity,
+            icon: Icons.groups_outlined,
+            press: null,
+          ),
+          _ => null,
+        };
+        return Material(
+          color: context.colors.surface,
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: SadaBreakpoints.contentMaxWidth,
+              ),
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(
+                  Space.sm,
+                  Space.xs,
+                  Space.sm,
+                  keyboard ? Space.xs : Space.sm,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Space.xs,
+                  children: [
+                    if (_reactionsOpen) _reactionStrip(),
+                    replyBanner,
+                    mentionBar,
+                    ?microMic,
+                    LiveRoomDock(
+                      focusNode: commentFocus,
+                      fieldKey: ValueKey('preview-room-comment-${room.id}'),
+                      controller: draft,
+                      onSend: send,
+                      onStage: session.onStage,
+                      muted: session.muted,
+                      handRaised: session.handRaised,
+                      onToggleMic: controller.toggleMic,
+                      onToggleHand: controller.raiseHand,
+                      onReturnToAudience: returnToAudience,
+                      showStartAction:
+                          (inviteSeconds == null || inviteSeconds == 0),
+                      handOnly: keyboard,
+                      keyboardOpen: keyboard,
+                      contextBanner: stageBanner,
+                      participationOverride: stageAction == null
+                          ? null
+                          : SizedBox(
+                              height: 48,
+                              width: 48,
+                              child: RoomParticipationButton(
+                                label: stageAction.label,
+                                icon: stageAction.icon,
+                                onPressed: stageAction.press,
+                                attention: session.invited,
+                                prominent: !session.invited && session.hasSeat,
+                                onAccentSurface: true,
                               ),
                             ),
-                          if (tightKeyboard) ...[
-                            SadaMenuAction(
-                              label: context.l.roomMinimize,
-                              icon: Icons.keyboard_arrow_down_rounded,
-                              onPressed: minimize,
-                            ),
-                            ...headerActions,
-                          ],
-                        ]
-                      : const [],
+                      onOpenGames: canHost && !keyboard ? chooseActivity : null,
+                      onOpenReactions: _toggleReactions,
+                      reactionsOpen: _reactionsOpen,
+                      onOpenGif: _showPreviewGifPicker,
+                      roomActions:
+                          keyboard ||
+                              MediaQuery.sizeOf(context).width < 360 ||
+                              MediaQuery.sizeOf(context).height < 700
+                          ? [
+                              if (keyboard && regularInvite)
+                                SadaMenuAction(
+                                  label: context.l.decline,
+                                  icon: Icons.close,
+                                  onPressed: controller.declineInvite,
+                                ),
+                              SadaMenuAction(
+                                label: context.l.roomSeeAllSpeakers,
+                                icon: Icons.groups_outlined,
+                                onPressed: () => showPreviewRoomRoster(
+                                  context,
+                                  room,
+                                  session,
+                                  stage: true,
+                                ),
+                              ),
+                              if (session.listeners.isNotEmpty)
+                                SadaMenuAction(
+                                  label: context.l.viewAllListeners,
+                                  icon: Icons.headphones_outlined,
+                                  onPressed: () => showPreviewRoomRoster(
+                                    context,
+                                    room,
+                                    session,
+                                  ),
+                                ),
+                              if (hasActivity)
+                                SadaMenuAction(
+                                  label: activityLabel,
+                                  icon: activityIcon(activity.code),
+                                  onPressed: () => showDemoActivityWorkspace(
+                                    context,
+                                    room.id,
+                                    activity,
+                                  ),
+                                ),
+                              if (tightKeyboard) ...[
+                                SadaMenuAction(
+                                  label: context.l.roomMinimize,
+                                  icon: Icons.keyboard_arrow_down_rounded,
+                                  onPressed: minimize,
+                                ),
+                                ...headerActions,
+                              ],
+                            ]
+                          : const [],
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
     final mobileDock = TapRegion(groupId: _reactionTrayGroup, child: dock);
 

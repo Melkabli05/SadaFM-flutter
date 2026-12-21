@@ -6,7 +6,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_invitation_card.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_invitation_prompt.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 
 typedef RoomToolbarAction = ({
@@ -45,6 +45,7 @@ class StageActions extends StatelessWidget {
     this.inlineWhileCompact = false,
     this.keyboardAction,
     this.composer,
+    this.editorFocus,
     this.presentMoreSheet,
     super.key,
   });
@@ -74,29 +75,43 @@ class StageActions extends StatelessWidget {
   final bool foldKeyboardIntoMore, hasMicroMicInvitation;
   final bool compact, inlineWhileCompact;
   final Widget? composer, keyboardAction;
+  final FocusNode? editorFocus;
   final Future<VoidCallback?> Function(BuildContext, WidgetBuilder)?
   presentMoreSheet;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, bounds) => _build(context, bounds.maxWidth),
-  );
-
-  Widget _build(BuildContext context, double width) {
+  Widget build(BuildContext context) {
     final isListener = !room.speakers.any(
       (speaker) => speaker.id == currentUserId,
     );
+    final regularInvite =
+        isListener && room.invited(currentUserId) && !hasMicroMicInvitation;
+    return StageInvitationPrompt(
+      key: ValueKey(room.room.id),
+      editorFocus: editorFocus,
+      active: regularInvite,
+      offerAutomatically: composer != null && !compact && canAct,
+      hasSeat: room.hasSeat,
+      onJoin: canAct ? onAcceptInvite : null,
+      onDecline: canAct ? onDeclineInvite : null,
+      builder: (showInvitation) => LayoutBuilder(
+        builder: (context, bounds) =>
+            _build(context, bounds.maxWidth, isListener, showInvitation),
+      ),
+    );
+  }
+
+  Widget _build(
+    BuildContext context,
+    double width,
+    bool isListener,
+    VoidCallback showInvitation,
+  ) {
     final managerAtCapacity = isListener && room.canManage && !room.hasSeat;
     final invited = isListener && room.invited(currentUserId);
     final canUseMicrophone =
         microphoneOn ||
         (!isListener && canPublish && !room.hostMuted(currentUserId));
-    final showStageInvitation =
-        invited &&
-        composer != null &&
-        !compact &&
-        !hasMicroMicInvitation &&
-        !canUseMicrophone;
     final raised = isListener && room.raised(currentUserId);
     final micAtRight = !isListener || microphoneOn;
     final canReturnToAudience = !isListener && room.role == 'SPEAKER';
@@ -133,7 +148,7 @@ class StageActions extends StatelessWidget {
       (_, true, _, _, final hasSeat) => (
         hasSeat ? context.l.acceptInvite : context.l.stageAtCapacity,
         roomJoinStageIcon,
-        canAct && hasSeat ? onAcceptInvite : null,
+        canAct && !hasMicroMicInvitation ? showInvitation : null,
       ),
       (_, _, true, true, true) => (
         context.l.joinStage,
@@ -169,7 +184,7 @@ class StageActions extends StatelessWidget {
           icon: Icons.keyboard_hide_outlined,
           onPressed: dismissRoomKeyboard,
         ),
-      if (invited && !showStageInvitation)
+      if (invited && !hasMicroMicInvitation && (compact || composer == null))
         (
           label: context.l.decline,
           icon: Icons.close,
@@ -233,15 +248,6 @@ class StageActions extends StatelessWidget {
       icon: const Icon(Icons.call_end_outlined),
     );
     final status = <Widget>[
-      if (showStageInvitation)
-        Padding(
-          padding: const EdgeInsets.only(bottom: Space.xs),
-          child: StageInvitationCard(
-            hasSeat: room.hasSeat,
-            onJoin: canAct && room.hasSeat ? onAcceptInvite : null,
-            onDecline: canAct ? onDeclineInvite : null,
-          ),
-        ),
       if (managerAtCapacity && !invited && !microphoneOn)
         Text(context.l.stageAtCapacity, style: context.text.bodySmall),
       if (isMicroMicSeat && !isListener)
@@ -295,15 +301,11 @@ class StageActions extends StatelessWidget {
                 dimension: SadaExpressiveToolbar.actionExtent,
                 child: child,
               );
-              final primary = showStageInvitation
-                  ? const SizedBox.shrink()
-                  : SizedBox(
-                      height: SadaExpressiveToolbar.primaryExtent,
-                      width: showLabel
-                          ? 140
-                          : SadaExpressiveToolbar.primaryExtent,
-                      child: participation(showLabel: showLabel),
-                    );
+              final primary = SizedBox(
+                height: SadaExpressiveToolbar.primaryExtent,
+                width: showLabel ? 140 : SadaExpressiveToolbar.primaryExtent,
+                child: participation(showLabel: showLabel),
+              );
               final actions = [
                 if (returnShortcut) control(returnToAudience),
                 control(reactionAction),

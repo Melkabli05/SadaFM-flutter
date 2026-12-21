@@ -226,6 +226,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     roomHeaderActions: headerFallback,
     compactActivityAction: _activityAction(context, voice, joined),
     composer: composer,
+    editorFocus: _commentFocusNode,
     canAct: voice.connected && voice.fresh && !voice.busy,
     microphoneOn: voice.micOn,
     canPublish: voice.mayPublish,

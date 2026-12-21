@@ -4,6 +4,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/expressive_toolbar.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_invitation_prompt.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
@@ -55,100 +56,206 @@ Widget _dock(
   bool reduceMotion = true,
   Locale locale = const Locale('en'),
   ValueChanged<String>? onAction,
-}) => MaterialApp(
-  theme: SadaTheme.highContrastDark,
-  locale: locale,
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(
-      textScaler: TextScaler.linear(textScale),
-      disableAnimations: reduceMotion,
-    ),
-    child: child!,
-  ),
-  home: Scaffold(
-    body: Padding(
-      padding: const EdgeInsets.all(Space.lg),
-      child: StageActions(
-        room: room,
-        composer: withComposer
-            ? const TextField(key: ValueKey('composer-fixture'))
-            : null,
-        compact: compact,
-        foldKeyboardIntoMore: foldKeyboard,
-        keyboardAction: foldKeyboard ? const RoomHideKeyboardButton() : null,
-        currentUserId: 'self',
-        canAct: canAct,
-        microphoneOn: microphoneOn,
-        canPublish: canPublish,
-        isMicroMicSeat: microMicSeconds != null,
-        microMicSecondsRemaining: microMicSeconds,
-        onJoinStage: () => onAction?.call('join'),
-        onToggleRaisedHand: () => onAction?.call('hand'),
-        onAcceptInvite: () => onAction?.call('accept'),
-        onToggleMicrophone: () => onAction?.call('microphone'),
-        onDeclineInvite: () => onAction?.call('decline'),
-        onLeaveStage: () => onAction?.call('leave-stage'),
-        onExtendMicroMic: () => onAction?.call('extend'),
-        onJoinMicroMic: () {},
-        onToggleMicroMic: (_) {},
-        onLeaveRoom: withComposer ? null : () => onAction?.call('leave-room'),
-        reactionAction: IconButton(
-          tooltip: 'Reaction fixture',
-          onPressed: () {},
-          icon: const Icon(Icons.add_reaction_outlined),
-        ),
-        activityAction: IconButton(
-          tooltip: 'Activity fixture',
-          onPressed: () {},
-          icon: const Icon(Icons.sports_esports_outlined),
-        ),
-        secondaryActions: [
-          (
-            label: 'Audio fixture',
-            icon: Icons.hearing,
-            onPressed: () => onAction?.call('audio'),
-          ),
-        ],
+  ValueNotifier<bool>? inviteStageFull,
+}) {
+  Widget stage(JoinedRoom room) => Padding(
+    padding: const EdgeInsets.all(Space.lg),
+    child: StageActions(
+      room: room,
+      composer: withComposer
+          ? const TextField(key: ValueKey('composer-fixture'))
+          : null,
+      compact: compact,
+      foldKeyboardIntoMore: foldKeyboard,
+      keyboardAction: foldKeyboard ? const RoomHideKeyboardButton() : null,
+      currentUserId: 'self',
+      canAct: canAct,
+      microphoneOn: microphoneOn,
+      canPublish: canPublish,
+      isMicroMicSeat: microMicSeconds != null,
+      microMicSecondsRemaining: microMicSeconds,
+      onJoinStage: () => onAction?.call('join'),
+      onToggleRaisedHand: () => onAction?.call('hand'),
+      onAcceptInvite: () => onAction?.call('accept'),
+      onToggleMicrophone: () => onAction?.call('microphone'),
+      onDeclineInvite: () => onAction?.call('decline'),
+      onLeaveStage: () => onAction?.call('leave-stage'),
+      onExtendMicroMic: () => onAction?.call('extend'),
+      onJoinMicroMic: () {},
+      onToggleMicroMic: (_) {},
+      onLeaveRoom: withComposer ? null : () => onAction?.call('leave-room'),
+      reactionAction: IconButton(
+        tooltip: 'Reaction fixture',
+        onPressed: () {},
+        icon: const Icon(Icons.add_reaction_outlined),
       ),
+      activityAction: IconButton(
+        tooltip: 'Activity fixture',
+        onPressed: () {},
+        icon: const Icon(Icons.sports_esports_outlined),
+      ),
+      secondaryActions: [
+        (
+          label: 'Audio fixture',
+          icon: Icons.hearing,
+          onPressed: () => onAction?.call('audio'),
+        ),
+      ],
     ),
-  ),
-);
+  );
+  return MaterialApp(
+    theme: SadaTheme.highContrastDark,
+    locale: locale,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(
+        textScaler: TextScaler.linear(textScale),
+        disableAnimations: reduceMotion,
+      ),
+      child: child!,
+    ),
+    home: Scaffold(
+      body: inviteStageFull == null
+          ? stage(room)
+          : ValueListenableBuilder(
+              valueListenable: inviteStageFull,
+              builder: (_, full, _) => stage(_room(invited: true, full: full)),
+            ),
+    ),
+  );
+}
 
 void main() {
   testWidgets(
-    'stage invite is inline, disappears while typing, and respects capacity',
+    'stage invitation is centered, stays current, and respects capacity',
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final actions = <String>[];
-      Widget dock({bool compact = false, bool full = false}) => _dock(
-        _room(invited: true, full: full),
-        withComposer: true,
-        compact: compact,
-        onAction: actions.add,
+      final fullStage = ValueNotifier(false);
+      addTearDown(fullStage.dispose);
+      await tester.pumpWidget(
+        _dock(
+          _room(invited: true),
+          withComposer: true,
+          onAction: actions.add,
+          inviteStageFull: fullStage,
+        ),
       );
-      final card = find.byKey(const ValueKey('room-stage-invitation'));
+      await tester.pumpAndSettle();
+      final dialog = find.byKey(const ValueKey('room-stage-invitation'));
       final join = find.byKey(const ValueKey('room-stage-invite-join'));
       final decline = find.byKey(const ValueKey('room-stage-invite-decline'));
-      await tester.pumpWidget(dock());
-      expect(card, findsOneWidget);
-      expect(find.byTooltip('Accept stage invitation'), findsNothing);
+      expect(dialog, findsOneWidget);
+      expect(
+        tester.getCenter(
+          find.descendant(
+            of: dialog,
+            matching: find.byType(SingleChildScrollView),
+          ),
+        ),
+        const Offset(195, 422),
+      );
       expect(tester.getSize(join).height, greaterThanOrEqualTo(48));
-      await tester.tap(join);
-      await tester.tap(decline);
-      expect(actions, ['accept', 'decline']);
-      await tester.pumpWidget(dock(full: true));
-      expect(find.text('Stage is full'), findsOneWidget);
+
+      fullStage.value = true;
+      await tester.pumpAndSettle();
+      expect(find.text('Stage is full'), findsWidgets);
       expect(tester.widget<FilledButton>(join).onPressed, isNull);
-      await tester.pumpWidget(dock(compact: true));
-      expect(card, findsNothing);
-      expect(find.byTooltip('Accept stage invitation'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      expect(actions, isEmpty);
+      await tester.tap(find.byTooltip('Stage is full'));
+      await tester.pumpAndSettle();
+      expect(dialog, findsOneWidget);
+      await tester.tap(decline);
+      await tester.pumpAndSettle();
+      expect(actions, ['decline']);
+      expect(dialog, findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('stage invitation does not interrupt a composer draft', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _dock(_room(invited: true), withComposer: true, compact: true),
+    );
+    await tester.pumpAndSettle();
+    final dialog = find.byKey(const ValueKey('room-stage-invitation'));
+    expect(dialog, findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('composer-fixture')),
+      'Keep me',
+    );
+    await tester.tap(find.byTooltip('Accept stage invitation'));
+    await tester.pumpAndSettle();
+    expect(dialog, findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Keep me'), findsOneWidget);
+  });
+
+  testWidgets('focused hardware-keyboard editor defers a new invite', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 570);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final editor = FocusNode();
+    final pending = ValueNotifier(false);
+    addTearDown(editor.dispose);
+    addTearDown(pending.dispose);
+    var responded = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(2),
+            disableAnimations: true,
+          ),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: ValueListenableBuilder(
+            valueListenable: pending,
+            builder: (_, active, _) => StageInvitationPrompt(
+              active: active,
+              offerAutomatically: true,
+              hasSeat: true,
+              editorFocus: editor,
+              onJoin: () => responded = true,
+              onDecline: () => responded = true,
+              builder: (_) => TextField(focusNode: editor),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), 'Draft');
+    pending.value = true;
+    await tester.pumpAndSettle();
+    final dialog = find.byKey(const ValueKey('room-stage-invitation'));
+    expect(dialog, findsNothing);
+    editor.unfocus();
+    await tester.pumpAndSettle();
+    expect(dialog, findsOneWidget);
+    expect(Directionality.of(tester.element(dialog)), TextDirection.rtl);
+    expect(tester.takeException(), isNull);
+    pending.value = false;
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect(find.text('Draft'), findsOneWidget);
+    expect(responded, isFalse);
+  });
 
   testWidgets('phone overflow offers keyboard dismissal and keeps the draft', (
     tester,
