@@ -999,9 +999,25 @@ void main() {
       await tester.pumpAndSettle();
       final remove = find.widgetWithText(MenuItemButton, labels.remove);
       expect(remove, findsOneWidget);
+      final markRead = find.widgetWithText(MenuItemButton, labels.markOneRead);
+      final profile = find.widgetWithText(MenuItemButton, labels.profile);
+      expect(markRead, findsOneWidget);
+      expect(profile, findsOneWidget);
+      final theme = tester.element(remove).colors;
+      final markReadStyle = tester.widget<MenuItemButton>(markRead).style!;
+      final profileStyle = tester.widget<MenuItemButton>(profile).style!;
+      final removeStyle = tester.widget<MenuItemButton>(remove).style!;
+      expect(markReadStyle.shape!.resolve({}), SadaShapes.connectedTop);
+      expect(profileStyle.shape!.resolve({}), SadaShapes.connectedBottom);
       expect(
-        find.widgetWithText(MenuItemButton, labels.markOneRead),
-        findsOneWidget,
+        markReadStyle.backgroundColor!.resolve({}),
+        theme.surfaceContainerLow,
+      );
+      expect(removeStyle.backgroundColor!.resolve({}), theme.errorContainer);
+      final trigger = tester.widget<IconButton>(more);
+      expect(
+        trigger.style!.backgroundColor!.resolve({WidgetState.selected}),
+        theme.primaryContainer,
       );
       final removeBounds = tester.getRect(remove);
       expect(removeBounds.left, greaterThanOrEqualTo(Space.md));

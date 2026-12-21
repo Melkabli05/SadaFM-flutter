@@ -301,15 +301,13 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                     onClose: () => setState(() => _menuOpen = false),
                     items: [
                       if (!item.read)
-                        alertMenuAction(
-                          context,
+                        AlertMenuAction(
                           icon: Icons.done,
                           label: context.l.markOneRead,
                           onPressed: widget.onMarkRead,
                         ),
                       if (canOpenProfile && widget.onMessage != null)
-                        alertMenuAction(
-                          context,
+                        AlertMenuAction(
                           icon: Icons.chat_bubble_outline,
                           label: context.l.message,
                           onPressed: widget.messageBusy
@@ -317,15 +315,13 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                               : widget.onMessage,
                         ),
                       if (canOpenProfile)
-                        alertMenuAction(
-                          context,
+                        AlertMenuAction(
                           icon: Icons.person_outline,
                           label: context.l.profile,
                           onPressed: widget.onOpenProfile,
                         ),
                       if (known?.following == true)
-                        alertMenuAction(
-                          context,
+                        AlertMenuAction(
                           icon: Icons.person_remove_outlined,
                           label: context.l.unfollow,
                           onPressed: widget.relationshipBusy
@@ -333,8 +329,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                               : widget.onUnfollow,
                         ),
                       if (muted != null)
-                        alertMenuAction(
-                          context,
+                        AlertMenuAction(
                           icon: muted
                               ? Icons.notifications_active_outlined
                               : Icons.notifications_off_outlined,
@@ -345,13 +340,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                               ? null
                               : () => widget.onToggleLiveAlerts(muted),
                         ),
-                      if (!item.read ||
-                          canOpenProfile ||
-                          known?.following == true ||
-                          muted != null)
-                        const SizedBox(height: Space.xs),
-                      alertMenuAction(
-                        context,
+                      AlertMenuAction(
                         icon: Icons.delete_outline,
                         label: context.l.remove,
                         onPressed: widget.onRemove,

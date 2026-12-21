@@ -1100,3 +1100,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Short swipes still reveal the trash icon. A longer swipe gives one light haptic as the threshold is crossed and opens the existing confirmation on release only if still past it. Cancelling leaves the alert intact; confirming removes that alert. Chat gestures are unchanged.
 - All 21 focused Alerts/Chats tests passed, plus the demo capture. Tests verify haptic dispatch, threshold reversal, cancellation and deletion only after explicit confirmation. Physical haptic strength was not verified.
+
+## 2026-12-21 · Connected action shapes in Alerts menus
+
+- Standard actions use shared connected shapes and quiet tonal surfaces. Destructive actions are separated and use the theme's error container. The anchor highlights in Ocean only while open.
+- 18 focused Alerts widget tests passed, plus demo capture of both menus. Dark Arabic testing covers connected shapes, semantic color roles, menu bounds and focus restoration.

@@ -107,22 +107,18 @@ class LiveAlertsView extends StatelessWidget {
             enabled: !busy,
             items: [
               if ((unreadCount ?? 0) > 0 && onMarkAllRead != null)
-                alertMenuAction(
-                  context,
+                AlertMenuAction(
                   icon: Icons.done_all,
                   label: context.l.markRead,
                   onPressed: onMarkAllRead,
                 ),
-              alertMenuAction(
-                context,
+              AlertMenuAction(
                 icon: Icons.settings_outlined,
                 label: context.l.notificationSettings,
                 onPressed: onOpenSettings,
               ),
-              if (canClear) ...[
-                const SizedBox(height: Space.xs),
-                alertMenuAction(
-                  context,
+              if (canClear)
+                AlertMenuAction(
                   icon: Icons.delete_sweep_outlined,
                   label: filter == NotificationFilter.all
                       ? context.l.clearHistory
@@ -132,7 +128,6 @@ class LiveAlertsView extends StatelessWidget {
                   onPressed: onClearHistory,
                   destructive: true,
                 ),
-              ],
             ],
           ),
         ],

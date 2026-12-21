@@ -13,7 +13,7 @@ class AlertActionsMenu extends StatefulWidget {
     super.key,
   });
 
-  final List<Widget> items;
+  final List<AlertMenuAction> items;
   final IconData icon;
   final bool enabled;
   final VoidCallback? onOpen, onClose;
@@ -38,6 +38,8 @@ class _AlertActionsMenuState extends State<AlertActionsMenu> {
       0.0,
       240.0,
     );
+    final common = widget.items.where((item) => !item.destructive).toList();
+    final destructive = widget.items.where((item) => item.destructive);
     return MenuAnchor(
       childFocusNode: _buttonFocus,
       useRootOverlay: true,
@@ -58,13 +60,41 @@ class _AlertActionsMenuState extends State<AlertActionsMenu> {
         padding: const WidgetStatePropertyAll(EdgeInsets.all(Space.xs)),
         fixedSize: WidgetStatePropertyAll(Size(width, double.infinity)),
       ),
-      menuChildren: widget.items,
+      menuChildren: [
+        for (final (index, action) in common.indexed) ...[
+          if (index > 0) const SizedBox(height: Space.xxs),
+          action._build(
+            context,
+            shape: common.length == 1
+                ? SadaShapes.large
+                : index == 0
+                ? SadaShapes.connectedTop
+                : index == common.length - 1
+                ? SadaShapes.connectedBottom
+                : SadaShapes.small,
+          ),
+        ],
+        if (common.isNotEmpty && destructive.isNotEmpty)
+          const SizedBox(height: Space.compact),
+        for (final action in destructive)
+          action._build(context, shape: SadaShapes.large),
+      ],
       builder: (context, controller, child) => IconButton(
         focusNode: _buttonFocus,
         tooltip: context.l.moreActions,
         isSelected: controller.isOpen,
         style: IconButton.styleFrom(minimumSize: const Size.square(Space.xxxxl))
             .copyWith(
+              shape: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected)
+                    ? SadaShapes.medium
+                    : SadaShapes.pill,
+              ),
+              foregroundColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.selected)
+                    ? colors.onPrimaryContainer
+                    : colors.onSurfaceVariant,
+              ),
               backgroundColor: WidgetStateProperty.resolveWith(
                 (states) => states.contains(WidgetState.selected)
                     ? colors.primaryContainer
@@ -80,27 +110,42 @@ class _AlertActionsMenuState extends State<AlertActionsMenu> {
   }
 }
 
-Widget alertMenuAction(
-  BuildContext context, {
-  required String label,
-  required IconData icon,
-  required VoidCallback? onPressed,
-  bool destructive = false,
-}) {
-  final colors = context.colors;
-  return MenuItemButton(
-    onPressed: onPressed,
-    style: MenuItemButton.styleFrom(
-      minimumSize: const Size(0, Space.xxxxl),
-      padding: const EdgeInsets.symmetric(
-        horizontal: Space.md,
-        vertical: Space.sm,
+class AlertMenuAction {
+  const AlertMenuAction({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.destructive = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final bool destructive;
+
+  Widget _build(BuildContext context, {required OutlinedBorder shape}) {
+    final colors = context.colors;
+    return MenuItemButton(
+      onPressed: onPressed,
+      style: MenuItemButton.styleFrom(
+        minimumSize: const Size(0, Space.xxxxl),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.sm,
+        ),
+        shape: shape,
+        foregroundColor: destructive
+            ? colors.onErrorContainer
+            : colors.onSurface,
+        iconColor: destructive
+            ? colors.onErrorContainer
+            : colors.onSurfaceVariant,
+        backgroundColor: destructive
+            ? colors.errorContainer
+            : colors.surfaceContainerLow,
       ),
-      shape: SadaShapes.large,
-      foregroundColor: destructive ? colors.onErrorContainer : colors.onSurface,
-      backgroundColor: destructive ? colors.errorContainer : Colors.transparent,
-    ),
-    leadingIcon: ExcludeSemantics(child: Icon(icon)),
-    child: Text(label),
-  );
+      leadingIcon: ExcludeSemantics(child: Icon(icon)),
+      child: Text(label),
+    );
+  }
 }
