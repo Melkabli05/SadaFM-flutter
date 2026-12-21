@@ -370,6 +370,39 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       _maxStageSeats,
     );
     final colors = context.colors;
+    final settingsContent = _settingsExpanded
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _stageSeats(context, enabled: enabled),
+                const SizedBox(height: Space.md),
+                ExcludeSemantics(
+                  child: Text(
+                    context.l.createRoomTopic,
+                    style: context.text.titleSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.sm),
+                Semantics(
+                  label: context.l.createRoomTopic,
+                  child: Wrap(
+                    key: const ValueKey('create-room-topic'),
+                    spacing: Space.xs,
+                    runSpacing: Space.xs,
+                    children: [
+                      for (final option in topicOptions)
+                        _topicChoice(context, option, enabled: enabled),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          )
+        : const SizedBox.shrink();
     return Material(
       color: colors.surfaceContainer,
       shape: SadaShapes.surface,
@@ -429,49 +462,15 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
               ),
             ),
           ),
-          AnimatedSize(
-            alignment: Alignment.topCenter,
-            duration: SadaMotion.duration(context, SadaMotion.emphasized),
-            curve: SadaMotion.spatialCurve,
-            child: _settingsExpanded
-                ? Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      Space.md,
-                      0,
-                      Space.md,
-                      Space.md,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _stageSeats(context, enabled: enabled),
-                        const SizedBox(height: Space.md),
-                        ExcludeSemantics(
-                          child: Text(
-                            context.l.createRoomTopic,
-                            style: context.text.titleSmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: Space.sm),
-                        Semantics(
-                          label: context.l.createRoomTopic,
-                          child: Wrap(
-                            key: const ValueKey('create-room-topic'),
-                            spacing: Space.xs,
-                            runSpacing: Space.xs,
-                            children: [
-                              for (final option in topicOptions)
-                                _topicChoice(context, option, enabled: enabled),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : const SizedBox.shrink(),
-          ),
+          if (SadaMotion.shouldReduceMotion(context))
+            settingsContent
+          else
+            AnimatedSize(
+              alignment: Alignment.topCenter,
+              duration: SadaMotion.emphasized,
+              curve: SadaMotion.spatialCurve,
+              child: settingsContent,
+            ),
         ],
       ),
     );
@@ -567,47 +566,101 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
           ),
         ),
         const SizedBox(height: Space.xs),
-        Wrap(
+        DecoratedBox(
           key: const ValueKey('create-room-stage-seats'),
-          spacing: Space.xs,
-          runSpacing: Space.xxs,
-          children: [
-            for (final seats in _stageSeatOptions)
-              ChoiceChip(
-                key: ValueKey('create-room-seat-$seats'),
-                label: ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 28),
-                  child: Text(
-                    number(seats),
-                    textAlign: TextAlign.center,
-                    semanticsLabel: context.l.stageSeatPreset(seats),
+          decoration: ShapeDecoration(
+            color: colors.surfaceContainerLowest,
+            shape: SadaShapes.pill,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(Space.xs),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedAlign(
+                      alignment: AlignmentDirectional(
+                        _stageSeatOptions.indexOf(_maxStageSeats) - 1.0,
+                        0,
+                      ),
+                      duration: SadaMotion.duration(
+                        context,
+                        SadaMotion.standard,
+                      ),
+                      curve: SadaMotion.spatialCurve,
+                      child: FractionallySizedBox(
+                        widthFactor: 1 / _stageSeatOptions.length,
+                        heightFactor: 1,
+                        child: DecoratedBox(
+                          key: const ValueKey('create-room-seat-indicator'),
+                          decoration: ShapeDecoration(
+                            color: enabled
+                                ? colors.primaryContainer
+                                : colors.surfaceContainerHigh,
+                            shape: SadaShapes.pill,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                selected: _maxStageSeats == seats,
-                showCheckmark: false,
-                selectedColor: colors.primaryContainer,
-                backgroundColor: colors.surfaceContainerLowest,
-                labelStyle: TextStyle(
-                  color: _maxStageSeats == seats
-                      ? colors.onPrimaryContainer
-                      : colors.onSurface,
-                  fontWeight: _maxStageSeats == seats
-                      ? FontWeight.w700
-                      : FontWeight.w500,
+                Row(
+                  children: [
+                    for (final seats in _stageSeatOptions)
+                      Expanded(
+                        child: Semantics(
+                          key: ValueKey('create-room-seat-$seats'),
+                          selected: seats == _maxStageSeats,
+                          inMutuallyExclusiveGroup: true,
+                          child: TextButton(
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(0, Space.xxxxl),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Space.xs,
+                              ),
+                              foregroundColor: seats == _maxStageSeats
+                                  ? colors.onPrimaryContainer
+                                  : colors.onSurfaceVariant,
+                              textStyle: context.text.titleSmall?.copyWith(
+                                fontWeight: seats == _maxStageSeats
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                              animationDuration: SadaMotion.duration(
+                                context,
+                                SadaMotion.fast,
+                              ),
+                            ).copyWith(shape: SadaShapes.press(context)),
+                            onPressed: enabled
+                                ? () => _setStageSeats(seats)
+                                : null,
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              spacing: Space.xs,
+                              children: [
+                                if (seats == _maxStageSeats)
+                                  const ExcludeSemantics(
+                                    child: Icon(Icons.check_rounded, size: 16),
+                                  ),
+                                Flexible(
+                                  child: Text(
+                                    number(seats),
+                                    textAlign: TextAlign.center,
+                                    semanticsLabel: context.l.stageSeatPreset(
+                                      seats,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                shape: _maxStageSeats == seats
-                    ? SadaShapes.medium
-                    : SadaShapes.pill,
-                side: BorderSide.none,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.xs + Space.xxs,
-                ),
-                labelPadding: const EdgeInsets.symmetric(horizontal: Space.xs),
-                materialTapTargetSize: MaterialTapTargetSize.padded,
-                visualDensity: VisualDensity.standard,
-                onSelected: enabled ? (_) => _setStageSeats(seats) : null,
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ],
     );

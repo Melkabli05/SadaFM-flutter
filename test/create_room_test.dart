@@ -635,7 +635,7 @@ void main() {
     await tester.ensureVisible(seats);
     await tester.tap(seats);
     await tester.pumpAndSettle();
-    expect(tester.widget<ChoiceChip>(seats).selected, isTrue);
+    expect(tester.widget<Semantics>(seats).properties.selected, isTrue);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('create-room-stage-seats')),
@@ -711,7 +711,7 @@ void main() {
       final selector = find.byKey(const ValueKey('create-room-stage-seats'));
       final choices = find.descendant(
         of: selector,
-        matching: find.byType(ChoiceChip),
+        matching: find.byType(TextButton),
       );
       expect(
         tester
@@ -728,16 +728,88 @@ void main() {
         expect(tester.getSize(choice).width, greaterThanOrEqualTo(48));
         await tester.tap(choice);
         await tester.pumpAndSettle();
-        expect(tester.widget<ChoiceChip>(choice).selected, isTrue);
+        expect(tester.widget<Semantics>(choice).properties.selected, isTrue);
         expect(
-          tester.widgetList<ChoiceChip>(choices).where((chip) => chip.selected),
-          hasLength(1),
+          [8, 10, 12].where(
+            (seats) =>
+                tester
+                    .widget<Semantics>(
+                      find.byKey(ValueKey('create-room-seat-$seats')),
+                    )
+                    .properties
+                    .selected ==
+                true,
+          ),
+          [count],
         );
       }
       expect(find.byType(PopupMenuButton<int>), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final rtlReduceMotion in [false, true]) {
+    testWidgets(
+      'seat highlight tracks the selection (RTL reduced: $rtlReduceMotion)',
+      (tester) async {
+        _useCompactViewport(tester, width: 320);
+        if (rtlReduceMotion) {
+          tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(disableAnimations: true);
+          addTearDown(
+            tester
+                .binding
+                .platformDispatcher
+                .clearAccessibilityFeaturesTestValue,
+          );
+        }
+        final voice = _Voice();
+        addTearDown(voice.dispose);
+        await tester.pumpWidget(
+          _app(
+            voice,
+            locale: Locale(rtlReduceMotion ? 'ar' : 'en'),
+            textScale: rtlReduceMotion ? 2 : 1,
+          ),
+        );
+        await tester.tap(find.text('Open room form'));
+        await tester.pumpAndSettle();
+
+        final settings = find.byKey(
+          const ValueKey('create-room-settings-toggle'),
+        );
+        await tester.ensureVisible(settings);
+        await tester.tap(settings);
+        await tester.pumpAndSettle();
+
+        final indicator = find.byKey(
+          const ValueKey('create-room-seat-indicator'),
+        );
+        final first = find.byKey(const ValueKey('create-room-seat-8'));
+        final last = find.byKey(const ValueKey('create-room-seat-12'));
+        await tester.ensureVisible(last);
+        final initialX = tester.getCenter(indicator).dx;
+        final endX = tester.getCenter(last).dx;
+        expect(initialX, closeTo(tester.getCenter(first).dx, 0.5));
+        expect(rtlReduceMotion ? endX < initialX : endX > initialX, isTrue);
+        final targetBeforeTap = tester.getRect(last);
+
+        await tester.tap(last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 75));
+        final intermediateX = tester.getCenter(indicator).dx;
+        if (rtlReduceMotion) {
+          expect(intermediateX, closeTo(endX, 0.5));
+        } else {
+          expect(intermediateX, inExclusiveRange(initialX, endX));
+        }
+        await tester.pumpAndSettle();
+        expect(tester.getCenter(indicator).dx, closeTo(endX, 0.5));
+        expect(tester.getRect(last), targetBeforeTap);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 
   for (final seededCapacity in [6, 9, 10, 11, 13]) {
     testWidgets(
@@ -808,7 +880,7 @@ void main() {
     await tester.ensureVisible(seats);
     await tester.tap(seats);
     await tester.pumpAndSettle();
-    expect(tester.widget<ChoiceChip>(seats).selected, isTrue);
+    expect(tester.widget<Semantics>(seats).properties.selected, isTrue);
     await tester.ensureVisible(find.text('Open room'));
     await tester.tap(find.text('Open room'));
     await tester.pumpAndSettle();

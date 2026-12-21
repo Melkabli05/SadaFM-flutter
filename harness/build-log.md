@@ -1049,3 +1049,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Offer only 8, 10 and 12 seats including the host, with 8 used when no supported initial value is supplied. Use the same allowlist for the controls and draft validation. No change to existing rooms or the backend contract.
 - Checked all three controls, unsupported draft values (including 9 and 11), submitted request values, and offline creation/return. Captured the updated Flutter demo; no native-device run.
+
+## 2026-12-21 · Connected stage-capacity selector
+
+- Turn 8, 10 and 12 into one control with fixed equal targets, an Ocean selection pill and one checkmark. Use the standard spatial motion token and start/end alignment for RTL; under Reduce Motion the pill and settings expansion are immediate. The default and submitted values are unchanged.
+- Widget coverage samples the moving pill, checks stationary targets, and exercises Arabic RTL at 200% text with Reduce Motion. The screenshot is from the Flutter demo, not a physical device.
