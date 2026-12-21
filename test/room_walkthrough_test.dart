@@ -1,0 +1,282 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
+import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_in_room_banner.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
+
+class _Member extends MemberProfileController {
+  @override
+  Future<MemberProfile?> build() async => const MemberProfile(
+    'listener',
+    'Listener',
+    'listener',
+    'en',
+    ['fr'],
+    '',
+    null,
+  );
+}
+
+class _Preferences extends AccountPreferenceController {
+  @override
+  Future<AccountPreferences> build() async =>
+      AccountPreferences.fromJson({'uiLanguage': 'en', 'theme': 'LIGHT'}, null);
+}
+
+/// Substitute only the native audio transport; exercise the room API wrapper.
+class _TestVoice extends LiveVoice {
+  _TestVoice(super.api);
+
+  @override
+  bool get connected => roomId != null;
+
+  @override
+  Future<void> connect(String id) async {
+    await api.join(id);
+    roomId = id;
+    await refresh();
+  }
+}
+
+void main() {
+  testWidgets(
+    'listener joins from Rooms, replies, minimizes, returns and leaves',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const title = 'French coffee break';
+      const original = 'What do you order at a café?';
+      const reply = 'A coffee and a croissant.';
+      final room = <String, dynamic>{
+        'id': 'coffee-room',
+        'title': title,
+        'targetLanguage': 'fr',
+        'nativeLanguage': 'en',
+        'topic': 'Daily life',
+        'maxStageSeats': 8,
+        'status': 'ACTIVE',
+        'createdAt': '2026-12-21T10:00:00Z',
+        'hostId': 'host',
+        'host': {'userId': 'host', 'displayName': 'Nora'},
+        'participantCount': 2,
+        'handRaiseCount': 0,
+      };
+      final comments = <Map<String, dynamic>>[
+        {
+          'id': 'original',
+          'authorId': 'host',
+          'type': 'TEXT',
+          'content': original,
+        },
+      ];
+      final writes = <String>[];
+      Map<String, dynamic>? sentReply;
+      var rejectLeave = true;
+      final transport = MockClient((request) async {
+        final path = request.url.path;
+        if (request.method == 'POST') {
+          writes.add(path);
+          if (path.endsWith('/comments')) {
+            sentReply = jsonDecode(request.body) as Map<String, dynamic>;
+            comments.add({
+              'id': 'reply',
+              'authorId': 'listener',
+              'type': 'TEXT',
+              'content': reply,
+              'replyTo': 'original',
+            });
+          }
+          if (path.endsWith('/leave') && rejectLeave) {
+            return http.Response('', 503);
+          }
+          return http.Response('', 204);
+        }
+        if (path.endsWith('/participants/snapshot')) {
+          return http.Response(
+            jsonEncode({
+              'role': 'LISTENER',
+              'room': room,
+              'snapshot': {
+                'speakers': [
+                  {'userId': 'host', 'displayName': 'Nora'},
+                ],
+                'audienceCount': 1,
+                'audience': {'audiencePreview': [], 'hasMoreAudience': false},
+                'moderators': [],
+                'hostMuted': [],
+                'pendingInvites': [],
+                'handRaiseQueue': [],
+                'handRaiseProfiles': [],
+                'chat': {
+                  'comments': comments,
+                  'muted': false,
+                  'mutedUsers': [],
+                  'reactions': [],
+                },
+                'engagement': {},
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        if (path.endsWith('/voice-rooms')) {
+          return http.Response(
+            jsonEncode({
+              'content': [room],
+              'cursors': [],
+              'hasNext': false,
+            }),
+            200,
+          );
+        }
+        if (path.endsWith('/coffee-room')) {
+          return http.Response(jsonEncode(room), 200);
+        }
+        return http.Response('{}', 404);
+      });
+      addTearDown(transport.close);
+      final api = ApiClient(
+        origin: Uri.https('rooms.test'),
+        client: transport,
+        accessToken: () async => 'token',
+      );
+      final voice = _TestVoice(RoomApi(api));
+      addTearDown(voice.dispose);
+      final router = GoRouter(
+        initialLocation: '/rooms',
+        routes: [
+          GoRoute(
+            path: '/rooms',
+            builder: (_, _) => Scaffold(
+              body: const LiveDiscoveryScreen(),
+              bottomNavigationBar: LiveInRoomBanner(
+                voice: voice,
+                path: '/rooms',
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/room/:id',
+            builder: (_, state) => LiveRoomScreen(state.pathParameters['id']!),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            roomClientProvider.overrideWithValue(api),
+            userClientProvider.overrideWithValue(api),
+            liveVoiceProvider.overrideWithValue(voice),
+            memberProfileProvider.overrideWith(_Member.new),
+            accountPreferencesProvider.overrideWith(_Preferences.new),
+            configurationProvider.overrideWithValue(
+              const MobileConfiguration(
+                '',
+                '',
+                '',
+                'https://users.test',
+                'https://rooms.test',
+              ),
+            ),
+            liveDirectoryProvider.overrideWith(
+              (_, _) => Stream.value(
+                LiveDirectoryUpdate([ListedRoom.fromJson(room)], {}),
+              ),
+            ),
+          ],
+          child: MaterialApp.router(
+            theme: SadaTheme.light,
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final join = find.text('Join room').first;
+      await tester.ensureVisible(join);
+      await tester.tap(join);
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveRoomScreen), findsOneWidget);
+      expect(voice.joined?.role, 'LISTENER', reason: '${voice.error}');
+      expect(voice.micOn, isFalse);
+      expect(find.byTooltip('Raise hand'), findsOneWidget);
+
+      await tester.longPress(find.textContaining(original, findRichText: true));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reply'));
+      await tester.pumpAndSettle();
+      final field = find.byKey(
+        const ValueKey('room-comment-composer-coffee-room'),
+      );
+      await tester.enterText(field, reply);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 285);
+      await tester.pumpAndSettle();
+      final send = find.byKey(const ValueKey('room-send-comment'));
+      expect(tester.getBottomRight(send).dy, lessThanOrEqualTo(559));
+      await tester.tapAt(const Offset(2, 140));
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(voice.draft, reply);
+
+      await tester.tap(find.byTooltip('Minimize room'));
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/rooms');
+      expect(voice.connected, isTrue);
+      expect(writes.where((path) => path.endsWith('/leave')), isEmpty);
+      await tester.tap(find.byKey(const ValueKey('mini-room-return')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, reply);
+      expect(voice.draftReplyTo?.id, 'original');
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(sentReply?['replyTo'], 'original');
+      expect(sentReply?['content'], reply);
+      expect(voice.draft, '');
+      expect(voice.joined!.messages.last.content, reply);
+
+      final leave = find.byKey(const ValueKey('room-toolbar-leave'));
+      await tester.tap(leave);
+      await tester.pumpAndSettle();
+      expect(find.byType(LiveRoomScreen), findsOneWidget);
+      expect(voice.connected, isTrue);
+
+      rejectLeave = false;
+      await tester.tap(leave);
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/rooms');
+      expect(find.byType(LiveRoomScreen), findsNothing);
+      expect(voice.roomId, isNull);
+      expect(find.byKey(const ValueKey('mini-room-return')), findsNothing);
+      expect(writes.map((path) => path.split('/').last), [
+        'join',
+        'comments',
+        'leave',
+        'leave',
+      ]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

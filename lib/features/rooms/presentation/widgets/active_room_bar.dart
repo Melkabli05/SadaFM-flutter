@@ -52,7 +52,7 @@ class ActiveRoomBar extends ConsumerWidget {
         ),
         RoomReturnAction(
           buttonKey: const ValueKey('mini-room-leave'),
-          tooltip: context.l.leave,
+          tooltip: context.l.roomLeave,
           icon: Icons.call_end_outlined,
           onPressed: () async {
             final confirmed = await confirmAction(

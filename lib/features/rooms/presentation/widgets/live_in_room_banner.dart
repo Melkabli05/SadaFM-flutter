@@ -240,7 +240,7 @@ class LiveInRoomBanner extends ConsumerWidget {
             if (myId != null)
               RoomReturnAction(
                 buttonKey: const ValueKey('mini-room-leave'),
-                tooltip: context.l.leave,
+                tooltip: context.l.roomLeave,
                 icon: Icons.call_end_outlined,
                 onPressed: voice.busy
                     ? null

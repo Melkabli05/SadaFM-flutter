@@ -89,6 +89,27 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     return context.l.reconnect;
   }
 
+  Future<void> _leaveAndReturn(
+    BuildContext context,
+    LiveVoice voice,
+    String myId,
+  ) async {
+    final leavingId = id;
+    if (!await leaveLiveRoom(context, voice, myId) ||
+        !context.mounted ||
+        id != leavingId ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    final router = GoRouter.maybeOf(context);
+    if (router == null) return;
+    if (router.canPop()) {
+      router.pop();
+    } else {
+      router.go('/rooms');
+    }
+  }
+
   Future<void> switchRoom(
     BuildContext context,
     LiveVoice session,
@@ -225,7 +246,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           icon: Icons.logout_rounded,
           onPressed: voice.busy
               ? null
-              : () => unawaited(leaveLiveRoom(context, voice, myId)),
+              : () => unawaited(_leaveAndReturn(context, voice, myId)),
         ),
       if (!joined.standings.isEmpty &&
           (keyboardOpen || !roomHeaderShowsStandings(context)))
@@ -601,7 +622,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                           onPressed: voice.busy
                               ? null
                               : () => unawaited(
-                                  leaveLiveRoom(context, voice, myId),
+                                  _leaveAndReturn(context, voice, myId),
                                 ),
                         ),
                     ],
