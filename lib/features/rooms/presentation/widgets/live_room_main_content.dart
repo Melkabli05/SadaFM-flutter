@@ -245,33 +245,52 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         onOpenFullFeed: () => widget.onFocusChanged(LiveRoomFocus.conversation),
       );
 
-      Widget activityPane() => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      Widget activityHeader() => Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: TextButton.icon(
-                  key: const ValueKey('room-return-to-conversation'),
-                  onPressed: () =>
-                      widget.onFocusChanged(LiveRoomFocus.conversation),
-                  style: TextButton.styleFrom(
-                    alignment: AlignmentDirectional.centerStart,
-                  ),
-                  icon: const Icon(Icons.close_fullscreen),
-                  label: Text(context.l.roomFocusConversation),
-                ),
-              ),
-              if (canSwitchActivity) switchActivity(),
-            ],
-          ),
           Expanded(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-              child: activity,
+            child: TextButton.icon(
+              key: const ValueKey('room-return-to-conversation'),
+              onPressed: () =>
+                  widget.onFocusChanged(LiveRoomFocus.conversation),
+              style: TextButton.styleFrom(
+                alignment: AlignmentDirectional.centerStart,
+              ),
+              icon: const Icon(Icons.close_fullscreen),
+              label: Text(context.l.roomFocusConversation),
             ),
           ),
+          if (canSwitchActivity) switchActivity(),
         ],
+      );
+
+      Widget activityPane({bool fitContent = false}) => LayoutBuilder(
+        builder: (context, pane) {
+          // A short IME/landscape window must still be scrollable, even if
+          // there is not enough height for the fixed header.
+          if (pane.maxHeight < 96) {
+            return SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [activityHeader(), activity],
+              ),
+            );
+          }
+          return Column(
+            mainAxisSize: fitContent ? MainAxisSize.min : MainAxisSize.max,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              activityHeader(),
+              Flexible(
+                fit: fitContent ? FlexFit.loose : FlexFit.tight,
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.manual,
+                  child: activity,
+                ),
+              ),
+            ],
+          );
+        },
       );
       if (wide) {
         return Row(
@@ -308,19 +327,37 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         );
       }
       if (activityFocus) {
-        final previewHeight = (bounds.maxHeight * .25).clamp(65.0, 135.0);
         return Column(
           key: const ValueKey('live-room-activity-focus'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             stage,
-            Expanded(child: activityPane()),
-            SizedBox(
-              height: previewHeight,
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.manual,
-                child: conversation,
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, area) {
+                  final previewHeight = area.maxHeight >= 200
+                      ? (area.maxHeight * .26).clamp(80.0, 135.0)
+                      : 0.0;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: area.maxHeight - previewHeight,
+                        ),
+                        child: activityPane(fitContent: true),
+                      ),
+                      if (previewHeight > 0)
+                        Expanded(
+                          child: SingleChildScrollView(
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.manual,
+                            child: conversation,
+                          ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
           ],

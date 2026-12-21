@@ -593,6 +593,11 @@ void main() {
         find.byKey(const ValueKey('room-expanded-activity')),
         findsOneWidget,
       );
+      final panelBottom = tester
+          .getRect(find.byKey(const ValueKey('room-expanded-activity')))
+          .bottom;
+      final commentsTop = tester.getRect(find.byType(LiveConversation)).top;
+      expect(commentsTop - panelBottom, lessThanOrEqualTo(24));
       expect(
         tester.widget<TextField>(composer).controller!.text,
         'Keep this draft',
