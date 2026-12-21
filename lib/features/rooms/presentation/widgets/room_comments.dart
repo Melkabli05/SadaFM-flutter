@@ -390,7 +390,7 @@ class _RoomCommentsState extends State<RoomComments> {
         ),
       );
     }
-    return Stack(
+    final feed = Stack(
       alignment: AlignmentDirectional.topCenter,
       children: [
         NotificationListener<ScrollNotification>(
@@ -441,6 +441,54 @@ class _RoomCommentsState extends State<RoomComments> {
             ),
           ),
       ],
+    );
+    final pinned = snapshot.where((message) => message.pinned).lastOrNull;
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final rowBudget = MediaQuery.textScalerOf(context).scale(16) * 4 + 96;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (pinned != null && bounds.maxHeight >= rowBudget)
+              Material(
+                color: context.colors.surfaceContainerLow,
+                shape: SadaShapes.expressiveSurface,
+                child: ListTile(
+                  key: const ValueKey('room-pinned-spotlight'),
+                  dense: true,
+                  minTileHeight: Space.xxxxl,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: Space.md,
+                  ),
+                  leading: Icon(
+                    Icons.push_pin_outlined,
+                    color: context.colors.primary,
+                    size: 20,
+                  ),
+                  title: Text(
+                    context.l.roomPinnedComment,
+                    style: context.text.labelMedium?.copyWith(
+                      color: context.colors.primary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    roomCommentPreview(context, pinned),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: const Icon(Icons.arrow_outward, size: 18),
+                  onTap: () {
+                    if (_deferredLatest.contains(pinned.id)) {
+                      setState(() => _deferredLatest.remove(pinned.id));
+                    }
+                    _commentJump.reveal(context, _scrollController, pinned.id);
+                  },
+                ),
+              ),
+            Expanded(child: feed),
+          ],
+        );
+      },
     );
   }
 

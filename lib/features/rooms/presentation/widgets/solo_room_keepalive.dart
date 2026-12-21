@@ -23,43 +23,59 @@ class SoloRoomKeepalive extends StatelessWidget {
         voice.soloRoomIdleWarningTargetUserId != myId) {
       return const SizedBox.shrink();
     }
-    return Card(
-      color: Theme.of(context).colorScheme.surfaceContainerLow,
-      child: Padding(
-        padding: const EdgeInsets.all(Space.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.timer_outlined),
-                const SizedBox(width: Space.md),
-                Expanded(
-                  child: Semantics(
-                    liveRegion: true,
-                    child: Text(context.l.soloRoomIdleWarning),
-                  ),
-                ),
-              ],
+    final action = TextButton(
+      onPressed: voice.fresh && voice.connected && !voice.busy
+          ? () async {
+              final keptAlive = await voice.keepSoloRoomAlive(myId);
+              if (keptAlive && context.mounted) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(context.l.roomKeptLive)));
+              }
+            }
+          : null,
+      child: Text(context.l.stayLive),
+    );
+    final notice = Row(
+      children: [
+        Icon(Icons.timer_outlined, color: context.colors.onSurfaceVariant),
+        const SizedBox(width: Space.sm),
+        Expanded(
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              context.l.soloRoomIdleWarning,
+              style: context.text.bodySmall,
             ),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton(
-                onPressed: voice.fresh && voice.connected && !voice.busy
-                    ? () async {
-                        final keptAlive = await voice.keepSoloRoomAlive(myId);
-                        if (keptAlive && context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(context.l.roomKeptLive)),
-                          );
-                        }
-                      }
-                    : null,
-                child: Text(context.l.stayLive),
-              ),
-            ),
-          ],
+          ),
         ),
+      ],
+    );
+    return Material(
+      color: context.colors.surfaceContainerLow,
+      shape: SadaShapes.expressiveSurface,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.xs,
+        ),
+        child: SadaLayout.stacksForLargeText(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  notice,
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: action,
+                  ),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: notice),
+                  action,
+                ],
+              ),
       ),
     );
   }

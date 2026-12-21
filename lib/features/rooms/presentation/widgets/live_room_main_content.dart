@@ -96,17 +96,19 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         showDragHandle: true,
         builder: (_) => FractionallySizedBox(
           heightFactor: .66,
-          child: ListView(
-            padding: const EdgeInsets.all(Space.md),
-            children: [
-              SectionHeading(context.l.stage),
-              StageSpeakers(
-                voice: widget.voice,
-                room: room,
-                currentUserId: widget.currentUserId,
-                imageOrigin: widget.imageOrigin,
-              ),
-            ],
+          child: ListenableBuilder(
+            listenable: widget.voice,
+            builder: (context, _) => ListView(
+              padding: const EdgeInsets.all(Space.md),
+              children: [
+                StageSpeakers(
+                  voice: widget.voice,
+                  room: widget.voice.joined ?? room,
+                  currentUserId: widget.currentUserId,
+                  imageOrigin: widget.imageOrigin,
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -171,7 +173,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               imageOrigin: widget.imageOrigin,
               compact: compactStage,
               summaryOnly: compactStage,
-              onShowAll: showSpeakers,
+              onShowAll: !compactStage || !showStageTools ? showSpeakers : null,
             ),
           if (showStageTools)
             Row(

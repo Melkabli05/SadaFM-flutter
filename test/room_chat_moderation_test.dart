@@ -729,6 +729,92 @@ void main() {
     },
   );
 
+  testWidgets('pinned spotlight reveals the original comment without a fetch', (
+    tester,
+  ) async {
+    final client = MockClient(
+      (_) async => throw StateError('Unexpected fetch'),
+    );
+    addTearDown(client.close);
+    final voice =
+        _ConnectedVoice(
+            RoomApi(
+              ApiClient(
+                origin: Uri.https('rooms.test'),
+                client: client,
+                accessToken: () async => 'token',
+              ),
+            ),
+          )
+          ..roomId = 'room'
+          ..fresh = true;
+    addTearDown(voice.dispose);
+    voice.replace(
+      JoinedRoom.fromJson(
+        _snapshot(
+          mutedUsers: const [],
+          comments: [
+            {
+              'id': 'pinned',
+              'authorId': 'bob',
+              'type': 'TEXT',
+              'content': 'Phrase of the day',
+              'pinnedAt': '2026-12-21T00:00:00Z',
+            },
+            for (var index = 0; index < 30; index++)
+              {
+                'id': 'message-$index',
+                'authorId': 'bob',
+                'type': 'TEXT',
+                'content': 'Message $index',
+              },
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: RoomComments(
+            voice: voice,
+            room: voice.joined!,
+            myId: 'host',
+            nativeLanguage: 'en',
+            expanded: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final spotlight = find.byKey(const ValueKey('room-pinned-spotlight'));
+    expect(spotlight.hitTestable(), findsOneWidget);
+    expect(tester.getSize(spotlight).height, greaterThanOrEqualTo(48));
+    await tester.tap(spotlight);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+    final highlighted = find.byKey(const ValueKey('room-original-highlight'));
+    expect(highlighted, findsOneWidget);
+    final feed = find.byKey(const PageStorageKey('room-comments-room'));
+    expect(tester.getRect(feed).overlaps(tester.getRect(highlighted)), isTrue);
+    expect(
+      find
+          .descendant(
+            of: highlighted,
+            matching: find.textContaining(
+              'Phrase of the day',
+              findRichText: true,
+            ),
+          )
+          .hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 2));
+  });
+
   testWidgets('comment reply swipe follows LTR and RTL direction', (
     tester,
   ) async {

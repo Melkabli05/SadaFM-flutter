@@ -117,12 +117,14 @@ void main() {
     await tester.enterText(field, 'Keep this draft');
     await tester.tap(find.byTooltip('React to the room'));
     await tester.pumpAndSettle();
-    final sheet = find.byType(BottomSheet);
-    expect(sheet, findsOneWidget);
-    await tester.tap(find.descendant(of: sheet, matching: find.text('🔥')));
+    final strip = find.byKey(const ValueKey('room-reaction-strip'));
+    expect(strip, findsOneWidget);
+    final fire = find.byKey(const ValueKey('room-reaction-FIRE'));
+    await tester.ensureVisible(fire);
+    await tester.tap(fire);
     await tester.pump(const Duration(milliseconds: 1300));
     await tester.pumpAndSettle();
-    expect(sheet, findsNothing);
+    expect(strip, findsNothing);
     expect(container.read(roomSessionProvider).draft, 'Keep this draft');
     expect(tester.takeException(), isNull);
   });

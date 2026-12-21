@@ -407,3 +407,17 @@ Polls use the same preview/expanded pattern as games; their vote options have
 48dp touch targets, selected labels and server-confirmed counts. The full poll
 does not take over the live feed. A listener may vote or open a game, whereas
 launching still follows the existing host-only contract.
+
+### Stage presence and room cues
+
+Keep full stage seats stable so speaking never causes a grid reflow. On short
+viewports feature an actual active speaker, with a stable fallback and access
+to the stage roster. Show occupied/capacity counts, compact host/moderator
+identity cues and a distinct microphone-state icon; confirmed host mute takes
+precedence over audio activity. Coral timer badges reflect the existing
+server-clock-adjusted Micro-Mic seat deadline; countdowns are readable on
+focus without announcing every tick. A short-turn invitation shows its expiry
+and remains actionable only while the room is fresh. The solo-host idle notice
+keeps the Stay live action beside the warning when space allows. A compact
+pinned-comment spotlight jumps to the existing feed row and does not request
+history; omit it when the viewport cannot preserve useful comment space.

@@ -137,7 +137,13 @@ class StageActions extends StatelessWidget {
         Icons.group_outlined,
         null,
       ),
-      _ => (context.l.micUnavailable, Icons.mic_off_outlined, null),
+      _ => (
+        room.hostMuted(currentUserId)
+            ? context.l.roomBannerMutedByHost
+            : context.l.micUnavailable,
+        Icons.mic_off_outlined,
+        null,
+      ),
     };
 
     final requests = room.canManage

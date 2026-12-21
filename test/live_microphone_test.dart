@@ -579,6 +579,7 @@ void main() {
     await tester.pumpAndSettle();
     final inviteTitle = find.text('تمت دعوتك للتحدث لفترة قصيرة.');
     expect(inviteTitle, findsOneWidget);
+    expect(find.textContaining('تنتهي صلاحية الدعوة خلال'), findsOneWidget);
     final semantics = tester.ensureSemantics();
     expect(
       tester.getSemantics(inviteTitle).flagsCollection.isLiveRegion,

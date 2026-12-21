@@ -44,29 +44,66 @@ class _StageSpeakersState extends State<StageSpeakers> {
     builder: (context, constraints) {
       final room = widget.room;
       final speakers = room.speakers;
-      if (speakers.isEmpty) return const SizedBox.shrink();
+      if (speakers.isEmpty) return _StageHeading(room: room);
       if (widget.compact) {
         return KeyedSubtree(
           key: const ValueKey('room-speaker-stage-compact'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _CompactStageSummary(
-                voice: widget.voice,
-                room: room,
-                speaker: speakers.first,
-                currentUserId: widget.currentUserId,
-                imageOrigin: widget.imageOrigin,
-              ),
-              if (speakers.length > 1 && !widget.summaryOnly)
-                _StagePreview(
-                  voice: widget.voice,
-                  room: room,
-                  speakers: speakers.skip(1).toList(),
-                  currentUserId: widget.currentUserId,
-                  imageOrigin: widget.imageOrigin,
-                ),
-            ],
+          child: ListenableBuilder(
+            listenable: Listenable.merge({
+              widget.voice,
+              for (final speaker in speakers)
+                ?widget.voice.participantListenable(speaker.id),
+            }),
+            builder: (context, _) {
+              // The full stage never moves. In a compact viewport show the actual
+              // active speaker, falling back to the first stable seat.
+              final featured =
+                  speakers
+                      .where(
+                        (speaker) =>
+                            !room.hostMuted(speaker.id) &&
+                            widget.voice.participantIsMuted(speaker.id) !=
+                                true &&
+                            widget.voice.participantIsSpeaking(speaker.id) ==
+                                true,
+                      )
+                      .firstOrNull ??
+                  speakers.first;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _CompactStageSummary(
+                          voice: widget.voice,
+                          room: room,
+                          speaker: featured,
+                          currentUserId: widget.currentUserId,
+                          imageOrigin: widget.imageOrigin,
+                        ),
+                      ),
+                      if (widget.summaryOnly && widget.onShowAll != null)
+                        IconButton(
+                          tooltip: context.l.roomSeeAllSpeakers,
+                          icon: const Icon(Icons.groups_outlined),
+                          onPressed: widget.onShowAll,
+                        ),
+                    ],
+                  ),
+                  if (speakers.length > 1 && !widget.summaryOnly)
+                    _StagePreview(
+                      voice: widget.voice,
+                      room: room,
+                      speakers: speakers
+                          .where((speaker) => speaker.id != featured.id)
+                          .toList(),
+                      currentUserId: widget.currentUserId,
+                      imageOrigin: widget.imageOrigin,
+                    ),
+                ],
+              );
+            },
           ),
         );
       }
@@ -82,7 +119,7 @@ class _StageSpeakersState extends State<StageSpeakers> {
       final phone = constraints.maxWidth < 440;
       final avatarRadius = speakers.length == 1
           ? (phone ? 28.0 : 38.0)
-          : (width * .33).clamp(20.0, phone ? 23.0 : 30.0);
+          : (width * .33).clamp(20.0, phone ? 28.0 : 30.0);
       final previewLimit = columns * 2;
 
       Widget tiles(Iterable<RoomSpeaker> visible) => Wrap(
@@ -110,6 +147,7 @@ class _StageSpeakersState extends State<StageSpeakers> {
         key: const ValueKey('room-speaker-stage-full'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          _StageHeading(room: room),
           tiles(speakers.take(previewLimit)),
           if (speakers.length > previewLimit) ...[
             Align(
@@ -146,6 +184,60 @@ class _StageSpeakersState extends State<StageSpeakers> {
   }
 }
 
+class _StageHeading extends StatelessWidget {
+  const _StageHeading({required this.room});
+  final JoinedRoom room;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Padding(
+      padding: const EdgeInsets.only(top: Space.xs, bottom: Space.xs),
+      child: Text(
+        '${context.l.stage} · ${MaterialLocalizations.of(context).formatDecimal(room.speakers.length)}/${MaterialLocalizations.of(context).formatDecimal(room.maxStageSeats)}',
+        style: context.text.titleSmall,
+      ),
+    ),
+  );
+}
+
+/// The LiveVoice countdown is already synchronized with the server clock.
+class _ShortTurnBadge extends StatelessWidget {
+  const _ShortTurnBadge(this.seconds);
+  final int seconds;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = SadaAccent.coral.colors(context.colors);
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: tone.container,
+        shape: SadaShapes.pill,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.xs,
+          vertical: Space.xxs,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xxs,
+          children: [
+            Icon(Icons.timer_outlined, color: tone.onContainer, size: 12),
+            Text(
+              MaterialLocalizations.of(context).formatDecimal(seconds),
+              style: context.text.labelSmall?.copyWith(
+                color: tone.onContainer,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CompactStageSummary extends StatelessWidget {
   const _CompactStageSummary({
     required this.voice,
@@ -166,15 +258,25 @@ class _CompactStageSummary extends StatelessWidget {
     listenable: voice.participantListenable(speaker.id) ?? voice,
     builder: (context, _) {
       final name = speaker.name ?? context.l.participant;
-      final muted = voice.participantIsMuted(speaker.id);
+      final hostMuted = room.hostMuted(speaker.id);
+      final muted = hostMuted ? true : voice.participantIsMuted(speaker.id);
       final speaking =
-          muted != true && voice.participantIsSpeaking(speaker.id) == true;
+          !voice.reconnecting &&
+          muted != true &&
+          voice.participantIsSpeaking(speaker.id) == true;
+      final seconds = voice.microMicSecondsRemaining(speaker.id);
+      final shortTurn = seconds == null
+          ? null
+          : context.l.microMicSecondsLeft(seconds);
+      final largeText = SadaLayout.stacksForLargeText(context);
       final role = speaker.id == room.hostId
           ? context.l.host
           : room.moderators.contains(speaker.id)
           ? context.l.moderatorRole
           : null;
-      final status = speaking
+      final status = hostMuted
+          ? context.l.roomBannerMutedByHost
+          : speaking
           ? context.l.speaking
           : muted == null
           ? null
@@ -194,7 +296,7 @@ class _CompactStageSummary extends StatelessWidget {
 
       return Semantics(
         button: true,
-        label: [name, ?role, ?status, ?turn, presence].join(', '),
+        label: [name, ?role, ?status, ?turn, ?shortTurn, presence].join(', '),
         child: InkWell(
           key: ValueKey('room-speaker-profile-${speaker.id}'),
           borderRadius: BorderRadius.circular(SadaRadii.extraLarge),
@@ -237,7 +339,9 @@ class _CompactStageSummary extends StatelessWidget {
                             style: context.text.titleSmall,
                           ),
                         Text(
-                          presence,
+                          largeText && shortTurn != null
+                              ? '$presence · $shortTurn'
+                              : presence,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: context.text.bodySmall?.copyWith(
@@ -247,6 +351,7 @@ class _CompactStageSummary extends StatelessWidget {
                       ],
                     ),
                   ),
+                  if (seconds != null && !largeText) _ShortTurnBadge(seconds),
                   if (hasTurn) const _StageTurnMark(),
                   if (status != null)
                     Icon(
@@ -257,7 +362,7 @@ class _CompactStageSummary extends StatelessWidget {
                           : Icons.mic_none_outlined,
                       size: 20,
                       color: speaking
-                          ? SadaAccent.positive.colors(context.colors).ink
+                          ? context.colors.primary
                           : context.colors.onSurfaceVariant,
                     ),
                 ],
@@ -306,31 +411,47 @@ class _StagePreview extends StatelessWidget {
           listenable: voice.participantListenable(speaker.id) ?? voice,
           builder: (context, _) {
             final name = speaker.name ?? context.l.participant;
+            final hostMuted = room.hostMuted(speaker.id);
+            final muted = hostMuted
+                ? true
+                : voice.participantIsMuted(speaker.id);
             final speaking =
-                voice.participantIsMuted(speaker.id) != true &&
+                !voice.reconnecting &&
+                muted != true &&
                 voice.participantIsSpeaking(speaker.id) == true;
+            final seconds = voice.microMicSecondsRemaining(speaker.id);
             final turn = room.activityTurnUserId == speaker.id;
             return IconButton(
               key: ValueKey('room-compact-speaker-${speaker.id}'),
               tooltip: [
                 name,
-                if (speaking) context.l.speaking,
+                if (hostMuted)
+                  context.l.roomBannerMutedByHost
+                else if (muted == true)
+                  context.l.micOff
+                else if (speaking)
+                  context.l.speaking,
+                if (seconds != null) context.l.microMicSecondsLeft(seconds),
                 if (turn)
                   speaker.id == currentUserId
                       ? context.l.activityYourTurn
                       : context.l.activityTurn,
               ].join(', '),
               icon: Badge(
-                isLabelVisible: turn || speaking,
+                isLabelVisible: turn || speaking || muted == true,
                 backgroundColor: turn
                     ? context.colors.tertiaryContainer
-                    : SadaAccent.positive.colors(context.colors).container,
+                    : context.colors.primaryContainer,
                 label: Icon(
-                  turn ? Icons.interests_outlined : Icons.graphic_eq,
+                  muted == true
+                      ? Icons.mic_off_outlined
+                      : turn
+                      ? Icons.interests_outlined
+                      : Icons.graphic_eq,
                   size: 12,
                   color: turn
                       ? context.colors.onTertiaryContainer
-                      : SadaAccent.positive.colors(context.colors).onContainer,
+                      : context.colors.onPrimaryContainer,
                 ),
                 child: RoomSpeakingRing(
                   key: ValueKey('room-speaking-ring-${speaker.id}'),
@@ -381,12 +502,22 @@ class _StageParticipant extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: voice.participantListenable(speaker.id) ?? voice,
     builder: (context, _) {
-      final microphoneMuted = voice.participantIsMuted(speaker.id);
+      final hostMuted = room.hostMuted(speaker.id);
+      final microphoneMuted = hostMuted
+          ? true
+          : voice.participantIsMuted(speaker.id);
       final speaking =
+          !voice.reconnecting &&
           microphoneMuted != true &&
           voice.participantIsSpeaking(speaker.id) == true;
+      final seconds = voice.microMicSecondsRemaining(speaker.id);
+      final shortTurn = seconds == null
+          ? null
+          : context.l.microMicSecondsLeft(seconds);
       final role = _roleLabel(context);
-      final status = speaking
+      final status = hostMuted
+          ? context.l.roomBannerMutedByHost
+          : speaking
           ? context.l.speaking
           : microphoneMuted == null
           ? null
@@ -407,7 +538,7 @@ class _StageParticipant extends StatelessWidget {
           Semantics(
             key: ValueKey('room-speaker-status-${speaker.id}'),
             button: true,
-            label: [name, ?role, ?status, ?turn].join(', '),
+            label: [name, ?role, ?status, ?turn, ?shortTurn].join(', '),
             child: InkWell(
               key: ValueKey('room-speaker-profile-${speaker.id}'),
               borderRadius: BorderRadius.circular(avatarRadius + Space.sm),
@@ -442,6 +573,18 @@ class _StageParticipant extends StatelessWidget {
                               imageOrigin: imageOrigin,
                             ),
                           ),
+                          if (seconds != null)
+                            PositionedDirectional(
+                              start: -2,
+                              top: -2,
+                              child: _ShortTurnBadge(seconds),
+                            ),
+                          if (hasTurn)
+                            const PositionedDirectional(
+                              end: -2,
+                              top: -2,
+                              child: _StageTurnMark(),
+                            ),
                           PositionedDirectional(
                             end: -2,
                             bottom: -2,
@@ -456,24 +599,28 @@ class _StageParticipant extends StatelessWidget {
                       if (speaker.id == room.hostId)
                         RoomHostName(name)
                       else
-                        Text(
-                          name,
-                          textAlign: TextAlign.center,
-                          maxLines: SadaLayout.stacksForLargeText(context)
-                              ? 2
-                              : 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.labelLarge,
-                        ),
-                      if (hasTurn) const _StageTurnMark(),
-                      if (role != null && speaker.id != room.hostId)
-                        Text(
-                          role,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.labelSmall?.copyWith(
-                            color: context.colors.onSurfaceVariant,
-                          ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: Space.xxs,
+                          children: [
+                            if (role != null)
+                              Icon(
+                                Icons.verified_user_outlined,
+                                size: 14,
+                                color: context.colors.primary,
+                              ),
+                            Flexible(
+                              child: Text(
+                                name,
+                                textAlign: TextAlign.center,
+                                maxLines: SadaLayout.stacksForLargeText(context)
+                                    ? 2
+                                    : 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.text.labelLarge,
+                              ),
+                            ),
+                          ],
                         ),
                     ],
                   ),

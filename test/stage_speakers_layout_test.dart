@@ -12,6 +12,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 Map<String, dynamic> _speaker(String id, String name) => {
@@ -21,55 +22,58 @@ Map<String, dynamic> _speaker(String id, String name) => {
   'nativeLanguage': 'ar',
 };
 
-JoinedRoom _room({int extraSpeakers = 0}) => JoinedRoom.fromJson({
-  'role': 'LISTENER',
-  'isModerator': false,
-  'room': {
-    'id': 'room-1',
-    'title': 'Practice',
-    'topic': '',
-    'hostId': 'host',
-    'targetLanguage': 'fr',
-    'maxStageSeats': extraSpeakers == 0 ? 8 : 12,
-    'participantCount': 4 + extraSpeakers,
-    'host': {'userId': 'host', 'displayName': 'مريم'},
-  },
-  'snapshot': {
-    'speakers': [
-      _speaker('host', 'مريم'),
-      _speaker('speaker-2', 'سلمى'),
-      _speaker('speaker-3', 'ياسين'),
-      _speaker('speaker-4', 'ليلى'),
-      for (var index = 5; index < 5 + extraSpeakers; index++)
-        _speaker('speaker-$index', 'Guest $index'),
-    ],
-    'audienceCount': 0,
-    'audience': {
-      'audiencePreview': [],
-      'hasMoreAudience': false,
-      'nextCursor': null,
-    },
-    'moderators': [],
-    'hostMuted': [],
-    'handRaiseProfiles': [],
-    'handRaiseQueue': [],
-    'pendingInvites': [],
-    'chat': {
-      'comments': [],
-      'topic': null,
-      'muted': false,
-      'mutedUsers': [],
-      'reactions': [],
-    },
-    'engagement': {},
-  },
-});
+JoinedRoom _room({int extraSpeakers = 0, List<String> hostMuted = const []}) =>
+    JoinedRoom.fromJson({
+      'role': 'LISTENER',
+      'isModerator': false,
+      'room': {
+        'id': 'room-1',
+        'title': 'Practice',
+        'topic': '',
+        'hostId': 'host',
+        'targetLanguage': 'fr',
+        'maxStageSeats': extraSpeakers == 0 ? 8 : 12,
+        'participantCount': 4 + extraSpeakers,
+        'host': {'userId': 'host', 'displayName': 'مريم'},
+      },
+      'snapshot': {
+        'speakers': [
+          _speaker('host', 'مريم'),
+          _speaker('speaker-2', 'سلمى'),
+          _speaker('speaker-3', 'ياسين'),
+          _speaker('speaker-4', 'ليلى'),
+          for (var index = 5; index < 5 + extraSpeakers; index++)
+            _speaker('speaker-$index', 'Guest $index'),
+        ],
+        'audienceCount': 0,
+        'audience': {
+          'audiencePreview': [],
+          'hasMoreAudience': false,
+          'nextCursor': null,
+        },
+        'moderators': [],
+        'hostMuted': hostMuted,
+        'handRaiseProfiles': [],
+        'handRaiseQueue': [],
+        'pendingInvites': [],
+        'chat': {
+          'comments': [],
+          'topic': null,
+          'muted': false,
+          'mutedUsers': [],
+          'reactions': [],
+        },
+        'engagement': {},
+      },
+    });
 
 class _SpeakingVoice extends LiveVoice {
   _SpeakingVoice(super.api);
 
   bool speaking = true;
   bool muted = false;
+  String? onlySpeaking;
+  int? timeLeft;
 
   void updateAudio({required bool speaking, bool muted = false}) {
     this.speaking = speaking;
@@ -81,13 +85,74 @@ class _SpeakingVoice extends LiveVoice {
   Listenable? participantListenable(String userId) => this;
 
   @override
-  bool? participantIsSpeaking(String userId) => speaking;
+  bool? participantIsSpeaking(String userId) =>
+      speaking && (onlySpeaking == null || onlySpeaking == userId);
+
+  @override
+  int? microMicSecondsRemaining(String userId) =>
+      userId == 'speaker-2' ? timeLeft : null;
 
   @override
   bool? participantIsMuted(String userId) => muted;
 }
 
 void main() {
+  testWidgets('compact stage follows active speaker and host mute wins', (
+    tester,
+  ) async {
+    final voice =
+        _SpeakingVoice(
+            RoomApi(
+              ApiClient(
+                origin: Uri.https('rooms.test'),
+                client: MockClient(
+                  (_) async => throw StateError('Unexpected call'),
+                ),
+                accessToken: () async => 'token',
+              ),
+            ),
+          )
+          ..onlySpeaking = 'speaker-2'
+          ..timeLeft = 25;
+    addTearDown(voice.dispose);
+    final semantics = tester.ensureSemantics();
+    Widget stage(bool compact, {List<String> muted = const []}) => MaterialApp(
+      theme: SadaTheme.light,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(
+        body: StageSpeakers(
+          voice: voice,
+          room: _room(hostMuted: muted),
+          currentUserId: 'listener',
+          compact: compact,
+          summaryOnly: compact,
+        ),
+      ),
+    );
+    await tester.pumpWidget(stage(true));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('room-speaker-profile-speaker-2')),
+      findsOneWidget,
+    );
+    expect(find.text('25'), findsOneWidget);
+
+    await tester.pumpWidget(stage(false, muted: ['speaker-2']));
+    await tester.pumpAndSettle();
+    final status = tester.getSemantics(
+      find.byKey(const ValueKey('room-speaker-status-speaker-2')),
+    );
+    expect(status.label, contains('Muted by host'));
+    expect(status.label, contains('25s left'));
+    final ring = tester.widget<RoomSpeakingRing>(
+      find.byKey(const ValueKey('room-speaking-ring-speaker-2')),
+    );
+    expect(ring.speaking, isFalse);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
   testWidgets(
     'speaker state is available on focus without live announcements',
     (tester) async {
