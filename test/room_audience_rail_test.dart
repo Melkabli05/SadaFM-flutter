@@ -45,6 +45,12 @@ void main() {
     );
     expect(find.text('+5'), findsNothing);
     expect(find.byIcon(Icons.headphones_outlined), findsOneWidget);
+    final first = find.byKey(const ValueKey('listener-0'));
+    expect(
+      find.descendant(of: first, matching: find.text('Listener 0')),
+      findsOneWidget,
+    );
+    expect(tester.getSize(first).width, 48);
     expect(tester.getTopLeft(rail).dx, lessThan(tester.getTopLeft(count).dx));
     final semantics = tester.ensureSemantics();
     expect(find.bySemanticsLabel('Listening: 20'), findsOneWidget);
@@ -67,9 +73,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('large Arabic text keeps the 48dp avatar rail usable', (
-    tester,
-  ) async {
+  testWidgets('large Arabic names fit the avatar rail', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -97,7 +101,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final rail = find.byKey(const PageStorageKey('room-listener-avatars'));
-    expect(tester.getSize(rail).height, 48);
+    expect(tester.getSize(rail).height, 64);
     await tester.drag(rail, const Offset(130, 0));
     await tester.pumpAndSettle();
     final state = tester.state<ScrollableState>(

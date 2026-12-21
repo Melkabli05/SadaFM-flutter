@@ -188,7 +188,13 @@ void main() {
       );
       await tester.tap(find.byTooltip('View all listeners'));
       await tester.pumpAndSettle();
-      expect(find.text('Listener 1'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('Listener 1'),
+        ),
+        findsOneWidget,
+      );
 
       await tester.drag(find.byType(ListView).last, const Offset(0, -1600));
       await tester.pumpAndSettle();
@@ -479,7 +485,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(RoomAudienceSheet), findsOneWidget);
-    expect(find.text('Listener 1'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Listener 1'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 }

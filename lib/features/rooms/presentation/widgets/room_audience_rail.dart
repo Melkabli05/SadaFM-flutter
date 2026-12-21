@@ -19,6 +19,9 @@ class RoomAudienceRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ocean = SadaAccent.ocean.colors(context.colors);
+    final scale = MediaQuery.textScalerOf(context);
+    final itemWidth = scale.scale(48).clamp(48.0, 78.0);
+    final itemHeight = 36 + scale.scale(14);
     return Row(
       children: [
         ExcludeSemantics(
@@ -34,12 +37,12 @@ class RoomAudienceRail extends StatelessWidget {
           child: avatarCount == 0
               ? const SizedBox.shrink()
               : SizedBox(
-                  height: Space.xxxxl,
+                  height: itemHeight,
                   child: ListView.builder(
                     key: const PageStorageKey('room-listener-avatars'),
                     primary: false,
                     scrollDirection: Axis.horizontal,
-                    itemExtent: Space.xxxxl,
+                    itemExtent: itemWidth,
                     itemCount: avatarCount,
                     itemBuilder: avatarBuilder,
                   ),
@@ -99,29 +102,47 @@ class RoomAudienceAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = ExcludeSemantics(
-      child: PersonAvatar(
-        name,
-        radius: 13,
-        imageUrl: imageUrl,
-        imageOrigin: imageOrigin,
-      ),
+    final tile = Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      spacing: Space.xxs,
+      children: [
+        ExcludeSemantics(
+          child: PersonAvatar(
+            name,
+            radius: 16,
+            imageUrl: imageUrl,
+            imageOrigin: imageOrigin,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.xxs),
+          child: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.labelSmall?.copyWith(
+              height: 1,
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ],
     );
-    if (onPressed == null) {
-      return Semantics(
-        label: name,
-        child: Center(child: avatar),
-      );
-    }
-    return IconButton(
-      tooltip: name,
-      padding: EdgeInsets.zero,
-      constraints: const BoxConstraints.tightFor(
-        width: Space.xxxxl,
-        height: Space.xxxxl,
-      ),
-      onPressed: onPressed,
-      icon: avatar,
+    return Tooltip(
+      message: name,
+      excludeFromSemantics: true,
+      child: onPressed == null
+          ? tile
+          : TextButton(
+              onPressed: onPressed,
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(Space.xxxxl, Space.xxxxl),
+                shape: SadaShapes.large,
+              ),
+              child: tile,
+            ),
     );
   }
 }

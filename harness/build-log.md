@@ -1186,3 +1186,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - The listener strip uses a headphones glyph and a fixed Ocean count pill without repeating “Listening”. The total remains visible during an avatar swipe and opens the full audience list. A screen reader still gets the count and the action name.
 - 24 focused room, preview, and RTL/accessibility checks passed. Captured the Flutter demo before and after swiping.
+
+## 2026-12-21 · Named listener avatars
+
+- Larger crop within each compact 48 dp touch slot, with names under every avatar. Long names keep an accessible full label; large text grows the rail vertically. The count stays fixed during horizontal swipes.
+- Ten audience, profile and RTL checks passed. Captured the listener row at mobile width before and after a swipe.
