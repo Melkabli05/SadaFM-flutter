@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_appearance.dart';
 
 enum SettingsCategory {
   appearance,
@@ -56,14 +57,19 @@ class SettingsCategoryList extends StatelessWidget {
   const SettingsCategoryList({
     required this.categories,
     required this.onOpen,
+    this.appearance,
+    this.heading,
     super.key,
   });
+  final String? appearance, heading;
   final List<SettingsCategory> categories;
   final ValueChanged<SettingsCategory> onOpen;
   @override
   Widget build(BuildContext context) => Column(
-    spacing: 3,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.xxs,
     children: [
+      if (heading case final label?) _groupTitle(context, label),
       for (final (index, category) in categories.indexed)
         Material(
           color: context.colors.surfaceContainerLow,
@@ -78,23 +84,35 @@ class SettingsCategoryList extends StatelessWidget {
           child: ListTile(
             key: ValueKey('settings-category-${category.name}'),
             contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
-            minTileHeight: 72,
-            leading: Container(
-              width: 44,
-              height: 44,
-              decoration: ShapeDecoration(
-                color: category.tone(context.colors),
-                shape: SadaShapes.large,
-              ),
-              child: Icon(category.icon, color: category.ink(context.colors)),
-            ),
+            minTileHeight: 64,
+            horizontalTitleGap: Space.md,
+            leading:
+                SadaLayout.stacksForLargeText(context, at: 14) &&
+                    MediaQuery.sizeOf(context).width < 380
+                ? null
+                : Container(
+                    width: Space.xxxl,
+                    height: Space.xxxl,
+                    decoration: ShapeDecoration(
+                      color: category.tone(context.colors),
+                      shape: SadaShapes.large,
+                    ),
+                    child: Icon(
+                      category.icon,
+                      color: category.ink(context.colors),
+                    ),
+                  ),
             title: Text(
               category.title(context),
               style: context.text.titleMedium,
             ),
             subtitle: Text(
-              category.summary(context),
-              style: context.text.bodySmall,
+              category == SettingsCategory.appearance && appearance != null
+                  ? appearance!
+                  : category.summary(context),
+              style: context.text.bodySmall?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => onOpen(category),
@@ -139,14 +157,7 @@ class AccountPreferencesForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (category) {
-    SettingsCategory.appearance => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildAppearanceSection(context),
-        const SizedBox(height: Space.lg),
-        _buildLanguageSection(context),
-      ],
-    ),
+    SettingsCategory.appearance => _appearance(),
     SettingsCategory.notifications => _buildNotificationSection(context),
     SettingsCategory.voice => _buildVoiceSection(context),
     SettingsCategory.activities => _buildActivitiesSection(context),
@@ -161,16 +172,16 @@ class AccountPreferencesForm extends StatelessWidget {
       SettingsSection(
         key: const PageStorageKey('settings-appearance'),
         title: context.l.appearance,
-        summary: context.l.settingsAppearanceSummary,
+        summary: appearanceSummary(
+          context,
+          preferences.theme,
+          preferences.locale,
+        ),
         icon: Icons.palette_outlined,
         tone: context.colors.tertiaryContainer,
         onTone: context.colors.onTertiaryContainer,
         shape: _topShape,
-        children: [
-          _buildAppearanceSection(context),
-          const SizedBox(height: Space.lg),
-          _buildLanguageSection(context),
-        ],
+        children: [_appearance()],
       ),
       const SizedBox(height: Space.xxs),
       SettingsSection(
@@ -322,94 +333,13 @@ class AccountPreferencesForm extends StatelessWidget {
     );
   }
 
-  Widget _buildAppearanceSection(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      const gap = Space.xs;
-      final preferredWidth = (constraints.maxWidth - 2 * gap) / 3;
-      final minimumWidth = MediaQuery.textScalerOf(context).scale(80);
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
-        children: [
-          for (final (mode, label, icon) in [
-            (ThemeMode.system, context.l.system, Icons.settings_brightness),
-            (ThemeMode.light, context.l.light, Icons.light_mode),
-            (ThemeMode.dark, context.l.dark, Icons.dark_mode),
-          ])
-            SizedBox(
-              width: preferredWidth < minimumWidth
-                  ? constraints.maxWidth
-                  : preferredWidth,
-              child: Semantics(
-                selected: preferences.theme == mode,
-                child: FilledButton.tonal(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 100),
-                    padding: const EdgeInsets.all(Space.sm),
-                    shape: preferences.theme == mode
-                        ? SadaShapes.expressiveSurface
-                        : SadaShapes.large,
-                    backgroundColor: preferences.theme == mode
-                        ? context.colors.primaryContainer
-                        : context.colors.surfaceContainerLow,
-                    foregroundColor: preferences.theme == mode
-                        ? context.colors.onPrimaryContainer
-                        : context.colors.onSurface,
-                  ),
-                  onPressed: isSaving
-                      ? null
-                      : () {
-                          if (preferences.theme != mode) onUpdate(theme: mode);
-                        },
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Stack(
-                        alignment: AlignmentDirectional.topEnd,
-                        children: [
-                          _ThemeSample(mode),
-                          if (preferences.theme == mode)
-                            const Icon(Icons.check_circle_outline, size: 16),
-                        ],
-                      ),
-                      const SizedBox(height: Space.xs),
-                      Icon(icon, size: 18),
-                      Text(label, textAlign: TextAlign.center),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      );
-    },
-  );
-
-  Widget _buildLanguageSection(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(context.l.language, style: context.text.titleLarge),
-      Wrap(
-        spacing: 8,
-        runSpacing: Space.xs,
-        children: [
-          for (final (code, label) in [
-            ('en', 'English'),
-            ('fr', 'Français'),
-            ('ar', 'العربية'),
-          ])
-            ChoiceChip(
-              label: Text(label),
-              selected: preferences.locale.languageCode == code,
-              onSelected: isSaving
-                  ? null
-                  : (selected) {
-                      if (selected) onUpdate(language: code);
-                    },
-            ),
-        ],
-      ),
-    ],
+  Widget _appearance() => SettingsAppearance(
+    theme: preferences.theme,
+    locale: preferences.locale,
+    onTheme: isSaving ? null : (mode) => onUpdate(theme: mode),
+    onLocale: isSaving
+        ? null
+        : (locale) => onUpdate(language: locale!.languageCode),
   );
 
   String _messagingLabel(BuildContext context, MessagingPreference choice) =>
@@ -455,139 +385,171 @@ class AccountPreferencesForm extends StatelessWidget {
   );
 
   Widget _buildPrivacySection(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: Space.sm,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (preferences.messagingPreference case final messaging?) ...[
-        _buildMessagingPreference(context, messaging),
-        const Divider(),
-      ],
-      _groupTitle(context, context.l.roomInviteAccess),
-      RadioGroup<RoomInvitePolicy>(
-        groupValue: preferences.invitePolicy,
-        onChanged: (policy) {
-          if (!isSaving &&
-              policy != null &&
-              policy != preferences.invitePolicy) {
-            onUpdate(invitePolicy: policy);
-          }
-        },
-        child: Column(
-          children: [
-            for (final (policy, label) in [
-              (RoomInvitePolicy.everyone, context.l.everyone),
-              (RoomInvitePolicy.following, context.l.peopleIFollow),
-              (RoomInvitePolicy.nobody, context.l.nobody),
-            ])
-              RadioListTile<RoomInvitePolicy>.adaptive(
-                value: policy,
-                enabled: !isSaving,
-                title: Text(label),
-                minTileHeight: Space.xxxxl,
-                contentPadding: EdgeInsets.zero,
-              ),
-          ],
+      if (preferences.messagingPreference case final messaging?)
+        _panel(context, [_buildMessagingPreference(context, messaging)]),
+      _panel(context, [
+        _groupTitle(context, context.l.roomInviteAccess),
+        RadioGroup<RoomInvitePolicy>(
+          groupValue: preferences.invitePolicy,
+          onChanged: (policy) {
+            if (!isSaving &&
+                policy != null &&
+                policy != preferences.invitePolicy) {
+              onUpdate(invitePolicy: policy);
+            }
+          },
+          child: Column(
+            children: [
+              for (final (policy, label) in [
+                (RoomInvitePolicy.everyone, context.l.everyone),
+                (RoomInvitePolicy.following, context.l.peopleIFollow),
+                (RoomInvitePolicy.nobody, context.l.nobody),
+              ])
+                RadioListTile<RoomInvitePolicy>.adaptive(
+                  value: policy,
+                  enabled: !isSaving,
+                  title: Text(label),
+                  minTileHeight: Space.xxxxl,
+                  contentPadding: EdgeInsets.zero,
+                ),
+            ],
+          ),
         ),
-      ),
-      SwitchListTile.adaptive(
-        contentPadding: EdgeInsets.zero,
-        title: Text(context.l.showOnlineStatus),
-        value: preferences.showOnlineStatus,
-        onChanged: isSaving
-            ? null
-            : (value) => onUpdate(showOnlineStatus: value),
-      ),
-      if (preferences.showReadReceipts case final sharing?)
+      ]),
+      _panel(context, [
         SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
-          title: Text(context.l.settingsReadReceipts),
-          subtitle: Text(context.l.settingsReadReceiptsSummary),
-          value: sharing,
+          title: Text(context.l.showOnlineStatus),
+          value: preferences.showOnlineStatus,
           onChanged: isSaving
               ? null
-              : (value) => onUpdate(showReadReceipts: value),
+              : (value) => onUpdate(showOnlineStatus: value),
         ),
-      ListTile(
-        leading: const Icon(Icons.block),
-        title: Text(context.l.blockedPeople),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: onOpenBlocked,
-      ),
+        if (preferences.showReadReceipts case final sharing?)
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l.settingsReadReceipts),
+            subtitle: Text(context.l.settingsReadReceiptsSummary),
+            value: sharing,
+            onChanged: isSaving
+                ? null
+                : (value) => onUpdate(showReadReceipts: value),
+          ),
+        ListTile(
+          leading: const Icon(Icons.block),
+          title: Text(context.l.blockedPeople),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: onOpenBlocked,
+          contentPadding: EdgeInsets.zero,
+        ),
+      ]),
     ],
   );
 
   Widget _buildNotificationSection(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: Space.sm,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _groupTitle(context, context.l.settingsMessagingAlerts),
-      SwitchListTile.adaptive(
-        contentPadding: EdgeInsets.zero,
-        title: Text(context.l.privateMessageAlerts),
-        value: preferences.privateMessages,
-        onChanged: isSaving
-            ? null
-            : (value) =>
-                  onUpdate(notification: 'privateMessages', enabled: value),
-      ),
-      SwitchListTile.adaptive(
-        contentPadding: EdgeInsets.zero,
-        title: Text(context.l.messageRequestAlerts),
-        subtitle: preferences.privateMessages
-            ? null
-            : Text(context.l.messageRequestAlertsRequiresPrivate),
-        value: preferences.messageRequests,
-        onChanged: isSaving || !preferences.privateMessages
-            ? null
-            : (value) =>
-                  onUpdate(notification: 'messageRequests', enabled: value),
-      ),
-      const Divider(),
-      _groupTitle(context, context.l.settingsRoomsPeopleAlerts),
-      for (final (key, label, enabled) in [
-        (
-          'hostWentLive',
-          context.l.roomWentLiveAlerts,
-          preferences.hostWentLive,
-        ),
-        (
-          'roomDirectInvite',
-          context.l.roomInvitationAlerts,
-          preferences.roomDirectInvite,
-        ),
-        (
-          'commentMentions',
-          context.l.mentionAlerts,
-          preferences.commentMentions,
-        ),
-        ('newFollower', context.l.followerAlerts, preferences.newFollower),
-      ])
+      _panel(context, [
+        _groupTitle(context, context.l.settingsMessagingAlerts),
         SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
-          title: Text(label),
-          subtitle:
-              key == 'roomDirectInvite' &&
-                  preferences.invitePolicy == RoomInvitePolicy.nobody
-              ? Text(context.l.settingsInvitationsInactive)
-              : null,
-          value: enabled,
+          title: Text(context.l.privateMessageAlerts),
+          value: preferences.privateMessages,
           onChanged: isSaving
               ? null
-              : (value) => onUpdate(notification: key, enabled: value),
+              : (value) =>
+                    onUpdate(notification: 'privateMessages', enabled: value),
         ),
-      if (devicePush != null || quietHours != null) ...[
-        const Divider(),
-        _groupTitle(context, context.l.settingsAlertDelivery),
-        ?devicePush,
-        ?quietHours,
-      ],
+        SwitchListTile.adaptive(
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.l.messageRequestAlerts),
+          subtitle: preferences.privateMessages
+              ? null
+              : Text(context.l.messageRequestAlertsRequiresPrivate),
+          value: preferences.messageRequests,
+          onChanged: isSaving || !preferences.privateMessages
+              ? null
+              : (value) =>
+                    onUpdate(notification: 'messageRequests', enabled: value),
+        ),
+      ]),
+      _panel(context, [
+        _groupTitle(context, context.l.settingsRoomsPeopleAlerts),
+        for (final (key, label, enabled) in [
+          (
+            'hostWentLive',
+            context.l.roomWentLiveAlerts,
+            preferences.hostWentLive,
+          ),
+          (
+            'roomDirectInvite',
+            context.l.roomInvitationAlerts,
+            preferences.roomDirectInvite,
+          ),
+          (
+            'commentMentions',
+            context.l.mentionAlerts,
+            preferences.commentMentions,
+          ),
+          ('newFollower', context.l.followerAlerts, preferences.newFollower),
+        ])
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text(label),
+            subtitle:
+                key == 'roomDirectInvite' &&
+                    preferences.invitePolicy == RoomInvitePolicy.nobody
+                ? Text(context.l.settingsInvitationsInactive)
+                : null,
+            value: enabled,
+            onChanged: isSaving
+                ? null
+                : (value) => onUpdate(notification: key, enabled: value),
+          ),
+      ]),
+      if (devicePush != null || quietHours != null)
+        _panel(context, [
+          _groupTitle(context, context.l.settingsAlertDelivery),
+          ?devicePush,
+          ?quietHours,
+        ]),
     ],
   );
+
+  Widget _panel(BuildContext context, List<Widget> children) {
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+    // Wide sections already have a surface around the expanded content.
+    if (category == null) return content;
+    return Material(
+      color: context.colors.surfaceContainerLow,
+      shape: SadaShapes.surface,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.xs,
+        ),
+        child: content,
+      ),
+    );
+  }
 }
 
 Widget _groupTitle(BuildContext context, String label) => Padding(
   padding: const EdgeInsets.only(top: Space.sm, bottom: Space.xs),
   child: Semantics(
     header: true,
-    child: Text(label, style: context.text.titleSmall),
+    child: Text(
+      label,
+      style: context.text.titleSmall?.copyWith(color: context.colors.primary),
+    ),
   ),
 );
 
@@ -659,68 +621,5 @@ class SettingsSection extends StatelessWidget {
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,
     ),
-  );
-}
-
-class _ThemeSample extends StatelessWidget {
-  const _ThemeSample(this.mode);
-
-  final ThemeMode mode;
-
-  @override
-  Widget build(BuildContext context) {
-    final light = SadaTheme.light.colorScheme;
-    final dark = SadaTheme.dark.colorScheme;
-    final colors = mode == ThemeMode.dark ? dark : light;
-    return ExcludeSemantics(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 96),
-        child: AspectRatio(
-          aspectRatio: 2,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(Space.xs),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                gradient: mode == ThemeMode.system
-                    ? LinearGradient(
-                        colors: [light.surface, dark.surface],
-                        stops: const [0.5, 0.5],
-                      )
-                    : null,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(Space.xs),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _bar(colors.primary.withValues(alpha: 0.56)),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        Expanded(flex: 2, child: _bar(colors.primary)),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          child: _bar(colors.primary.withValues(alpha: 0.30)),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _bar(Color color) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(SadaRadii.indicator),
-    ),
-    child: const SizedBox(height: 3),
   );
 }

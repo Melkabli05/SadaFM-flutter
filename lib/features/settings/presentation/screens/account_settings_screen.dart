@@ -11,6 +11,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/quiet_hours_sheet.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_appearance.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/device_push_tile.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
@@ -24,7 +25,14 @@ class AccountSettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsState extends ConsumerState<AccountSettingsScreen> {
   bool saving = false;
-  Object? error;
+
+  void showFailure(Object error) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(requestMessage(context, error))));
+  }
+
   Future<void> update({
     ThemeMode? theme,
     String? language,
@@ -37,10 +45,8 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
     bool? personalizeActivities,
     List<String>? preferredActivityTopics,
   }) async {
-    setState(() {
-      saving = true;
-      error = null;
-    });
+    if (saving) return;
+    setState(() => saving = true);
     try {
       await ref
           .read(accountPreferencesProvider.notifier)
@@ -57,7 +63,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
             preferredActivityTopics: preferredActivityTopics,
           );
     } catch (e) {
-      if (mounted) setState(() => error = e);
+      showFailure(e);
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -72,10 +78,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
       action: context.l.restorePreferencesAction,
     );
     if (!confirmed || !mounted || saving) return;
-    setState(() {
-      saving = true;
-      error = null;
-    });
+    setState(() => saving = true);
     try {
       await ref.read(accountPreferencesProvider.notifier).resetPreferences();
       if (mounted) {
@@ -84,7 +87,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
         ).showSnackBar(SnackBar(content: Text(context.l.preferencesRestored)));
       }
     } catch (e) {
-      if (mounted) setState(() => error = e);
+      showFailure(e);
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -101,17 +104,14 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
     );
     if (!confirmed || !mounted) return;
     final session = ref.read(sessionProvider.notifier);
-    setState(() {
-      saving = true;
-      error = null;
-    });
+    setState(() => saving = true);
     try {
       await ref.read(memberProfileProvider.notifier).deleteAccount();
       if (!mounted) return;
       context.go('/rooms');
       await session.signOut(accountDeleted: true);
     } catch (e) {
-      if (mounted) setState(() => error = e);
+      showFailure(e);
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -123,9 +123,6 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
     final compactIndex =
         category == null &&
         SadaLayout.windowMode(context) == SadaWindowMode.compact;
-    final voice = category == null || category == SettingsCategory.account
-        ? ref.watch(liveVoiceProvider)
-        : null;
     final preferencesState = ref.watch(accountPreferencesProvider);
     if (compactIndex) {
       final preferences = preferencesState.asData?.value;
@@ -134,12 +131,21 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
         body: SafeArea(
           child: PageBody(
             children: [
-              Text(
-                context.l.settingsExperience,
-                style: context.text.labelLarge,
-              ),
-              const SizedBox(height: Space.sm),
+              if (preferencesState.isLoading) const LinearProgressIndicator(),
+              if (preferencesState.hasError)
+                RequestFeedback(
+                  preferencesState.error!,
+                  () => ref.invalidate(accountPreferencesProvider),
+                ),
               SettingsCategoryList(
+                heading: context.l.settingsExperience,
+                appearance: preferences == null
+                    ? null
+                    : appearanceSummary(
+                        context,
+                        preferences.theme,
+                        preferences.locale,
+                      ),
                 categories: [
                   SettingsCategory.appearance,
                   SettingsCategory.notifications,
@@ -153,12 +159,8 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                     context.push('/settings/${category.name}'),
               ),
               const SizedBox(height: Space.lg),
-              Text(
-                context.l.settingsYourAccount,
-                style: context.text.labelLarge,
-              ),
-              const SizedBox(height: Space.sm),
               SettingsCategoryList(
+                heading: context.l.settingsYourAccount,
                 categories: const [
                   SettingsCategory.privacy,
                   SettingsCategory.account,
@@ -171,8 +173,17 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
         ),
       );
     }
+    final voice = category == null || category == SettingsCategory.account
+        ? ref.watch(liveVoiceProvider)
+        : null;
     return Scaffold(
       appBar: AppBar(
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(Space.xxs),
+          child: saving
+              ? const LinearProgressIndicator(minHeight: Space.xxs)
+              : const SizedBox(height: Space.xxs),
+        ),
         title: Text(
           category == SettingsCategory.notifications
               ? context.l.notificationSettings
@@ -191,7 +202,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                 ),
                 data: (preferences) => AccountPreferencesForm(
                   preferences: preferences,
-                  isSaving: saving,
+                  isSaving: saving || preferencesState.isLoading,
                   category: category,
                   onUpdate: update,
                   onOpenBlocked: () => context.push('/blocks'),
@@ -231,12 +242,6 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                 ),
               ),
             ],
-            if (saving) const LinearProgressIndicator(),
-            if (error != null)
-              Semantics(
-                liveRegion: true,
-                child: Text(requestMessage(context, error!)),
-              ),
           ],
         ),
       ),
@@ -276,13 +281,16 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
         return ListTile(
           leading: Icon(Icons.info_outline, color: context.colors.error),
           title: Text(context.l.leaveRoomBeforeAccountDelete),
-          trailing: voice.roomId == null
+          subtitle: voice.roomId == null
               ? null
-              : TextButton(
-                  onPressed: () => context.push(
-                    '/room/${Uri.encodeComponent(voice.roomId!)}',
+              : Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: () => context.push(
+                      '/room/${Uri.encodeComponent(voice.roomId!)}',
+                    ),
+                    child: Text(context.l.returnRoom),
                   ),
-                  child: Text(context.l.returnRoom),
                 ),
         );
       },

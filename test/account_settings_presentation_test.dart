@@ -1,11 +1,69 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
+import 'package:sadafm_mobile/features/settings/presentation/screens/account_settings_screen.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
+class _RetryPreferences extends AccountPreferenceController {
+  int attempts = 0;
+
+  @override
+  Future<AccountPreferences> build() async {
+    if (++attempts == 1) throw Exception('offline');
+    return AccountPreferences.fromJson({
+      'theme': 'DARK',
+      'uiLanguage': 'fr',
+      'notifications': {'stageHandRaiseVibration': true},
+    }, null);
+  }
+}
+
 void main() {
+  testWidgets(
+    'compact settings can retry and show saved appearance and available categories',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            accountPreferencesProvider.overrideWith(_RetryPreferences.new),
+          ],
+          child: MaterialApp(
+            theme: SadaTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const AccountSettingsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RequestFeedback), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('settings-category-voice')),
+        findsNothing,
+      );
+      await tester.tap(find.byIcon(Icons.refresh));
+      await tester.pumpAndSettle();
+      expect(find.byType(RequestFeedback), findsNothing);
+      expect(find.text('Dark · Français'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('settings-category-voice')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('settings-category-activities')),
+        findsNothing,
+      );
+    },
+  );
+
   testWidgets(
     'Settings sections keep theme, switch and blocked-person callbacks',
     (tester) async {
@@ -57,6 +115,9 @@ void main() {
 
       await open(find.text('Appearance'));
       expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
+      await open(find.byKey(const ValueKey('theme-light')));
+      await open(find.text('English'));
+      expect(updates, isEmpty);
       await open(find.text('Dark'));
       await open(find.text('Appearance'));
       await open(find.text('Notifications'));

@@ -236,13 +236,23 @@ Make Say hi or Message the primary profile action and leave Follow or Following 
 
 ## Notifications inbox
 
+Keep filters visible above longer lists. In short windows or with enlarged type, let filters scroll with the inbox. Each category remembers its own scroll position. When a loaded page has no matches but earlier alerts remain, offer to load them before showing a final empty state.
+
 The production inbox uses the mobile-web categories **All**, **Unread**, **Rooms** and **Social**. It filters already loaded cursor pages locally because the verified GET contract has no category parameter; history clearing uses the server's existing filter parameter. Rows expose the actor, event, time and read state with contextual profile/deep-link, mark-read and remove actions. Empty states lead to a relevant next action, while load, pagination, request failure and SSE recovery remain visible. Notification preferences continue to use Settings. The Device notifications row is separate from server-side alert category preferences. Explicit opt-in uses the platform permission dialog; unconfigured builds show an unavailable explanation, waiting/retry and denied states never imply delivery. Use the native switch, local status text and a settings recovery action. Separate the device's OS permission from the account's private-message and message-request alert switches; disable the request switch when its parent is off without changing the stored request setting. Foreground SSE avoids duplicate alerts. A normal remote tap opens the authenticated inbox; an account-scoped DM tap opens its authorized thread. The companion user-service draft PR #35 adds generic OS-visible native DM alerts without private previews; existing browser data-only alerts remain unchanged. Actual background delivery remains a platform release gate.
 
 ## Account profile
 
+Keep owner identity, social counts and editing actions together. Each count opens the corresponding list. Place language roles below the identity at larger type sizes. Keep proficiency beside a single language on wider rows and move it below the name when space is limited.
+
 The production Profile tab follows the Angular mobile overview order: identity and editing, server follower/following counts, an active-room return action when joined, editable languages, conversation details, achievements and member-since context. A compact completion prompt appears only when the profile has neither a bio nor conversation interests/objectives. Counts and membership date come from `GET /users/me`; keep those values when a profile mutation response omits summary fields. The screen container handles routing and upload actions, while `AccountProfileView` receives the profile and callbacks. Do not calculate social counts or profile progress locally.
 
 Keep the screen's Riverpod container responsible for query, pagination, follow/block operations and restoration. `MemberDirectoryView` and `MemberDirectoryItem` receive server-backed values and callbacks. Use calm, compact tonal rows for discovery and connection lists. Keep language filters in a native bottom sheet, show quick spoken-language chips only when they help matchmaking, and preserve clear loading, empty, retry and no-learning-language states. At wide content widths, match cards may form two columns while Explore remains a single list.
+
+## Settings
+
+On compact screens, group categories by experience and account. Show the current theme and app language on Appearance and expose optional categories only when the server supports them. Larger windows keep expandable sections. Use the same theme samples in preview and signed-in settings, switching to full-width labeled actions when text needs room.
+
+Separate Messaging, Rooms & people and Delivery controls. A disabled parent preserves the stored child choice. Keep progress under the app bar and show failed writes in a snackbar. Offer retry directly on the index when loading preferences fails.
 
 ### Public app information
 
