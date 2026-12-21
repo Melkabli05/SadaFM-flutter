@@ -166,7 +166,7 @@ void main() {
     expect(fab, findsOneWidget);
     expect(
       tester.getRect(list).bottom,
-      lessThanOrEqualTo(tester.getRect(fab).top),
+      greaterThan(tester.getRect(fab).bottom),
     );
     await tester.tap(fab);
     await tester.pumpAndSettle();

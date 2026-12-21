@@ -113,11 +113,11 @@ class LiveDiscoveryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
     floatingActionButton: CreateRoomFab.visible(context)
         ? CreateRoomFab(onPressed: onCreateRoom)
         : null,
     body: SafeArea(
-      minimum: EdgeInsets.only(bottom: CreateRoomFab.bodyClearance(context)),
       child: LayoutBuilder(
         builder: (context, bounds) {
           final horizontalPadding = SadaLayout.pageInset(bounds.maxWidth);
@@ -345,7 +345,11 @@ class LiveDiscoveryView extends StatelessWidget {
                             : RequestFeedback(loadMoreError!, onLoadMore),
                       ),
                     ),
-                  SliverToBoxAdapter(child: const SizedBox(height: Space.lg)),
+                  SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: Space.lg + CreateRoomFab.scrollClearance(context),
+                    ),
+                  ),
                 ],
               ),
             ),

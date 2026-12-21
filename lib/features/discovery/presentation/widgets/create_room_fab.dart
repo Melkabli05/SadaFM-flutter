@@ -28,26 +28,35 @@ class CreateRoomFab extends StatelessWidget {
 
   final VoidCallback? onPressed;
 
-  // Reserve the standard 56 dp FAB and Flutter's 16 dp endFloat margin.
-  // The scrolling viewport stops above the action, so Join remains tappable.
-  static const _clearance = 56.0 + Space.lg;
+  // Extra scroll extent, not a shelf: the last action can scroll past the FAB.
+  static const _lap = 56.0 + Space.lg;
 
   static bool visible(BuildContext context) =>
       SadaPlatformNavigation.usesMobileBar(context) &&
       MediaQuery.sizeOf(context).width < SadaBreakpoints.navigationRail &&
       !RoomFabKeyboard.visibleOf(context);
 
-  static double bodyClearance(BuildContext context) =>
-      visible(context) ? MediaQuery.paddingOf(context).bottom + _clearance : 0;
+  static double scrollClearance(BuildContext context) =>
+      visible(context) ? _lap : 0;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final pressShape = SadaShapes.press(
+      context,
+      rest: SadaShapes.expressiveSurface,
+      pressed: SadaShapes.large,
+    );
     return FloatingActionButton(
       key: const ValueKey('sada-nav-create'),
       heroTag: null,
       tooltip: context.l.createRoom,
       onPressed: onPressed,
+      shape: WidgetStateOutlinedBorder.resolveWith(pressShape.resolve),
+      clipBehavior: Clip.antiAlias,
+      elevation: 3,
+      highlightElevation: 1,
+      disabledElevation: 0,
       backgroundColor: onPressed == null
           ? colors.surfaceContainerHigh
           : colors.primary,

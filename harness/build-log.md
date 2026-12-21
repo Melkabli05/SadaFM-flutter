@@ -1004,3 +1004,8 @@ Matched both owner-profile references: identity with saved country and language 
 - Replace the pinned Create icon with the same Ocean Material FAB in demo and signed-in compact Rooms. The scroll viewport leaves room for the action, separate from Join/Return, the mini-player, and platform tabs. The action mirrors in Arabic, hides for the keyboard, and keeps the existing room-switch guard. Wide and web/desktop controls are unchanged.
 - Flutter 3.50.3: analyzer, changed-file Dart formatting, source-boundary and diff checks passed. The focused run of `create_room_fab_test`, `ios_fallback_navigation_test`, `native_tab_bridge_test`, `rooms_discovery_test` and `expressive_navigation_test` passed 46 widget checks. The offline full verification script stopped at ten existing formatting issues in untouched files.
 - Captured the actual Android-style Flutter demo in the widget runner, before opening and after opening room setup. No native package, physical device, or staging service was tested for this change.
+
+## 2026-12-21 · Expressive Create room and full-height room feed
+
+- Remove the full-width FAB shelf. Keep clearance at the end of the scroll, so the final room action can move above the FAB. Float on the logical leading side opposite Join on compact native layouts. The Ocean FAB uses an asymmetric rest shape, a fixed-size press morph and softer elevation; Reduce Motion keeps the rest shape.
+- Flutter 3.50.3: 47 focused widget tests plus an Android-style offline capture passed. The checks include full-height feed geometry, trailing Join hit tests, access to the final room, RTL mirroring, reduced-motion shape, keyboard dismissal, signed-in fixture room setup and iOS fallback mini-player separation. No new APK or device run.
