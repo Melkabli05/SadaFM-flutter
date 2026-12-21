@@ -267,6 +267,12 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           stage,
+          if (showPresence)
+            Divider(
+              height: 1,
+              thickness: 1,
+              color: context.colors.outlineVariant,
+            ),
           if (allowStrip) activity,
           Expanded(child: conversation),
         ],

@@ -1,3 +1,6 @@
+import 'package:flutter/services.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_gesture.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,6 +55,33 @@ Future<ProviderContainer> _showRoom(
 }
 
 void main() {
+  testWidgets('comments have no dots and can open actions from the keyboard', (
+    tester,
+  ) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: RoomCommentGesture(
+            label: 'Nora. Hello there.',
+            onOpenActions: () => opened++,
+            onReplySelected: null,
+            child: const Text('Hello there.'),
+          ),
+        ),
+      ),
+    );
+    expect(find.byIcon(Icons.more_horiz), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    expect(opened, 1);
+    await tester.longPress(find.text('Hello there.'));
+    expect(opened, 2);
+  });
+
   testWidgets(
     'demo mentions use room participants and stay attached after send',
     (tester) async {
@@ -153,7 +183,7 @@ void main() {
       final container = await _showRoom(tester);
       final stage = find.byType(ParticipantStage);
       final feed = find.byKey(const ValueKey('preview-room-comments-scroll'));
-      final target = find.text('I go yesterday.');
+      final target = find.textContaining('I go yesterday.', findRichText: true);
       final stagePosition = tester.getTopLeft(stage);
       await tester.drag(feed, const Offset(0, -240));
       await tester.pumpAndSettle();
@@ -228,7 +258,9 @@ void main() {
       container.read(roomSessionProvider).visibleComments.single.id,
       'target',
     );
-    await tester.longPress(find.text('I go yesterday.'));
+    await tester.longPress(
+      find.textContaining('I go yesterday.', findRichText: true),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete comment'));
     await tester.pumpAndSettle();

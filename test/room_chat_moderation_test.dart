@@ -574,7 +574,7 @@ void main() {
       ),
     );
 
-    expect(find.byTooltip('Comment actions'), findsOneWidget);
+    expect(find.byTooltip('Comment actions'), findsNothing);
     expect(find.byTooltip('Set topic'), findsNothing);
     await tester.longPress(
       find.textContaining('Good morning', findRichText: true),

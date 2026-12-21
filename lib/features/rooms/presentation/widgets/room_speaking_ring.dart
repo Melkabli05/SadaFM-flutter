@@ -39,3 +39,55 @@ class RoomSpeakingRing extends StatelessWidget {
     );
   }
 }
+
+/// A state badge layered over the avatar, not an extra row under every name.
+class RoomSpeakerStateBadge extends StatelessWidget {
+  const RoomSpeakerStateBadge({
+    required this.speaking,
+    required this.muted,
+    super.key,
+  });
+
+  final bool speaking;
+  final bool? muted;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = speaking && muted != true;
+    final colors = context.colors;
+    final tone = SadaAccent.ocean.colors(colors);
+    final glyph = active
+        ? Icons.graphic_eq_rounded
+        : muted == true
+        ? Icons.mic_off_outlined
+        : null;
+    final badge = glyph == null
+        ? const SizedBox.shrink(key: ValueKey('speaker-badge-idle'))
+        : DecoratedBox(
+            key: ValueKey(glyph),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: active ? tone.container : colors.surfaceContainerHighest,
+              border: Border.all(color: colors.surface, width: 1.5),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: Icon(
+                glyph,
+                size: 12,
+                color: active ? tone.onContainer : colors.onSurfaceVariant,
+              ),
+            ),
+          );
+    // The parent tile already announces the participant and microphone state.
+    return ExcludeSemantics(
+      child: IgnorePointer(
+        child: AnimatedSwitcher(
+          duration: SadaMotion.duration(context, SadaMotion.fast),
+          switchInCurve: SadaMotion.spatialCurve,
+          child: badge,
+        ),
+      ),
+    );
+  }
+}

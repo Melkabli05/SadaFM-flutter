@@ -51,7 +51,7 @@ void main() {
     },
   );
 
-  testWidgets('reaction picker submits the selected service reaction', (
+  testWidgets('burst overlay shows only the newest three and ignores touches', (
     tester,
   ) async {
     final voice = _PickerVoice(
@@ -62,7 +62,54 @@ void main() {
           accessToken: () async => 'test-token',
         ),
       ),
-    )..fresh = true;
+    );
+    addTearDown(voice.dispose);
+    voice.reactionBursts = [
+      for (var index = 0; index < 6; index++)
+        RoomReactionBurst(index, 'sender', 'CLAP', '$index'),
+    ];
+    for (final reduceMotion in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(disableAnimations: reduceMotion),
+              child: Scaffold(body: RoomReactionBursts(voice)),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(RoomReactionPulse), findsNWidgets(3));
+      expect(find.text('2'), findsNothing);
+      expect(find.text('5'), findsOneWidget);
+      expect(find.text('5').hitTestable(), findsNothing);
+      final transition = find.descendant(
+        of: find.byType(RoomReactionPulse),
+        matching: find.byType(TweenAnimationBuilder<double>),
+      );
+      expect(transition, reduceMotion ? findsNothing : findsNWidgets(3));
+    }
+  });
+
+  testWidgets('reaction picker submits the selected service reaction', (
+    tester,
+  ) async {
+    final voice =
+        _PickerVoice(
+            RoomApi(
+              ApiClient(
+                origin: Uri.https('rooms.test'),
+                client: MockClient((_) async => http.Response('', 204)),
+                accessToken: () async => 'test-token',
+              ),
+            ),
+          )
+          ..fresh = true
+          ..roomId = 'room-1';
     addTearDown(voice.dispose);
     await tester.pumpWidget(
       MaterialApp(

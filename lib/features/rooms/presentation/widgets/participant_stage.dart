@@ -221,7 +221,13 @@ class _SpeakerTile extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Semantics(
-            label: speaking ? context.l.speaking : null,
+            label: muted == true
+                ? context.l.micOff
+                : speaking
+                ? context.l.speaking
+                : muted == false
+                ? context.l.micOn
+                : null,
             child: RoomSpeakingRing(
               speaking: speaking,
               child: PersonAvatar(
@@ -231,26 +237,11 @@ class _SpeakerTile extends StatelessWidget {
               ),
             ),
           ),
-          if (muted case final micOff?)
-            PositionedDirectional(
-              end: -2,
-              bottom: -2,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: context.colors.surfaceContainerHigh,
-                  shape: BoxShape.circle,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(3),
-                  child: Icon(
-                    micOff ? Icons.mic_off : Icons.mic,
-                    size: 13,
-                    color: context.colors.onSurfaceVariant,
-                    semanticLabel: micOff ? context.l.micOff : context.l.micOn,
-                  ),
-                ),
-              ),
-            ),
+          PositionedDirectional(
+            end: -2,
+            bottom: -2,
+            child: RoomSpeakerStateBadge(speaking: speaking, muted: muted),
+          ),
         ],
       ),
       const SizedBox(height: Space.xs),

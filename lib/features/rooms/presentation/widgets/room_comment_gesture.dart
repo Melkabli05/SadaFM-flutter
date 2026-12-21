@@ -37,6 +37,7 @@ class _RoomCommentGestureState extends State<RoomCommentGesture> {
   double? _pointerDownGlobalX;
   bool _dragStartedAwayFromSystemEdge = false;
   bool _thresholdFeedbackSent = false;
+  bool _focused = false;
 
   void _startReplyDrag(DragStartDetails details) {
     final width = MediaQuery.sizeOf(context).width;
@@ -98,113 +99,118 @@ class _RoomCommentGestureState extends State<RoomCommentGesture> {
           widget.onOpenActions,
       CustomSemanticsAction(label: context.l.reply): ?widget.onReplySelected,
     },
-    child: Listener(
-      onPointerDown: (event) => _pointerDownGlobalX = event.position.dx,
-      onPointerUp: (_) => _pointerDownGlobalX = null,
-      onPointerCancel: (_) => _pointerDownGlobalX = null,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onLongPress: widget.onOpenActions,
-        onHorizontalDragStart: widget.onReplySelected == null
-            ? null
-            : _startReplyDrag,
-        onHorizontalDragUpdate: widget.onReplySelected == null
-            ? null
-            : _updateReplyDrag,
-        onHorizontalDragEnd: widget.onReplySelected == null
-            ? null
-            : _endReplyDrag,
-        onHorizontalDragCancel: widget.onReplySelected == null
-            ? null
-            : _cancelReplyDrag,
-        child: Stack(
-          alignment: AlignmentDirectional.centerStart,
-          children: [
-            if (_replyDrag > 0)
-              PositionedDirectional(
-                start: Space.md,
-                child: ExcludeSemantics(
-                  child: Opacity(
-                    opacity: (_replyDrag / _replyThreshold).clamp(0, 1),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: _thresholdFeedbackSent
-                            ? context.colors.primary
-                            : context.colors.primaryContainer,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(Space.xs),
-                        child: Icon(
-                          Icons.reply,
+    onLongPress: widget.onOpenActions,
+    child: Focus(
+      debugLabel: 'Room comment actions',
+      onFocusChange: (focused) => setState(() => _focused = focused),
+      onKeyEvent: (node, event) {
+        if (!node.hasPrimaryFocus || event is! KeyDownEvent) {
+          return KeyEventResult.ignored;
+        }
+        final key = event.logicalKey;
+        if (key == LogicalKeyboardKey.enter ||
+            key == LogicalKeyboardKey.space ||
+            key == LogicalKeyboardKey.contextMenu ||
+            (key == LogicalKeyboardKey.f10 &&
+                HardwareKeyboard.instance.isShiftPressed)) {
+          widget.onOpenActions();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: Listener(
+        onPointerDown: (event) => _pointerDownGlobalX = event.position.dx,
+        onPointerUp: (_) => _pointerDownGlobalX = null,
+        onPointerCancel: (_) => _pointerDownGlobalX = null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onLongPress: widget.onOpenActions,
+          onHorizontalDragStart: widget.onReplySelected == null
+              ? null
+              : _startReplyDrag,
+          onHorizontalDragUpdate: widget.onReplySelected == null
+              ? null
+              : _updateReplyDrag,
+          onHorizontalDragEnd: widget.onReplySelected == null
+              ? null
+              : _endReplyDrag,
+          onHorizontalDragCancel: widget.onReplySelected == null
+              ? null
+              : _cancelReplyDrag,
+          child: Stack(
+            alignment: AlignmentDirectional.centerStart,
+            children: [
+              if (_replyDrag > 0)
+                PositionedDirectional(
+                  start: Space.md,
+                  child: ExcludeSemantics(
+                    child: Opacity(
+                      opacity: (_replyDrag / _replyThreshold).clamp(0, 1),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
                           color: _thresholdFeedbackSent
-                              ? context.colors.onPrimary
-                              : context.colors.onPrimaryContainer,
-                          size: 20,
+                              ? context.colors.primary
+                              : context.colors.primaryContainer,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(Space.xs),
+                          child: Icon(
+                            Icons.reply,
+                            color: _thresholdFeedbackSent
+                                ? context.colors.onPrimary
+                                : context.colors.onPrimaryContainer,
+                            size: 20,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            AnimatedContainer(
-              duration: _replyDrag == 0
-                  ? SadaMotion.duration(context, SadaMotion.fast)
-                  : Duration.zero,
-              curve: SadaMotion.spatialCurve,
-              transform: Matrix4.translationValues(
-                Directionality.of(context) == TextDirection.ltr
-                    ? _replyDrag
-                    : -_replyDrag,
-                0,
-                0,
-              ),
-              decoration: BoxDecoration(
-                color: widget.jumpHighlighted
-                    ? context.colors.primaryContainer
-                    : widget.selected
-                    ? context.colors.surfaceContainerHigh
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(SadaRadii.commentBubble),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: KeyedSubtree(
-                      key: widget.jumpHighlighted
-                          ? const ValueKey('room-original-highlight')
-                          : null,
-                      child: widget.child,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: context.l.commentActions,
-                    constraints: const BoxConstraints.tightFor(
-                      width: Space.xxxxl,
-                      height: Space.xxxxl,
-                    ),
-                    onPressed: widget.onOpenActions,
-                    icon: const Icon(Icons.more_horiz, size: 20),
-                    color: context.colors.onSurfaceVariant,
-                    style:
-                        IconButton.styleFrom(
-                          animationDuration: SadaMotion.duration(
-                            context,
-                            SadaMotion.fast,
-                          ),
-                        ).copyWith(
-                          shape: SadaShapes.press(
-                            context,
-                            rest: SadaShapes.pill,
-                          ),
+              AnimatedContainer(
+                duration: _replyDrag == 0
+                    ? SadaMotion.duration(context, SadaMotion.fast)
+                    : Duration.zero,
+                curve: SadaMotion.spatialCurve,
+                transform: Matrix4.translationValues(
+                  Directionality.of(context) == TextDirection.ltr
+                      ? _replyDrag
+                      : -_replyDrag,
+                  0,
+                  0,
+                ),
+                decoration: BoxDecoration(
+                  color: widget.jumpHighlighted
+                      ? context.colors.primaryContainer
+                      : widget.selected
+                      ? context.colors.surfaceContainerHigh
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(SadaRadii.commentBubble),
+                ),
+                foregroundDecoration: _focused
+                    ? BoxDecoration(
+                        border: Border.all(
+                          color: context.colors.primary,
+                          width: 2,
                         ),
+                        borderRadius: BorderRadius.circular(
+                          SadaRadii.commentBubble,
+                        ),
+                      )
+                    : null,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: Space.xxxxl),
+                  child: KeyedSubtree(
+                    key: widget.jumpHighlighted
+                        ? const ValueKey('room-original-highlight')
+                        : null,
+                    child: widget.child,
                   ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

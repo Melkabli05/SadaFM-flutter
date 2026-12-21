@@ -438,31 +438,14 @@ class _StageParticipant extends StatelessWidget {
                               imageOrigin: imageOrigin,
                             ),
                           ),
-                          if (speaking || microphoneMuted == true)
-                            PositionedDirectional(
-                              end: -2,
-                              bottom: -2,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: context.colors.surfaceContainerHigh,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(Space.xxs),
-                                  child: Icon(
-                                    speaking
-                                        ? Icons.graphic_eq
-                                        : Icons.mic_off_outlined,
-                                    size: 12,
-                                    color: speaking
-                                        ? SadaAccent.positive
-                                              .colors(context.colors)
-                                              .ink
-                                        : context.colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
+                          PositionedDirectional(
+                            end: -2,
+                            bottom: -2,
+                            child: RoomSpeakerStateBadge(
+                              speaking: speaking,
+                              muted: microphoneMuted,
                             ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: Space.xs),

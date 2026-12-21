@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_bar.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
@@ -41,7 +44,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   });
   String? replyToId;
   bool commentsVisible = true;
-  String? lastBurstEmoji;
+  (String, String)? _lastReaction;
+  Timer? _reactionExpiry;
+  int _reactionSequence = 0;
 
   @override
   void initState() {
@@ -60,6 +65,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
 
   @override
   void dispose() {
+    _reactionExpiry?.cancel();
     draft.dispose();
     _commentJump.dispose();
     commentsScroll.dispose();
@@ -227,41 +233,16 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   }
 
   Future<void> _showRoomReactions() async {
-    const emojis = ['👏', '❤️', '🔥', '😂', '😮', '🙌', '✨', '💡'];
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.lg),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: Space.xs,
-            runSpacing: Space.xs,
-            children: [
-              for (final emoji in emojis)
-                IconButton.filledTonal(
-                  style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
-                  icon: Text(emoji, style: const TextStyle(fontSize: 24)),
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    Navigator.pop(sheetContext);
-                    setState(() => lastBurstEmoji = emoji);
-                    Future<void>.delayed(
-                      const Duration(milliseconds: 1200),
-                      () {
-                        if (mounted && lastBurstEmoji == emoji) {
-                          setState(() => lastBurstEmoji = null);
-                        }
-                      },
-                    );
-                  },
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
+    final reaction = await showRoomReactionPicker(context);
+    if (!mounted || reaction == null) return;
+    _reactionExpiry?.cancel();
+    setState(() {
+      _lastReaction = reaction;
+      _reactionSequence++;
+    });
+    _reactionExpiry = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _lastReaction = null);
+    });
   }
 
   Future<bool> _confirmDiscardDraftIfNeeded() async {
@@ -994,14 +975,19 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 mobileDock,
               ],
             ),
-            if (lastBurstEmoji case final emoji?)
-              Positioned(
-                right: Space.lg,
-                bottom: 88,
-                child: IgnorePointer(
-                  child: Text(emoji, style: const TextStyle(fontSize: 40)),
+            if (!keyboard)
+              if (_lastReaction case final reaction?)
+                PositionedDirectional(
+                  end: Space.md,
+                  bottom: 72,
+                  child: IgnorePointer(
+                    child: RoomReactionPulse(
+                      key: ValueKey(_reactionSequence),
+                      reaction: reaction.$1,
+                      emoji: reaction.$2,
+                    ),
+                  ),
                 ),
-              ),
           ],
         ),
       ),

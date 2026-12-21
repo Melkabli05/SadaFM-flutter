@@ -179,7 +179,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     onToggleMicroMic: (enabled) =>
         voice.perform((roomId) => voice.api.microMic(roomId, enabled)),
     onLeaveRoom: null,
-    reactionAction: RoomReactions(voice, showBursts: false, tonal: false),
+    reactionAction: RoomReactions(voice, tonal: false),
     activityAction: _activityButton(context, voice, joined),
     presentMoreSheet: (context, builder) => showRoomSessionSheet<VoidCallback>(
       context: context,
@@ -499,7 +499,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (!keyboardOpen) RoomReactionBursts(voice),
                           _buildStageActions(
                             context,
                             voice,
@@ -613,22 +612,43 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                   ? Column(
                       children: [
                         Expanded(
-                          child: _activeRoomBody(
-                            context,
-                            voice: voice,
-                            room: joined,
-                            myId: myId,
-                            nativeLanguage: profile.value!.nativeLanguage,
-                            imageOrigin: imageOrigin,
-                            gifApiKey: configuration.klipyApiKey,
-                            replyTo: replyTo,
-                            onReplySelected: (message) {
-                              voice.draftReplyTo = message;
-                              setState(() => _replyTo = message);
-                              WidgetsBinding.instance.addPostFrameCallback((_) {
-                                if (mounted) _commentFocusNode.requestFocus();
-                              });
-                            },
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              _activeRoomBody(
+                                context,
+                                voice: voice,
+                                room: joined,
+                                myId: myId,
+                                nativeLanguage: profile.value!.nativeLanguage,
+                                imageOrigin: imageOrigin,
+                                gifApiKey: configuration.klipyApiKey,
+                                replyTo: replyTo,
+                                onReplySelected: (message) {
+                                  voice.draftReplyTo = message;
+                                  setState(() => _replyTo = message);
+                                  WidgetsBinding.instance.addPostFrameCallback((
+                                    _,
+                                  ) {
+                                    if (mounted) {
+                                      _commentFocusNode.requestFocus();
+                                    }
+                                  });
+                                },
+                              ),
+                              if (!keyboardOpen &&
+                                  voice.reactionBursts.isNotEmpty)
+                                PositionedDirectional(
+                                  end: Space.md,
+                                  bottom: Space.sm,
+                                  child: RoomReactionBursts(
+                                    voice,
+                                    key: const ValueKey(
+                                      'room-reaction-overlay',
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                         ?dock,

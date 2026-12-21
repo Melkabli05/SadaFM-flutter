@@ -23,6 +23,7 @@ import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_act
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/engagements/data/engagement_api.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comments.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_gesture.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
@@ -40,6 +41,11 @@ class _ConnectedVoice extends LiveVoice {
 
   void updateRoom(Map<String, dynamic> data) {
     joined = JoinedRoom.fromJson(data);
+    notifyListeners();
+  }
+
+  void publishReaction() {
+    reactionBursts = [const RoomReactionBurst(1, 'other', 'CLAP', '👏')];
     notifyListeners();
   }
 
@@ -141,6 +147,47 @@ Widget _roomApp({
 );
 
 void main() {
+  testWidgets('a live reaction does not resize the comments or dock', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient(
+        (_) async => http.Response(jsonEncode(_roomJson()), 200),
+      ),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(
+        _joinedRoomJson(comments: [_commentJson(0)]),
+      );
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(_roomApp(api: api, voice: voice));
+    await tester.pumpAndSettle();
+    const dockKey = ValueKey('room-composer-dock');
+    const feedKey = PageStorageKey('room-comments-room');
+    final dock = tester.getRect(find.byKey(dockKey));
+    final feed = tester.getRect(find.byKey(feedKey));
+
+    voice.publishReaction();
+    await tester.pump();
+    final overlay = find.byKey(const ValueKey('room-reaction-overlay'));
+    expect(overlay, findsOneWidget);
+    expect(overlay.hitTestable(), findsNothing);
+    expect(tester.getRect(find.byKey(dockKey)), dock);
+    expect(tester.getRect(find.byKey(feedKey)), feed);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.byKey(dockKey)), dock);
+    expect(tester.getRect(find.byKey(feedKey)), feed);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('back to audience releases only the stage seat', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -312,9 +359,9 @@ void main() {
 
       final field = find.byKey(const ValueKey('room-comment-composer-room'));
       final labels = AppLocalizations.of(tester.element(field))!;
-      final more = find.byTooltip(labels.commentActions).hitTestable().first;
-      expect(tester.getSize(more).shortestSide, greaterThanOrEqualTo(48));
-      await tester.tap(more);
+      final comment = find.byType(RoomCommentGesture).hitTestable().first;
+      expect(tester.getSize(comment).shortestSide, greaterThanOrEqualTo(48));
+      await tester.longPress(comment);
       await tester.pumpAndSettle();
       await tester.tap(find.text(labels.reply));
       await tester.pumpAndSettle();
