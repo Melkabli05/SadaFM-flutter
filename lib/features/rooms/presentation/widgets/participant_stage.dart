@@ -107,6 +107,57 @@ class _ParticipantStageState extends State<ParticipantStage> {
             );
           },
         ),
+        if (listenerCount > 0) ...[
+          const SizedBox(height: Space.md),
+          Semantics(
+            header: true,
+            child: Text(
+              '${context.l.listeners} · $listenerCount',
+              style: context.text.titleSmall?.copyWith(
+                color: context.colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: Space.xs),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.sm,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final name in room.listeners.take(8))
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PersonAvatar(
+                      name,
+                      radius: 18,
+                      imageUrl: demoAvatarFor(name),
+                    ),
+                    const SizedBox(height: Space.xxs),
+                    Text(
+                      name,
+                      style: context.text.labelSmall?.copyWith(
+                        color: context.colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              if (listenerCount > 8)
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: context.colors.surfaceContainerHigh,
+                  foregroundColor: context.colors.onSurfaceVariant,
+                  child: Text(
+                    '+${listenerCount - 8}',
+                    style: context.text.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

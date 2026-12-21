@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
@@ -418,7 +419,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     );
 
     final commentsList = [
-      if (session.comments.isEmpty)
+      if (room.seedComments.isEmpty && session.comments.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Space.sm),
           child: Text(
@@ -427,6 +428,17 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               color: context.colors.onSurfaceVariant,
             ),
           ),
+        ),
+      for (final comment in room.seedComments)
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: PersonAvatar(
+            comment.author,
+            radius: 16,
+            imageUrl: demoAvatarFor(comment.author),
+          ),
+          title: Text(comment.author, style: context.text.labelLarge),
+          subtitle: Text(comment.text, style: context.text.bodyMedium),
         ),
       for (final (index, comment) in session.comments.indexed)
         Semantics(
