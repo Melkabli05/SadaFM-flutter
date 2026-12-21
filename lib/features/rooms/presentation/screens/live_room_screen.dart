@@ -575,6 +575,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           );
         }
         final connectionLabel = _connectionLabel(context, voice);
+        // Connection notices must survive hiding the header for the keyboard.
+        final connectionAnnouncement = isHere
+            ? Semantics(
+                key: const ValueKey('room-header-connection-announcement'),
+                container: true,
+                liveRegion: true,
+                label: connectionLabel ?? context.l.connected,
+                child: const SizedBox.square(dimension: 1),
+              )
+            : null;
         final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
         final keyboardOpen = keyboardInset > 0;
         final tightKeyboard =
@@ -743,9 +753,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                           : joined != null
                           ? joined.speakers.length + joined.audienceCount
                           : room.count,
-                      connectionAnnouncement: isHere
-                          ? connectionLabel ?? context.l.connected
-                          : null,
                       connected: isHere && voice.connected && voice.fresh,
                       status: connectionLabel,
                       compact: tightKeyboard,
@@ -784,6 +791,12 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
+                              if (connectionAnnouncement != null)
+                                PositionedDirectional(
+                                  top: 0,
+                                  start: 0,
+                                  child: connectionAnnouncement,
+                                ),
                               _activeRoomBody(
                                 context,
                                 voice: voice,
@@ -829,6 +842,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     )
                   : PageBody(
                       children: [
+                        ?connectionAnnouncement,
                         if (distinctRoomTopic(room.topic, title: room.title)
                             case final topic?) ...[
                           RoomTopicCue(topic),

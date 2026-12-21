@@ -569,6 +569,32 @@ void main() {
       expect(focus.hasFocus, isTrue);
       expect(voice.draftReplyTo, isNotNull);
 
+      // In this short viewport the app bar does not fit, but its connection cue
+      // must still announce transitions without replacing the editor.
+      expect(find.byType(AppBar), findsNothing);
+      final semantics = tester.ensureSemantics();
+      final announcement = find.byKey(
+        const ValueKey('room-header-connection-announcement'),
+      );
+      final connected = tester.getSemantics(announcement);
+      final semanticsId = connected.id;
+      expect(connected.label, labels.connected);
+      expect(connected.flagsCollection.isLiveRegion, isTrue);
+      voice.setOnline(false);
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(announcement).id, semanticsId);
+      expect(
+        tester.getSemantics(announcement).label,
+        labels.roomAudioDisconnected,
+      );
+      expect(focus.hasFocus, isTrue);
+      expect(voice.draft, draft);
+      voice.setOnline(true);
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(announcement).id, semanticsId);
+      expect(tester.getSemantics(announcement).label, labels.connected);
+      semantics.dispose();
+
       final clear = find.byTooltip(labels.clearReply);
       expect(tester.getSize(clear).shortestSide, greaterThanOrEqualTo(48));
       await tester.tap(clear);

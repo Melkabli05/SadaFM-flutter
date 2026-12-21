@@ -1,0 +1,222 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoActionSheet, CupertinoActionSheetAction, CupertinoButton;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
+
+void main() {
+  testWidgets('iOS uses Cupertino controls and a role-aware action sheet', (
+    tester,
+  ) async {
+    var minimized = 0;
+    var settings = 0;
+    var ended = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            appBar: roomHeaderBar(
+              context,
+              title: const RoomHeaderTitle(
+                title: 'Everyday English',
+                language: 'en',
+                count: 6,
+              ),
+              onMinimize: () => minimized++,
+              actions: [
+                RoomHeaderMenu(
+                  actions: [
+                    SadaMenuAction(
+                      label: 'Room settings',
+                      icon: Icons.tune,
+                      onPressed: () => settings++,
+                    ),
+                    const SadaMenuAction(
+                      label: 'Unavailable action',
+                      icon: Icons.more_horiz,
+                      onPressed: null,
+                    ),
+                    SadaMenuAction(
+                      label: 'End room for everyone',
+                      icon: Icons.power_settings_new,
+                      onPressed: () => ended++,
+                      destructive: true,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.widget<AppBar>(find.byType(AppBar)).toolbarHeight, 48);
+    expect(
+      tester.widget<Text>(find.text('Everyday English')).style!.fontSize,
+      17,
+    );
+    expect(
+      tester
+          .widget<Text>(find.text('English · 6 participants'))
+          .style!
+          .fontSize,
+      11,
+    );
+    expect(find.byIcon(Icons.keyboard_arrow_down), findsOneWidget);
+    expect(find.byIcon(Icons.more_horiz), findsOneWidget);
+    expect(find.byType(CupertinoButton), findsNWidgets(2));
+    Finder control(IconData glyph) => find.ancestor(
+      of: find.byIcon(glyph),
+      matching: find.byType(CupertinoButton),
+    );
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Minimize room'), findsOneWidget);
+    expect(find.bySemanticsLabel('Room actions'), findsOneWidget);
+    semantics.dispose();
+    final minimize = control(Icons.keyboard_arrow_down);
+    expect(tester.getSize(minimize).shortestSide, greaterThanOrEqualTo(48));
+    await tester.tap(minimize);
+    expect(minimized, 1);
+
+    final actions = control(Icons.more_horiz);
+    await tester.tap(actions);
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoActionSheet), findsOneWidget);
+    expect(find.text('Unavailable action'), findsNothing);
+    final end = find.widgetWithText(
+      CupertinoActionSheetAction,
+      'End room for everyone',
+    );
+    expect(
+      tester.widget<CupertinoActionSheetAction>(end).isDestructiveAction,
+      isTrue,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(ended, 0);
+    await tester.tap(actions);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Room settings'));
+    await tester.pumpAndSettle();
+    expect(settings, 1);
+    expect(find.byType(CupertinoActionSheet), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Android keeps the Material menu and its small readable type', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light.copyWith(platform: TargetPlatform.android),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => Scaffold(
+            appBar: roomHeaderBar(
+              context,
+              title: const RoomHeaderTitle(
+                title: 'Everyday English',
+                language: 'en',
+                count: 6,
+              ),
+              onMinimize: () {},
+              actions: [
+                RoomHeaderMenu(
+                  actions: [
+                    SadaMenuAction(
+                      label: 'Leave room',
+                      icon: Icons.logout_rounded,
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.widget<AppBar>(find.byType(AppBar)).toolbarHeight, 56);
+    expect(
+      tester.widget<Text>(find.text('Everyday English')).style!.fontSize,
+      18,
+    );
+    expect(find.byType(CupertinoButton), findsNothing);
+    await tester.tap(find.byTooltip('Room actions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leave room'), findsOneWidget);
+    expect(find.byType(CupertinoActionSheet), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'iOS keeps its 48dp controls and scales an Arabic title at 200%',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const title = 'نتحدث عن السفر والثقافات المختلفة';
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          theme: SadaTheme.highContrastDark.copyWith(
+            platform: TargetPlatform.iOS,
+          ),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              appBar: roomHeaderBar(
+                context,
+                title: const RoomHeaderTitle(
+                  title: title,
+                  language: 'ar',
+                  count: 12,
+                ),
+                onMinimize: () {},
+                actions: [
+                  RoomHeaderButton(
+                    kind: RoomHeaderAction.leave,
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final heading = find.text(title);
+      expect(tester.widget<Text>(heading).maxLines, 2);
+      expect(tester.getSize(heading).height, greaterThan(60));
+      expect(MediaQuery.textScalerOf(tester.element(heading)).scale(17), 34);
+      expect(
+        tester.widget<AppBar>(find.byType(AppBar)).toolbarHeight,
+        greaterThan(48),
+      );
+      final leading = find.byIcon(Icons.keyboard_arrow_down);
+      final trailing = find.byIcon(Icons.logout_rounded);
+      expect(
+        tester.getCenter(leading).dx,
+        greaterThan(tester.getCenter(trailing).dx),
+      );
+      for (final button in tester.widgetList<CupertinoButton>(
+        find.byType(CupertinoButton),
+      )) {
+        expect(button.minimumSize, const Size.square(48));
+      }
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

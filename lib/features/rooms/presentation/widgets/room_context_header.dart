@@ -1,3 +1,14 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoActionSheet,
+        CupertinoActionSheetAction,
+        CupertinoButton,
+        CupertinoLocalizations,
+        CupertinoModalPopupRoute,
+        CupertinoTheme,
+        CupertinoThemeData,
+        DefaultCupertinoLocalizations;
+import 'package:flutter/foundation.dart' show SynchronousFuture, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -37,6 +48,17 @@ class RoomContextHeader extends StatelessWidget {
   );
 }
 
+bool _usesCupertinoRoomHeader(BuildContext context) =>
+    !kIsWeb && Theme.of(context).platform == TargetPlatform.iOS;
+
+const _roomHeaderMetadataSize = 11.0;
+double _roomHeaderTitleSize(BuildContext context, {required bool compact}) =>
+    compact
+    ? 15.0
+    : _usesCupertinoRoomHeader(context)
+    ? 17.0
+    : 18.0;
+
 /// One compact header layout for live rooms and the offline demo.
 AppBar roomHeaderBar(
   BuildContext context, {
@@ -47,10 +69,22 @@ AppBar roomHeaderBar(
 }) => AppBar(
   toolbarHeight: RoomHeaderTitle.toolbarHeight(context, compact: compact),
   automaticallyImplyLeading: false,
-  leadingWidth: onMinimize == null ? 0 : 56,
+  leadingWidth: onMinimize == null
+      ? 0
+      : _usesCupertinoRoomHeader(context)
+      ? 52
+      : 56,
   titleSpacing: compact ? Space.md : Space.xs,
   centerTitle: false,
-  title: title,
+  // Material AppBar caps title scaling by default. This room title measures
+  // its preferred height against the full platform scaler instead.
+  title: Builder(
+    builder: (titleContext) => MediaQuery(
+      data: MediaQuery.of(titleContext)
+          .copyWith(textScaler: MediaQuery.textScalerOf(context)),
+      child: title,
+    ),
+  ),
   leading: onMinimize == null
       ? null
       : Padding(
@@ -127,6 +161,43 @@ class RoomHeaderButton extends StatelessWidget {
       RoomHeaderAction.invite => (l.inviteSomeone, Icons.group_add_outlined),
       RoomHeaderAction.leave => (l.roomLeave, Icons.logout_rounded),
     };
+    if (_usesCupertinoRoomHeader(context)) {
+      final glyph = switch (kind) {
+        RoomHeaderAction.minimize => Icons.keyboard_arrow_down,
+        RoomHeaderAction.invite => Icons.person_add_alt_1_outlined,
+        RoomHeaderAction.leave => Icons.logout_rounded,
+      };
+      final invite = kind == RoomHeaderAction.invite;
+      final showLabel =
+          invite &&
+          MediaQuery.sizeOf(context).width >= 480 &&
+          !SadaLayout.stacksForLargeText(context);
+      final foreground = invite
+          ? coral.onContainer
+          : kind == RoomHeaderAction.minimize
+          ? colors.primary
+          : colors.onSurface;
+      return _CupertinoRoomHeaderButton(
+        label: label,
+        onPressed: onPressed,
+        foreground: foreground,
+        background: invite ? coral.container : null,
+        padded: showLabel,
+        child: showLabel
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: Space.xs,
+                children: [
+                  Icon(glyph, size: 18),
+                  Text(
+                    l.roomInviteAction,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ],
+              )
+            : Icon(glyph, size: 20),
+      );
+    }
     final pressShape = SadaShapes.press(context, rest: SadaShapes.pill);
     final duration = SadaMotion.duration(context, SadaMotion.fast);
     if (kind == RoomHeaderAction.invite &&
@@ -190,7 +261,45 @@ class RoomHeaderButton extends StatelessWidget {
   }
 }
 
-/// One anchored overflow for room actions, independent of voice controls.
+/// Keep the same tap area as Material while using iOS press feedback.
+class _CupertinoRoomHeaderButton extends StatelessWidget {
+  const _CupertinoRoomHeaderButton({
+    required this.label,
+    required this.onPressed,
+    required this.foreground,
+    required this.child,
+    this.background,
+    this.padded = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Color foreground;
+  final Color? background;
+  final bool padded;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: CupertinoButton(
+        minimumSize: const Size.square(Space.xxxxl),
+        padding: padded
+            ? const EdgeInsets.symmetric(horizontal: Space.md)
+            : EdgeInsets.zero,
+        color: background,
+        foregroundColor: foreground,
+        borderRadius: BorderRadius.circular(24),
+        onPressed: onPressed,
+        child: Semantics(label: label, excludeSemantics: true, child: child),
+      ),
+    ),
+  );
+}
+
+/// Platform room actions, independent of voice controls.
 class RoomHeaderMenu extends StatelessWidget {
   const RoomHeaderMenu({required this.actions, super.key});
 
@@ -200,6 +309,20 @@ class RoomHeaderMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final regular = actions.where((action) => !action.destructive);
     final destructive = actions.where((action) => action.destructive);
+    if (_usesCupertinoRoomHeader(context)) {
+      final enabled = [
+        ...regular,
+        ...destructive,
+      ].where((action) => action.onPressed != null).toList();
+      return _CupertinoRoomHeaderButton(
+        label: context.l.roomHeaderActions,
+        foreground: context.colors.onSurfaceVariant,
+        onPressed: enabled.isEmpty
+            ? null
+            : () => _showCupertinoActions(context, enabled),
+        child: const Icon(Icons.more_horiz, size: 20),
+      );
+    }
     PopupMenuItem<VoidCallback> item(SadaMenuAction action) {
       final color = action.destructive && action.onPressed != null
           ? context.colors.error
@@ -240,6 +363,69 @@ class RoomHeaderMenu extends StatelessWidget {
       ],
     );
   }
+
+  Future<void> _showCupertinoActions(
+    BuildContext context,
+    List<SadaMenuAction> enabled,
+  ) async {
+    final l = context.l;
+    final selection = await Navigator.of(context, rootNavigator: true).push(
+      CupertinoModalPopupRoute<VoidCallback>(
+        barrierLabel: l.cancel,
+        semanticsDismissible: true,
+        builder: (sheetContext) => Localizations.override(
+          context: sheetContext,
+          delegates: [_RoomSheetLocalizations(l.roomHeaderActions)],
+          child: CupertinoTheme(
+            data: CupertinoThemeData(
+              brightness: Theme.of(context).brightness,
+              primaryColor: context.colors.primary,
+            ),
+            child: CupertinoActionSheet(
+              actions: [
+                for (final action in enabled)
+                  CupertinoActionSheetAction(
+                    isDestructiveAction: action.destructive,
+                    onPressed: () =>
+                        Navigator.pop(sheetContext, action.onPressed),
+                    child: Text(action.label),
+                  ),
+              ],
+              cancelButton: CupertinoActionSheetAction(
+                onPressed: () => Navigator.pop(sheetContext),
+                child: Text(l.cancel),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (context.mounted) selection?.call();
+  }
+}
+
+/// The package action sheet only consumes its accessibility heading here.
+class _RoomSheetStrings extends DefaultCupertinoLocalizations {
+  const _RoomSheetStrings(this.alertDialogLabel);
+
+  @override
+  final String alertDialogLabel;
+}
+
+class _RoomSheetLocalizations
+    extends LocalizationsDelegate<CupertinoLocalizations> {
+  const _RoomSheetLocalizations(this.heading);
+  final String heading;
+
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<CupertinoLocalizations> load(Locale locale) =>
+      SynchronousFuture(_RoomSheetStrings(heading));
+
+  @override
+  bool shouldReload(_RoomSheetLocalizations old) => heading != old.heading;
 }
 
 /// The room identity shares one compact title stack with its session metadata.
@@ -249,7 +435,6 @@ class RoomHeaderTitle extends StatelessWidget {
     required this.language,
     this.count,
     this.status,
-    this.connectionAnnouncement,
     this.demo = false,
     this.connected = false,
     this.compact = false,
@@ -258,23 +443,29 @@ class RoomHeaderTitle extends StatelessWidget {
 
   final String title, language;
   final int? count;
-  final String? status, connectionAnnouncement;
+  final String? status;
   final bool demo, connected, compact;
 
   static double toolbarHeight(BuildContext context, {bool compact = false}) {
     final scaler = MediaQuery.textScalerOf(context);
+    final titleSize = _roomHeaderTitleSize(context, compact: compact);
     if (compact) {
-      return (scaler.scale(16) * 1.2 + Space.sm).clamp(32.0, double.infinity);
+      return (scaler.scale(titleSize) * 1.2 + Space.sm).clamp(
+        32.0,
+        double.infinity,
+      );
     }
     final titleLines = SadaLayout.stacksForLargeText(context) ? 2 : 1;
-    return (scaler.scale(20) * 1.12 * titleLines +
-            scaler.scale(12) * 1.4 +
+    final minHeight = _usesCupertinoRoomHeader(context) ? 48.0 : 56.0;
+    return (scaler.scale(titleSize) * 1.12 * titleLines +
+            scaler.scale(_roomHeaderMetadataSize) * 1.4 +
             Space.sm)
-        .clamp(56.0, double.infinity);
+        .clamp(minHeight, double.infinity);
   }
 
   @override
   Widget build(BuildContext context) {
+    final wrapTitle = !compact && SadaLayout.stacksForLargeText(context);
     final visibleTitle = compact
         ? [if (demo) context.l.demoPreview else ?status, title].join(' · ')
         : title;
@@ -302,30 +493,21 @@ class RoomHeaderTitle extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            label: visibleTitle,
+            label: compact && !demo ? title : visibleTitle,
             excludeSemantics: true,
             child: Text(
               visibleTitle,
-              maxLines: !compact && SadaLayout.stacksForLargeText(context)
-                  ? 2
-                  : 1,
+              maxLines: wrapTitle ? 2 : 1,
+              softWrap: wrapTitle,
               overflow: TextOverflow.ellipsis,
               style: context.text.titleLarge?.copyWith(
-                fontSize: compact ? 16 : 20,
+                fontSize: _roomHeaderTitleSize(context, compact: compact),
                 color: colors.onSurface,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
                 height: compact ? 1.2 : 1.12,
               ),
             ),
           ),
-          if (connectionAnnouncement != null)
-            Semantics(
-              key: const ValueKey('room-header-connection-announcement'),
-              container: true,
-              liveRegion: true,
-              label: connectionAnnouncement,
-              child: const SizedBox(width: 1, height: 1),
-            ),
           if (!compact)
             Row(
               spacing: Space.xs,
@@ -339,6 +521,7 @@ class RoomHeaderTitle extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
+                      fontSize: _roomHeaderMetadataSize,
                     ),
                   ),
                 ),
@@ -360,6 +543,7 @@ class RoomHeaderTitle extends StatelessWidget {
                               .formatDecimal(total),
                           style: context.text.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
+                            fontSize: _roomHeaderMetadataSize,
                           ),
                         ),
                       ],
