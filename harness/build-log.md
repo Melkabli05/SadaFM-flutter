@@ -1095,3 +1095,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Individual alerts and the inbox header share an anchored, rounded menu. Labelled icons keep actions scannable, with Remove and Clear separated on an error-toned surface. Menus use native focus and dismissal with motion gated by Reduce Motion.
 - All 17 focused Alerts widget tests passed. The Arabic 320 dp large-text check verifies menu bounds, Escape dismissal and focus return. Captured both menus in the Flutter demo; no physical-device or staging check.
+
+## 2026-12-21 · Long-swipe Alerts confirmation
+
+- Short swipes still reveal the trash icon. A longer swipe gives one light haptic as the threshold is crossed and opens the existing confirmation on release only if still past it. Cancelling leaves the alert intact; confirming removes that alert. Chat gestures are unchanged.
+- All 21 focused Alerts/Chats tests passed, plus the demo capture. Tests verify haptic dispatch, threshold reversal, cancellation and deletion only after explicit confirmation. Physical haptic strength was not verified.

@@ -22,6 +22,7 @@ class SwipeActionReveal extends StatefulWidget {
     this.leadingActions = const [],
     this.enabled = true,
     this.destructive = false,
+    this.onFullSwipe,
     required this.child,
     super.key,
   });
@@ -30,6 +31,9 @@ class SwipeActionReveal extends StatefulWidget {
   final ValueChanged<SwipeRevealSide?> onSideChanged;
   final List<SwipeActionRevealAction> actions, leadingActions;
   final bool enabled, destructive;
+
+  /// Optional shortcut to open a confirmation, never to apply a mutation.
+  final VoidCallback? onFullSwipe;
   final Widget child;
 
   @override
@@ -53,6 +57,15 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
     value: _target(widget.side),
   );
   bool _dragging = false;
+  bool _fullSwipeFeedback = false;
+  double _dragDistance = 0;
+
+  bool get _fullSwipeReady {
+    final width = _dragDistance < 0 ? _leadingWidth : _trailingWidth;
+    return widget.onFullSwipe != null &&
+        width > 0 &&
+        _dragDistance.abs() >= width * 2;
+  }
 
   @override
   void didUpdateWidget(SwipeActionReveal oldWidget) {
@@ -78,7 +91,11 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
     _dragging =
         x >= math.max(_edge, insets.left) &&
         MediaQuery.sizeOf(context).width - x >= math.max(_edge, insets.right);
-    if (_dragging) _position.stop();
+    if (_dragging) {
+      _position.stop();
+      _dragDistance = _position.value.clamp(-_leadingWidth, _trailingWidth);
+      _fullSwipeFeedback = false;
+    }
   }
 
   void _updateDrag(DragUpdateDetails details) {
@@ -87,10 +104,20 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
     final towardStart = Directionality.of(context) == TextDirection.ltr
         ? -delta
         : delta;
-    _position.value = (_position.value + towardStart).clamp(
-      -_leadingWidth,
-      _trailingWidth,
+    final fullSwipe = widget.onFullSwipe != null;
+    final limit = fullSwipe ? 2.5 : 1.0;
+    _dragDistance = (_dragDistance + towardStart).clamp(
+      -_leadingWidth * limit,
+      _trailingWidth * limit,
     );
+    final revealed = _dragDistance.clamp(-_leadingWidth, _trailingWidth);
+    _position.value = fullSwipe && !SadaMotion.shouldReduceMotion(context)
+        ? revealed + (_dragDistance - revealed) * .3
+        : revealed;
+    if (_fullSwipeReady && !_fullSwipeFeedback) {
+      _fullSwipeFeedback = true;
+      HapticFeedback.lightImpact();
+    }
   }
 
   void _settle(SwipeRevealSide? side) {
@@ -116,6 +143,13 @@ class _SwipeActionRevealState extends State<SwipeActionReveal>
 
   void _endDrag() {
     if (!_dragging) return;
+    final fullSwipe = widget.onFullSwipe;
+    if (fullSwipe != null && _fullSwipeReady) {
+      _settle(null);
+      if (widget.side != null) widget.onSideChanged(null);
+      fullSwipe();
+      return;
+    }
     final distance = _position.value;
     final current = widget.side;
     final next =

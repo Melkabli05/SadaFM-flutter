@@ -307,6 +307,75 @@ void main() {
   });
 
   testWidgets(
+    'long swipe opens a single confirmation and never removes before approval',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sada-nav-destination-3')));
+      await tester.pumpAndSettle();
+
+      final view = find.byType(LiveAlertsView);
+      final haptics = <Object?>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'HapticFeedback.vibrate') {
+          haptics.add(call.arguments);
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+      List<InboxItem> entries() => tester.widget<LiveAlertsView>(view).items;
+      final firstId = entries().first.id;
+      final initialCount = entries().length;
+      final row = find.byKey(ValueKey('alert-swipe-$firstId'));
+      final prompt = find.text('Remove this notification?');
+
+      final reversing = await tester.startGesture(tester.getCenter(row));
+      await reversing.moveBy(const Offset(145, 0));
+      await tester.pump();
+      expect(haptics, ['HapticFeedbackType.lightImpact']);
+      expect(prompt, findsNothing);
+      await reversing.moveBy(const Offset(-145, 0));
+      await reversing.up();
+      await tester.pumpAndSettle();
+      expect(prompt, findsNothing);
+      expect(entries(), hasLength(initialCount));
+
+      final confirming = await tester.startGesture(tester.getCenter(row));
+      await confirming.moveBy(const Offset(155, 0));
+      await confirming.moveBy(const Offset(-40, 0));
+      await confirming.moveBy(const Offset(40, 0));
+      await tester.pump();
+      expect(haptics, List.filled(2, 'HapticFeedbackType.lightImpact'));
+      expect(prompt, findsNothing);
+      await confirming.up();
+      await tester.pumpAndSettle();
+      expect(prompt, findsOneWidget);
+      expect(entries(), hasLength(initialCount));
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(prompt, findsNothing);
+      expect(entries(), hasLength(initialCount));
+
+      await tester.drag(row, const Offset(155, 0));
+      await tester.pumpAndSettle();
+      expect(prompt, findsOneWidget);
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(entries(), hasLength(initialCount - 1));
+      expect(entries().map((item) => item.id), isNot(contains(firstId)));
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
     'demo covers the five alert types and clears only the chosen category',
     (tester) async {
       tester.view.devicePixelRatio = 1;
