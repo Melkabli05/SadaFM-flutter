@@ -1120,3 +1120,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Chats uses the shared labelled compose action, real demo avatars, quieter unread surfaces and Ocean unread badges. New chat presents recipients rather than message previews; demo separates recent chats and people, while signed-in New chat reuses loaded active peers and searches the existing server directory.
 - 9 focused widget/API fixture tests passed, plus actual Flutter demo captures. Checks cover inbox pins and swipes, restored inbox query, Arabic with the keyboard, and listing known recent peers without a search or write request. No authenticated staging or physical-device check.
+
+## 2026-12-21 · Headerless People directory
+
+- People opens on For you / Explore without a duplicate app bar in demo or signed-in mode. Keep the safe area, accessible route name and tab label. Signed-in Refresh and match help move beside the modes into the shared menu; Connections keeps its title and Back.
+- 29 focused People/profile widget tests passed, plus the Flutter demo capture. Verified the title is absent from the directory, the existing signed-in actions are reachable and Connections retains its app bar.

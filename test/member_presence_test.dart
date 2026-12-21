@@ -209,7 +209,18 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Web order: title, the two-option navigation group, search, filters.
+    expect(find.byType(AppBar), findsNothing);
+    await tester.tap(find.byTooltip('More actions'));
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(MenuItemButton, 'How partner matches work'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(MenuItemButton, 'Refresh'), findsOneWidget);
+    await tester.tapAt(const Offset(3, 3));
+    await tester.pumpAndSettle();
+
+    // The view switcher comes first, followed by search and filters.
     final searchBar = find.byKey(const ValueKey('people-search'));
     expect(tester.widget<SearchBar>(searchBar).hintText, 'Search people');
     for (var index = 0; index < 2; index++) {
@@ -802,7 +813,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Connections'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Connections'), findsOneWidget);
       expect(find.text('Hana'), findsOneWidget);
       expect(find.text('France'), findsOneWidget);
       expect(find.text('Follows you'), findsOneWidget);

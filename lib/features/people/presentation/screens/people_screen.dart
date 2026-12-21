@@ -108,62 +108,71 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     }).toList();
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l.people)),
-      body: PageBody(
-        topPadding: Space.sm,
-        children: [
-          PeopleBrowseHeader(
-            view: _view,
-            searchController: _searchController,
-            spokenOptions: spokenOptions,
-            learningOptions: learningOptions,
-            spokenLanguage: _spokenFilter,
-            learningLanguage: _learningFilter,
-            onSearch: _search,
-            onClearSearch: () {
-              _searchController.clear();
-              _search('');
-            },
-            onSelectView: _selectView,
-            onSearchAll: _clearFilters,
-            onOpenFilters: () => _openFilters(spokenOptions, learningOptions),
-            onSelectSpokenLanguage: (value) =>
-                setState(() => _spokenFilter = value),
-            onRemoveSpokenFilter: () => setState(() => _spokenFilter = null),
-            onRemoveLearningFilter: () =>
-                setState(() => _learningFilter = null),
-          ),
-          const SizedBox(height: Space.sm),
-          const DemoNote(),
-          const SizedBox(height: Space.md),
-          if (visible.isEmpty)
-            EmptyContent(
-              icon: Icons.search_off,
-              text: query.isNotEmpty
-                  ? query.characters.length < 2
-                        ? context.l.enterTwoCharactersToSearch
-                        : _hasFilters
-                        ? context.l.noPartnersMatchFilters
-                        : context.l.noPeopleFoundTryShorter
-                  : _spokenFilter != null || _learningFilter != null
-                  ? context.l.noPartnersMatchFilters
-                  : context.l.noPeople,
-              action: query.isEmpty && _hasFilters
-                  ? TextButton(
-                      onPressed: _clearFilters,
-                      child: Text(context.l.clearFilters),
-                    )
-                  : null,
-            )
-          else
-            for (final (index, person) in visible.indexed)
-              _personCard(
-                person,
-                index: index,
-                count: visible.length,
-                hasChat: chats[person.id]?.isNotEmpty == true,
+      body: Semantics(
+        label: context.l.people,
+        namesRoute: true,
+        explicitChildNodes: true,
+        child: SafeArea(
+          bottom: false,
+          child: PageBody(
+            topPadding: Space.sm,
+            children: [
+              PeopleBrowseHeader(
+                view: _view,
+                searchController: _searchController,
+                spokenOptions: spokenOptions,
+                learningOptions: learningOptions,
+                spokenLanguage: _spokenFilter,
+                learningLanguage: _learningFilter,
+                onSearch: _search,
+                onClearSearch: () {
+                  _searchController.clear();
+                  _search('');
+                },
+                onSelectView: _selectView,
+                onSearchAll: _clearFilters,
+                onOpenFilters: () =>
+                    _openFilters(spokenOptions, learningOptions),
+                onSelectSpokenLanguage: (value) =>
+                    setState(() => _spokenFilter = value),
+                onRemoveSpokenFilter: () =>
+                    setState(() => _spokenFilter = null),
+                onRemoveLearningFilter: () =>
+                    setState(() => _learningFilter = null),
               ),
-        ],
+              const SizedBox(height: Space.sm),
+              const DemoNote(),
+              const SizedBox(height: Space.md),
+              if (visible.isEmpty)
+                EmptyContent(
+                  icon: Icons.search_off,
+                  text: query.isNotEmpty
+                      ? query.characters.length < 2
+                            ? context.l.enterTwoCharactersToSearch
+                            : _hasFilters
+                            ? context.l.noPartnersMatchFilters
+                            : context.l.noPeopleFoundTryShorter
+                      : _spokenFilter != null || _learningFilter != null
+                      ? context.l.noPartnersMatchFilters
+                      : context.l.noPeople,
+                  action: query.isEmpty && _hasFilters
+                      ? TextButton(
+                          onPressed: _clearFilters,
+                          child: Text(context.l.clearFilters),
+                        )
+                      : null,
+                )
+              else
+                for (final (index, person) in visible.indexed)
+                  _personCard(
+                    person,
+                    index: index,
+                    count: visible.length,
+                    hasChat: chats[person.id]?.isNotEmpty == true,
+                  ),
+            ],
+          ),
+        ),
       ),
     );
   }

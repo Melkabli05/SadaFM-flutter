@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -93,74 +94,60 @@ class MemberDirectoryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final body = SafeArea(
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final contentWidth =
+              bounds.maxWidth - 2 * SadaLayout.pageInset(bounds.maxWidth);
+          final columns =
+              _isDirectory &&
+                  _isForYou &&
+                  contentWidth >= SadaBreakpoints.discoveryGrid &&
+                  !SadaLayout.stacksForLargeText(context, at: 16)
+              ? 2
+              : 1;
+          final resultRows = (members.length + columns - 1) ~/ columns;
+          final footer = _buildFooter(context);
+          return RefreshIndicator.adaptive(
+            onRefresh: onRefresh,
+            child: PageBody.builder(
+              scrollController: scrollController,
+              topPadding: Space.sm,
+              itemCount: 1 + resultRows + footer.length,
+              itemBuilder: (context, index) {
+                if (index == 0) return _buildControls(context);
+                final row = index - 1;
+                if (row >= resultRows) return footer[row - resultRows];
+                final first = row * columns;
+                if (columns == 1) return _buildMemberItem(first);
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Space.sm,
+                  children: [
+                    Expanded(child: _buildMemberItem(first)),
+                    Expanded(
+                      child: first + 1 < members.length
+                          ? _buildMemberItem(first + 1)
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          if (_isDirectory) ...[
-            ListenableBuilder(
-              listenable: searchController,
-              builder: (context, _) =>
-                  _isForYou && searchController.text.trim().isEmpty
-                  ? IconButton(
-                      tooltip: context.l.partnerMatchInfoTitle,
-                      onPressed: onOpenMatchInfo,
-                      icon: const Icon(Icons.info_outline),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-            IconButton(
-              tooltip: context.l.refresh,
-              onPressed: isLoading ? null : onRefresh,
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-        ],
-      ),
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, bounds) {
-            final contentWidth =
-                bounds.maxWidth - 2 * SadaLayout.pageInset(bounds.maxWidth);
-            final columns =
-                _isDirectory &&
-                    _isForYou &&
-                    contentWidth >= SadaBreakpoints.discoveryGrid &&
-                    !SadaLayout.stacksForLargeText(context, at: 16)
-                ? 2
-                : 1;
-            final resultRows = (members.length + columns - 1) ~/ columns;
-            final footer = _buildFooter(context);
-            return RefreshIndicator.adaptive(
-              onRefresh: onRefresh,
-              child: PageBody.builder(
-                scrollController: scrollController,
-                topPadding: Space.sm,
-                itemCount: 1 + resultRows + footer.length,
-                itemBuilder: (context, index) {
-                  if (index == 0) return _buildControls(context);
-                  final row = index - 1;
-                  if (row >= resultRows) return footer[row - resultRows];
-                  final first = row * columns;
-                  if (columns == 1) return _buildMemberItem(first);
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: Space.sm,
-                    children: [
-                      Expanded(child: _buildMemberItem(first)),
-                      Expanded(
-                        child: first + 1 < members.length
-                            ? _buildMemberItem(first + 1)
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            );
-          },
-        ),
-      ),
+      appBar: _isDirectory ? null : AppBar(title: Text(title)),
+      body: _isDirectory
+          ? Semantics(
+              label: title,
+              namesRoute: true,
+              explicitChildNodes: true,
+              child: body,
+            )
+          : body,
     );
   }
 
@@ -170,6 +157,21 @@ class MemberDirectoryView extends StatelessWidget {
       if (_isDirectory) ...[
         PeopleBrowseHeader(
           view: view,
+          modeTrailing: (browsing) => SadaContextMenu(
+            items: [
+              if (_isForYou && browsing)
+                SadaMenuAction(
+                  label: context.l.partnerMatchInfoTitle,
+                  icon: Icons.info_outline,
+                  onPressed: onOpenMatchInfo,
+                ),
+              SadaMenuAction(
+                label: context.l.refresh,
+                icon: Icons.refresh,
+                onPressed: isLoading ? null : onRefresh,
+              ),
+            ],
+          ),
           searchController: searchController,
           spokenOptions: spokenOptions,
           learningOptions: learningOptions,

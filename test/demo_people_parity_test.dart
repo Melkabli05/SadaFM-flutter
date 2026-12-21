@@ -35,6 +35,16 @@ Future<void> _openPeople(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('sada-nav-destination-1')));
   await tester.pumpAndSettle();
+  expect(find.byType(AppBar), findsNothing);
+  expect(
+    find.byWidgetPredicate(
+      (widget) =>
+          widget is Semantics &&
+          widget.properties.namesRoute == true &&
+          widget.properties.label == 'People',
+    ),
+    findsOneWidget,
+  );
 }
 
 void main() {

@@ -16,6 +16,7 @@ class PeopleBrowseHeader extends StatelessWidget {
     required this.onSearch,
     required this.onClearSearch,
     this.onSearchAll,
+    this.modeTrailing,
     required this.onSelectView,
     required this.onOpenFilters,
     required this.onSelectSpokenLanguage,
@@ -31,6 +32,7 @@ class PeopleBrowseHeader extends StatelessWidget {
   final ValueChanged<String> onSearch, onSelectView;
   final VoidCallback onClearSearch, onOpenFilters;
   final VoidCallback? onSearchAll;
+  final Widget Function(bool browsing)? modeTrailing;
   final ValueChanged<String?> onSelectSpokenLanguage;
   final VoidCallback onRemoveSpokenFilter, onRemoveLearningFilter;
 
@@ -49,10 +51,21 @@ class PeopleBrowseHeader extends StatelessWidget {
           spokenLanguage != null &&
           (!showQuick ||
               !quickOptions.any((option) => option.code == spokenLanguage));
+      final modes = _PeopleModes(view: view, onSelectView: onSelectView);
+      final trailing = modeTrailing?.call(browsing);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _PeopleModes(view: view, onSelectView: onSelectView),
+          if (trailing == null)
+            modes
+          else
+            Row(
+              spacing: Space.xs,
+              children: [
+                Expanded(child: modes),
+                trailing,
+              ],
+            ),
           const SizedBox(height: Space.sm),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
