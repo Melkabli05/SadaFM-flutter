@@ -70,13 +70,17 @@ class ProfileScreen extends ConsumerWidget {
               child: Text(context.l.languages, style: context.text.titleLarge),
             ),
             const SizedBox(height: Space.sm),
-            const ProfileLanguageTile(code: 'ar'),
+            ProfileLanguageTile(code: 'ar', paired: p.learning.length == 1),
             if (p.learning.isNotEmpty) ...[
-              const SizedBox(height: Space.sm),
+              SizedBox(height: p.learning.length == 1 ? Space.xxs : Space.sm),
               ProfileLearningTiles(
                 tiles: [
                   for (final entry in p.learning.entries)
-                    ProfileLanguageTile(code: entry.key, level: entry.value),
+                    ProfileLanguageTile(
+                      code: entry.key,
+                      level: entry.value,
+                      paired: p.learning.length == 1,
+                    ),
                 ],
               ),
             ],

@@ -71,6 +71,77 @@ void main() {
       ),
       findsOneWidget,
     );
+    final top = find.byWidgetPredicate(
+      (widget) => widget is Material && widget.shape == SadaShapes.connectedTop,
+    );
+    final bottom = find.byWidgetPredicate(
+      (widget) =>
+          widget is Material && widget.shape == SadaShapes.connectedBottom,
+    );
+    expect(top, findsOneWidget);
+    expect(bottom, findsOneWidget);
+    expect(tester.getRect(bottom).top - tester.getRect(top).bottom, Space.xxs);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets('multiple learning languages keep independent shapes', (
+    tester,
+  ) async {
+    final client = MockClient(
+      (_) async => http.Response(
+        '{"userId":"member","nativeLanguages":["ar"],"learningLanguages":[{"languageCode":"en","proficiencyLevel":"BEGINNER"},{"languageCode":"fr","proficiencyLevel":"ADVANCED"}]}',
+        200,
+      ),
+    );
+    addTearDown(client.close);
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          userClientProvider.overrideWithValue(
+            ApiClient(
+              origin: Uri.https('users.test'),
+              client: client,
+              accessToken: () async => 'token',
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          theme: SadaTheme.dark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: const Scaffold(
+            body: SingleChildScrollView(
+              child: LanguageMatrixSection(userId: 'member'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Material &&
+            (widget.shape == SadaShapes.connectedTop ||
+                widget.shape == SadaShapes.connectedBottom),
+      ),
+      findsNothing,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Material && widget.shape == SadaShapes.large,
+      ),
+      findsNWidgets(3),
+    );
     expect(tester.takeException(), isNull);
   });
 }

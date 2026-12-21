@@ -125,52 +125,58 @@ class _LanguageMatrixSectionState extends ConsumerState<LanguageMatrixSection> {
               error,
               () => ref.invalidate(profileLanguagesProvider(widget.userId)),
             ),
-            data: (matrix) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: Space.xs,
-              children: [
-                for (final code in matrix.nativeLanguages)
-                  ProfileLanguageTile(code: code),
-                if (matrix.learningLanguages.isNotEmpty)
-                  ProfileLearningTiles(
-                    tiles: [
-                      for (final entry in matrix.learningLanguages)
-                        ProfileLanguageTile(
-                          code: entry.languageCode,
-                          level: entry.proficiencyLevel,
-                          busy: pending.contains(entry.languageCode),
-                          onManage: widget.editable
-                              ? () => _manageLanguage(
-                                  entry.languageCode,
-                                  entry.proficiencyLevel,
-                                )
-                              : null,
-                        ),
-                    ],
-                  ),
-                if (matrix.learningLanguages.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Space.sm),
-                    child: Text(context.l.noLearningLanguages),
-                  ),
-                if (widget.editable &&
-                    languageCodes.any(
-                      (code) =>
-                          !matrix.nativeLanguages.contains(code) &&
-                          !matrix.learningLanguages.any(
-                            (entry) => entry.languageCode == code,
+            data: (matrix) {
+              final paired =
+                  matrix.nativeLanguages.length == 1 &&
+                  matrix.learningLanguages.length == 1;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: paired ? Space.xxs : Space.xs,
+                children: [
+                  for (final code in matrix.nativeLanguages)
+                    ProfileLanguageTile(code: code, paired: paired),
+                  if (matrix.learningLanguages.isNotEmpty)
+                    ProfileLearningTiles(
+                      tiles: [
+                        for (final entry in matrix.learningLanguages)
+                          ProfileLanguageTile(
+                            code: entry.languageCode,
+                            level: entry.proficiencyLevel,
+                            paired: paired,
+                            busy: pending.contains(entry.languageCode),
+                            onManage: widget.editable
+                                ? () => _manageLanguage(
+                                    entry.languageCode,
+                                    entry.proficiencyLevel,
+                                  )
+                                : null,
                           ),
-                    ))
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      onPressed: pending.isEmpty ? _addLanguage : null,
-                      icon: const Icon(Icons.add),
-                      label: Text(context.l.addLanguage),
+                      ],
                     ),
-                  ),
-              ],
-            ),
+                  if (matrix.learningLanguages.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                      child: Text(context.l.noLearningLanguages),
+                    ),
+                  if (widget.editable &&
+                      languageCodes.any(
+                        (code) =>
+                            !matrix.nativeLanguages.contains(code) &&
+                            !matrix.learningLanguages.any(
+                              (entry) => entry.languageCode == code,
+                            ),
+                      ))
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: pending.isEmpty ? _addLanguage : null,
+                        icon: const Icon(Icons.add),
+                        label: Text(context.l.addLanguage),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
     ],
   );

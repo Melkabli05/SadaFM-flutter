@@ -192,16 +192,13 @@ class DemoMemberScreen extends ConsumerWidget {
           child: Text(context.l.languages, style: context.text.titleLarge),
         ),
         const SizedBox(height: Space.sm),
-        ProfileLanguageTile(code: person.language),
+        ProfileLanguageTile(code: person.language, paired: learning != null),
         if (learning != null) ...[
-          const SizedBox(height: Space.xs),
-          ProfileLearningTiles(
-            tiles: [
-              ProfileLanguageTile(
-                code: learning,
-                level: id == 'chadia' ? 'INTERMEDIATE' : 'BEGINNER',
-              ),
-            ],
+          const SizedBox(height: Space.xxs),
+          ProfileLanguageTile(
+            code: learning,
+            level: id == 'chadia' ? 'INTERMEDIATE' : 'BEGINNER',
+            paired: true,
           ),
         ],
         if (meta?.bio case final bio?) ...[

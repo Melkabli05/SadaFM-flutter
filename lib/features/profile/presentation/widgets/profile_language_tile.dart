@@ -35,13 +35,14 @@ class ProfileLanguageTile extends StatelessWidget {
     this.level,
     this.onManage,
     this.busy = false,
+    this.paired = false,
     super.key,
   });
 
   final String code;
   final String? level;
   final VoidCallback? onManage;
-  final bool busy;
+  final bool busy, paired;
 
   @override
   Widget build(BuildContext context) {
@@ -70,8 +71,10 @@ class ProfileLanguageTile extends StatelessWidget {
             padding: const EdgeInsets.all(Space.xs),
             width: markSize,
             decoration: ShapeDecoration(
-              color: context.colors.surface,
-              shape: SadaShapes.small,
+              color: paired
+                  ? context.colors.surfaceContainerLowest
+                  : context.colors.surface,
+              shape: paired ? SadaShapes.large : SadaShapes.small,
             ),
             child: Text(
               mark,
@@ -127,7 +130,9 @@ class ProfileLanguageTile extends StatelessWidget {
           );
     final tile = Material(
       color: tone.container,
-      shape: SadaShapes.large,
+      shape: paired
+          ? (learning ? SadaShapes.connectedBottom : SadaShapes.connectedTop)
+          : SadaShapes.large,
       clipBehavior: Clip.antiAlias,
       child: Ink(
         decoration: BoxDecoration(gradient: accent.wash(context)),

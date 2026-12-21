@@ -104,6 +104,20 @@ abstract final class SadaShapes {
       end: Radius.circular(SadaRadii.extraLarge),
     ),
   );
+
+  /// Vertical pairs keep a tight seam and softer outside edges.
+  static const connectedTop = RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(
+      top: Radius.circular(SadaRadii.extraLarge),
+      bottom: Radius.circular(SadaRadii.small),
+    ),
+  );
+  static const connectedBottom = RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(
+      top: Radius.circular(SadaRadii.small),
+      bottom: Radius.circular(SadaRadii.extraLarge),
+    ),
+  );
   static const expressiveSurface = RoundedRectangleBorder(
     borderRadius: BorderRadiusDirectional.only(
       topStart: Radius.circular(SadaRadii.extraExtraLarge),

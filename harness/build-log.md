@@ -1060,3 +1060,8 @@ The compact index shows the active theme and app language, supports retry, and w
 - Share the inbox presentation in demo and signed-in Alerts. The demo has local examples for all five event types. Confirmed live rooms have one Join or Return action, ended rooms have neither, and comment notifications accurately say Open room. Room status and time share a compact line when space permits.
 - Clear history names the scope and includes older matching rows. Pull to refresh reloads the first page and authoritative unread count. Partial results still offer more pages before displaying a final empty state. Quiet Hours copy reflects that new bell alerts are not saved during the scheduled window.
 - Flutter 3.50.3: 29 focused tests passed, including invite checks and expiry, pagination and refresh, cancelling or committing an unread-only clear against the API fixture, and a demo category clear. Formatting, analyzer, source-boundary and diff checks passed. Flutter demo captures only; no staging or physical push validation.
+
+## 2026-12-21 · Connected profile language tiles
+
+- A single spoken and learning language form one connected shape in the demo and signed-in profiles, without changing language or proficiency data.
+- 28 focused widget tests passed. Captured the actual Flutter demo profile; no physical-device check.
