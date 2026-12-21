@@ -257,7 +257,7 @@ Future<void> showPreviewRoomRoster(
   showDragHandle: true,
   shape: SadaShapes.sheet,
   builder: (context) => FractionallySizedBox(
-    heightFactor: .82,
+    heightFactor: roomSheetScrollController(context) == null ? .82 : 1,
     child: SafeArea(
       top: false,
       child: ListView(

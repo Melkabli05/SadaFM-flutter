@@ -212,8 +212,8 @@ Future<void> showRoomStageRoster({
   adaptiveSheet: true,
   isScrollControlled: true,
   showDragHandle: true,
-  builder: (_) => FractionallySizedBox(
-    heightFactor: .82,
+  builder: (context) => FractionallySizedBox(
+    heightFactor: roomSheetScrollController(context) == null ? .82 : 1,
     child: SafeArea(
       top: false,
       child: ListenableBuilder(
