@@ -67,7 +67,8 @@ class MemberDirectoryItem extends StatelessWidget {
                       ? context.l.peopleFollowBackPerson(member.name)
                       : context.l.peopleFollowPerson(member.name),
                   child: isBusy
-                      ? TextButton.icon(
+                      ? FilledButton.tonalIcon(
+                          style: context.tonalActionStyle,
                           onPressed: null,
                           icon: const SizedBox.square(
                             dimension: Space.lg,
@@ -79,7 +80,8 @@ class MemberDirectoryItem extends StatelessWidget {
                                 : context.l.follow,
                           ),
                         )
-                      : TextButton(
+                      : FilledButton.tonal(
+                          style: context.tonalActionStyle,
                           onPressed: onToggleFollow,
                           child: Text(
                             member.followsMe

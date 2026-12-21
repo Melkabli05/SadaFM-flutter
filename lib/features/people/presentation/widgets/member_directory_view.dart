@@ -3,6 +3,7 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/view_pill_switch.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
@@ -189,27 +190,13 @@ class MemberDirectoryView extends StatelessWidget {
         const SizedBox(height: Space.sm),
       ],
       if (_isConnections) ...[
-        LayoutBuilder(
-          builder: (context, bounds) => SegmentedButton<String>(
-            direction:
-                MediaQuery.textScalerOf(context).scale(14) > 20 ||
-                    bounds.maxWidth < 220
-                ? Axis.vertical
-                : Axis.horizontal,
-            segments: [
-              ButtonSegment(
-                value: 'followers',
-                label: Text(context.l.followers),
-              ),
-              ButtonSegment(
-                value: 'following',
-                label: Text(context.l.following),
-              ),
-            ],
-            selected: {view},
-            showSelectedIcon: false,
-            onSelectionChanged: (selected) => onSelectView(selected.single),
-          ),
+        ViewPillSwitch(
+          first: context.l.followers,
+          second: context.l.following,
+          secondSelected: view == 'following',
+          keyPrefix: 'connection-mode',
+          onSelect: (following) =>
+              onSelectView(following ? 'following' : 'followers'),
         ),
         const SizedBox(height: Space.sm),
         ListenableBuilder(

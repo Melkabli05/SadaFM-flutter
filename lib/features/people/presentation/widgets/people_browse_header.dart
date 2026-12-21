@@ -1,6 +1,6 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/view_pill_switch.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
 
@@ -51,7 +51,13 @@ class PeopleBrowseHeader extends StatelessWidget {
           spokenLanguage != null &&
           (!showQuick ||
               !quickOptions.any((option) => option.code == spokenLanguage));
-      final modes = _PeopleModes(view: view, onSelectView: onSelectView);
+      final modes = ViewPillSwitch(
+        first: context.l.forYou,
+        second: context.l.explorePeopleTab,
+        secondSelected: view == 'explore',
+        keyPrefix: 'people-mode',
+        onSelect: (explore) => onSelectView(explore ? 'explore' : 'for-you'),
+      );
       final trailing = modeTrailing?.call(browsing);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -163,134 +169,6 @@ class PeopleBrowseHeader extends StatelessWidget {
       );
     },
   );
-}
-
-class _PeopleModes extends StatelessWidget {
-  const _PeopleModes({required this.view, required this.onSelectView});
-
-  final String view;
-  final ValueChanged<String> onSelectView;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final selectedIndex = view == 'explore' ? 1 : 0;
-    final options = [
-      (label: context.l.forYou, action: () => onSelectView('for-you')),
-      (
-        label: context.l.explorePeopleTab,
-        action: () => onSelectView('explore'),
-      ),
-    ];
-
-    Widget item(int index, {required bool stacked}) {
-      final selected = index == selectedIndex;
-      return Semantics(
-        selected: selected,
-        child: TextButton(
-          key: ValueKey('people-mode-$index'),
-          onPressed: () {
-            if (selected) return;
-            HapticFeedback.selectionClick();
-            options[index].action();
-          },
-          style: TextButton.styleFrom(
-            textStyle: context.text.labelLarge?.copyWith(
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            ),
-            foregroundColor: selected
-                ? colors.onPrimaryContainer
-                : colors.onSurfaceVariant,
-            backgroundColor: stacked && selected
-                ? colors.primaryContainer
-                : Colors.transparent,
-            minimumSize: const Size(Space.xxxxl, Space.xxxxl),
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.sm,
-              vertical: Space.xs,
-            ),
-            shape: SadaShapes.pill,
-          ),
-          child: Text(options[index].label, textAlign: TextAlign.center),
-        ),
-      );
-    }
-
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final available = (bounds.maxWidth - 2 * Space.xxs) / options.length;
-        final stacked =
-            available < Space.xxxxl ||
-            options.any((option) {
-              final painter = TextPainter(
-                text: TextSpan(
-                  text: option.label,
-                  style: context.text.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                textDirection: Directionality.of(context),
-                textScaler: MediaQuery.textScalerOf(context),
-              )..layout();
-              final fits = painter.width + 2 * Space.sm <= available;
-              painter.dispose();
-              return !fits;
-            });
-        return Material(
-          color: colors.surfaceContainer,
-          shape: stacked ? SadaShapes.large : SadaShapes.pill,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.xxs),
-            child: stacked
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var index = 0; index < options.length; index++)
-                        item(index, stacked: true),
-                    ],
-                  )
-                : Stack(
-                    children: [
-                      Positioned.fill(
-                        child: AnimatedAlign(
-                          key: const ValueKey('people-mode-indicator'),
-                          alignment: AlignmentDirectional(
-                            2 * selectedIndex / (options.length - 1) - 1,
-                            0,
-                          ),
-                          duration: SadaMotion.duration(
-                            context,
-                            SadaMotion.standard,
-                          ),
-                          curve: SadaMotion.spatialCurve,
-                          child: FractionallySizedBox(
-                            widthFactor: 1 / options.length,
-                            heightFactor: 1,
-                            child: DecoratedBox(
-                              decoration: ShapeDecoration(
-                                color: colors.primaryContainer,
-                                shape: SadaShapes.pill,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (var index = 0; index < options.length; index++)
-                              Expanded(child: item(index, stacked: false)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-        );
-      },
-    );
-  }
 }
 
 class _FilterButton extends StatelessWidget {

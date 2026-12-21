@@ -74,7 +74,7 @@ void main() {
     }
 
     await show(followed: false);
-    final follow = find.widgetWithText(TextButton, 'Follow');
+    final follow = find.widgetWithText(FilledButton, 'Follow');
     final title = find.text('Hana');
     final labels = find.textContaining('French', findRichText: true);
     expect(tester.getTopLeft(title).dy, lessThan(tester.getTopLeft(labels).dy));

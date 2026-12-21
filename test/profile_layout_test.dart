@@ -229,7 +229,7 @@ void main() {
       await tester.tap(target);
       await tester.pumpAndSettle();
       expect(
-        DefaultTabController.of(tester.element(find.byType(TabBar))).index,
+        DefaultTabController.of(tester.element(find.byType(TabBarView))).index,
         index,
       );
       await tester.binding.handlePopRoute();
