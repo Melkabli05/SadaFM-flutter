@@ -343,6 +343,8 @@ void main() {
     voice.setOnline(false);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('room-recovery-status')), findsOneWidget);
+    expect(find.text('French · Audio disconnected'), findsOneWidget);
+    expect(find.text('French · 1 participant'), findsNothing);
     expect(find.byType(RoomComments), findsOneWidget);
     expect(tester.widget<TextField>(composer).controller, same(controller));
     expect(controller!.text, 'Keep my draft');

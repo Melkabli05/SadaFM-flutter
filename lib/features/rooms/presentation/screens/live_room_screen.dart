@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart'
     show openAppSettings;
 
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -75,26 +76,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     }
   }
 
-  String? _connectionStatus(
-    BuildContext context,
-    LiveVoice voice,
-    String roomTitle,
-  ) {
-    if (voice.roomId != id) return null;
-    if (voice.reconnecting) return context.l.roomReconnectingStatus(roomTitle);
-    if (voice.connected) return context.l.roomConnectedStatus(roomTitle);
-    if (voice.busy) return context.l.roomJoiningStatus(roomTitle);
-    if (voice.error != null) return null;
-    return context.l.roomDisconnectedStatus(roomTitle);
-  }
-
   String? _connectionLabel(BuildContext context, LiveVoice voice) {
     if (voice.roomId != id) return null;
-    if (voice.reconnecting) return context.l.reconnecting;
-    if (voice.connected) return context.l.connected;
+    if (voice.reconnecting || (voice.connected && !voice.fresh)) {
+      return context.l.reconnecting;
+    }
+    if (voice.connected) return null;
     if (voice.busy) return context.l.joining;
-    if (voice.error != null) return null;
-    return context.l.reconnect;
+    return context.l.roomAudioDisconnected;
   }
 
   Future<void> _leaveAndReturn(
@@ -221,6 +210,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     String myId, {
     required bool keyboardOpen,
     required Widget composer,
+    required List<SadaMenuAction> headerFallback,
   }) => StageActions(
     room: joined,
     currentUserId: myId,
@@ -228,6 +218,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     inlineWhileCompact: keyboardOpen,
     keyboardAction: keyboardOpen ? const RoomHideKeyboardButton() : null,
     foldKeyboardIntoMore: true,
+    roomHeaderActions: headerFallback,
     compactActivityAction: _activityAction(context, voice, joined),
     composer: composer,
     canAct: voice.connected && voice.fresh && !voice.busy,
@@ -341,39 +332,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           onPressed: voice.audioOutputBusy
               ? null
               : () => _toggleAudioOutput(context, voice),
-        ),
-      if (keyboardOpen || MediaQuery.sizeOf(context).width < 400)
-        (
-          label: context.l.inviteSomeone,
-          icon: Icons.group_add_outlined,
-          onPressed: voice.connected && voice.fresh && !voice.busy
-              ? () => _inviteSomeone(context, voice, myId)
-              : null,
-        ),
-      if (keyboardOpen && !roomHeaderFitsWithKeyboard(context))
-        (
-          label: context.l.roomLeave,
-          icon: Icons.logout_rounded,
-          onPressed: voice.busy
-              ? null
-              : () => unawaited(_leaveAndReturn(context, voice, myId)),
-        ),
-      if (!joined.standings.isEmpty &&
-          (keyboardOpen || !roomHeaderShowsStandings(context)))
-        (
-          label: context.l.roomStandings,
-          icon: Icons.leaderboard_outlined,
-          onPressed: () => showRoomStandings(context, voice, myId),
-        ),
-      if (keyboardOpen &&
-          !roomHeaderFitsWithKeyboard(context) &&
-          joined.role == 'HOST')
-        (
-          label: context.l.roomSettings,
-          icon: Icons.tune,
-          onPressed: voice.connected && voice.fresh && !voice.busy
-              ? () => showHostSettings(context, ref, voice, joined)
-              : null,
         ),
     ],
   );
@@ -616,11 +574,58 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
             ),
           );
         }
-        final connectionStatus = _connectionStatus(context, voice, room.title);
         final connectionLabel = _connectionLabel(context, voice);
         final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
         final keyboardOpen = keyboardInset > 0;
-        final tightKeyboard = !roomHeaderFitsWithKeyboard(context);
+        final tightKeyboard =
+            joined != null && !roomHeaderFitsWithKeyboard(context);
+        void minimize() =>
+            context.canPop() ? context.pop() : context.go('/rooms');
+        final host = joined?.role == 'HOST';
+        final freshActions =
+            isHere && voice.connected && voice.fresh && !voice.busy;
+        final inviteInHeader =
+            joined != null && !keyboardOpen && roomHeaderShowsInvite(context);
+        void invite() => unawaited(_inviteSomeone(context, voice, myId));
+        final leave = SadaMenuAction(
+          label: context.l.roomLeave,
+          icon: Icons.logout_rounded,
+          onPressed: voice.busy
+              ? null
+              : () => unawaited(_leaveAndReturn(context, voice, myId)),
+        );
+        final headerActions = [
+          if (joined != null && !inviteInHeader)
+            SadaMenuAction(
+              label: context.l.inviteSomeone,
+              icon: Icons.group_add_outlined,
+              onPressed: freshActions ? invite : null,
+            ),
+          if (joined != null && !joined.standings.isEmpty)
+            SadaMenuAction(
+              label: context.l.roomStandings,
+              icon: Icons.leaderboard_outlined,
+              onPressed: () => showRoomStandings(context, voice, myId),
+            ),
+          if (host)
+            SadaMenuAction(
+              label: context.l.roomSettings,
+              icon: Icons.tune,
+              onPressed: freshActions
+                  ? () => showHostSettings(context, ref, voice, joined!)
+                  : null,
+            ),
+          leave,
+          if (host)
+            SadaMenuAction(
+              label: context.l.endRoomForEveryone,
+              icon: Icons.power_settings_new,
+              onPressed: freshActions
+                  ? () => unawaited(_confirmEndRoom(context, voice))
+                  : null,
+              destructive: true,
+            ),
+        ];
         final reactionsVisible =
             isHere &&
             voice.connected &&
@@ -665,6 +670,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                             joined,
                             myId,
                             keyboardOpen: keyboardOpen,
+                            headerFallback: tightKeyboard
+                                ? [
+                                    SadaMenuAction(
+                                      label: context.l.roomMinimize,
+                                      icon: Icons.keyboard_arrow_down_rounded,
+                                      onPressed: minimize,
+                                    ),
+                                    ...headerActions,
+                                  ]
+                                : const [],
                             composer: KeyedSubtree(
                               key: _commentComposerKey,
                               child: RoomCommentComposer(
@@ -714,85 +729,54 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
             }
           },
           child: Scaffold(
-            appBar: tightKeyboard
+            appBar: tightKeyboard && !roomHeaderFitsCompactCue(context)
                 ? null
                 : roomHeaderBar(
                     context,
-                    onMinimize: () =>
-                        context.canPop() ? context.pop() : context.go('/rooms'),
+                    compact: tightKeyboard,
+                    onMinimize: tightKeyboard ? null : minimize,
                     title: RoomHeaderTitle(
                       title: room.title,
                       language: room.language,
-                      count: joined != null && isHere
+                      count: connectionLabel != null
+                          ? null
+                          : joined != null
                           ? joined.speakers.length + joined.audienceCount
                           : room.count,
-                      connectionAnnouncement: connectionStatus,
-                      connected: isHere && voice.connected,
-                      status: connectionLabel != null && !voice.connected
-                          ? SadaStatusCue(
-                              icon: Icons.sync,
-                              label: connectionLabel,
-                              maxLines: 1,
-                              color: context.colors.onSurfaceVariant,
-                            )
+                      connectionAnnouncement: isHere
+                          ? connectionLabel ?? context.l.connected
                           : null,
+                      connected: isHere && voice.connected && voice.fresh,
+                      status: connectionLabel,
+                      compact: tightKeyboard,
                     ),
                     actions: [
-                      if (isHere &&
-                          voice.connected &&
-                          !keyboardOpen &&
-                          MediaQuery.sizeOf(context).width >= 400)
+                      if (inviteInHeader)
                         RoomHeaderButton(
                           key: const ValueKey('room-header-invite'),
                           kind: RoomHeaderAction.invite,
-                          onPressed:
-                              voice.connected && voice.fresh && !voice.busy
-                              ? () => _inviteSomeone(context, voice, myId)
-                              : null,
+                          onPressed: freshActions ? invite : null,
                         ),
-                      if (isHere &&
-                          joined != null &&
-                          !joined.standings.isEmpty &&
-                          !keyboardOpen &&
-                          roomHeaderShowsStandings(context))
-                        RoomHeaderButton(
-                          key: const ValueKey('room-header-standings'),
-                          kind: RoomHeaderAction.standings,
-                          onPressed: () =>
-                              showRoomStandings(context, voice, myId),
-                        ),
-                      if (isHere && joined?.role == 'HOST')
-                        RoomHostMenu(
-                          key: const ValueKey('room-header-host-menu'),
-                          enabled: !voice.busy,
-                          onSettings: voice.connected && voice.fresh
-                              ? () => showHostSettings(
-                                  context,
-                                  ref,
-                                  voice,
-                                  joined!,
-                                )
-                              : null,
-                          onLeave: () =>
-                              unawaited(_leaveAndReturn(context, voice, myId)),
-                          onEnd: voice.connected && voice.fresh
-                              ? () => unawaited(_confirmEndRoom(context, voice))
-                              : null,
-                        )
-                      else if (isHere && joined != null)
-                        RoomHeaderButton(
-                          key: const ValueKey('room-toolbar-leave'),
-                          kind: RoomHeaderAction.leave,
-                          onPressed: voice.busy
-                              ? null
-                              : () => unawaited(
-                                  _leaveAndReturn(context, voice, myId),
-                                ),
-                        ),
+                      if (joined != null && !tightKeyboard)
+                        if (headerActions.length > 1)
+                          RoomHeaderMenu(
+                            key: ValueKey(
+                              host
+                                  ? 'room-header-host-menu'
+                                  : 'room-header-guest-menu',
+                            ),
+                            actions: headerActions,
+                          )
+                        else
+                          RoomHeaderButton(
+                            key: const ValueKey('room-toolbar-leave'),
+                            kind: RoomHeaderAction.leave,
+                            onPressed: leave.onPressed,
+                          ),
                     ],
                   ),
             body: SafeArea(
-              top: tightKeyboard,
+              top: tightKeyboard && !roomHeaderFitsCompactCue(context),
               child: joined != null
                   ? Column(
                       children: [
@@ -845,7 +829,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     )
                   : PageBody(
                       children: [
-                        if (distinctRoomTopic(room.topic)
+                        if (distinctRoomTopic(room.topic, title: room.title)
                             case final topic?) ...[
                           RoomTopicCue(topic),
                           const SizedBox(height: Space.lg),
@@ -971,7 +955,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                       if (room.role == 'LISTENER')
                         MicroMicInvitePrompt(voice: voice),
                       if (!keyboardOpen)
-                        if (distinctRoomTopic(room.room.topic)
+                        if (distinctRoomTopic(
+                              room.room.topic,
+                              title: room.room.title,
+                            )
                             case final topic?)
                           Padding(
                             padding: const EdgeInsets.symmetric(
@@ -988,30 +975,17 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                         ),
                         const SizedBox(height: Space.xs),
                       ],
-                      if (!voice.connected)
-                        Row(
-                          key: const ValueKey('room-recovery-status'),
-                          children: [
-                            Icon(
-                              Icons.sync,
-                              size: 18,
-                              color: context.colors.primary,
-                            ),
-                            const SizedBox(width: Space.sm),
-                            Expanded(
-                              child: Text(
-                                voice.reconnecting || voice.busy
-                                    ? context.l.reconnecting
-                                    : context.l.reconnect,
-                                style: context.text.labelLarge,
-                              ),
-                            ),
-                            if (!voice.reconnecting && !voice.busy)
-                              TextButton(
-                                onPressed: () => voice.connect(room.room.id),
-                                child: Text(context.l.tryAgain),
-                              ),
-                          ],
+                      if (!voice.connected &&
+                          !voice.reconnecting &&
+                          !voice.busy)
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: TextButton.icon(
+                            key: const ValueKey('room-recovery-status'),
+                            onPressed: () => voice.connect(room.room.id),
+                            icon: const Icon(Icons.sync, size: 18),
+                            label: Text(context.l.tryAgain),
+                          ),
                         ),
                       if (voice.error != null &&
                           (!keyboardOpen || voice.connected))

@@ -210,7 +210,7 @@ void main() {
     );
     expect(find.byIcon(Icons.group_add_outlined), findsOneWidget);
     expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.vertical_align_bottom_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
     expect(find.text('Invite'), findsNothing);
     await tester.tap(find.byTooltip('Invite someone'));
     expect(invites, 1);

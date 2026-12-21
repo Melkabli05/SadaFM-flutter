@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
@@ -40,22 +41,26 @@ class RoomContextHeader extends StatelessWidget {
 AppBar roomHeaderBar(
   BuildContext context, {
   required Widget title,
-  required VoidCallback onMinimize,
+  required VoidCallback? onMinimize,
   required List<Widget> actions,
+  bool compact = false,
 }) => AppBar(
-  toolbarHeight: RoomHeaderTitle.toolbarHeight(context),
-  leadingWidth: 56,
-  titleSpacing: Space.xs,
+  toolbarHeight: RoomHeaderTitle.toolbarHeight(context, compact: compact),
+  automaticallyImplyLeading: false,
+  leadingWidth: onMinimize == null ? 0 : 56,
+  titleSpacing: compact ? Space.md : Space.xs,
   centerTitle: false,
   title: title,
-  leading: Padding(
-    padding: const EdgeInsetsDirectional.only(start: Space.xs),
-    child: RoomHeaderButton(
-      key: const ValueKey('room-header-minimize'),
-      kind: RoomHeaderAction.minimize,
-      onPressed: onMinimize,
-    ),
-  ),
+  leading: onMinimize == null
+      ? null
+      : Padding(
+          padding: const EdgeInsetsDirectional.only(start: Space.xs),
+          child: RoomHeaderButton(
+            key: const ValueKey('room-header-minimize'),
+            kind: RoomHeaderAction.minimize,
+            onPressed: onMinimize,
+          ),
+        ),
   actionsPadding: const EdgeInsetsDirectional.only(end: Space.sm),
   actions: [
     for (var index = 0; index < actions.length; index++) ...[
@@ -83,11 +88,21 @@ bool roomUsesSplitLayout(BuildContext context) {
           !SadaLayout.stacksForLargeText(context));
 }
 
-bool roomHeaderShowsStandings(BuildContext context) =>
-    MediaQuery.sizeOf(context).width >= 420 &&
+bool roomHeaderShowsInvite(BuildContext context) =>
+    MediaQuery.sizeOf(context).width >= 400 &&
     !SadaLayout.stacksForLargeText(context);
 
-enum RoomHeaderAction { minimize, invite, standings, leave }
+/// Keep a title above the conversation unless the keyboard leaves only room
+/// for the composer. Role actions move to the dock for either compact case.
+bool roomHeaderFitsCompactCue(BuildContext context) =>
+    MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom -
+        MediaQuery.viewPaddingOf(context).top >=
+    RoomHeaderTitle.toolbarHeight(context, compact: true) +
+        MediaQuery.textScalerOf(context).scale(16) * 2 +
+        136;
+
+enum RoomHeaderAction { minimize, invite, leave }
 
 class RoomHeaderButton extends StatelessWidget {
   const RoomHeaderButton({
@@ -107,13 +122,9 @@ class RoomHeaderButton extends StatelessWidget {
     final (label, icon) = switch (kind) {
       RoomHeaderAction.minimize => (
         l.roomMinimize,
-        Icons.vertical_align_bottom_rounded,
+        Icons.keyboard_arrow_down_rounded,
       ),
       RoomHeaderAction.invite => (l.inviteSomeone, Icons.group_add_outlined),
-      RoomHeaderAction.standings => (
-        l.roomStandings,
-        Icons.leaderboard_outlined,
-      ),
       RoomHeaderAction.leave => (l.roomLeave, Icons.logout_rounded),
     };
     final pressShape = SadaShapes.press(context, rest: SadaShapes.pill);
@@ -145,7 +156,6 @@ class RoomHeaderButton extends StatelessWidget {
       foregroundColor: switch (kind) {
         RoomHeaderAction.minimize => colors.primary,
         RoomHeaderAction.invite => coral.onContainer,
-        RoomHeaderAction.standings => colors.onSurfaceVariant,
         RoomHeaderAction.leave => colors.onSurface,
       },
       minimumSize: const Size.square(Space.xxxxl),
@@ -180,43 +190,37 @@ class RoomHeaderButton extends StatelessWidget {
   }
 }
 
-/// Room management stays above the stage, separate from the mic and composer.
-class RoomHostMenu extends StatelessWidget {
-  const RoomHostMenu({
-    required this.onSettings,
-    required this.onLeave,
-    required this.onEnd,
-    this.enabled = true,
-    super.key,
-  });
+/// One anchored overflow for room actions, independent of voice controls.
+class RoomHeaderMenu extends StatelessWidget {
+  const RoomHeaderMenu({required this.actions, super.key});
 
-  final VoidCallback? onSettings, onEnd;
-  final VoidCallback onLeave;
-  final bool enabled;
+  final List<SadaMenuAction> actions;
 
   @override
   Widget build(BuildContext context) {
-    final l = context.l;
-    PopupMenuItem<VoidCallback> item(
-      String label,
-      IconData icon,
-      VoidCallback? callback, {
-      Color? color,
-    }) => PopupMenuItem(
-      value: callback,
-      enabled: callback != null,
-      child: Row(
-        spacing: Space.sm,
-        children: [
-          Icon(icon, size: 20, color: color),
-          Flexible(
-            child: Text(label, style: TextStyle(color: color)),
-          ),
-        ],
-      ),
-    );
+    final regular = actions.where((action) => !action.destructive);
+    final destructive = actions.where((action) => action.destructive);
+    PopupMenuItem<VoidCallback> item(SadaMenuAction action) {
+      final color = action.destructive && action.onPressed != null
+          ? context.colors.error
+          : null;
+      return PopupMenuItem(
+        value: action.onPressed,
+        enabled: action.onPressed != null,
+        child: Row(
+          spacing: Space.sm,
+          children: [
+            Icon(action.icon, size: 20, color: color),
+            Flexible(
+              child: Text(action.label, style: TextStyle(color: color)),
+            ),
+          ],
+        ),
+      );
+    }
+
     return PopupMenuButton<VoidCallback>(
-      tooltip: l.moreActions,
+      tooltip: context.l.roomHeaderActions,
       icon: const Icon(Icons.more_vert),
       style: IconButton.styleFrom(minimumSize: const Size.square(Space.xxxxl))
           .copyWith(shape: SadaShapes.press(context, rest: SadaShapes.pill)),
@@ -227,18 +231,12 @@ class RoomHostMenu extends StatelessWidget {
         side: BorderSide(color: context.colors.outlineVariant),
       ),
       color: context.colors.surfaceContainerLowest,
-      enabled: enabled,
       onSelected: (action) => action(),
       itemBuilder: (context) => [
-        item(l.roomSettings, Icons.tune, onSettings),
-        item(l.roomLeave, Icons.logout_rounded, onLeave),
-        const PopupMenuDivider(),
-        item(
-          l.endRoomForEveryone,
-          Icons.power_settings_new,
-          onEnd,
-          color: onEnd == null ? null : context.colors.error,
-        ),
+        ...regular.map(item),
+        if (regular.isNotEmpty && destructive.isNotEmpty)
+          const PopupMenuDivider(),
+        ...destructive.map(item),
       ],
     );
   }
@@ -249,90 +247,130 @@ class RoomHeaderTitle extends StatelessWidget {
   const RoomHeaderTitle({
     required this.title,
     required this.language,
-    required this.count,
+    this.count,
     this.status,
     this.connectionAnnouncement,
     this.demo = false,
     this.connected = false,
+    this.compact = false,
     super.key,
   });
 
-  final String title;
-  final String language;
-  final int count;
-  final Widget? status;
-  final String? connectionAnnouncement;
-  final bool demo, connected;
+  final String title, language;
+  final int? count;
+  final String? status, connectionAnnouncement;
+  final bool demo, connected, compact;
 
-  static double toolbarHeight(BuildContext context) {
+  static double toolbarHeight(BuildContext context, {bool compact = false}) {
     final scaler = MediaQuery.textScalerOf(context);
-    return (scaler.scale(20) * 1.12 + scaler.scale(12) * 1.4 + Space.sm)
-        .clamp(56.0, double.infinity)
-        .toDouble();
+    if (compact) {
+      return (scaler.scale(16) * 1.2 + Space.sm).clamp(32.0, double.infinity);
+    }
+    final titleLines = SadaLayout.stacksForLargeText(context) ? 2 : 1;
+    return (scaler.scale(20) * 1.12 * titleLines +
+            scaler.scale(12) * 1.4 +
+            Space.sm)
+        .clamp(56.0, double.infinity);
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: Space.xxs,
-    children: [
-      Semantics(
-        header: true,
-        container: true,
-        label: connectionAnnouncement ?? title,
-        liveRegion: connectionAnnouncement != null,
-        excludeSemantics: true,
-        child: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.text.titleLarge?.copyWith(
-            fontSize: 20,
-            color: context.colors.onSurface,
-            fontWeight: FontWeight.w700,
-            height: 1.12,
+  Widget build(BuildContext context) {
+    final visibleTitle = compact
+        ? [if (demo) context.l.demoPreview else ?status, title].join(' · ')
+        : title;
+    final inlineCount =
+        status == null &&
+            MediaQuery.sizeOf(context).width < SadaBreakpoints.extraCompact
+        ? count
+        : null;
+    final metadata = [
+      if (demo) context.l.demoPreview,
+      languageLabel(context, language),
+      if (status case final label?)
+        label
+      else if (count case final total? when inlineCount == null)
+        context.l.roomAttendance(total),
+    ].join(' · ');
+    final colors = context.colors;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.xxs,
+        children: [
+          Semantics(
+            header: true,
+            label: visibleTitle,
+            excludeSemantics: true,
+            child: Text(
+              visibleTitle,
+              maxLines: !compact && SadaLayout.stacksForLargeText(context)
+                  ? 2
+                  : 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.titleLarge?.copyWith(
+                fontSize: compact ? 16 : 20,
+                color: colors.onSurface,
+                fontWeight: FontWeight.w700,
+                height: compact ? 1.2 : 1.12,
+              ),
+            ),
           ),
-        ),
-      ),
-      status ??
-          Row(
-            children: [
-              if (connected) ...[
-                Icon(Icons.sensors, size: 14, color: context.colors.primary),
-                const SizedBox(width: Space.xs),
-              ],
-              Flexible(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      if (demo)
-                        TextSpan(
-                          text: '${context.l.demoPreview} · ',
-                          semanticsLabel: '${context.l.demo}. ',
-                        ),
-                      TextSpan(
-                        text: languageLabel(context, language),
-                        style: TextStyle(
-                          color: context.colors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const TextSpan(text: ' · '),
-                      TextSpan(text: context.l.roomAttendance(count)),
-                    ],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.bodySmall?.copyWith(
-                    color: context.colors.onSurfaceVariant,
+          if (connectionAnnouncement != null)
+            Semantics(
+              key: const ValueKey('room-header-connection-announcement'),
+              container: true,
+              liveRegion: true,
+              label: connectionAnnouncement,
+              child: const SizedBox(width: 1, height: 1),
+            ),
+          if (!compact)
+            Row(
+              spacing: Space.xs,
+              children: [
+                if (connected && !demo)
+                  Icon(Icons.sensors, size: 14, color: colors.primary),
+                Flexible(
+                  child: Text(
+                    metadata,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-    ],
-  );
+                if (inlineCount case final total?)
+                  Semantics(
+                    label: context.l.roomAttendance(total),
+                    excludeSemantics: true,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: Space.xxs,
+                      children: [
+                        Icon(
+                          Icons.people_outline,
+                          size: 14,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        Text(
+                          MaterialLocalizations.of(context)
+                              .formatDecimal(total),
+                          style: context.text.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _RoomContextItem extends StatelessWidget {
@@ -365,16 +403,18 @@ class _RoomContextItem extends StatelessWidget {
   );
 }
 
-String? distinctRoomTopic(String? value) {
+String? distinctRoomTopic(String? value, {String? title}) {
   final topic = value?.trim();
+  final normalized = topic?.toLowerCase();
   return topic == null ||
           topic.isEmpty ||
-          topic.toLowerCase() == defaultRoomTopic.toLowerCase()
+          normalized == defaultRoomTopic.toLowerCase() ||
+          normalized == title?.trim().toLowerCase()
       ? null
       : topic;
 }
 
-// Keep a meaningful topic separate from language and attendance.
+/// A quiet caption, not a second status badge.
 class RoomTopicCue extends StatelessWidget {
   const RoomTopicCue(this.topic, {super.key});
 
@@ -383,21 +423,16 @@ class RoomTopicCue extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Align(
     alignment: AlignmentDirectional.centerStart,
-    child: DecoratedBox(
-      decoration: ShapeDecoration(
-        color: context.colors.surfaceContainer,
-        shape: SadaShapes.large,
-      ),
+    child: Tooltip(
+      message: topic,
+      excludeFromSemantics: true,
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.md,
-          vertical: Space.xs,
-        ),
+        padding: const EdgeInsets.symmetric(vertical: Space.xs),
         child: Text(
           topic,
-          maxLines: 2,
+          maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: context.text.labelLarge?.copyWith(
+          style: context.text.bodySmall?.copyWith(
             color: context.colors.onSurfaceVariant,
           ),
         ),

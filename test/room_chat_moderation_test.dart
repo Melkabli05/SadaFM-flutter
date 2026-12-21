@@ -1099,8 +1099,13 @@ void main() {
 
     final semantics = tester.ensureSemantics();
     final roomTitleSemantics = tester.getSemantics(find.text('Practice'));
-    expect(roomTitleSemantics.label, 'Connected to Practice');
-    expect(roomTitleSemantics.flagsCollection.isLiveRegion, isTrue);
+    expect(roomTitleSemantics.label, 'Practice');
+    expect(roomTitleSemantics.flagsCollection.isLiveRegion, isFalse);
+    final connectionSemantics = tester.getSemantics(
+      find.byKey(const ValueKey('room-header-connection-announcement')),
+    );
+    expect(connectionSemantics.label, 'Connected');
+    expect(connectionSemantics.flagsCollection.isLiveRegion, isTrue);
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

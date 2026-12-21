@@ -1,5 +1,6 @@
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/expressive_toolbar.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -33,6 +34,7 @@ class StageActions extends StatelessWidget {
     required this.reactionAction,
     required this.activityAction,
     this.secondaryActions = const [],
+    this.roomHeaderActions = const [],
     this.compactActivityAction,
     this.foldKeyboardIntoMore = false,
     this.compact = false,
@@ -63,6 +65,7 @@ class StageActions extends StatelessWidget {
   final Widget reactionAction;
   final Widget? activityAction;
   final List<RoomToolbarAction> secondaryActions;
+  final List<SadaMenuAction> roomHeaderActions;
   final RoomToolbarAction? compactActivityAction;
   final bool foldKeyboardIntoMore;
   final bool compact, inlineWhileCompact;
@@ -191,7 +194,7 @@ class StageActions extends StatelessWidget {
       tooltip: requests == 0
           ? context.l.moreActions
           : '${context.l.moreActions}, ${context.l.raisedHands}: $requests',
-      onPressed: moreActions.isEmpty
+      onPressed: moreActions.isEmpty && roomHeaderActions.isEmpty
           ? null
           : () => _showMore(context, moreActions),
       icon: Badge.count(
@@ -364,6 +367,23 @@ class StageActions extends StatelessWidget {
           children: [
             for (final action in actions)
               ListTile(
+                leading: Icon(action.icon),
+                title: Text(action.label),
+                enabled: action.onPressed != null,
+                onTap: action.onPressed == null
+                    ? null
+                    : () => Navigator.pop(context, action.onPressed),
+              ),
+            if (actions.isNotEmpty && roomHeaderActions.isNotEmpty)
+              const Divider(),
+            for (final action in roomHeaderActions)
+              ListTile(
+                iconColor: action.destructive && action.onPressed != null
+                    ? context.colors.error
+                    : null,
+                textColor: action.destructive && action.onPressed != null
+                    ? context.colors.error
+                    : null,
                 leading: Icon(action.icon),
                 title: Text(action.label),
                 enabled: action.onPressed != null,

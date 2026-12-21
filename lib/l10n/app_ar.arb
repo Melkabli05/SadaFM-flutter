@@ -107,6 +107,8 @@
   "roomCloseFailed": "تعذر إنهاء الغرفة. تحقق من اتصالك وحاول مجددًا.",
   "followedYou": "تابعك",
   "hostedRoom": "استضاف غرفة",
+  "roomHeaderActions": "إجراءات الغرفة",
+  "roomAudioDisconnected": "انقطع اتصال الصوت",
   "roomMinimize": "تصغير الغرفة",
   "roomLeave": "مغادرة الغرفة",
   "minimize": "تصغير",

@@ -328,14 +328,22 @@ void _registerWalkthrough({required bool hostScenario}) {
       expect(sentReply?['content'], reply);
       expect(voice.draft, '');
       expect(voice.joined!.messages.last.content, reply);
-      final leave = find.byKey(const ValueKey('room-toolbar-leave'));
-      await tester.tap(leave);
-      await tester.pumpAndSettle();
+      Future<void> leaveRoom() async {
+        final menu = find.byKey(const ValueKey('room-header-guest-menu'));
+        expect(menu, findsOneWidget);
+        await tester.tap(menu);
+        await tester.pumpAndSettle();
+        expect(find.text('Room settings'), findsNothing);
+        expect(find.text('End room for everyone'), findsNothing);
+        await tester.tap(find.text('Leave room'));
+        await tester.pumpAndSettle();
+      }
+
+      await leaveRoom();
       expect(find.byType(LiveRoomScreen), findsOneWidget);
       expect(voice.connected, isTrue);
       rejectLeave = false;
-      await tester.tap(leave);
-      await tester.pumpAndSettle();
+      await leaveRoom();
       expect(router.routeInformationProvider.value.uri.path, '/rooms');
       expect(find.byType(LiveRoomScreen), findsNothing);
       expect(voice.roomId, isNull);

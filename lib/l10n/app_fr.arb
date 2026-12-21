@@ -107,6 +107,8 @@
   "roomCloseFailed": "Impossible de terminer le salon. Vérifiez votre connexion et réessayez.",
   "followedYou": "vous suit",
   "hostedRoom": "a animé un salon",
+  "roomHeaderActions": "Actions du salon",
+  "roomAudioDisconnected": "Audio déconnecté",
   "roomMinimize": "Réduire le salon",
   "roomLeave": "Quitter le salon",
   "minimize": "Réduire",

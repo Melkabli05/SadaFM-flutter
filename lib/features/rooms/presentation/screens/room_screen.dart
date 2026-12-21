@@ -527,6 +527,27 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               onLeaveStage: controller.leaveStage,
             ),
           );
+    void minimize() => context.canPop() ? context.pop() : context.go('/rooms');
+    final headerActions = [
+      if (canHost)
+        SadaMenuAction(
+          label: context.l.roomSettings,
+          icon: Icons.tune,
+          onPressed: _openHostSettings,
+        ),
+      SadaMenuAction(
+        label: context.l.roomLeave,
+        icon: Icons.logout_rounded,
+        onPressed: leave,
+      ),
+      if (canHost)
+        SadaMenuAction(
+          label: context.l.endRoomForEveryone,
+          icon: Icons.power_settings_new,
+          destructive: true,
+          onPressed: _endPreviewRoom,
+        ),
+    ];
     final returnToAudience = session.onStage && !canHost
         ? controller.leaveStage
         : null;
@@ -538,7 +559,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       compact: true,
       summaryOnly: true,
     );
-    final topic = distinctRoomTopic(room.topic);
+    final topic = distinctRoomTopic(room.topic, title: room.title);
     Widget stageContent() => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -700,24 +721,12 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                               ),
                             ),
                           if (tightKeyboard) ...[
-                            if (canHost)
-                              SadaMenuAction(
-                                label: context.l.roomSettings,
-                                icon: Icons.tune,
-                                onPressed: _openHostSettings,
-                              ),
                             SadaMenuAction(
-                              label: context.l.roomLeave,
-                              icon: Icons.logout_rounded,
-                              onPressed: leave,
+                              label: context.l.roomMinimize,
+                              icon: Icons.keyboard_arrow_down_rounded,
+                              onPressed: minimize,
                             ),
-                            if (canHost)
-                              SadaMenuAction(
-                                label: context.l.endRoomForEveryone,
-                                icon: Icons.power_settings_new,
-                                destructive: true,
-                                onPressed: _endPreviewRoom,
-                              ),
+                            ...headerActions,
                           ],
                         ]
                       : const [],
@@ -732,27 +741,28 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
 
     final header = roomHeaderBar(
       context,
+      compact: tightKeyboard,
       title: RoomHeaderTitle(
         title: room.title,
         language: room.language,
         count: room.count,
         demo: true,
+        compact: tightKeyboard,
       ),
-      onMinimize: () => context.canPop() ? context.pop() : context.go('/rooms'),
+      onMinimize: tightKeyboard ? null : minimize,
       actions: [
-        if (canHost)
-          RoomHostMenu(
-            key: const ValueKey('preview-host-menu'),
-            onSettings: _openHostSettings,
-            onLeave: leave,
-            onEnd: _endPreviewRoom,
-          )
-        else
-          RoomHeaderButton(
-            key: const ValueKey('room-leave-dock-button'),
-            kind: RoomHeaderAction.leave,
-            onPressed: leave,
-          ),
+        if (!tightKeyboard)
+          if (canHost)
+            RoomHeaderMenu(
+              key: const ValueKey('preview-host-menu'),
+              actions: headerActions,
+            )
+          else
+            RoomHeaderButton(
+              key: const ValueKey('room-leave-dock-button'),
+              kind: RoomHeaderAction.leave,
+              onPressed: leave,
+            ),
       ],
     );
 
@@ -824,7 +834,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       },
     );
     return Scaffold(
-      appBar: tightKeyboard ? null : header,
+      appBar: tightKeyboard && !roomHeaderFitsCompactCue(context)
+          ? null
+          : header,
       body: SafeArea(
         child: Stack(
           children: [
