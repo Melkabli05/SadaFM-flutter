@@ -175,7 +175,15 @@ void main() {
 
     await tester.pumpWidget(_dock(_room(manager: true), onAction: actions.add));
     expect(find.text('Join the stage'), findsNothing);
-    await tester.tap(find.byTooltip('Join the stage'));
+    final join = find.byTooltip('Join the stage');
+    expect(
+      find.descendant(
+        of: join,
+        matching: find.byIcon(Icons.arrow_circle_up_outlined),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(join);
     expect(actions, ['join']);
     expect(find.byTooltip('Unmute'), findsNothing);
   });
@@ -216,6 +224,13 @@ void main() {
       );
       expect(find.byTooltip('Mute'), findsOneWidget);
       expect(back.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: back,
+          matching: find.byIcon(Icons.arrow_circle_down_outlined),
+        ),
+        findsOneWidget,
+      );
       expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(48));
       await tester.tap(back);
       expect(actions, ['leave-stage']);
@@ -231,7 +246,15 @@ void main() {
       expect(back, findsNothing);
       await tester.tap(find.byKey(const ValueKey('room-toolbar-more')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Back to audience'));
+      final fallback = find.widgetWithText(ListTile, 'Back to audience');
+      expect(
+        find.descendant(
+          of: fallback,
+          matching: find.byIcon(Icons.arrow_circle_down_outlined),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(fallback);
       await tester.pumpAndSettle();
       expect(actions, ['leave-stage', 'leave-stage']);
 

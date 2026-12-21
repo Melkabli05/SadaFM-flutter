@@ -108,12 +108,12 @@ class StageActions extends StatelessWidget {
       ),
       (_, true, _, _, _) => (
         context.l.acceptInvite,
-        Icons.record_voice_over_outlined,
+        roomJoinStageIcon,
         canAct ? onAcceptInvite : null,
       ),
       (_, _, true, true, true) => (
         context.l.joinStage,
-        Icons.record_voice_over_outlined,
+        roomJoinStageIcon,
         canAct ? onJoinStage : null,
       ),
       (_, _, true, false, _) => (
@@ -149,7 +149,7 @@ class StageActions extends StatelessWidget {
       if (!returnShortcut && canReturnToAudience)
         (
           label: context.l.roomBackToAudience,
-          icon: Icons.headphones_outlined,
+          icon: roomBackToAudienceIcon,
           onPressed: canAct ? onLeaveStage : null,
         ),
       if (isMicroMicSeat && microMicSecondsRemaining == 0)

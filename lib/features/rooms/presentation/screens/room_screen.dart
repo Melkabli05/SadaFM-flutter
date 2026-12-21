@@ -353,7 +353,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 ListTile(
                   shape: SadaShapes.large,
                   tileColor: context.colors.surfaceContainer,
-                  leading: const Icon(Icons.headphones_outlined),
+                  leading: const Icon(roomBackToAudienceIcon),
                   title: Text(context.l.roomBackToAudience),
                   onTap: () => Navigator.pop(sheetContext, 'stage'),
                 ),
@@ -462,12 +462,12 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     )) {
       (false, true, _, _) => (
         label: context.l.acceptInvite,
-        icon: Icons.record_voice_over_outlined,
+        icon: roomJoinStageIcon,
         press: session.hasSeat ? controller.joinStage : null,
       ),
       (false, false, true, true) => (
         label: context.l.joinStage,
-        icon: Icons.record_voice_over_outlined,
+        icon: roomJoinStageIcon,
         press: controller.joinStage,
       ),
       (false, false, true, false) => (

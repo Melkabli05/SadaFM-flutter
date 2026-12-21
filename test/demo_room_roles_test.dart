@@ -131,6 +131,13 @@ void main() {
       final join = find.byTooltip('Join the stage');
       expect(find.text('Join the stage'), findsNothing);
       expect(join.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: join,
+          matching: find.byIcon(Icons.arrow_circle_up_outlined),
+        ),
+        findsOneWidget,
+      );
       expect(tester.getSize(join).shortestSide, greaterThanOrEqualTo(48));
       await tester.tap(join);
       await tester.pumpAndSettle();
@@ -145,6 +152,13 @@ void main() {
       await tester.pumpAndSettle();
       final back = find.byTooltip('Back to audience');
       expect(back.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: back,
+          matching: find.byIcon(Icons.arrow_circle_down_outlined),
+        ),
+        findsOneWidget,
+      );
       expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(48));
       await tester.tap(back);
       await tester.pumpAndSettle();

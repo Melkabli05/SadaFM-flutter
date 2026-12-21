@@ -4,6 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
+// Use a directional pair so these actions cannot be mistaken for audio
+// settings, sending a comment, or hanging up.
+const roomJoinStageIcon = Icons.arrow_circle_up_outlined;
+const roomBackToAudienceIcon = Icons.arrow_circle_down_outlined;
+
 /// The same motion, shape, and focus feedback for live and preview controls.
 /// Only confirmed state changes morph the shape; the touch target never moves.
 class RoomParticipationButton extends StatefulWidget {
@@ -185,7 +190,7 @@ class RoomReturnToAudienceButton extends StatelessWidget {
               HapticFeedback.selectionClick();
               onPressed!();
             },
-      icon: const Icon(Icons.headphones_outlined, size: 22),
+      icon: const Icon(roomBackToAudienceIcon, size: 22),
     );
   }
 }
