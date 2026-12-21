@@ -5,12 +5,16 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_c
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
-  for (final direction in TextDirection.values) {
+  for (final (width, scale, direction) in [
+    (320.0, 1.5, TextDirection.ltr),
+    (320.0, 1.5, TextDirection.rtl),
+    (390.0, 1.0, TextDirection.ltr),
+  ]) {
     testWidgets(
-      'room composer stays compact and labeled at 320dp ($direction)',
+      'room composer stays compact and labeled at ${width.toInt()}dp ($direction)',
       (tester) async {
         tester.view.devicePixelRatio = 1;
-        tester.view.physicalSize = const Size(320, 640);
+        tester.view.physicalSize = Size(width, 640);
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
         final draft = RoomMentionController();
@@ -26,7 +30,7 @@ void main() {
             home: Builder(
               builder: (context) => MediaQuery(
                 data: MediaQuery.of(context).copyWith(
-                  textScaler: const TextScaler.linear(1.5),
+                  textScaler: TextScaler.linear(scale),
                   disableAnimations: true,
                 ),
                 child: Directionality(
@@ -74,6 +78,17 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.getSize(dock).height, lessThanOrEqualTo(60));
         expect(tester.getCenter(mic).dx, micX);
+        expect(tester.getSize(field).width, greaterThanOrEqualTo(width - 174));
+        for (final key in [
+          'room-dock-mic',
+          'room-send-comment',
+          'room-return-to-audience',
+        ]) {
+          expect(
+            tester.getSize(find.byKey(ValueKey(key))).shortestSide,
+            greaterThanOrEqualTo(48),
+          );
+        }
         expect(micX, greaterThan(tester.getCenter(send).dx));
         expect(tester.getSize(tools).shortestSide, greaterThanOrEqualTo(48));
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));

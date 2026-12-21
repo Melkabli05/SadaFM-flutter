@@ -9,6 +9,10 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 const roomJoinStageIcon = Icons.arrow_circle_up_outlined;
 const roomBackToAudienceIcon = Icons.arrow_circle_down_outlined;
 
+// Compact painted background. Use padded, standard-density buttons so the
+// accessible Material tap target remains 48dp.
+const roomDockButtonSize = Size.square(40);
+
 /// The same motion, shape, and focus feedback for live and preview controls.
 /// Only confirmed state changes morph the shape; the touch target never moves.
 class RoomParticipationButton extends StatefulWidget {
@@ -168,9 +172,14 @@ class _RoomParticipationButtonState extends State<RoomParticipationButton>
 
 /// Leaving the stage is a neutral listening action, not a room exit.
 class RoomReturnToAudienceButton extends StatelessWidget {
-  const RoomReturnToAudienceButton({required this.onPressed, super.key});
+  const RoomReturnToAudienceButton({
+    required this.onPressed,
+    this.compact = false,
+    super.key,
+  });
 
   final VoidCallback? onPressed;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +188,12 @@ class RoomReturnToAudienceButton extends StatelessWidget {
       key: const ValueKey('room-return-to-audience'),
       tooltip: context.l.roomBackToAudience,
       style: IconButton.styleFrom(
-        minimumSize: const Size.square(Space.xxxxl),
+        minimumSize: compact
+            ? roomDockButtonSize
+            : const Size.square(Space.xxxxl),
+        fixedSize: compact ? roomDockButtonSize : null,
+        visualDensity: compact ? VisualDensity.standard : null,
+        tapTargetSize: compact ? MaterialTapTargetSize.padded : null,
         backgroundColor: tone.container,
         foregroundColor: tone.onContainer,
         animationDuration: SadaMotion.duration(context, SadaMotion.fast),
@@ -190,7 +204,7 @@ class RoomReturnToAudienceButton extends StatelessWidget {
               HapticFeedback.selectionClick();
               onPressed!();
             },
-      icon: const Icon(roomBackToAudienceIcon, size: 22),
+      icon: Icon(roomBackToAudienceIcon, size: compact ? 20 : 22),
     );
   }
 }

@@ -168,7 +168,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(tester.getSize(back).shortestSide, greaterThanOrEqualTo(48));
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('room-return-to-audience')))
+            .shortestSide,
+        greaterThanOrEqualTo(48),
+      );
       await tester.tap(back);
       await tester.pumpAndSettle();
       final session = container.read(roomSessionProvider);

@@ -78,12 +78,17 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
     final ocean = SadaAccent.ocean.colors(colors);
     final veryNarrow = availableWidth <= 384;
     final chatMuted = widget.chatMutedReason != null;
-    // Keep the microphone and stage action fixed. On very narrow screens or
-    // with enlarged text, put the keyboard shortcut in + to leave room to type.
+    // Reserve 10 em for writing after +, Send, the keyboard action and stage
+    // controls. Move only Hide keyboard when the direct shortcut would crowd it.
+    final actionSlots =
+        3 +
+        (widget.showStartAction ? 1 : 0) +
+        (widget.onReturnToAudience == null ? 0 : 1);
+    final writingWidth = MediaQuery.textScalerOf(context).scale(16) * 10;
     final hideKeyboardInTools =
         widget.keyboardOpen &&
         !chatMuted &&
-        availableWidth < 280 + MediaQuery.textScalerOf(context).scale(16) * 2;
+        availableWidth < writingWidth + actionSlots * Space.xxxxl + Space.sm;
 
     final Widget startAction;
     if (widget.participationOverride case final control?) {
@@ -101,9 +106,12 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
             HapticFeedback.selectionClick();
             widget.onToggleMic();
           },
-          icon: Icon(isLive ? Icons.mic : Icons.mic_off_outlined, size: 22),
+          icon: Icon(isLive ? Icons.mic : Icons.mic_off_outlined, size: 20),
           style: IconButton.styleFrom(
-            minimumSize: const Size(48, 48),
+            minimumSize: roomDockButtonSize,
+            fixedSize: roomDockButtonSize,
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.padded,
             shape: const CircleBorder(),
             backgroundColor: isLive
                 ? ocean.ink
@@ -218,11 +226,14 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                 // Child text and the composer's accessories keep their locale.
                 textDirection: widget.onStage ? TextDirection.ltr : null,
                 crossAxisAlignment: CrossAxisAlignment.end,
-                spacing: 3,
+                spacing: 2,
                 children: [
                   if (widget.showStartAction && !widget.onStage) startAction,
                   if (widget.onReturnToAudience case final onReturn?)
-                    RoomReturnToAudienceButton(onPressed: onReturn),
+                    RoomReturnToAudienceButton(
+                      onPressed: onReturn,
+                      compact: true,
+                    ),
                   Expanded(
                     child: RoomCommentInput(
                       fieldKey: widget.fieldKey,

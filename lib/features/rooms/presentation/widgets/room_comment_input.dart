@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 
 const roomCommentLimit = 500;
 
@@ -91,7 +92,12 @@ class RoomCommentInput extends StatelessWidget {
                     counterText: draft.text.characters.length < 450 ? '' : null,
                     isDense: true,
                     contentPadding: inDock
-                        ? const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8)
+                        ? EdgeInsetsDirectional.fromSTEB(
+                            attachmentAction == null ? 12 : 8,
+                            8,
+                            6,
+                            8,
+                          )
                         : null,
                   ),
                 ),
@@ -176,12 +182,15 @@ class RoomCommentSendButton extends StatelessWidget {
       key: const ValueKey('room-send-comment'),
       tooltip: context.l.roomSendComment,
       style: IconButton.styleFrom(
-        minimumSize: const Size.square(Space.xxxxl),
+        minimumSize: roomDockButtonSize,
+        fixedSize: roomDockButtonSize,
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.padded,
         animationDuration: SadaMotion.duration(context, SadaMotion.fast),
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
       ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.extraLarge)),
-      icon: const Icon(Icons.arrow_upward_rounded, size: 22),
+      icon: const Icon(Icons.arrow_upward_rounded, size: 20),
       onPressed: onSend == null
           ? null
           : () {
