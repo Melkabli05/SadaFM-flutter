@@ -48,6 +48,7 @@ Widget _dock(
   bool withComposer = false,
   bool compact = false,
   bool canPublish = true,
+  int? microMicSeconds,
   double textScale = 1,
   bool reduceMotion = true,
   Locale locale = const Locale('en'),
@@ -77,15 +78,15 @@ Widget _dock(
         canAct: canAct,
         microphoneOn: microphoneOn,
         canPublish: canPublish,
-        isMicroMicSeat: false,
-        microMicSecondsRemaining: null,
+        isMicroMicSeat: microMicSeconds != null,
+        microMicSecondsRemaining: microMicSeconds,
         onJoinStage: () => onAction?.call('join'),
         onToggleRaisedHand: () => onAction?.call('hand'),
         onAcceptInvite: () => onAction?.call('accept'),
         onToggleMicrophone: () => onAction?.call('microphone'),
         onDeclineInvite: () => onAction?.call('decline'),
         onLeaveStage: () => onAction?.call('leave-stage'),
-        onExtendMicroMic: () {},
+        onExtendMicroMic: () => onAction?.call('extend'),
         onJoinMicroMic: () {},
         onToggleMicroMic: (_) {},
         onLeaveRoom: withComposer ? null : () => onAction?.call('leave-room'),
@@ -112,6 +113,40 @@ Widget _dock(
 );
 
 void main() {
+  testWidgets('short-turn expiry keeps mic and exposes extension at 320dp', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    final actions = <String>[];
+    final extension = find.byKey(const ValueKey('room-extend-micro-mic'));
+    Widget dock(int seconds, {bool canAct = true}) => _dock(
+      _room(seated: true),
+      withComposer: true,
+      microphoneOn: true,
+      compact: true,
+      microMicSeconds: seconds,
+      canAct: canAct,
+      onAction: actions.add,
+    );
+    await tester.pumpWidget(dock(20));
+    expect(extension, findsNothing);
+    expect(find.text('Your short turn · 20s left'), findsOneWidget);
+    await tester.pumpWidget(dock(5));
+    expect(extension, findsOneWidget);
+    expect(tester.getSize(extension).shortestSide, greaterThanOrEqualTo(48));
+    await tester.tap(extension);
+    expect(actions, ['extend']);
+    await tester.pumpWidget(dock(0));
+    expect(find.text('Your short turn is up.'), findsOneWidget);
+    expect(find.byTooltip('Mute'), findsOneWidget);
+    await tester.pumpWidget(dock(0, canAct: false));
+    expect(tester.widget<TextButton>(extension).onPressed, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('integrated dock offers a visible hand action on phones', (
     tester,
   ) async {

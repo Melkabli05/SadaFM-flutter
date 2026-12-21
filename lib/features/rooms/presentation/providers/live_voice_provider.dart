@@ -756,7 +756,10 @@ class LiveVoice extends ChangeNotifier {
     return keptAlive;
   }
 
-  Future<bool> respondToMicroMicInvite(bool accept) async {
+  Future<bool> respondToMicroMicInvite(
+    bool accept, {
+    String? expectedInviteId,
+  }) async {
     final id = roomId, invite = microMicInvite;
     if (_closed ||
         busy ||
@@ -765,6 +768,7 @@ class LiveVoice extends ChangeNotifier {
         !fresh ||
         joined?.role != 'LISTENER' ||
         invite == null ||
+        (expectedInviteId != null && invite.id != expectedInviteId) ||
         !invite.expiresAt.isAfter(DateTime.now())) {
       return false;
     }
@@ -774,7 +778,9 @@ class LiveVoice extends ChangeNotifier {
     if (accepted && microMicInvite?.id == invite.id) {
       _clearMicroMicInvite();
       notifyListeners();
-    } else if (error is ApiFailure && (error as ApiFailure).status == 404) {
+    } else if (microMicInvite?.id == invite.id &&
+        error is ApiFailure &&
+        (error as ApiFailure).status == 404) {
       _clearMicroMicInvite();
       notifyListeners();
     }

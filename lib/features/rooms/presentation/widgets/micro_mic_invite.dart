@@ -5,16 +5,99 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 
-class MicroMicInvitePrompt extends StatelessWidget {
+class MicroMicInvitePrompt extends StatefulWidget {
   const MicroMicInvitePrompt({required this.voice, super.key});
 
   final LiveVoice voice;
 
   @override
+  State<MicroMicInvitePrompt> createState() => _MicroMicInvitePromptState();
+}
+
+class _MicroMicInvitePromptState extends State<MicroMicInvitePrompt> {
+  MicroMicInvite? _invite;
+  String? _roomId;
+  Timer? _noticeTimer;
+  bool _expired = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _attach();
+  }
+
+  void _attach() {
+    _invite = widget.voice.microMicInvite;
+    _roomId = widget.voice.roomId;
+    widget.voice.addListener(_onVoiceChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant MicroMicInvitePrompt oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.voice != widget.voice) {
+      oldWidget.voice.removeListener(_onVoiceChanged);
+      _noticeTimer?.cancel();
+      _expired = false;
+      _attach();
+    }
+  }
+
+  void _onVoiceChanged() {
+    final voice = widget.voice;
+    final next = voice.microMicInvite;
+    final sameRoom = voice.roomId == _roomId;
+    final expired =
+        sameRoom &&
+        next == null &&
+        _invite != null &&
+        !_invite!.expiresAt.isAfter(DateTime.now()) &&
+        voice.joined?.role == 'LISTENER';
+    if (next != null || !sameRoom || expired) _noticeTimer?.cancel();
+    if (next != null || _invite != null || !sameRoom) {
+      setState(() {
+        _invite = next;
+        _roomId = voice.roomId;
+        _expired = expired;
+      });
+    }
+    if (expired) {
+      _noticeTimer = Timer(const Duration(seconds: 5), () {
+        if (mounted) setState(() => _expired = false);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.voice.removeListener(_onVoiceChanged);
+    _noticeTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final invite = voice.microMicInvite;
-    if (invite == null) return const SizedBox.shrink();
-    return _InviteCard(key: ValueKey(invite.id), voice: voice, invite: invite);
+    final invite = _invite;
+    if (invite != null) {
+      return _InviteCard(
+        key: ValueKey(invite.id),
+        voice: widget.voice,
+        invite: invite,
+      );
+    }
+    if (_expired) {
+      return Semantics(
+        liveRegion: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.xs),
+          child: Text(
+            context.l.microMicInvitationExpired,
+            style: context.text.bodySmall,
+          ),
+        ),
+      );
+    }
+    return const SizedBox.shrink();
   }
 }
 
@@ -30,6 +113,20 @@ class _InviteCard extends StatefulWidget {
 
 class _InviteCardState extends State<_InviteCard> {
   Timer? _countdown;
+  bool? _responding;
+
+  Future<void> _respond(bool accept) async {
+    if (_responding != null || _seconds == 0) return;
+    setState(() => _responding = accept);
+    try {
+      await widget.voice.respondToMicroMicInvite(
+        accept,
+        expectedInviteId: widget.invite.id,
+      );
+    } finally {
+      if (mounted) setState(() => _responding = null);
+    }
+  }
 
   int get _seconds =>
       (widget.invite.expiresAt.difference(DateTime.now()).inMilliseconds / 1000)
@@ -56,7 +153,15 @@ class _InviteCardState extends State<_InviteCard> {
     final voice = widget.voice;
     final invite = widget.invite;
     final enabled =
-        voice.connected && voice.fresh && !voice.busy && _seconds > 0;
+        voice.connected &&
+        voice.fresh &&
+        !voice.busy &&
+        _responding == null &&
+        _seconds > 0;
+    final inviter = voice.joined?.speakers
+        .where((speaker) => speaker.id == invite.inviterId)
+        .firstOrNull
+        ?.name;
     final tone = SadaAccent.coral.colors(context.colors);
     return Material(
       color: tone.container,
@@ -75,8 +180,17 @@ class _InviteCardState extends State<_InviteCard> {
                 ),
               ),
             ),
+            if (inviter != null)
+              Text(
+                context.l.microMicInviteFrom(inviter),
+                style: context.text.bodySmall?.copyWith(
+                  color: tone.onContainer,
+                ),
+              ),
             Text(
-              context.l.microMicInviteExpiresIn(_seconds),
+              _seconds == 0
+                  ? context.l.microMicInvitationExpired
+                  : context.l.microMicInviteExpiresIn(_seconds),
               style: context.text.labelMedium?.copyWith(
                 color: tone.onContainer,
               ),
@@ -99,9 +213,7 @@ class _InviteCardState extends State<_InviteCard> {
               runSpacing: 8,
               children: [
                 TextButton(
-                  onPressed: enabled
-                      ? () => voice.respondToMicroMicInvite(false)
-                      : null,
+                  onPressed: enabled ? () => _respond(false) : null,
                   child: Text(context.l.passMicroMicInvite),
                 ),
                 FilledButton.tonal(
@@ -110,10 +222,12 @@ class _InviteCardState extends State<_InviteCard> {
                     backgroundColor: context.colors.primary,
                     foregroundColor: context.colors.onPrimary,
                   ).copyWith(shape: SadaShapes.press(context)),
-                  onPressed: enabled
-                      ? () => voice.respondToMicroMicInvite(true)
-                      : null,
-                  child: Text(context.l.acceptMicroMicInvite),
+                  onPressed: enabled ? () => _respond(true) : null,
+                  child: Text(
+                    _responding == true
+                        ? context.l.joining
+                        : context.l.acceptMicroMicInvite,
+                  ),
                 ),
               ],
             ),

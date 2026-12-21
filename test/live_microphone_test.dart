@@ -540,6 +540,11 @@ void main() {
     expect(voice.microMicInvite?.id, 'micro-invite');
     expect(voice.microMicInvite?.note, 'Your turn');
 
+    expect(
+      await voice.respondToMicroMicInvite(true, expectedInviteId: 'old-invite'),
+      isFalse,
+    );
+    expect(microInviteResponseAttempts, 0);
     rejectMicroInviteResponse = true;
     expect(await voice.respondToMicroMicInvite(true), isFalse);
     expect(voice.microMicInvite?.id, 'micro-invite');
@@ -596,6 +601,39 @@ void main() {
     expect(tester.takeException(), isNull);
     semantics.dispose();
   });
+
+  testWidgets(
+    'expired Micro-Mic invitation cannot accept and clears its notice',
+    (tester) async {
+      role = 'LISTENER';
+      await voice.refresh();
+      voice.microMicInvite = MicroMicInvite(
+        id: 'expired',
+        inviterId: 'host',
+        expiresAt: DateTime.now().subtract(const Duration(seconds: 1)),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: MicroMicInvitePrompt(voice: voice)),
+        ),
+      );
+      final accept = find.widgetWithText(FilledButton, 'Accept');
+      expect(tester.widget<FilledButton>(accept).onPressed, isNull);
+      expect(await voice.respondToMicroMicInvite(true), isFalse);
+      expect(microInviteResponseAttempts, 0);
+      voice.microMicInvite = null;
+      await voice.refresh();
+      await tester.pump();
+      expect(accept, findsNothing);
+      expect(find.text('Micro-Mic invitation expired.'), findsOneWidget);
+      expect(voice.joined?.role, 'LISTENER');
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text('Micro-Mic invitation expired.'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test('a Micro-Mic speaker can extend their server timed seat', () async {
     role = 'SPEAKER';

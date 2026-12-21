@@ -272,6 +272,29 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       builder: builder,
     ),
     secondaryActions: [
+      if (voice.microMicInvite case final invite?
+          when joined.role == 'LISTENER') ...[
+        (
+          label: context.l.microMicAcceptAction,
+          icon: Icons.mic_external_on,
+          onPressed: voice.connected && voice.fresh && !voice.busy
+              ? () => voice.respondToMicroMicInvite(
+                  true,
+                  expectedInviteId: invite.id,
+                )
+              : null,
+        ),
+        (
+          label: context.l.microMicPassAction,
+          icon: Icons.close,
+          onPressed: voice.connected && voice.fresh && !voice.busy
+              ? () => voice.respondToMicroMicInvite(
+                  false,
+                  expectedInviteId: invite.id,
+                )
+              : null,
+        ),
+      ],
       (
         label: context.l.roomSeeAllSpeakers,
         icon: Icons.groups_outlined,
@@ -931,6 +954,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (room.role == 'LISTENER')
+                        MicroMicInvitePrompt(voice: voice),
                       if (!keyboardOpen)
                         if (distinctRoomTopic(room.room.topic)
                             case final topic?)
@@ -993,8 +1018,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                         const LinearProgressIndicator(),
                       if (room.role == 'HOST')
                         SoloRoomKeepalive(voice: voice, room: room, myId: myId),
-                      if (room.role == 'LISTENER')
-                        MicroMicInvitePrompt(voice: voice),
                       if (voice.connected && !voice.fresh)
                         Align(
                           alignment: AlignmentDirectional.centerStart,

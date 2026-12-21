@@ -422,8 +422,17 @@ to the stage roster. Show occupied/capacity counts, compact host/moderator
 identity cues and a distinct microphone-state icon; confirmed host mute takes
 precedence over audio activity. Coral timer badges reflect the existing
 server-clock-adjusted Micro-Mic seat deadline; countdowns are readable on
-focus without announcing every tick. A short-turn invitation shows its expiry
-and remains actionable only while the room is fresh. The solo-host idle notice
+focus without announcing every tick. The local turn uses a calm timer surface
+until the final five seconds; Coral and a visible +30s action then make the
+extension discoverable. At zero the deadline is advisory: do not mute, remove
+the participant or disconnect audio based on a client timer. Keep the primary
+mic and Back to audience controls available; extension waits for the server.
+A short-turn invitation shows the known inviter, optional note and expiry,
+keeps both responses disabled while in flight, and retains the invitation for
+retry after a transient failure. The More menu provides the same room-scoped
+responses when the keyboard or short viewport hides the prompt. A stale
+response never accepts a replacement invitation. Natural expiry shows a brief
+non-blocking notice and leaves the listener in the audience. The solo-host idle notice
 keeps the Stay live action beside the warning when space allows. A compact
 pinned-comment spotlight jumps to the existing feed row and does not request
 history; omit it when the viewport cannot preserve useful comment space.

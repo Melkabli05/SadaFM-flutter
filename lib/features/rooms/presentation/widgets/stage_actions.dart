@@ -169,7 +169,7 @@ class StageActions extends StatelessWidget {
           icon: roomBackToAudienceIcon,
           onPressed: canAct ? onLeaveStage : null,
         ),
-      if (isMicroMicSeat && microMicSecondsRemaining == 0)
+      if (isMicroMicSeat && !isListener)
         (
           label: context.l.addMicroMicTime,
           icon: Icons.more_time,
@@ -216,12 +216,13 @@ class StageActions extends StatelessWidget {
     final status = <Widget>[
       if (managerAtCapacity && !invited && !microphoneOn)
         Text(context.l.stageAtCapacity, style: context.text.bodySmall),
-      if (isMicroMicSeat)
-        Text(switch (microMicSecondsRemaining) {
-          0 => context.l.microMicTimeUp,
-          final seconds? => context.l.microMicTimeLeft(seconds),
-          _ => context.l.microMicSpeaker,
-        }, style: context.text.bodySmall),
+      if (isMicroMicSeat && !isListener)
+        _MicroMicTurnStatus(
+          seconds: microMicSecondsRemaining,
+          canExtend: canAct,
+          compact: compact,
+          onExtend: onExtendMicroMic,
+        ),
     ];
     Widget participation({bool showLabel = false}) => RoomParticipationButton(
       label: label,
@@ -384,5 +385,77 @@ class StageActions extends StatelessWidget {
             builder: buildSheet,
           );
     if (context.mounted) selection?.call();
+  }
+}
+
+/// The timer is advisory: only the confirmed server snapshot changes the seat.
+class _MicroMicTurnStatus extends StatelessWidget {
+  const _MicroMicTurnStatus({
+    required this.seconds,
+    required this.canExtend,
+    required this.compact,
+    required this.onExtend,
+  });
+
+  final int? seconds;
+  final bool canExtend, compact;
+  final VoidCallback onExtend;
+
+  @override
+  Widget build(BuildContext context) {
+    final urgent = seconds != null && seconds! <= 5;
+    final tone = SadaAccent.coral.colors(context.colors);
+    final label = switch (seconds) {
+      0 => context.l.microMicTimeUp,
+      final remaining? => context.l.microMicTimeLeft(remaining),
+      _ => context.l.microMicSpeaker,
+    };
+    return Material(
+      color: urgent ? tone.container : context.colors.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(SadaRadii.large),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.sm,
+          vertical: Space.xxs,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.timer_outlined,
+              size: 18,
+              color: urgent
+                  ? tone.onContainer
+                  : context.colors.onSurfaceVariant,
+            ),
+            const SizedBox(width: Space.xs),
+            Expanded(
+              child: Semantics(
+                liveRegion: seconds == 0,
+                child: Text(
+                  compact && seconds == 0 ? context.l.microMicTurnEnded : label,
+                  style: context.text.bodySmall?.copyWith(
+                    color: urgent ? tone.onContainer : context.colors.onSurface,
+                  ),
+                ),
+              ),
+            ),
+            if (urgent)
+              Tooltip(
+                message: context.l.addMicroMicTime,
+                child: TextButton(
+                  key: const ValueKey('room-extend-micro-mic'),
+                  onPressed: canExtend ? onExtend : null,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    foregroundColor: tone.onContainer,
+                    padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+                  ),
+                  child: Text(context.l.microMicAddShort),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
