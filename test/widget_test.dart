@@ -309,8 +309,9 @@ void main() {
           of: find.byType(AppBar),
           matching: find.textContaining('Demo preview'),
         ),
-        findsOneWidget,
+        findsNothing,
       );
+      expect(find.text('Demo preview'), findsOneWidget);
       expect(find.text('Demo mode · no server connection'), findsNothing);
       expect(
         find.descendant(

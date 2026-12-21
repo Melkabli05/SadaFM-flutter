@@ -746,7 +746,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         title: room.title,
         language: room.language,
         count: room.count,
-        demo: true,
         compact: tightKeyboard,
       ),
       onMinimize: tightKeyboard ? null : minimize,

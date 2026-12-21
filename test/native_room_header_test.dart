@@ -72,13 +72,7 @@ void main() {
       tester.widget<Text>(find.text('Everyday English')).style!.fontSize,
       17,
     );
-    expect(
-      tester
-          .widget<Text>(find.text('English · 6 participants'))
-          .style!
-          .fontSize,
-      11,
-    );
+    expect(tester.widget<Text>(find.text('English')).style!.fontSize, 11);
     expect(find.byIcon(Icons.keyboard_arrow_down), findsOneWidget);
     expect(find.byIcon(Icons.more_horiz), findsOneWidget);
     expect(find.byType(CupertinoButton), findsNWidgets(2));
@@ -89,6 +83,8 @@ void main() {
     final semantics = tester.ensureSemantics();
     expect(find.bySemanticsLabel('Minimize room'), findsOneWidget);
     expect(find.bySemanticsLabel('Room actions'), findsOneWidget);
+    expect(find.bySemanticsLabel('6 participants'), findsOneWidget);
+    expect(find.byIcon(Icons.people_outline), findsOneWidget);
     semantics.dispose();
     final minimize = control(Icons.keyboard_arrow_down);
     expect(tester.getSize(minimize).width, greaterThanOrEqualTo(48));

@@ -88,7 +88,12 @@ class _ParticipantStageState extends State<ParticipantStage> {
                             overflow: TextOverflow.ellipsis,
                             style: context.text.labelLarge,
                           ),
-                        Text(occupancy, style: context.text.labelMedium),
+                        Text(
+                          '$occupancy · ${context.l.demoPreview}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelMedium,
+                        ),
                       ],
                     ),
                   ),
@@ -132,6 +137,25 @@ class _ParticipantStageState extends State<ParticipantStage> {
               header: true,
               child: Text(occupancy, style: context.text.titleMedium),
             ),
+            if (!widget.allSpeakers)
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: context.colors.surfaceContainerHigh,
+                  shape: SadaShapes.pill,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.sm,
+                    vertical: Space.xxs,
+                  ),
+                  child: Text(
+                    context.l.demoPreview,
+                    style: context.text.labelSmall?.copyWith(
+                      color: context.colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
         const SizedBox(height: Space.xs),

@@ -478,8 +478,6 @@ class RoomHeaderTitle extends StatelessWidget {
     required this.language,
     this.count,
     this.status,
-    this.demo = false,
-    this.connected = false,
     this.compact = false,
     super.key,
   });
@@ -487,7 +485,7 @@ class RoomHeaderTitle extends StatelessWidget {
   final String title, language;
   final int? count;
   final String? status;
-  final bool demo, connected, compact;
+  final bool compact;
 
   static double toolbarHeight(BuildContext context, {bool compact = false}) {
     final scaler = MediaQuery.textScalerOf(context);
@@ -521,23 +519,13 @@ class RoomHeaderTitle extends StatelessWidget {
         (usesCupertinoRoomControls(context)
             ? _cupertinoRoomNeedsTitleRow(context)
             : SadaLayout.stacksForLargeText(context));
-    final visibleTitle = compact
-        ? [if (demo) context.l.demoPreview else ?status, title].join(' · ')
-        : title;
-    final inlineCount =
-        status == null &&
-            MediaQuery.sizeOf(context).width < SadaBreakpoints.extraCompact
-        ? count
-        : null;
-    final metadata = [
-      if (demo) context.l.demoPreview,
-      languageLabel(context, language),
-      if (status case final label?)
-        label
-      else if (count case final total? when inlineCount == null)
-        context.l.roomAttendance(total),
-    ].join(' · ');
+    final visibleTitle = compact && status != null ? '$title · $status' : title;
     final colors = context.colors;
+    final metadataStyle = context.text.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+      fontSize: _roomHeaderMetadataSize,
+    );
+    final visibleCount = status == null ? count : null;
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -548,7 +536,7 @@ class RoomHeaderTitle extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            label: compact && !demo ? title : visibleTitle,
+            label: title,
             excludeSemantics: true,
             child: Text(
               visibleTitle,
@@ -567,21 +555,33 @@ class RoomHeaderTitle extends StatelessWidget {
             Row(
               spacing: Space.xs,
               children: [
-                if (connected && !demo)
-                  Icon(Icons.sensors, size: 14, color: colors.primary),
                 Flexible(
                   child: Text(
-                    metadata,
+                    languageLabel(context, language),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.text.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      fontSize: _roomHeaderMetadataSize,
-                    ),
+                    style: metadataStyle,
                   ),
                 ),
-                if (inlineCount case final total?)
+                if (status != null || visibleCount != null)
+                  ExcludeSemantics(child: Text('·', style: metadataStyle)),
+                if (status case final label?)
+                  Flexible(
+                    flex: 2,
+                    child: Text(
+                      label,
+                      key: const ValueKey('room-header-status'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: metadataStyle?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  )
+                else if (visibleCount case final total?)
                   Semantics(
+                    key: const ValueKey('room-header-attendance'),
                     label: context.l.roomAttendance(total),
                     excludeSemantics: true,
                     child: Row(
@@ -596,10 +596,7 @@ class RoomHeaderTitle extends StatelessWidget {
                         Text(
                           MaterialLocalizations.of(context)
                               .formatDecimal(total),
-                          style: context.text.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                            fontSize: _roomHeaderMetadataSize,
-                          ),
+                          style: metadataStyle,
                         ),
                       ],
                     ),

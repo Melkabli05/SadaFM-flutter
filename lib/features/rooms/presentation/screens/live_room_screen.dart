@@ -753,7 +753,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                           : joined != null
                           ? joined.speakers.length + joined.audienceCount
                           : room.count,
-                      connected: isHere && voice.connected && voice.fresh,
                       status: connectionLabel,
                       compact: tightKeyboard,
                     ),

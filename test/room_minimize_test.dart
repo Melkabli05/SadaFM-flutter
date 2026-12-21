@@ -40,6 +40,16 @@ class _ConnectedVoice extends LiveVoice {
   @override
   bool get connected => online;
 
+  bool retrying = false;
+  @override
+  bool get reconnecting => retrying;
+
+  void setReconnecting(bool value) {
+    retrying = value;
+    fresh = online && !value;
+    notifyListeners();
+  }
+
   void setOnline(bool value) {
     online = value;
     fresh = value;
@@ -340,11 +350,23 @@ void main() {
     );
     await tester.enterText(composer, 'Keep my draft');
     final controller = tester.widget<TextField>(composer).controller;
+    final header = find.byType(AppBar);
+    final attendance = find.byKey(const ValueKey('room-header-attendance'));
+    final status = find.byKey(const ValueKey('room-header-status'));
+    final barHeight = tester.getSize(header).height;
+    expect(attendance, findsOneWidget);
+    voice.setReconnecting(true);
+    await tester.pumpAndSettle();
+    expect(tester.widget<Text>(status).data, 'Reconnecting…');
+    expect(attendance, findsNothing);
+    expect(tester.getSize(header).height, barHeight);
+    expect(find.byKey(const ValueKey('room-recovery-status')), findsNothing);
+    voice.setReconnecting(false);
     voice.setOnline(false);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('room-recovery-status')), findsOneWidget);
-    expect(find.text('French · Audio disconnected'), findsOneWidget);
-    expect(find.text('French · 1 participant'), findsNothing);
+    expect(tester.widget<Text>(status).data, 'Audio disconnected');
+    expect(attendance, findsNothing);
     expect(find.byType(RoomComments), findsOneWidget);
     expect(tester.widget<TextField>(composer).controller, same(controller));
     expect(controller!.text, 'Keep my draft');
@@ -697,10 +719,7 @@ void main() {
       await tester.tapAt(const Offset(2, 300));
       await tester.pumpAndSettle();
       expect(
-        find.descendant(
-          of: header,
-          matching: find.text('French · 1 participant', findRichText: true),
-        ),
+        find.descendant(of: header, matching: find.text('French')),
         findsOneWidget,
       );
       expect(

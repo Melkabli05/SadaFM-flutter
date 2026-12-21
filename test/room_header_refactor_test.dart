@@ -31,7 +31,14 @@ void main() {
       await tester.enterText(field, 'My room draft');
       tester.view.viewInsets = const FakeViewPadding(bottom: 250);
       await tester.pumpAndSettle();
-      expect(find.text('Demo preview · Solo warm-up'), findsOneWidget);
+      expect(find.text('Solo warm-up'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.textContaining('Demo preview'),
+        ),
+        findsNothing,
+      );
       final appBar = tester.widget<AppBar>(find.byType(AppBar));
       expect(appBar.toolbarHeight, lessThan(48));
       expect(find.byKey(const ValueKey('preview-host-menu')), findsNothing);
