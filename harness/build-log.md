@@ -986,3 +986,8 @@ Matched both owner-profile references: identity with saved country and language 
 - One Ocean pill tracks drag displacement directly and settles from its released position using the Flutter Material Expressive Default Spatial spring. The route and hit targets remain still while scrubbing. Off-dock motion cancels and springs back even after re-entry; a short flick can advance one tab without wrapping. RTL mirrors movement, and reduced motion snaps only after selection.
 - Scoped Flutter navigation, room banner, restoration and preview checks exercised both simulated drag frames and release/return geometry, including large-text fallback and Reduce Motion. Changed-file formatting, analyzer, widget capture, diff and source-boundary checks passed.
 - Captures show the real offline demo before, during, and after a swipe. No physical-device motion or native rebuild was verified.
+
+## 2026-12-21 · One continuous tab glide
+
+- Replaced the tab spring and independent label-width timings with one bounded 220 ms ease-out. The pill, label space and Chats' Create slot move together without overshoot. Interruptions start at the last displayed position, not the previous destination. Drag movement is still direct; release selects once and cancellation glides back. Reduce Motion snaps all final geometry.
+- Added frame-sampled checks for monotonic motion, synchronized width, retargeting and continuity when entering Chats. Scoped verification also covers Arabic and French, large text, narrow/wide and landscape layouts, room-banner interactions and route restoration. Captured the actual offline demo before, during and after entering Chats. No physical device or new native build was used.

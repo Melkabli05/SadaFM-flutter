@@ -10,6 +10,7 @@ void main() {
     bool rtl = false,
     double scale = 1,
     bool reduceMotion = false,
+    bool hideCreateOnThird = false,
   }) => MaterialApp(
     theme: SadaTheme.dark,
     home: Builder(
@@ -23,6 +24,7 @@ void main() {
           child: Scaffold(
             bottomNavigationBar: _NavFixture(
               rtl: rtl,
+              hideCreateOnThird: hideCreateOnThird,
               onSelect: select,
               onCreate: create,
             ),
@@ -54,9 +56,14 @@ void main() {
     expect(tester.getSize(fab), const Size(56, 56));
     expect(tester.getSize(destination(2)).width, greaterThanOrEqualTo(48));
 
+    final pill = find.byKey(const ValueKey('sada-nav-selection-pill'));
     await tester.tap(destination(1));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
+    final interrupted = tester.getRect(pill);
     await tester.tap(destination(3));
+    await tester.pump();
+    expect(tester.getRect(pill), interrupted);
     await tester.pumpAndSettle();
 
     expect(selected, [1, 3]);
@@ -99,6 +106,72 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('pill and label width ease on one clock without overshoot', (
+    tester,
+  ) async {
+    viewport(tester, 440);
+    await tester.pumpWidget(app(select: (_) {}, create: () {}));
+    final pill = find.byKey(const ValueKey('sada-nav-selection-pill'));
+    final target = find.byKey(const ValueKey('sada-nav-destination-2'));
+    final startLeft = tester.getRect(pill).left;
+    final startWidth = tester.getSize(target).width;
+    await tester.tap(target);
+    await tester.pump();
+    expect(tester.getRect(pill).left, closeTo(startLeft, .1));
+    expect(tester.getSize(target).width, closeTo(startWidth, .1));
+
+    final frames = <(double, double)>[];
+    for (var i = 0; i < 16; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      frames.add((tester.getRect(pill).left, tester.getSize(target).width));
+    }
+    await tester.pumpAndSettle();
+    final endLeft = tester.getRect(pill).left;
+    final endWidth = tester.getSize(target).width;
+    var prior = startLeft;
+    for (final (left, width) in frames) {
+      expect(left, greaterThanOrEqualTo(prior - .01));
+      expect(left, lessThanOrEqualTo(endLeft + .01));
+      expect(
+        (width - startWidth) / (endWidth - startWidth),
+        closeTo((left - startLeft) / (endLeft - startLeft), .02),
+      );
+      prior = left;
+    }
+  });
+
+  testWidgets('Chats can hide Create without snapping the pill or dock', (
+    tester,
+  ) async {
+    viewport(tester, 440);
+    await tester.pumpWidget(
+      app(select: (_) {}, create: () {}, hideCreateOnThird: true),
+    );
+    final dock = find.byKey(const ValueKey('sada-nav-capsule'));
+    final pill = find.byKey(const ValueKey('sada-nav-selection-pill'));
+    final target = find.byKey(const ValueKey('sada-nav-destination-2'));
+    final create = find.byKey(const ValueKey('sada-nav-create'));
+    final startDock = tester.getRect(dock);
+    final startPill = tester.getRect(pill);
+    await tester.tap(target);
+    await tester.pump();
+    expect(tester.getRect(dock), startDock);
+    expect(tester.getRect(pill), startPill);
+    expect(create.hitTestable(), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 45));
+    final duringDock = tester.getSize(dock).width;
+    final duringPill = tester.getCenter(pill).dx;
+    await tester.pumpAndSettle();
+    expect(duringDock, greaterThan(startDock.width));
+    expect(duringDock, lessThan(tester.getSize(dock).width));
+    expect(duringPill, greaterThan(startPill.center.dx));
+    expect(duringPill, lessThan(tester.getCenter(pill).dx));
+    expect(create, findsNothing);
+    expect(tester.getCenter(pill).dx, closeTo(tester.getCenter(target).dx, .1));
+    expect(tester.takeException(), isNull);
+  });
 
   for (final (rtl, reduceMotion) in [
     (false, false),
@@ -199,7 +272,7 @@ void main() {
     );
   }
 
-  testWidgets('off-dock drag springs back even if the pointer re-enters', (
+  testWidgets('off-dock drag glides back even if the pointer re-enters', (
     tester,
   ) async {
     viewport(tester, 440);
@@ -348,8 +421,10 @@ class _NavFixture extends StatefulWidget {
     required this.rtl,
     required this.onSelect,
     required this.onCreate,
+    required this.hideCreateOnThird,
   });
   final bool rtl;
+  final bool hideCreateOnThird;
   final ValueChanged<int> onSelect;
   final VoidCallback onCreate;
 
@@ -367,6 +442,7 @@ class _NavFixtureState extends State<_NavFixture> {
         : ['Rooms', 'People', 'Alerts', 'Profile'];
     return SadaExpressiveNavigation(
       selectedIndex: index,
+      showCreate: !widget.hideCreateOnThird || index != 2,
       destinations: [
         for (var i = 0; i < names.length; i++)
           (

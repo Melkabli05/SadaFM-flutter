@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show DragStartBehavior;
-import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart' show HapticFeedback;
 
@@ -149,82 +148,96 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation>
 
   final _capsuleKey = GlobalKey();
   final _tabKeys = <int, GlobalKey>{};
-  late final _pill = AnimationController.unbounded(
-    vsync: this,
-    value: widget.selectedIndex.toDouble(),
+  late final _glide = AnimationController(vsync: this, value: 1);
+  final _dragPosition = ValueNotifier<double?>(null);
+  late int _toIndex = selectedIndex;
+  late bool _toCreate = showCreate;
+  late double _fromPill = _toIndex.toDouble();
+  late double _fromCreate = _toCreate ? 1 : 0;
+  late List<double> _fromLabels = List.generate(
+    destinations.length,
+    (i) => i == _toIndex ? 1 : 0,
   );
+
   int? _previewIndex;
   var _dragOrigin = Offset.zero;
   var _dragDx = 0.0;
   var _pillAtTouch = 0.0;
   var _dragging = false;
-  ({int index, double velocity})? _released;
+  int? _releasedIndex;
 
   double get _direction =>
       Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+
+  double _blend(double from, double to) => from + (to - from) * _glide.value;
+  double _labelAt(int i) => _blend(_fromLabels[i], i == _toIndex ? 1 : 0);
+  double get _pillPosition =>
+      _dragPosition.value ?? _blend(_fromPill, _toIndex.toDouble());
+  double get _createFraction => _blend(_fromCreate, _toCreate ? 1 : 0);
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (SadaMotion.shouldReduceMotion(context)) {
-      _pill.value = selectedIndex.toDouble();
+      _dragPosition.value = null;
+      _glide.value = 1;
     }
   }
 
   @override
   void didUpdateWidget(covariant SadaExpressiveNavigation oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedIndex != selectedIndex) {
-      final release = _released;
-      _released = null;
+    if (oldWidget.selectedIndex != selectedIndex ||
+        oldWidget.showCreate != showCreate) {
+      _releasedIndex = null;
       _dragging = false;
       _previewIndex = null;
-      _settlePill(
-        velocity: release?.index == selectedIndex ? release!.velocity : 0,
-      );
+      _settle();
     } else if (oldWidget.capsuleTucked != capsuleTucked && _dragging) {
       _dragging = false;
       _previewIndex = null;
-      _settlePill();
+      _settle();
     }
   }
 
-  void _settlePill({double velocity = 0}) {
-    final target = selectedIndex.toDouble();
-    final offset = target - _pill.value;
-    if (SadaMotion.shouldReduceMotion(context) || offset.abs() < .001) {
-      _pill.value = target;
+  void _settle() {
+    // Snapshot what's actually on screen. A new tap or a cancelled drag
+    // resumes from that frame, never from a previous animation's endpoint.
+    _fromPill = _pillPosition;
+    _fromCreate = _createFraction;
+    _fromLabels = List.generate(destinations.length, _labelAt);
+    _toIndex = selectedIndex;
+    _toCreate = showCreate;
+    _dragPosition.value = null;
+    final duration = SadaMotion.duration(
+      context,
+      SadaExpressiveNavigation._selectionDuration,
+    );
+    if (duration == Duration.zero) {
+      _glide.value = 1;
       return;
     }
-    _pill.animateWith(
-      SpringSimulation(
-        Springs.expressiveDefaultSpatial,
-        _pill.value,
-        target,
-        velocity * offset <= 0 ? 0 : velocity.clamp(-6, 6),
-        snapToEnd: true,
-        tolerance: const Tolerance(distance: .002, velocity: .02),
-      ),
-    );
+    _glide.value = 0;
+    _glide.animateTo(1, duration: duration, curve: SadaMotion.spatialCurve);
   }
 
   @override
   void dispose() {
-    _pill.dispose();
+    _dragPosition.dispose();
+    _glide.dispose();
     super.dispose();
   }
 
-  void _commitSelection(int index, {double velocity = 0}) {
-    if (index == selectedIndex || _released?.index == index) return;
-    final release = (index: index, velocity: velocity);
-    _released = release;
+  void _commitSelection(int index) {
+    if (index == selectedIndex || _releasedIndex == index) return;
+    _releasedIndex = index;
     HapticFeedback.selectionClick();
     widget.onSelect(index);
     // Selection belongs to the router. If it doesn't change, return to its tab.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _released != release) return;
-      _released = null;
-      if (!_dragging) _settlePill();
+      if (!mounted || _releasedIndex != index) return;
+      _releasedIndex = null;
+      if (!_dragging) _settle();
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
@@ -251,8 +264,8 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation>
   void _onDragStart(DragStartDetails details) {
     final box = _capsuleKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
-    _pill.stop();
-    _pillAtTouch = _pill.value;
+    _glide.stop();
+    _pillAtTouch = _pillPosition;
     _dragOrigin = details.localPosition;
     _dragDx = 0;
     setState(() {
@@ -282,7 +295,7 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation>
       return;
     }
     if (stride != null && !SadaMotion.shouldReduceMotion(context)) {
-      _pill.value = (_pillAtTouch + delta.dx * _direction / stride)
+      _dragPosition.value = (_pillAtTouch + delta.dx * _direction / stride)
           .clamp(0, destinations.length - 1)
           .toDouble();
     }
@@ -300,10 +313,10 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation>
   void _onDragCancel() {
     if (!_dragging) return;
     _clearDrag();
-    _settlePill();
+    _settle();
   }
 
-  void _onDragEnd(DragEndDetails details, double? stride) {
+  void _onDragEnd(DragEndDetails details) {
     if (!_dragging) return;
     final deliberate = _dragDx.abs() >= SadaExpressiveNavigation._minCommitDrag;
     final vx = (details.primaryVelocity ?? 0) * _direction;
@@ -317,9 +330,9 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation>
     }
     _clearDrag();
     if (deliberate && target != null && target != selectedIndex) {
-      _commitSelection(target, velocity: stride == null ? 0 : vx / stride);
+      _commitSelection(target);
     } else {
-      _settlePill();
+      _settle();
     }
   }
 
@@ -411,9 +424,7 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation>
                     onHorizontalDragUpdate: scrub
                         ? (details) => _onDragUpdate(details, stride)
                         : null,
-                    onHorizontalDragEnd: scrub
-                        ? (details) => _onDragEnd(details, stride)
-                        : null,
+                    onHorizontalDragEnd: scrub ? _onDragEnd : null,
                     onHorizontalDragCancel: scrub ? _onDragCancel : null,
                     child: child,
                   ),
@@ -452,16 +463,13 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation>
               builder: (context, bounds) {
                 final innerPadding = Space.xs * 2;
                 final fullWidth = bounds.maxWidth - innerPadding;
-                final inlineWidth =
-                    fullWidth -
-                    (showCreate
-                        ? SadaExpressiveNavigation.createExtent + Space.sm
-                        : 0);
+                const createSlot =
+                    SadaExpressiveNavigation.createExtent + Space.sm;
+                // Keep the layout mode stable while the Create slot expands.
                 final inline =
-                    (inlineWidth - extra) / destinations.length >=
-                    Space.xxxl + Space.xs;
-                final usable = inline ? inlineWidth : fullWidth;
-                final base = (usable - extra) / destinations.length;
+                    (fullWidth - createSlot - extra) / destinations.length >=
+                    Space.xxxxl + Space.xs;
+                final base = (fullWidth - extra) / destinations.length;
                 final fallback =
                     base < Space.xxxl + Space.xs ||
                     SadaLayout.stacksForLargeText(context, at: 14);
@@ -567,115 +575,126 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation>
                     ],
                   );
                 }
-                final capsule = Material(
-                  key: const ValueKey('sada-nav-capsule'),
-                  color: context.colors.surfaceContainer,
-                  shape: SadaShapes.pill,
-                  child: Padding(
-                    padding: const EdgeInsets.all(Space.xs),
-                    child: Stack(
-                      clipBehavior: Clip.hardEdge,
-                      children: [
-                        PositionedDirectional(
-                          start: 0,
-                          width: base + extra - 0.01,
-                          top: 0,
-                          bottom: 0,
-                          child: IgnorePointer(
-                            child: AnimatedBuilder(
-                              animation: _pill,
-                              builder: (context, child) => Transform.translate(
-                                offset: Offset(
-                                  _pill.value.clamp(
-                                        0,
-                                        destinations.length - 1,
-                                      ) *
-                                      (base - 0.01) *
-                                      _direction,
-                                  0,
-                                ),
-                                child: child,
-                              ),
-                              child: AnimatedScale(
-                                scale: _dragging && !reduceMotion ? 0.96 : 1,
-                                duration: SadaMotion.duration(
-                                  context,
-                                  SadaMotion.fast,
-                                ),
-                                curve: SadaMotion.spatialCurve,
-                                child: DecoratedBox(
-                                  key: const ValueKey(
-                                    'sada-nav-selection-pill',
+                return AnimatedBuilder(
+                  animation: _glide,
+                  builder: (context, _) {
+                    final createFraction = _createFraction;
+                    final usable =
+                        fullWidth - (inline ? createSlot * createFraction : 0);
+                    final cell = (usable - extra) / destinations.length - 0.01;
+                    final capsule = wrapCapsule(
+                      Material(
+                        key: const ValueKey('sada-nav-capsule'),
+                        color: context.colors.surfaceContainer,
+                        shape: SadaShapes.pill,
+                        child: Padding(
+                          padding: const EdgeInsets.all(Space.xs),
+                          child: Stack(
+                            clipBehavior: Clip.hardEdge,
+                            children: [
+                              PositionedDirectional(
+                                start: 0,
+                                width: cell + extra,
+                                top: 0,
+                                bottom: 0,
+                                child: IgnorePointer(
+                                  child: ValueListenableBuilder<double?>(
+                                    valueListenable: _dragPosition,
+                                    builder: (context, _, child) =>
+                                        Transform.translate(
+                                          offset: Offset(
+                                            _pillPosition * cell * _direction,
+                                            0,
+                                          ),
+                                          child: child,
+                                        ),
+                                    child: DecoratedBox(
+                                      key: const ValueKey(
+                                        'sada-nav-selection-pill',
+                                      ),
+                                      decoration: ShapeDecoration(
+                                        shape: SadaShapes.pill,
+                                        color: context.colors.primaryContainer,
+                                      ),
+                                    ),
                                   ),
-                                  decoration: ShapeDecoration(
-                                    shape: SadaShapes.pill,
-                                    color: context.colors.primaryContainer,
+                                ),
+                              ),
+                              _tabBar(
+                                Row(
+                                  children: [
+                                    for (
+                                      var i = 0;
+                                      i < destinations.length;
+                                      i++
+                                    )
+                                      SizedBox(
+                                        width: cell + extra * _labelAt(i),
+                                        child: _destination(
+                                          context,
+                                          i,
+                                          slidingPill: true,
+                                          labelWidth: extra,
+                                          labelProgress: _labelAt(i),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      stride: cell,
+                    );
+                    // Collapsing the slot is part of the same glide. The
+                    // independent button is never scaled or partially tappable.
+                    final createAvailable = showCreate && createFraction == 1;
+                    final slot = createFraction == 0
+                        ? const SizedBox.shrink()
+                        : ClipRect(
+                            child: Align(
+                              alignment: inline
+                                  ? AlignmentDirectional.centerStart
+                                  : AlignmentDirectional.topEnd,
+                              widthFactor: inline ? createFraction : 1,
+                              heightFactor: inline ? 1 : createFraction,
+                              child: Padding(
+                                padding: inline
+                                    ? const EdgeInsetsDirectional.only(
+                                        start: Space.sm,
+                                      )
+                                    : const EdgeInsets.only(top: Space.xs),
+                                child: ExcludeSemantics(
+                                  excluding: !createAvailable,
+                                  child: ExcludeFocus(
+                                    excluding: !createAvailable,
+                                    child: IgnorePointer(
+                                      ignoring: !createAvailable,
+                                      child: Opacity(
+                                        opacity: createFraction,
+                                        child: create,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                        _tabBar(
-                          Row(
-                            children: [
-                              for (var i = 0; i < destinations.length; i++)
-                                TweenAnimationBuilder<double>(
-                                  key: ValueKey(
-                                    'sada-nav-motion-$i-$reduceMotion',
-                                  ),
-                                  duration: SadaMotion.duration(
-                                    context,
-                                    SadaExpressiveNavigation._selectionDuration,
-                                  ),
-                                  curve: SadaMotion.spatialCurve,
-                                  tween: Tween(
-                                    begin: i == selectedIndex ? 1.0 : 0.0,
-                                    end: i == selectedIndex ? 1.0 : 0.0,
-                                  ),
-                                  builder: (context, progress, _) => SizedBox(
-                                    width: base + extra * progress - 0.01,
-                                    child: _destination(
-                                      context,
-                                      i,
-                                      slidingPill: true,
-                                      labelWidth: extra,
-                                      labelProgress: progress,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-                if (!showCreate) {
-                  return wrapCapsule(capsule, stride: base - 0.01);
-                }
-                if (!inline) {
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      wrapCapsule(capsule, stride: base - 0.01),
-                      if (showCreate) ...[
-                        const SizedBox(height: Space.xs),
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: create,
-                        ),
-                      ],
-                    ],
-                  );
-                }
-                return Row(
-                  children: [
-                    Expanded(child: wrapCapsule(capsule, stride: base - 0.01)),
-                    const SizedBox(width: Space.xs * 2),
-                    create,
-                  ],
+                          );
+                    if (inline) {
+                      return Row(
+                        children: [
+                          Expanded(child: capsule),
+                          slot,
+                        ],
+                      );
+                    }
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [capsule, slot],
+                    );
+                  },
                 );
               },
             ),
