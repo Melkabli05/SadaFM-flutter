@@ -158,8 +158,9 @@ class _CompactStageSummary extends StatelessWidget {
     listenable: voice.participantListenable(speaker.id) ?? voice,
     builder: (context, _) {
       final name = speaker.name ?? context.l.participant;
-      final speaking = voice.participantIsSpeaking(speaker.id) == true;
       final muted = voice.participantIsMuted(speaker.id);
+      final speaking =
+          muted != true && voice.participantIsSpeaking(speaker.id) == true;
       final role = speaker.id == room.hostId
           ? context.l.host
           : room.moderators.contains(speaker.id)
@@ -203,23 +204,9 @@ class _CompactStageSummary extends StatelessWidget {
             child: ExcludeSemantics(
               child: Row(
                 children: [
-                  AnimatedContainer(
-                    duration: SadaMotion.duration(context, SadaMotion.fast),
-                    curve: SadaMotion.effectsCurve,
-                    width: 44,
-                    height: 44,
-                    padding: const EdgeInsets.all(Space.xxs),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: speaking
-                          ? Border.all(
-                              color: SadaAccent.positive
-                                  .colors(context.colors)
-                                  .ink,
-                              width: 2,
-                            )
-                          : null,
-                    ),
+                  _SpeakingRing(
+                    key: ValueKey('room-speaking-ring-${speaker.id}'),
+                    speaking: speaking,
                     child: PersonAvatar(
                       name,
                       radius: 20,
@@ -308,7 +295,9 @@ class _StagePreview extends StatelessWidget {
           listenable: voice.participantListenable(speaker.id) ?? voice,
           builder: (context, _) {
             final name = speaker.name ?? context.l.participant;
-            final speaking = voice.participantIsSpeaking(speaker.id) == true;
+            final speaking =
+                voice.participantIsMuted(speaker.id) != true &&
+                voice.participantIsSpeaking(speaker.id) == true;
             final turn = room.activityTurnUserId == speaker.id;
             return IconButton(
               key: ValueKey('room-compact-speaker-${speaker.id}'),
@@ -332,11 +321,15 @@ class _StagePreview extends StatelessWidget {
                       ? context.colors.onTertiaryContainer
                       : SadaAccent.positive.colors(context.colors).onContainer,
                 ),
-                child: PersonAvatar(
-                  name,
-                  radius: 15,
-                  imageUrl: speaker.avatarUrl,
-                  imageOrigin: imageOrigin,
+                child: _SpeakingRing(
+                  key: ValueKey('room-speaking-ring-${speaker.id}'),
+                  speaking: speaking,
+                  child: PersonAvatar(
+                    name,
+                    radius: 15,
+                    imageUrl: speaker.avatarUrl,
+                    imageOrigin: imageOrigin,
+                  ),
                 ),
               ),
               onPressed: () => showRoomParticipantQuickSheet(
@@ -377,8 +370,10 @@ class _StageParticipant extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: voice.participantListenable(speaker.id) ?? voice,
     builder: (context, _) {
-      final speaking = voice.participantIsSpeaking(speaker.id) == true;
       final microphoneMuted = voice.participantIsMuted(speaker.id);
+      final speaking =
+          microphoneMuted != true &&
+          voice.participantIsSpeaking(speaker.id) == true;
       final role = _roleLabel(context);
       final status = speaking
           ? context.l.speaking
@@ -388,7 +383,6 @@ class _StageParticipant extends StatelessWidget {
           ? context.l.micOff
           : context.l.micOn;
       final name = speaker.name ?? context.l.participant;
-      final avatarSize = avatarRadius * 2;
       final hasTurn = speaker.id == room.activityTurnUserId;
       final turn = hasTurn
           ? (speaker.id == currentUserId
@@ -424,23 +418,9 @@ class _StageParticipant extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      AnimatedContainer(
-                        duration: SadaMotion.duration(context, SadaMotion.fast),
-                        curve: SadaMotion.effectsCurve,
-                        width: avatarSize + Space.xs,
-                        height: avatarSize + Space.xs,
-                        padding: const EdgeInsets.all(Space.xxs),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: speaking
-                              ? Border.all(
-                                  color: SadaAccent.positive
-                                      .colors(context.colors)
-                                      .ink,
-                                  width: 2,
-                                )
-                              : null,
-                        ),
+                      _SpeakingRing(
+                        key: ValueKey('room-speaking-ring-${speaker.id}'),
+                        speaking: speaking,
                         child: PersonAvatar(
                           name,
                           radius: avatarRadius,
@@ -508,5 +488,34 @@ class _StageParticipant extends StatelessWidget {
     if (speaker.id == room.hostId) return context.l.host;
     if (room.moderators.contains(speaker.id)) return context.l.moderatorRole;
     return null;
+  }
+}
+
+/// Keep avatar geometry steady on every audio update. Paint a single state
+/// transition rather than looping while the participant is speaking.
+class _SpeakingRing extends StatelessWidget {
+  const _SpeakingRing({required this.speaking, required this.child, super.key});
+
+  final bool speaking;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = SadaAccent.positive.colors(context.colors);
+    return AnimatedContainer(
+      duration: SadaMotion.duration(
+        context,
+        speaking ? SadaMotion.fast : SadaMotion.standard,
+      ),
+      curve: SadaMotion.effectsCurve,
+      foregroundDecoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: speaking ? accent.ink : accent.ink.withValues(alpha: 0),
+          width: Space.xxs,
+        ),
+      ),
+      child: Padding(padding: const EdgeInsets.all(Space.xxs), child: child),
+    );
   }
 }

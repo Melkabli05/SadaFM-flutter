@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart' show HapticFeedback;
 
@@ -116,6 +117,22 @@ class SadaExpressiveNavigation extends StatefulWidget {
   static const createShape = RoundedRectangleBorder(
     borderRadius: BorderRadius.all(Radius.circular(SadaRadii.textField)),
   );
+  static ButtonStyle createButtonStyle(BuildContext context) {
+    final reduceMotion = SadaMotion.shouldReduceMotion(context);
+    return IconButton.styleFrom(
+      fixedSize: const Size.square(createExtent),
+      backgroundColor: context.colors.primary,
+      foregroundColor: context.colors.onPrimary,
+      animationDuration: reduceMotion ? Duration.zero : SadaMotion.fast,
+    ).copyWith(
+      shape: WidgetStateProperty.resolveWith(
+        (states) => !reduceMotion && states.contains(WidgetState.pressed)
+            ? SadaShapes.large
+            : createShape,
+      ),
+    );
+  }
+
   static const _pressDuration = Duration(milliseconds: 80);
   static const _selectionDuration = Duration(milliseconds: 220);
   static const _minCommitDrag = 12.0;
@@ -129,6 +146,7 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
   static const _flickVelocity = 300.0;
 
   final _capsuleKey = GlobalKey();
+  final _tabKeys = <int, GlobalKey>{};
   int? _previewIndex;
   double _dragStartX = 0;
   double _dragStartY = 0;
@@ -142,13 +160,23 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
     widget.onSelect(index);
   }
 
-  int? _indexAtLocalDx(double dx, double width) {
-    final count = widget.destinations.length;
-    if (count == 0 || width <= 0) return null;
-    final ratio = (dx / width).clamp(0.0, 0.9999);
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final visualIndex = (ratio * count).floor();
-    return isRtl ? (count - 1 - visualIndex) : visualIndex;
+  int? _indexAtLocalDx(double dx, RenderBox capsule) {
+    final x = dx.clamp(0, capsule.size.width - 0.01);
+    int? nearest;
+    var nearestDistance = double.infinity;
+    for (var index = 0; index < destinations.length; index++) {
+      final tile = _tabKeys[index]?.currentContext?.findRenderObject();
+      if (tile is! RenderBox || !tile.hasSize) continue;
+      final left = tile.localToGlobal(Offset.zero, ancestor: capsule).dx;
+      final right = left + tile.size.width;
+      if (x >= left && x < right) return index;
+      final distance = math.min((x - left).abs(), (x - right).abs());
+      if (distance < nearestDistance) {
+        nearest = index;
+        nearestDistance = distance;
+      }
+    }
+    return nearest;
   }
 
   void _onDragStart(DragStartDetails details) {
@@ -159,7 +187,7 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
     _dragTotalDx = 0;
     _dragTotalDy = 0;
     _dragCancelled = false;
-    final index = _indexAtLocalDx(details.localPosition.dx, box.size.width);
+    final index = _indexAtLocalDx(details.localPosition.dx, box);
     if (_previewIndex != index) {
       setState(() => _previewIndex = index);
     }
@@ -187,8 +215,8 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
       }
       return;
     }
-    _dragCancelled = false;
-    final index = _indexAtLocalDx(pos.dx, box.size.width);
+    if (_dragCancelled) return;
+    final index = _indexAtLocalDx(pos.dx, box);
     if (_previewIndex != index) {
       setState(() => _previewIndex = index);
     }
@@ -301,7 +329,7 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
         ? Curves.easeInCubic
         : SadaMotion.spatialCurve;
 
-    Widget wrapCapsule(Widget child) => Focus(
+    Widget wrapCapsule(Widget child, {bool scrub = true}) => Focus(
       canRequestFocus: false,
       skipTraversal: true,
       onFocusChange: onCapsuleFocusChanged,
@@ -322,10 +350,11 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
               child: GestureDetector(
                 key: _capsuleKey,
                 behavior: HitTestBehavior.translucent,
-                onHorizontalDragStart: _onDragStart,
-                onHorizontalDragUpdate: _onDragUpdate,
-                onHorizontalDragEnd: _onDragEnd,
-                onHorizontalDragCancel: _onDragCancel,
+                dragStartBehavior: DragStartBehavior.down,
+                onHorizontalDragStart: scrub ? _onDragStart : null,
+                onHorizontalDragUpdate: scrub ? _onDragUpdate : null,
+                onHorizontalDragEnd: scrub ? _onDragEnd : null,
+                onHorizontalDragCancel: scrub ? _onDragCancel : null,
                 child: child,
               ),
             ),
@@ -341,11 +370,7 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
         tooltip: createLabel,
         onPressed: onCreate,
         icon: const Icon(Icons.add, size: 28),
-        style: IconButton.styleFrom(
-          shape: SadaExpressiveNavigation.createShape,
-          backgroundColor: context.colors.primary,
-          foregroundColor: context.colors.onPrimary,
-        ),
+        style: SadaExpressiveNavigation.createButtonStyle(context),
       ),
     );
     final labelStyle = context.text.labelLarge;
@@ -427,10 +452,12 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
                                 Row(
                                   key: const ValueKey('sada-nav-short'),
                                   children: [
-                                    for (var i = 0; i < destinations.length; i++)
-                                      Expanded(
-                                        child: _destination(context, i),
-                                      ),
+                                    for (
+                                      var i = 0;
+                                      i < destinations.length;
+                                      i++
+                                    )
+                                      Expanded(child: _destination(context, i)),
                                   ],
                                 ),
                               ),
@@ -468,6 +495,7 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
                             ),
                           ),
                         ),
+                        scrub: false,
                       ),
                       if (showCreate) ...[
                         const SizedBox(height: Space.xs),
@@ -485,33 +513,62 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
                   shape: SadaShapes.pill,
                   child: Padding(
                     padding: const EdgeInsets.all(Space.xs),
-                    child: _tabBar(
-                      Row(
-                        children: [
-                          for (var i = 0; i < destinations.length; i++)
-                            TweenAnimationBuilder<double>(
-                              key: ValueKey('sada-nav-motion-$i'),
-                              duration: SadaMotion.duration(
-                                context,
-                                SadaExpressiveNavigation._selectionDuration,
-                              ),
-                              curve: SadaMotion.spatialCurve,
-                              tween: Tween(
-                                begin: i == selectedIndex ? 1.0 : 0.0,
-                                end: i == selectedIndex ? 1.0 : 0.0,
-                              ),
-                              builder: (context, progress, _) => SizedBox(
-                                width: base + extra * progress - 0.01,
-                                child: _destination(
-                                  context,
-                                  i,
-                                  labelWidth: extra,
-                                  labelProgress: progress,
-                                ),
+                    child: Stack(
+                      clipBehavior: Clip.hardEdge,
+                      children: [
+                        AnimatedPositionedDirectional(
+                          key: ValueKey(reduceMotion),
+                          duration: SadaMotion.duration(
+                            context,
+                            SadaExpressiveNavigation._selectionDuration,
+                          ),
+                          curve: SadaMotion.spatialCurve,
+                          start: selectedIndex * (base - 0.01),
+                          width: base + extra - 0.01,
+                          top: 0,
+                          bottom: 0,
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              key: const ValueKey('sada-nav-selection-pill'),
+                              decoration: ShapeDecoration(
+                                shape: SadaShapes.pill,
+                                color: context.colors.primaryContainer,
                               ),
                             ),
-                        ],
-                      ),
+                          ),
+                        ),
+                        _tabBar(
+                          Row(
+                            children: [
+                              for (var i = 0; i < destinations.length; i++)
+                                TweenAnimationBuilder<double>(
+                                  key: ValueKey(
+                                    'sada-nav-motion-$i-$reduceMotion',
+                                  ),
+                                  duration: SadaMotion.duration(
+                                    context,
+                                    SadaExpressiveNavigation._selectionDuration,
+                                  ),
+                                  curve: SadaMotion.spatialCurve,
+                                  tween: Tween(
+                                    begin: i == selectedIndex ? 1.0 : 0.0,
+                                    end: i == selectedIndex ? 1.0 : 0.0,
+                                  ),
+                                  builder: (context, progress, _) => SizedBox(
+                                    width: base + extra * progress - 0.01,
+                                    child: _destination(
+                                      context,
+                                      i,
+                                      slidingPill: true,
+                                      labelWidth: extra,
+                                      labelProgress: progress,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );
@@ -558,9 +615,12 @@ class _SadaExpressiveNavigationState extends State<SadaExpressiveNavigation> {
     BuildContext context,
     int index, {
     bool labeled = false,
+    bool slidingPill = false,
     double labelProgress = 0,
     double labelWidth = 0,
   }) => _NavDestinationTile(
+    key: _tabKeys.putIfAbsent(index, GlobalKey.new),
+    slidingPill: slidingPill,
     index: index,
     destination: destinations[index],
     selected: index == selectedIndex,
@@ -580,8 +640,10 @@ class _NavDestinationTile extends StatefulWidget {
     required this.onSelect,
     this.previewed = false,
     this.labeled = false,
+    this.slidingPill = false,
     this.labelProgress = 0,
     this.labelWidth = 0,
+    super.key,
   });
 
   final int index;
@@ -591,6 +653,7 @@ class _NavDestinationTile extends StatefulWidget {
   final bool previewed;
   final ValueChanged<int> onSelect;
   final bool labeled;
+  final bool slidingPill;
   final double labelProgress;
   final double labelWidth;
 
@@ -661,6 +724,12 @@ class _NavDestinationTileState extends State<_NavDestinationTile> {
       child: iconWidget,
     );
 
+    // Keep glyphs intact during the slide. Only reveal text once even the
+    // widest label fits; the last gutter of width is the fade range.
+    final labelOpacity =
+        (1 - (1 - widget.labelProgress) * widget.labelWidth / (Space.xs * 2))
+            .clamp(0, 1)
+            .toDouble();
     final content = widget.labeled
         ? Padding(
             padding: const EdgeInsets.all(Space.xs),
@@ -687,7 +756,7 @@ class _NavDestinationTileState extends State<_NavDestinationTile> {
                         minWidth: widget.labelWidth,
                         maxWidth: widget.labelWidth,
                         child: Opacity(
-                          opacity: widget.labelProgress.clamp(0, 1).toDouble(),
+                          opacity: labelOpacity,
                           child: Align(
                             alignment: AlignmentDirectional.centerStart,
                             child: label,
@@ -713,12 +782,11 @@ class _NavDestinationTileState extends State<_NavDestinationTile> {
           child: Stack(
             fit: StackFit.passthrough,
             children: [
-              // Local aqua pill: fades out on old tab, gently expands in on new tab.
-              // Also shows a soft preview highlight when dragging across the capsule.
+              // Fixed-layout fallback uses its own pill; scrubbing only previews.
               Positioned.fill(
                 child: IgnorePointer(
                   child: AnimatedOpacity(
-                    opacity: selected
+                    opacity: selected && !widget.slidingPill
                         ? 1.0
                         : widget.previewed
                         ? 0.45

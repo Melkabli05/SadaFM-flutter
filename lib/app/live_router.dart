@@ -352,12 +352,7 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
                           onPressed: _creating || voice.busy
                               ? null
                               : () => _startRoom(c, voice),
-                          style: IconButton.styleFrom(
-                            fixedSize: const Size.square(
-                              SadaExpressiveNavigation.createExtent,
-                            ),
-                            shape: SadaExpressiveNavigation.createShape,
-                          ),
+                          style: SadaExpressiveNavigation.createButtonStyle(c),
                           icon: const Icon(Icons.add),
                         ),
                       ),

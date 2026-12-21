@@ -966,3 +966,10 @@ Matched both owner-profile references: identity with saved country and language 
 
 - Center the check and “Saved in demo. Nothing was sent.” together above the composer. Wrapped text is centered; pre-send and signed-in status placement are unchanged.
 - Flutter 3.50.3: `flutter test --no-pub test/demo_people_parity_test.dart test/live_dm_test.dart` passed (21 tests); analyzer, changed-file formatting, source boundaries and diff checks passed. Verified alignment in a 390 dp widget capture of the actual offline route; no device build.
+
+## 2026-12-21 · Tactile navigation and live speaking cues
+
+- One Ocean selection pill slides to the committed tab in the shared compact dock. Labels fade only while they fit, one-row swipe previews the actual rendered tab and commits once on release, and off-bar drags cancel. The 56 dp Create action keeps its target fixed while its corners respond to press. The app preserves navigation state and uses existing SadaMotion; no custom physics package, decorative loops, or palette changes.
+- Stage avatar rings now fade using LiveKit speaking state, without resizing or looping. Muted participants do not show as speaking. Reduce Motion applies final tab geometry and a static speaking ring immediately; the demo does not simulate speaking.
+- Flutter 3.50.3: analyzer, changed-file Dart format, source boundaries, and diff checks passed. Navigation, stage, scroll-tuck, restoration and preview tests: 27 passed. Full suite: 403 passed; five unrelated failures were reproduced on the unchanged parent. The combined verification script stops on 14 untouched files with existing formatter differences.
+- Captured the actual offline demo dock mid-transition, settled and pressed, plus the real stage widget with a fixture speaking event. No physical device or live audio session was used.

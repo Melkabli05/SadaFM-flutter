@@ -67,14 +67,23 @@ JoinedRoom _room({int extraSpeakers = 0}) => JoinedRoom.fromJson({
 class _SpeakingVoice extends LiveVoice {
   _SpeakingVoice(super.api);
 
+  bool speaking = true;
+  bool muted = false;
+
+  void updateAudio({required bool speaking, bool muted = false}) {
+    this.speaking = speaking;
+    this.muted = muted;
+    notifyListeners();
+  }
+
   @override
   Listenable? participantListenable(String userId) => this;
 
   @override
-  bool? participantIsSpeaking(String userId) => true;
+  bool? participantIsSpeaking(String userId) => speaking;
 
   @override
-  bool? participantIsMuted(String userId) => false;
+  bool? participantIsMuted(String userId) => muted;
 }
 
 void main() {
@@ -118,6 +127,79 @@ void main() {
       semantics.dispose();
     },
   );
+
+  for (final (compact, reduceMotion) in [(false, false), (true, true)]) {
+    testWidgets(
+      'speaking ring follows audio: compact=$compact reduce=$reduceMotion',
+      (tester) async {
+        final voice = _SpeakingVoice(
+          RoomApi(
+            ApiClient(
+              origin: Uri.https('rooms.test'),
+              client: MockClient(
+                (_) async => throw StateError('Unexpected call'),
+              ),
+              accessToken: () async => 'token',
+            ),
+          ),
+        )..speaking = false;
+        addTearDown(voice.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: SadaTheme.dark,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(disableAnimations: reduceMotion),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: StageSpeakers(
+                voice: voice,
+                room: _room(),
+                currentUserId: 'listener',
+                compact: compact,
+              ),
+            ),
+          ),
+        );
+
+        final ring = find.byKey(const ValueKey('room-speaking-ring-host'));
+        final paint = find
+            .descendant(
+              of: ring,
+              matching: find.byWidgetPredicate(
+                (widget) =>
+                    widget is DecoratedBox &&
+                    widget.position == DecorationPosition.foreground,
+              ),
+            )
+            .first;
+        double alpha() =>
+            ((tester.widget<DecoratedBox>(paint).decoration as BoxDecoration)
+                        .border!
+                    as Border)
+                .top
+                .color
+                .a;
+
+        final bounds = tester.getRect(ring);
+        expect(alpha(), 0);
+        voice.updateAudio(speaking: true);
+        await tester.pump();
+        expect(alpha(), reduceMotion ? 1 : 0);
+        await tester.pumpAndSettle();
+        expect(alpha(), 1);
+        expect(tester.getRect(ring), bounds);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        voice.updateAudio(speaking: true, muted: true); // Stale speaking event.
+        await tester.pumpAndSettle();
+        expect(alpha(), 0);
+        expect(tester.getRect(ring), bounds);
+      },
+    );
+  }
 
   testWidgets('stage participants are light and open a quick profile', (
     tester,

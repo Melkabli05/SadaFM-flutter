@@ -99,6 +99,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                     leading: IconButton.filled(
                       tooltip: context.l.createRoom,
                       onPressed: create,
+                      style: SadaExpressiveNavigation.createButtonStyle(
+                        context,
+                      ),
                       icon: const Icon(Icons.add),
                     ),
                     destinations: [

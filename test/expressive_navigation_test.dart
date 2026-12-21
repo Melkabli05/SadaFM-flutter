@@ -100,6 +100,64 @@ void main() {
     },
   );
 
+  for (final (rtl, reduceMotion) in [
+    (false, false),
+    (true, false),
+    (false, true),
+  ]) {
+    testWidgets(
+      'selection pill travels or snaps: RTL=$rtl reduce=$reduceMotion',
+      (tester) async {
+        viewport(tester, 440);
+        await tester.pumpWidget(
+          app(
+            select: (_) {},
+            create: () {},
+            rtl: rtl,
+            reduceMotion: reduceMotion,
+          ),
+        );
+        final pill = find.byKey(const ValueKey('sada-nav-selection-pill'));
+        final target = find.byKey(const ValueKey('sada-nav-destination-2'));
+        final start = tester.getCenter(pill).dx;
+        await tester.tap(target);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 45));
+        final during = tester.getCenter(pill).dx;
+        await tester.pumpAndSettle();
+        final end = tester.getCenter(pill).dx;
+        expect(end, closeTo(tester.getCenter(target).dx, 0.1));
+        if (reduceMotion) {
+          expect(during, end);
+        } else {
+          expect(during, rtl ? lessThan(start) : greaterThan(start));
+          expect(during, rtl ? greaterThan(end) : lessThan(end));
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('Create changes shape on press without moving its target', (
+    tester,
+  ) async {
+    viewport(tester, 400);
+    var created = 0;
+    await tester.pumpWidget(app(select: (_) {}, create: () => created++));
+    final create = find.byKey(const ValueKey('sada-nav-create'));
+    final rect = tester.getRect(create);
+    final style = tester.widget<IconButton>(create).style!;
+    expect(style.shape!.resolve({}), SadaExpressiveNavigation.createShape);
+    expect(style.shape!.resolve({WidgetState.pressed}), SadaShapes.large);
+    final down = await tester.startGesture(rect.center);
+    await tester.pump(SadaMotion.fast);
+    expect(tester.getRect(create), rect);
+    expect(created, 0);
+    await down.cancel();
+    await tester.pumpAndSettle();
+    expect(created, 0);
+  });
+
   testWidgets('re-tapping the selected tab does not call onSelect', (
     tester,
   ) async {
@@ -111,39 +169,40 @@ void main() {
     expect(selected, isEmpty);
   });
 
-  testWidgets('horizontal capsule drag commits on release and cancels off-bar', (
-    tester,
-  ) async {
-    viewport(tester, 400);
-    final selected = <int>[];
-    await tester.pumpWidget(app(select: selected.add, create: () {}));
-    final capsule = find.byKey(const ValueKey('sada-nav-capsule'));
-    final rect = tester.getRect(capsule);
+  testWidgets(
+    'horizontal capsule drag commits on release and cancels off-bar',
+    (tester) async {
+      viewport(tester, 400);
+      final selected = <int>[];
+      await tester.pumpWidget(app(select: selected.add, create: () {}));
+      final capsule = find.byKey(const ValueKey('sada-nav-capsule'));
+      final rect = tester.getRect(capsule);
 
-    // Drag vertically off the bar -> cancels without switching.
-    final cancelGesture = await tester.startGesture(
-      Offset(rect.left + 40, rect.center.dy),
-    );
-    await cancelGesture.moveBy(const Offset(40, -90));
-    await tester.pump();
-    await cancelGesture.up();
-    await tester.pumpAndSettle();
-    expect(selected, isEmpty);
+      // Drag vertically off the bar -> cancels without switching.
+      final cancelGesture = await tester.startGesture(
+        Offset(rect.left + 40, rect.center.dy),
+      );
+      await cancelGesture.moveBy(const Offset(40, -90));
+      await tester.pump();
+      await cancelGesture.up();
+      await tester.pumpAndSettle();
+      expect(selected, isEmpty);
 
-    // Deliberate horizontal drag from tab 0 to the far right -> commits last tab.
-    final dragGesture = await tester.startGesture(
-      Offset(rect.left + 30, rect.center.dy),
-    );
-    await dragGesture.moveBy(const Offset(60, 0));
-    await tester.pump();
-    await dragGesture.moveTo(Offset(rect.right - 25, rect.center.dy));
-    await tester.pump();
-    // Should NOT commit until release.
-    expect(selected, isEmpty);
-    await dragGesture.up();
-    await tester.pumpAndSettle();
-    expect(selected, [3]);
-  });
+      // Deliberate horizontal drag from tab 0 to the far right -> commits last tab.
+      final dragGesture = await tester.startGesture(
+        Offset(rect.left + 30, rect.center.dy),
+      );
+      await dragGesture.moveBy(const Offset(60, 0));
+      await tester.pump();
+      await dragGesture.moveTo(Offset(rect.right - 25, rect.center.dy));
+      await tester.pump();
+      // Should NOT commit until release.
+      expect(selected, isEmpty);
+      await dragGesture.up();
+      await tester.pumpAndSettle();
+      expect(selected, [3]);
+    },
+  );
 
   testWidgets('quick flick moves one adjacent tab and never wraps', (
     tester,
@@ -153,13 +212,26 @@ void main() {
     await tester.pumpWidget(app(select: selected.add, create: () {}));
     final tab0 = find.byKey(const ValueKey('sada-nav-destination-0'));
 
+    // Use real frame-spaced samples. The generic fling helper packs 50
+    // samples into a short path, below the SDK's minimum tracked fling span.
+    Future<void> flick(double step) async {
+      final gesture = await tester.startGesture(tester.getCenter(tab0));
+      for (var i = 1; i <= 4; i++) {
+        await gesture.moveBy(
+          Offset(step, 0),
+          timeStamp: Duration(milliseconds: 8 * i),
+        );
+      }
+      await gesture.up(timeStamp: const Duration(milliseconds: 33));
+    }
+
     // At tab 0, flicking left must NOT wrap to tab 3.
-    await tester.fling(tab0, const Offset(-40, 0), 800);
+    await flick(-10);
     await tester.pumpAndSettle();
     expect(selected, isEmpty);
 
-    // Flicking right moves from tab 0 to tab 1.
-    await tester.fling(tab0, const Offset(40, 0), 800);
+    // A genuine fling advances one tab even before crossing the wide pill.
+    await flick(10);
     await tester.pumpAndSettle();
     expect(selected, [1]);
   });
