@@ -109,6 +109,8 @@
   "roomCloseFailed": "The room could not be ended. Check your connection and try again.",
   "followedYou": "followed you",
   "hostedRoom": "hosted a room",
+  "roomMinimize": "Minimize room",
+  "roomLeave": "Leave room",
   "minimize": "Minimize",
   "returnRoom": "Return to room",
   "quiz": "Quick quiz",

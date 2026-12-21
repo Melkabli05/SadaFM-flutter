@@ -222,7 +222,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Travel & culture'), findsOneWidget);
       expect(find.text('On stage · 1/10'), findsOneWidget);
-      await tester.tap(find.byTooltip('Minimize'));
+      await tester.tap(find.byTooltip('Minimize room'));
       await tester.pumpAndSettle();
 
       final bar = find.byKey(const ValueKey('preview-room-return-bar'));
@@ -231,20 +231,20 @@ void main() {
       await tester.tap(inBar(find.byTooltip('Unmute')));
       await tester.pumpAndSettle();
       expect(inBar(find.byTooltip('Mute')), findsOneWidget);
-      expect(find.byTooltip('Minimize'), findsNothing);
+      expect(find.byTooltip('Minimize room'), findsNothing);
 
       await tester.tap(inBar(find.text('Weekend practice')));
       await tester.pumpAndSettle();
       expect(find.text('On stage · 1/10'), findsOneWidget);
-      await tester.tap(find.byTooltip('Minimize'));
+      await tester.tap(find.byTooltip('Minimize room'));
       await tester.pumpAndSettle();
-      await tester.tap(inBar(find.byTooltip('Leave')));
+      await tester.tap(inBar(find.byTooltip('Leave room')));
       await tester.pumpAndSettle();
       expect(find.text('Leave this room?'), findsOneWidget);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(bar, findsOneWidget);
-      await tester.tap(inBar(find.byTooltip('Leave')));
+      await tester.tap(inBar(find.byTooltip('Leave room')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Leave'));
       await tester.pumpAndSettle();
@@ -262,7 +262,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Join room').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Minimize'));
+    await tester.tap(find.byTooltip('Minimize room'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('sada-nav-create')));
     await tester.pumpAndSettle();
@@ -281,7 +281,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(submit.last);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Minimize'), findsOneWidget);
+    expect(find.byTooltip('Minimize room'), findsOneWidget);
     expect(find.text('A new preview room'), findsOneWidget);
     expect(find.text('On stage · 1/8'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -387,7 +387,7 @@ void main() {
     expect(find.textContaining('On stage ·'), findsNothing);
     expect(find.byKey(const ValueKey('live-room-dock')), findsOneWidget);
     expect(find.byTooltip('Mute'), findsOneWidget);
-    expect(find.byTooltip('Leave'), findsOneWidget);
+    expect(find.byTooltip('Leave room'), findsOneWidget);
     final send = find.byTooltip('Send comment');
     expect(tester.getRect(send).bottom, lessThanOrEqualTo(340));
     await tester.tap(send);
@@ -398,7 +398,7 @@ void main() {
     await tester.enterText(input, 'Keep my draft');
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Minimize'));
+    await tester.tap(find.byTooltip('Minimize room'));
     await tester.pumpAndSettle();
     final bar = find.byKey(const ValueKey('preview-room-return-bar'));
     final title = find.descendant(

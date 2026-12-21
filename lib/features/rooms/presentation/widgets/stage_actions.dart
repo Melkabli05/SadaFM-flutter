@@ -81,6 +81,7 @@ class StageActions extends StatelessWidget {
         microphoneOn ||
         (!isListener && canPublish && !room.hostMuted(currentUserId));
     final raised = isListener && room.raised(currentUserId);
+    final micAtRight = !isListener || microphoneOn;
     final canReturnToAudience = !isListener && room.role == 'SPEAKER';
     final floatingWidthWithReturn =
         SadaExpressiveToolbar.primaryExtent * 2 +
@@ -268,23 +269,41 @@ class StageActions extends StatelessWidget {
                   padding: const EdgeInsets.all(Space.xs),
                   child: inline
                       ? Row(
+                          textDirection: micAtRight ? TextDirection.ltr : null,
                           children: [
-                            primary,
+                            if (micAtRight) ...actions else primary,
                             const SizedBox(width: Space.xs),
                             Expanded(child: entry),
                             const SizedBox(width: Space.xs),
-                            ...actions,
+                            if (micAtRight) primary else ...actions,
                           ],
                         )
                       : Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             entry,
-                            Wrap(
-                              alignment: WrapAlignment.center,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [primary, ...actions],
-                            ),
+                            if (micAtRight)
+                              Row(
+                                textDirection: TextDirection.ltr,
+                                spacing: Space.sm,
+                                children: [
+                                  Expanded(
+                                    child: Wrap(
+                                      textDirection: TextDirection.ltr,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: actions,
+                                    ),
+                                  ),
+                                  primary,
+                                ],
+                              )
+                            else
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [primary, ...actions],
+                              ),
                           ],
                         ),
                 ),
@@ -295,6 +314,7 @@ class StageActions extends StatelessWidget {
           SadaExpressiveToolbar(
             key: const ValueKey('room-floating-toolbar'),
             compact: compact,
+            pinPrimaryRight: micAtRight,
             primary: participation(),
             actions: [
               if (returnShortcut) returnToAudience,

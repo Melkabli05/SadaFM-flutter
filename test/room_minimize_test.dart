@@ -912,7 +912,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(LiveRoomScreen), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Minimize'));
+      await tester.tap(find.byTooltip('Minimize room'));
       await tester.pumpAndSettle();
 
       expect(router.routeInformationProvider.value.uri.path, '/rooms');

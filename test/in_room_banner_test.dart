@@ -303,7 +303,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Join room').first);
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Minimize'));
+      await tester.tap(find.byTooltip('Minimize room'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
       await tester.pumpAndSettle();
@@ -329,8 +329,8 @@ void main() {
       await tester.tap(find.descendant(of: preview, matching: _return));
       await tester.pumpAndSettle();
       expect(preview, findsNothing);
-      expect(find.byTooltip('Minimize'), findsOneWidget);
-      await tester.tap(find.byTooltip('Minimize'));
+      expect(find.byTooltip('Minimize room'), findsOneWidget);
+      await tester.tap(find.byTooltip('Minimize room'));
       await tester.pumpAndSettle();
       expect(preview, findsOneWidget);
       expect(find.text('Draft'), findsOneWidget);

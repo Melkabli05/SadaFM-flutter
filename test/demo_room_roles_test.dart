@@ -107,7 +107,7 @@ void main() {
     expect(find.text('Host'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Leave'));
+    await tester.tap(find.byTooltip('Leave room'));
     await tester.pumpAndSettle();
     expect(find.text('End room for everyone'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
@@ -141,10 +141,19 @@ void main() {
       expect(tester.getSize(join).shortestSide, greaterThanOrEqualTo(48));
       await tester.tap(join);
       await tester.pumpAndSettle();
-      final controller = container.read(roomSessionProvider.notifier);
       expect(container.read(roomSessionProvider).onStage, isTrue);
       expect(container.read(roomSessionProvider).muted, isTrue);
-      controller.toggleMic();
+      final mic = find.byTooltip('Unmute');
+      final audience = find.byTooltip('Back to audience');
+      expect(mic.hitTestable(), findsOneWidget);
+      expect(
+        tester.getCenter(mic).dx - tester.getCenter(audience).dx,
+        greaterThan(120),
+      );
+      await tester.tap(mic);
+      await tester.pumpAndSettle();
+      expect(container.read(roomSessionProvider).onStage, isTrue);
+      expect(container.read(roomSessionProvider).muted, isFalse);
       final field = find.byKey(
         const ValueKey('preview-room-comment-arabic-topic'),
       );

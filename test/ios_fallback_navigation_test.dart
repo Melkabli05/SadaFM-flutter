@@ -24,7 +24,7 @@ void main() {
     await tester.ensureVisible(join);
     await tester.tap(join);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Minimize'));
+    await tester.tap(find.byTooltip('Minimize room'));
     await tester.pumpAndSettle();
     final player = find.byKey(const ValueKey('room-player-surface'));
     expect(player, findsOneWidget);

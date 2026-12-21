@@ -96,15 +96,15 @@ class RoomHeaderButton extends StatelessWidget {
     final l = context.l;
     final (label, icon) = switch (kind) {
       RoomHeaderAction.minimize => (
-        l.minimize,
-        Icons.keyboard_arrow_down_rounded,
+        l.roomMinimize,
+        Icons.vertical_align_bottom_rounded,
       ),
       RoomHeaderAction.invite => (l.inviteSomeone, Icons.group_add_outlined),
       RoomHeaderAction.standings => (
         l.roomStandings,
         Icons.leaderboard_outlined,
       ),
-      RoomHeaderAction.leave => (l.leave, Icons.call_end_rounded),
+      RoomHeaderAction.leave => (l.roomLeave, Icons.logout_rounded),
     };
     final pressShape = SadaShapes.press(context, rest: SadaShapes.pill);
     final duration = SadaMotion.duration(context, SadaMotion.fast);

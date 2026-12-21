@@ -263,6 +263,56 @@ void main() {
     },
   );
 
+  for (final (width, compact, language) in [
+    (390.0, false, 'en'),
+    (320.0, false, 'ar'),
+    (320.0, true, 'ar'),
+    (650.0, false, 'en'),
+  ]) {
+    testWidgets(
+      'speaker mic is pinned right at $width ($language, compact $compact)',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 800);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final actions = <String>[];
+        await tester.pumpWidget(
+          _dock(
+            _room(seated: true),
+            withComposer: true,
+            compact: compact,
+            locale: Locale(language),
+            textScale: language == 'ar' ? 2 : 1,
+            onAction: actions.add,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final dock = find.byKey(const ValueKey('room-composer-dock'));
+        final mic = find.byKey(const ValueKey('room-participation'));
+        final back = find.byKey(const ValueKey('room-return-to-audience'));
+        expect(mic.hitTestable(), findsOneWidget);
+        expect(
+          tester.getRect(dock).right - tester.getRect(mic).right,
+          lessThanOrEqualTo(10),
+        );
+        if (compact) {
+          expect(back, findsNothing);
+        } else {
+          expect(back.hitTestable(), findsOneWidget);
+          expect(
+            tester.getCenter(mic).dx - tester.getCenter(back).dx,
+            greaterThan(120),
+          );
+        }
+        await tester.tap(mic);
+        expect(actions, ['microphone']);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('mute remains available until an open microphone is off', (
     tester,
   ) async {

@@ -7,7 +7,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_c
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 
 /// Single Ocean-toned capsule dock for mobile live voice rooms (< 768px):
-/// - Start: icon-only mic toggle (speakers) or Raise hand / Join stage (listeners)
+/// - Listeners use the leading participation action; speakers mute on the right.
 /// - Middle: lighter inset message field with tools that fit the available width
 /// - End: one slot that shows **Games** on empty draft and **Send** with text
 ///   (keeping keyboard focus on direct Send tap)
@@ -291,10 +291,13 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
               ),
               padding: const EdgeInsets.all(2),
               child: Row(
+                // Anchor the two seat actions on opposite physical edges.
+                // Child text and the composer's accessories keep their locale.
+                textDirection: widget.onStage ? TextDirection.ltr : null,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 spacing: 3,
                 children: [
-                  if (widget.showStartAction) startAction,
+                  if (widget.showStartAction && !widget.onStage) startAction,
                   if (widget.onReturnToAudience case final onReturn?)
                     RoomReturnToAudienceButton(onPressed: onReturn),
                   Expanded(
@@ -390,6 +393,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                       ),
                     ),
                   if (widget.keyboardOpen) const RoomHideKeyboardButton(),
+                  if (widget.showStartAction && widget.onStage) startAction,
                 ],
               ),
             );

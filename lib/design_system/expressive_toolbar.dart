@@ -10,6 +10,7 @@ class SadaExpressiveToolbar extends StatelessWidget {
     required this.trailingAction,
     this.compact = false,
     this.fillWidth = true,
+    this.pinPrimaryRight = false,
     super.key,
   });
 
@@ -21,9 +22,18 @@ class SadaExpressiveToolbar extends StatelessWidget {
   final Widget trailingAction;
   final bool compact;
   final bool fillWidth;
+  final bool pinPrimaryRight;
 
   @override
   Widget build(BuildContext context) {
+    final primaryControl = SizedBox.square(
+      dimension: primaryExtent,
+      child: primary,
+    );
+    final actionControls = [
+      for (final action in actions)
+        SizedBox.square(dimension: actionExtent, child: action),
+    ];
     final capsule = Material(
       color: Theme.of(context).colorScheme.surfaceContainer,
       shape: SadaShapes.pill,
@@ -32,15 +42,27 @@ class SadaExpressiveToolbar extends StatelessWidget {
           horizontal: Space.xs,
           vertical: compact ? 0 : Space.xs,
         ),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            SizedBox.square(dimension: primaryExtent, child: primary),
-            for (final action in actions)
-              SizedBox.square(dimension: actionExtent, child: action),
-          ],
-        ),
+        child: pinPrimaryRight
+            ? Row(
+                textDirection: TextDirection.ltr,
+                mainAxisSize: fillWidth ? MainAxisSize.max : MainAxisSize.min,
+                children: [
+                  Flexible(
+                    fit: fillWidth ? FlexFit.tight : FlexFit.loose,
+                    child: Wrap(
+                      textDirection: TextDirection.ltr,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: actionControls,
+                    ),
+                  ),
+                  primaryControl,
+                ],
+              )
+            : Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [primaryControl, ...actionControls],
+              ),
       ),
     );
     final exit = SizedBox.square(
@@ -63,15 +85,20 @@ class SadaExpressiveToolbar extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: Space.sm,
                 runSpacing: Space.xs,
-                children: [capsule, exit],
+                textDirection: pinPrimaryRight ? TextDirection.ltr : null,
+                children: pinPrimaryRight ? [exit, capsule] : [capsule, exit],
               );
             }
             return Row(
               mainAxisSize: fillWidth ? MainAxisSize.max : MainAxisSize.min,
+              textDirection: pinPrimaryRight ? TextDirection.ltr : null,
               children: [
+                if (pinPrimaryRight) ...[exit, const SizedBox(width: Space.sm)],
                 if (fillWidth) Expanded(child: capsule) else capsule,
-                const SizedBox(width: Space.sm),
-                exit,
+                if (!pinPrimaryRight) ...[
+                  const SizedBox(width: Space.sm),
+                  exit,
+                ],
               ],
             );
           },

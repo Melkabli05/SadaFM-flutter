@@ -1322,3 +1322,9 @@ The compact index shows the active theme and app language, supports retry, and w
 - 53 focused Flutter tests passed across role layouts, live stage-seat release with a mocked server snapshot, comment drafts, keyboard, narrow RTL and demo fallback. Scoped analysis, structure, formatter and diff checks passed. The older broad preview widget test still fails on the absent expand-speakers control on both parent and changed source, before the stage action; two actual Flutter demo captures passed separately. No physical-device run or server changes.
 
 - Stage icon follow-up: the same outlined up/down pair now represents joining the stage (including accepting an invitation) and returning to the audience in the live dock, demo dock, and fallback menus. Headphones still mark listeners; Send, Mic and Leave room retain their own icons. No change to permissions, labels, layout or room behavior. 39 focused tests passed, including exact icon assertions on both room paths. Scoped Dart analysis, formatting and structure checks passed.
+
+### Distinct speaker and room controls · 2026-12-21
+
+- In live rooms and the demo, speakers use a right-edge mic. Back to audience sits across the composer or action row, with the existing More fallback during compact live editing. The anchored mic remains on the physical right in Arabic RTL; the editor and its tools retain their normal text direction. Host/guest permissions, room exit confirmation and backend operations are unchanged.
+- The header uses a dock/down glyph for Minimize room and a door arrow for Leave room, with explicit English, French and Arabic labels. Join stage, Back to audience, and the mic keep their own meanings.
+- Focused coverage includes phone and wide layouts, physical right placement in RTL and with the keyboard, voice-only taps and stage-only exit, and header callbacks. Scoped analysis, formatting and structure checks passed. No physical-device verification.

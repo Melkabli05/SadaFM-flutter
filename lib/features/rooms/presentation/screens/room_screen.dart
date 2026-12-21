@@ -725,6 +725,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     if (isWide) {
       final ocean = SadaAccent.ocean.colors(context.colors);
       final isLive = session.onStage && !session.muted;
+      final mic = RoomParticipationButton(
+        label: isLive ? context.l.mute : context.l.unmute,
+        icon: isLive ? Icons.mic : Icons.mic_off_outlined,
+        onPressed: controller.toggleMic,
+        toggled: isLive,
+        onAccentSurface: true,
+      );
       return Scaffold(
         appBar: tightKeyboard ? null : header,
         body: SafeArea(
@@ -742,91 +749,99 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           horizontal: Space.md,
                           vertical: Space.sm,
                         ),
-                        child: Wrap(
-                          spacing: Space.sm,
-                          runSpacing: Space.xs,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (stageAction != null)
-                              SizedBox(
-                                height: Space.xxxxl,
-                                width: session.invited || !session.hasSeat
-                                    ? null
-                                    : Space.xxxxl,
-                                child: RoomParticipationButton(
-                                  label: stageAction.label,
-                                  icon: stageAction.icon,
-                                  onPressed: stageAction.press,
-                                  attention: session.invited,
-                                  prominent:
-                                      !session.invited && session.hasSeat,
-                                  showLabel:
-                                      session.invited || !session.hasSeat,
-                                  onAccentSurface: true,
+                        child: Builder(
+                          builder: (context) {
+                            final controls = Wrap(
+                              textDirection: session.onStage
+                                  ? TextDirection.ltr
+                                  : null,
+                              spacing: Space.sm,
+                              runSpacing: Space.xs,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (stageAction != null)
+                                  SizedBox(
+                                    height: Space.xxxxl,
+                                    width: session.invited || !session.hasSeat
+                                        ? null
+                                        : Space.xxxxl,
+                                    child: RoomParticipationButton(
+                                      label: stageAction.label,
+                                      icon: stageAction.icon,
+                                      onPressed: stageAction.press,
+                                      attention: session.invited,
+                                      prominent:
+                                          !session.invited && session.hasSeat,
+                                      showLabel:
+                                          session.invited || !session.hasSeat,
+                                      onAccentSurface: true,
+                                    ),
+                                  )
+                                else if (!session.onStage)
+                                  FilledButton.icon(
+                                    onPressed: controller.raiseHand,
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size.square(48),
+                                      backgroundColor:
+                                          context.colors.surfaceContainerLowest,
+                                      foregroundColor: context.colors.onSurface,
+                                    ),
+                                    icon: Icon(
+                                      session.handRaised
+                                          ? Icons.back_hand
+                                          : Icons.back_hand_outlined,
+                                    ),
+                                    label: Text(
+                                      session.handRaised
+                                          ? context.l.cancelHand
+                                          : context.l.raiseHand,
+                                    ),
+                                  ),
+                                if (returnToAudience != null)
+                                  RoomReturnToAudienceButton(
+                                    onPressed: returnToAudience,
+                                  ),
+                                if (session.invited)
+                                  TextButton(
+                                    onPressed: controller.declineInvite,
+                                    child: Text(context.l.decline),
+                                  ),
+                                if (canHost)
+                                  OutlinedButton.icon(
+                                    onPressed: chooseActivity,
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.sports_esports_outlined,
+                                    ),
+                                    label: Text(context.l.activities),
+                                  ),
+                                OutlinedButton.icon(
+                                  onPressed: _showRoomReactions,
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(48, 48),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.sentiment_satisfied_alt_outlined,
+                                  ),
+                                  label: Text(context.l.reactToRoom),
                                 ),
-                              )
-                            else
-                              FilledButton.icon(
-                                onPressed: session.onStage
-                                    ? controller.toggleMic
-                                    : controller.raiseHand,
-                                style: FilledButton.styleFrom(
-                                  minimumSize: const Size(48, 48),
-                                  backgroundColor: isLive
-                                      ? ocean.ink
-                                      : context.colors.surfaceContainerLowest,
-                                  foregroundColor: isLive
-                                      ? context.colors.onPrimary
-                                      : context.colors.onSurface,
+                              ],
+                            );
+                            if (!session.onStage) return controls;
+                            return Row(
+                              textDirection: TextDirection.ltr,
+                              spacing: Space.sm,
+                              children: [
+                                Expanded(child: controls),
+                                SizedBox.square(
+                                  dimension: Space.xxxxl,
+                                  child: mic,
                                 ),
-                                icon: Icon(
-                                  session.onStage
-                                      ? (session.muted
-                                            ? Icons.mic_off_outlined
-                                            : Icons.mic)
-                                      : (session.handRaised
-                                            ? Icons.back_hand
-                                            : Icons.back_hand_outlined),
-                                ),
-                                label: Text(
-                                  session.onStage
-                                      ? (session.muted
-                                            ? context.l.unmute
-                                            : context.l.mute)
-                                      : (session.handRaised
-                                            ? context.l.cancelHand
-                                            : context.l.raiseHand),
-                                ),
-                              ),
-                            if (returnToAudience != null)
-                              RoomReturnToAudienceButton(
-                                onPressed: returnToAudience,
-                              ),
-                            if (session.invited)
-                              TextButton(
-                                onPressed: controller.declineInvite,
-                                child: Text(context.l.decline),
-                              ),
-                            if (canHost)
-                              OutlinedButton.icon(
-                                onPressed: chooseActivity,
-                                style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(48, 48),
-                                ),
-                                icon: const Icon(Icons.sports_esports_outlined),
-                                label: Text(context.l.activities),
-                              ),
-                            OutlinedButton.icon(
-                              onPressed: _showRoomReactions,
-                              style: OutlinedButton.styleFrom(
-                                minimumSize: const Size(48, 48),
-                              ),
-                              icon: const Icon(
-                                Icons.sentiment_satisfied_alt_outlined,
-                              ),
-                              label: Text(context.l.reactToRoom),
-                            ),
-                          ],
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ),

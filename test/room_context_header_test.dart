@@ -97,8 +97,8 @@ void main() {
 
       final appBar = find.byType(AppBar);
       expect(tester.widget<AppBar>(appBar).toolbarHeight, 56);
-      final minimize = find.byTooltip('Minimize');
-      final leave = find.byTooltip('Leave');
+      final minimize = find.byTooltip('Minimize room');
+      final leave = find.byTooltip('Leave room');
       expect(tester.getSize(minimize).width, greaterThanOrEqualTo(48));
       expect(tester.getSize(leave).width, greaterThanOrEqualTo(48));
       final semantics = tester.ensureSemantics();
@@ -209,8 +209,8 @@ void main() {
       ),
     );
     expect(find.byIcon(Icons.group_add_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.call_end_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.logout_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.vertical_align_bottom_rounded), findsOneWidget);
     expect(find.text('Invite'), findsNothing);
     await tester.tap(find.byTooltip('Invite someone'));
     expect(invites, 1);

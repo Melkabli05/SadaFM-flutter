@@ -107,6 +107,8 @@
   "roomCloseFailed": "تعذر إنهاء الغرفة. تحقق من اتصالك وحاول مجددًا.",
   "followedYou": "تابعك",
   "hostedRoom": "استضاف غرفة",
+  "roomMinimize": "تصغير الغرفة",
+  "roomLeave": "مغادرة الغرفة",
   "minimize": "تصغير",
   "returnRoom": "العودة إلى الغرفة",
   "quiz": "اختبار سريع",
