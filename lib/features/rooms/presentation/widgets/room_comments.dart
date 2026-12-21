@@ -12,6 +12,7 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/design_system/language_correction_card.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_actions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_composer.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_surface.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_gesture.dart';
@@ -406,7 +407,9 @@ class _RoomCommentsState extends State<RoomComments> {
             key: PageStorageKey('room-comments-${room.room.id}'),
             controller: _scrollController,
             scrollCacheExtent: _commentJump.scrollCacheExtent,
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+            keyboardDismissBehavior: roomCommentKeyboardDismissBehavior(
+              context,
+            ),
             padding: const EdgeInsetsDirectional.fromSTEB(
               Space.xs,
               Space.xs,

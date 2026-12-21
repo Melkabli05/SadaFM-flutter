@@ -1,9 +1,14 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoActionSheet, CupertinoActionSheetAction;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
 class MicroMicInvitePrompt extends StatefulWidget {
   const MicroMicInvitePrompt({required this.voice, super.key});
@@ -128,6 +133,52 @@ class _InviteCardState extends State<_InviteCard> {
     }
   }
 
+  Future<void> _openDetails(String? inviter) async {
+    final voice = widget.voice;
+    final id = voice.roomId;
+    final invitation = widget.invite;
+    final inviteId = invitation.id;
+    final cupertino = usesCupertinoRoomControls(context);
+    final answer = await showRoomSessionSheet<bool>(
+      context: context,
+      voice: voice,
+      cupertinoBarrierLabel: cupertino ? context.l.close : null,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => ListenableBuilder(
+        listenable: voice,
+        builder: (context, _) {
+          final seconds = invitation.expiresAt
+              .difference(DateTime.now())
+              .inSeconds
+              .clamp(0, 3600);
+          final current =
+              voice.microMicInvite?.id == inviteId &&
+              voice.joined?.role == 'LISTENER' &&
+              invitation.expiresAt.isAfter(DateTime.now());
+          final canRespond =
+              current && voice.connected && voice.fresh && !voice.busy;
+          return microMicInviteDetails(
+            context,
+            seconds: current ? seconds : null,
+            inviter: inviter,
+            note: invitation.note,
+            canAccept: canRespond,
+            canPass: canRespond,
+          );
+        },
+      ),
+    );
+    if (!mounted ||
+        answer == null ||
+        voice.roomId != id ||
+        voice.joined?.role != 'LISTENER' ||
+        voice.microMicInvite?.id != inviteId) {
+      return;
+    }
+    await _respond(answer);
+  }
+
   int get _seconds =>
       (widget.invite.expiresAt.difference(DateTime.now()).inMilliseconds / 1000)
           .ceil()
@@ -167,10 +218,74 @@ class _InviteCardState extends State<_InviteCard> {
       inviter: inviter,
       note: invite.note,
       joining: _responding == true,
+      onDetails: enabled && voice.joined?.role == 'LISTENER'
+          ? () => _openDetails(inviter)
+          : null,
       onAccept: enabled ? () => _respond(true) : null,
       onPass: enabled ? () => _respond(false) : null,
     );
   }
+}
+
+/// Keeps the tapped details identical to the inline invitation's actions.
+Widget microMicInviteDetails(
+  BuildContext context, {
+  required int? seconds,
+  required bool canAccept,
+  required bool canPass,
+  String? inviter,
+  String? note,
+}) {
+  final l = context.l;
+  final current = seconds != null && seconds > 0;
+  final title = current ? l.microMicInviteTitle : l.microMicInvitationExpired;
+  final description = [
+    if (current && inviter != null) l.microMicInviteFrom(inviter),
+    if (current) l.microMicInviteExpiresIn(seconds),
+    if (current && note != null) note,
+  ].join('\n');
+  if (usesCupertinoRoomControls(context)) {
+    return roomCupertinoSheetTheme(
+      context,
+      heading: title,
+      child: CupertinoActionSheet(
+        title: Text(title),
+        message: description.isEmpty ? null : Text(description),
+        actions: [
+          if (current && canAccept)
+            CupertinoActionSheetAction(
+              isDefaultAction: true,
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(l.acceptMicroMicInvite),
+            ),
+          if (current && canPass)
+            CupertinoActionSheetAction(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l.passMicroMicInvite),
+            ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.close),
+        ),
+      ),
+    );
+  }
+  return SafeArea(
+    top: false,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(Space.md),
+      child: current
+          ? MicroMicInvitationCard(
+              seconds: seconds,
+              inviter: inviter,
+              note: note,
+              onAccept: canAccept ? () => Navigator.pop(context, true) : null,
+              onPass: canPass ? () => Navigator.pop(context, false) : null,
+            )
+          : Text(title),
+    ),
+  );
 }
 
 /// Shared visuals; the live prompt and preview supply their own authority.
@@ -181,6 +296,7 @@ class MicroMicInvitationCard extends StatelessWidget {
     required this.onPass,
     this.inviter,
     this.note,
+    this.onDetails,
     this.joining = false,
     this.compact = false,
     super.key,
@@ -189,7 +305,7 @@ class MicroMicInvitationCard extends StatelessWidget {
   final int seconds;
   final String? inviter, note;
   final bool joining, compact;
-  final VoidCallback? onAccept, onPass;
+  final VoidCallback? onAccept, onPass, onDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -282,6 +398,17 @@ class MicroMicInvitationCard extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
+                if (onDetails != null)
+                  IconButton(
+                    key: const ValueKey('room-micro-mic-invite-details'),
+                    tooltip:
+                        '${context.l.microMicInviteTitle} ${context.l.moreActions}',
+                    onPressed: onDetails,
+                    icon: const Icon(Icons.info_outline),
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size.square(48),
+                    ),
+                  ),
                 TextButton(
                   onPressed: onPass,
                   child: Text(context.l.passMicroMicInvite),

@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoAdaptiveTextSelectionToolbar, CupertinoTextSelectionControls;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,6 +64,82 @@ void main() {
       expect(sends, ['Bonjour\nComment ça va ?']);
       await sendWith(LogicalKeyboardKey.metaLeft);
       expect(sends, ['Bonjour\nComment ça va ?', 'Bonjour\nComment ça va ?']);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'French iOS uses localized Cupertino selection and drag dismissal',
+    (tester) async {
+      final controller = TextEditingController();
+      final focus = FocusNode();
+      final scroll = ScrollController();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      addTearDown(scroll.dispose);
+      const field = ValueKey('ios-field');
+      const feed = ValueKey('ios-feed');
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('fr'),
+          theme: ThemeData(platform: TargetPlatform.iOS),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Column(
+                children: [
+                  Expanded(
+                    child: ListView.builder(
+                      key: feed,
+                      controller: scroll,
+                      keyboardDismissBehavior:
+                          roomCommentKeyboardDismissBehavior(context),
+                      itemCount: 30,
+                      itemBuilder: (_, index) =>
+                          SizedBox(height: 52, child: Text('Comment $index')),
+                    ),
+                  ),
+                  RoomCommentInput(
+                    fieldKey: field,
+                    onSend: null,
+                    controller: controller,
+                    focusNode: focus,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.enterText(find.byKey(field), 'Bonjour tout le monde');
+      controller.selection = const TextSelection(
+        baseOffset: 0,
+        extentOffset: 7,
+      );
+      await tester.pumpAndSettle();
+      final editor = find.byType(EditableText);
+      expect(
+        tester.widget<EditableText>(editor).selectionControls,
+        isA<CupertinoTextSelectionControls>(),
+      );
+      final state = tester.state<EditableTextState>(editor);
+      state.showToolbar();
+      await tester.pumpAndSettle();
+      expect(
+        find.byType(CupertinoAdaptiveTextSelectionToolbar),
+        findsOneWidget,
+      );
+      expect(find.text('Copier'), findsOneWidget);
+      state.hideToolbar();
+
+      scroll.jumpTo(80);
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isTrue);
+      await tester.drag(find.byKey(feed), const Offset(0, -180));
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      expect(scroll.offset, greaterThan(80));
+      expect(controller.text, 'Bonjour tout le monde');
       expect(tester.takeException(), isNull);
     },
   );

@@ -151,6 +151,7 @@ Future<void> showRoomAudienceRoster({
 }) => showRoomSessionSheet<void>(
   context: context,
   voice: voice,
+  adaptiveSheet: true,
   isScrollControlled: true,
   builder: (_) => RoomAudienceSheet(
     voice: voice,

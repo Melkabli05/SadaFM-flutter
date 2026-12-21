@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
 
 import 'dart:async';
@@ -172,6 +173,7 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
     }
 
     return ListView.builder(
+      controller: roomSheetScrollController(context),
       itemCount: visible.length,
       itemBuilder: (context, index) {
         final member = visible[index];

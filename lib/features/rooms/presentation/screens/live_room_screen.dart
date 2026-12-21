@@ -114,8 +114,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     LiveVoice session,
     String myId,
   ) async {
-    final confirmed = await confirmAction(
+    final confirmed = await confirmRoomSessionAction(
       context,
+      session,
       context.l.switchConfirm,
       description: context.l.liveSwitchDetails,
       action: context.l.switchLiveRoom,
@@ -161,8 +162,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
 
   Future<void> _confirmEndRoom(BuildContext context, LiveVoice voice) async {
     final roomId = id;
-    final confirmed = await confirmAction(
+    final confirmed = await confirmRoomSessionAction(
       context,
+      voice,
       context.l.endRoomConfirmationTitle,
       description: context.l.endRoomConfirmationMessage,
       action: context.l.endRoom,
@@ -407,11 +409,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       showRoomSessionSheet<void>(
         context: context,
         voice: voice,
+        adaptiveSheet: true,
         showDragHandle: true,
         isScrollControlled: true,
-        builder: (_) => SafeArea(
+        builder: (context) => SafeArea(
           top: false,
           child: SingleChildScrollView(
+            controller: roomSheetScrollController(context),
             child: ListenableBuilder(
               listenable: voice,
               builder: (context, _) {
@@ -723,10 +727,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               _focus == LiveRoomFocus.conversation,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
-            if (reactionsVisible) {
-              _closeReactions();
-            } else if (keyboardOpen) {
+            if (keyboardOpen) {
               dismissRoomKeyboard();
+            } else if (reactionsVisible) {
+              _closeReactions();
             } else if (_focus != LiveRoomFocus.conversation) {
               _selectFocus(LiveRoomFocus.conversation);
             }

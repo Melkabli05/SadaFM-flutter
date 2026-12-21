@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_rail.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_overflow.dart';
@@ -250,18 +251,17 @@ Future<void> showPreviewRoomRoster(
   DemoRoom room,
   RoomSession session, {
   bool stage = false,
-}) => showModalBottomSheet<void>(
+}) => showRoomContentSheet<void>(
   context: context,
-  useSafeArea: true,
   isScrollControlled: true,
   showDragHandle: true,
   shape: SadaShapes.sheet,
-  sheetAnimationStyle: SadaMotion.controlSheet(context),
   builder: (context) => FractionallySizedBox(
     heightFactor: .82,
     child: SafeArea(
       top: false,
       child: ListView(
+        controller: roomSheetScrollController(context),
         padding: const EdgeInsets.symmetric(horizontal: Space.md),
         children: [
           if (stage)

@@ -652,42 +652,58 @@ Future<bool> confirmAction(
 }) async =>
     await showAdaptiveDialog<bool>(
       context: context,
-      builder: (c) {
-        final platform = Theme.of(c).platform;
-        final isCupertino =
-            platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
-        final cancel = isCupertino
-            ? CupertinoDialogAction(
-                onPressed: () => Navigator.pop(c, false),
-                child: Text(c.l.cancel),
-              )
-            : TextButton(
-                onPressed: () => Navigator.pop(c, false),
-                child: Text(c.l.cancel),
-              );
-        final confirm = isCupertino
-            ? CupertinoDialogAction(
-                isDestructiveAction: isDestructive,
-                onPressed: () => Navigator.pop(c, true),
-                child: Text(action),
-              )
-            : FilledButton(
-                style: isDestructive
-                    ? FilledButton.styleFrom(
-                        backgroundColor: c.colors.error,
-                        foregroundColor: c.colors.onError,
-                      )
-                    : null,
-                onPressed: () => Navigator.pop(c, true),
-                child: Text(action),
-              );
-
-        return AlertDialog.adaptive(
-          icon: icon == null ? null : Icon(icon),
-          title: Text(title),
-          content: description == null ? null : Text(description),
-          actions: [cancel, confirm],
-        );
-      },
+      builder: (context) => actionConfirmationDialog(
+        context,
+        title,
+        description: description,
+        action: action,
+        isDestructive: isDestructive,
+        icon: icon,
+      ),
     ) ??
     false;
+
+Widget actionConfirmationDialog(
+  BuildContext c,
+  String title, {
+  String? description,
+  required String action,
+  bool isDestructive = false,
+  IconData? icon,
+}) {
+  final platform = Theme.of(c).platform;
+  final isCupertino =
+      platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
+  final cancel = isCupertino
+      ? CupertinoDialogAction(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(c.l.cancel),
+        )
+      : TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(c.l.cancel),
+        );
+  final confirm = isCupertino
+      ? CupertinoDialogAction(
+          isDestructiveAction: isDestructive,
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(action),
+        )
+      : FilledButton(
+          style: isDestructive
+              ? FilledButton.styleFrom(
+                  backgroundColor: c.colors.error,
+                  foregroundColor: c.colors.onError,
+                )
+              : null,
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(action),
+        );
+
+  return AlertDialog.adaptive(
+    icon: icon == null ? null : Icon(icon),
+    title: Text(title),
+    content: description == null ? null : Text(description),
+    actions: [cancel, confirm],
+  );
+}

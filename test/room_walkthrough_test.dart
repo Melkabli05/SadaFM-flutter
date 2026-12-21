@@ -302,7 +302,21 @@ void _registerWalkthrough({required bool hostScenario}) {
         tester.getBottomRight(strip).dy,
         lessThan(tester.getTopLeft(field).dy),
       );
-      expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
+      final focus = tester.widget<TextField>(field).focusNode!;
+      expect(focus.hasFocus, isTrue);
+      // Exercise the route-level fallback when Back reaches Flutter while the
+      // IME is still up. Showing reactions must not take precedence.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      expect(strip, findsOneWidget);
+      expect(voice.draft, reply);
+      expect(voice.draftReplyTo?.id, 'original');
+      expect(voice.roomId, 'coffee-room');
+      expect(voice.connected, isTrue);
+      expect(writes.where((path) => path.endsWith('/leave')), isEmpty);
+      expect(find.byType(LiveRoomScreen), findsOneWidget);
+      await tester.enterText(field, reply);
       await tester.tap(find.byKey(const ValueKey('room-reaction-CLAP')));
       await tester.pumpAndSettle();
       expect(selectedReaction, 'CLAP');

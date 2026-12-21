@@ -209,6 +209,7 @@ Future<void> showRoomStageRoster({
 }) => showRoomSessionSheet<void>(
   context: context,
   voice: voice,
+  adaptiveSheet: true,
   isScrollControlled: true,
   showDragHandle: true,
   builder: (_) => FractionallySizedBox(
@@ -218,6 +219,7 @@ Future<void> showRoomStageRoster({
       child: ListenableBuilder(
         listenable: voice,
         builder: (context, _) => ListView(
+          controller: roomSheetScrollController(context),
           padding: const EdgeInsets.all(Space.md),
           children: [
             StageSpeakers(

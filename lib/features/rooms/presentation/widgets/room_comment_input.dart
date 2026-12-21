@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoAdaptiveTextSelectionToolbar, GlobalCupertinoLocalizations;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
@@ -9,6 +11,32 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 
 const roomCommentLimit = 500;
+
+/// Use the platform convention on the feed, not on reply/GIF/mention controls.
+/// Flutter's on-drag mode responds to a finger drag, not a jump to a comment.
+ScrollViewKeyboardDismissBehavior roomCommentKeyboardDismissBehavior(
+  BuildContext context,
+) => usesCupertinoRoomControls(context)
+    ? ScrollViewKeyboardDismissBehavior.onDrag
+    : ScrollViewKeyboardDismissBehavior.manual;
+
+Widget _roomSelectionMenu(BuildContext context, EditableTextState field) {
+  if (SystemContextMenu.isSupportedByField(field)) {
+    return SystemContextMenu.editableText(editableTextState: field);
+  }
+  if (usesCupertinoRoomControls(context)) {
+    // The toolbar is an overlay: scope the matching Cupertino package's
+    // locale here so its fallback labels work in Arabic and French as well.
+    return Localizations.override(
+      context: context,
+      delegates: const [GlobalCupertinoLocalizations.delegate],
+      child: CupertinoAdaptiveTextSelectionToolbar.editableText(
+        editableTextState: field,
+      ),
+    );
+  }
+  return AdaptiveTextSelectionToolbar.editableText(editableTextState: field);
+}
 
 /// Shared text entry. The caller owns the draft and how it is sent.
 class RoomCommentInput extends StatelessWidget {
@@ -68,6 +96,7 @@ class RoomCommentInput extends StatelessWidget {
                         )
                       : null,
                   onChanged: onChanged,
+                  contextMenuBuilder: _roomSelectionMenu,
                   decoration: InputDecoration(
                     hintText: disabledReason ?? context.l.roomWriteComment,
                     hintMaxLines: 1,
@@ -371,14 +400,28 @@ class RoomHideKeyboardButton extends StatelessWidget {
   const RoomHideKeyboardButton({super.key});
 
   @override
-  Widget build(BuildContext context) => IconButton(
-    key: const ValueKey('room-hide-keyboard'),
-    tooltip: context.l.roomHideKeyboard,
-    constraints: const BoxConstraints.tightFor(
-      width: Space.xxxxl,
-      height: Space.xxxxl,
-    ),
-    onPressed: dismissRoomKeyboard,
-    icon: const Icon(Icons.keyboard_hide_outlined),
-  );
+  Widget build(BuildContext context) {
+    final label = context.l.roomHideKeyboard;
+    const icon = Icons.keyboard_hide_outlined;
+    const buttonKey = ValueKey('room-hide-keyboard');
+    if (usesCupertinoRoomControls(context)) {
+      return RoomCupertinoDockButton(
+        key: buttonKey,
+        label: label,
+        icon: icon,
+        foreground: context.colors.onSurfaceVariant,
+        onPressed: dismissRoomKeyboard,
+      );
+    }
+    return IconButton(
+      key: buttonKey,
+      tooltip: label,
+      constraints: const BoxConstraints.tightFor(
+        width: Space.xxxxl,
+        height: Space.xxxxl,
+      ),
+      onPressed: dismissRoomKeyboard,
+      icon: const Icon(icon),
+    );
+  }
 }

@@ -19,6 +19,7 @@ Future<void> showRoomParticipantQuickSheet(
 }) => showRoomSessionSheet<void>(
   context: context,
   voice: voice,
+  adaptiveSheet: true,
   showDragHandle: true,
   builder: (sheetContext) => RoomParticipantQuickSheet(
     voice: voice,

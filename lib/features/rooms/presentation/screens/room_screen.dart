@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoModalPopupRoute;
+
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_routes_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
@@ -19,6 +21,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_dock
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_jump.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
@@ -267,6 +270,66 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     });
   }
 
+  Future<void> _openPreviewMicroMicDetails() async {
+    final id = ref.read(roomSessionProvider).room?.id;
+    if (id == null || id != widget.id) return;
+    ModalRoute<bool>? sheet;
+    final subscription = ref.listenManual(roomSessionProvider, (_, next) {
+      final route = sheet;
+      if (next.room?.id == id || route == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (route.isActive) route.navigator?.removeRoute(route);
+      });
+    });
+    try {
+      Widget buildDetails(BuildContext context) {
+        sheet = ModalRoute.of<bool>(context);
+        return Consumer(
+          builder: (context, ref, _) {
+            final current = ref.watch(roomSessionProvider);
+            final sameRoom = current.room?.id == id && !current.onStage;
+            return microMicInviteDetails(
+              context,
+              seconds: sameRoom ? current.microMicInviteSeconds : null,
+              inviter: current.room?.host,
+              canAccept: sameRoom && current.hasSeat,
+              canPass: sameRoom,
+            );
+          },
+        );
+      }
+
+      final answer = usesCupertinoRoomControls(context)
+          ? await Navigator.of(context, rootNavigator: true).push(
+              CupertinoModalPopupRoute<bool>(
+                barrierLabel: context.l.close,
+                semanticsDismissible: true,
+                builder: buildDetails,
+              ),
+            )
+          : await showModalBottomSheet<bool>(
+              context: context,
+              useSafeArea: true,
+              isScrollControlled: true,
+              showDragHandle: true,
+              shape: SadaShapes.sheet,
+              sheetAnimationStyle: SadaMotion.controlSheet(context),
+              builder: buildDetails,
+            );
+      if (!mounted || answer == null) return;
+      final current = ref.read(roomSessionProvider);
+      if (current.room?.id != id ||
+          current.onStage ||
+          (current.microMicInviteSeconds ?? 0) <= 0 ||
+          (answer && !current.hasSeat)) {
+        return;
+      }
+      ref.read(roomSessionProvider.notifier).respondToPreviewMicroMic(answer);
+    } finally {
+      subscription.close();
+    }
+  }
+
   Future<bool> _confirmDiscardDraftIfNeeded() async {
     if (draft.text.trim().isEmpty) return true;
     return confirmAction(
@@ -409,10 +472,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       canPop: !keyboard && !_reactionsOpen,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        if (_reactionsOpen) {
-          _closeReactions();
-        } else if (keyboard) {
+        if (keyboard) {
           dismissRoomKeyboard();
+        } else if (_reactionsOpen) {
+          _closeReactions();
         }
       },
       child: RoomKeyboardOutsideTap(
@@ -507,6 +570,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         seconds: seconds,
         inviter: room.host,
         compact: compactMicroMic,
+        onDetails: _openPreviewMicroMicDetails,
         onAccept: session.hasSeat
             ? () => controller.respondToPreviewMicroMic(true)
             : null,
@@ -632,7 +696,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       key: const ValueKey('preview-room-comments-scroll'),
       controller: commentsScroll,
       scrollCacheExtent: _commentJump.scrollCacheExtent,
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+      keyboardDismissBehavior: roomCommentKeyboardDismissBehavior(context),
       padding: const EdgeInsets.symmetric(horizontal: Space.md),
       children: commentsList,
     );
