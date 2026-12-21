@@ -1156,3 +1156,8 @@ The compact index shows the active theme and app language, supports retry, and w
 - Keep conversation language and attendance under the room title; show the topic as a quiet chip and remove the unlabeled native-language duplicate in demo. Minimize and Leave have distinct header controls; signed-in Leave uses the existing confirmation/handoff logic.
 - One listening count opens the audience. The preview fits a shorter stage when space is tight, with an explicit expand control. Demo speakers see mic actions and listeners see Raise/Lower hand. The signed-in composer and controls share an Ocean surface, using one row where it fits and stacking at narrow widths or with the keyboard.
 - 39 focused widget, model and API-fixture checks passed across room focus, keyboard, stage actions, comments, audience, audio and permissions. Captured demo and mocked signed-in room states; no real account or physical-device session was used.
+
+## 2026-12-21 · Reversible message-menu feedback polish
+
+- Keep the flat message menu and existing entrance behavior. Add restrained Ocean press/focus feedback, retain Lavender for Correction and error ink for removal, and share an Ocean selection ring for reactions between demo and signed-in message menus.
+- Eight targeted widget tests passed, including role-gated actions, 320 dp RTL, Reduce Motion and selection feedback. Captured a Flutter component fixture for the active Reply press and selected reaction.

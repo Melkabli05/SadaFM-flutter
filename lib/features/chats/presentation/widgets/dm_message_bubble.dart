@@ -115,6 +115,12 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
               onReaction: active ? widget.onReaction : null,
               selectedReaction: widget.selectedReaction,
               onAction: onAction,
+              actionColor: (action) => switch (action) {
+                DmMessageAction.correct => context.colors.tertiary,
+                DmMessageAction.removeSelf ||
+                DmMessageAction.removeEveryone => context.colors.error,
+                _ => null,
+              },
               items: [
                 if (active)
                   (

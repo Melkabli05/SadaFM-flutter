@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 import 'package:sadafm_mobile/features/chats/models/message.dart';
@@ -141,6 +142,29 @@ void main() {
     expect(heart.hitTestable(), findsOneWidget);
     expect(find.byType(MenuItemButton), findsWidgets);
     expect(tester.getRect(thumb).size.shortestSide, greaterThanOrEqualTo(48));
+    final context = tester.element(thumb);
+    final labels = AppLocalizations.of(context)!;
+    final colors = context.colors;
+    expect(tester.widget<IconButton>(thumb).isSelected, isTrue);
+    expect(
+      tester.widget<IconButton>(thumb).style!.side!.resolve({})!.color,
+      colors.primary.withValues(alpha: .55),
+    );
+    ButtonStyle styleFor(String label) => tester
+        .widget<MenuItemButton>(find.widgetWithText(MenuItemButton, label))
+        .style!;
+    expect(
+      styleFor(labels.reply).overlayColor!.resolve({WidgetState.pressed}),
+      colors.primary.withValues(alpha: .14),
+    );
+    expect(
+      styleFor(labels.dmCorrection).foregroundColor!.resolve({}),
+      colors.tertiary,
+    );
+    expect(
+      styleFor(labels.dmDeleteForMe).foregroundColor!.resolve({}),
+      colors.error,
+    );
 
     await tester.tap(heart);
     await tester.pumpAndSettle();

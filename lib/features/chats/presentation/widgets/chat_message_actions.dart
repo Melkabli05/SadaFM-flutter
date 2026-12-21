@@ -4,6 +4,33 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
+/// Flat message actions get tactile feedback without an entrance animation.
+WidgetStateProperty<Color?> messageActionOverlay(
+  Color ink,
+) => WidgetStateProperty.resolveWith((states) {
+  if (states.contains(WidgetState.pressed)) return ink.withValues(alpha: .14);
+  if (states.contains(WidgetState.focused)) return ink.withValues(alpha: .12);
+  if (states.contains(WidgetState.hovered)) return ink.withValues(alpha: .08);
+  return null;
+});
+
+ButtonStyle messageReactionStyle(
+  BuildContext context, {
+  required bool selected,
+}) {
+  final colors = context.colors;
+  return IconButton.styleFrom(
+    animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+    minimumSize: const Size.square(Space.xxxxl),
+    backgroundColor: selected
+        ? colors.primary.withValues(alpha: .18)
+        : Colors.transparent,
+    side: selected
+        ? BorderSide(color: colors.primary.withValues(alpha: .55))
+        : BorderSide.none,
+  ).copyWith(shape: SadaShapes.press(context));
+}
+
 /// Native equivalent of the web message-actions panel: one anchored surface
 /// with reactions first and the available message actions below.
 class ChatMessageActions<T> extends StatefulWidget {
@@ -13,6 +40,7 @@ class ChatMessageActions<T> extends StatefulWidget {
     required this.onAction,
     this.onReaction,
     this.selectedReaction,
+    this.actionColor,
     super.key,
   });
 
@@ -21,6 +49,7 @@ class ChatMessageActions<T> extends StatefulWidget {
   final ValueChanged<T> onAction;
   final ValueChanged<String>? onReaction;
   final String? selectedReaction;
+  final Color? Function(T value)? actionColor;
 
   @override
   State<ChatMessageActions<T>> createState() => _ChatMessageActionsState<T>();
@@ -76,16 +105,10 @@ class _ChatMessageActionsState<T> extends State<ChatMessageActions<T>> {
                       tooltip: '${context.l.dmReact}: $emoji',
                       isSelected: emoji == widget.selectedReaction,
                       autofocus: emoji == _emojis.first,
-                      style: IconButton.styleFrom(
-                        animationDuration: SadaMotion.duration(
-                          context,
-                          SadaMotion.fast,
-                        ),
-                        minimumSize: const Size(48, 48),
-                        backgroundColor: emoji == widget.selectedReaction
-                            ? context.colors.primaryContainer
-                            : Colors.transparent,
-                      ).copyWith(shape: SadaShapes.press(context)),
+                      style: messageReactionStyle(
+                        context,
+                        selected: emoji == widget.selectedReaction,
+                      ),
                       icon: Text(emoji, style: context.text.titleLarge),
                       onPressed: () {
                         widget.controller.close();
@@ -99,12 +122,30 @@ class _ChatMessageActionsState<T> extends State<ChatMessageActions<T>> {
           ),
         ),
       for (final (index, item) in widget.items.indexed)
-        MenuItemButton(
-          autofocus: widget.onReaction == null && index == 0,
-          leadingIcon: Icon(item.icon),
-          onPressed: () => widget.onAction(item.value),
-          child: Text(item.label),
-        ),
+        _action(context, item, index),
     ],
   );
+
+  Widget _action(
+    BuildContext context,
+    ({T value, String label, IconData icon}) item,
+    int index,
+  ) {
+    final accent = widget.actionColor?.call(item.value);
+    return MenuItemButton(
+      autofocus: widget.onReaction == null && index == 0,
+      style:
+          MenuItemButton.styleFrom(
+            foregroundColor: accent,
+            iconColor: accent,
+          ).copyWith(
+            overlayColor: messageActionOverlay(
+              accent ?? context.colors.primary,
+            ),
+          ),
+      leadingIcon: ExcludeSemantics(child: Icon(item.icon)),
+      onPressed: () => widget.onAction(item.value),
+      child: Text(item.label),
+    );
+  }
 }

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_message_actions.dart';
 
 typedef ChatOverlayAction = ({
   String label,
@@ -160,19 +161,18 @@ class _ChatReactionOverlay extends StatelessWidget {
                       autofocus: index == 0,
                       tooltip: '${context.l.dmReact}: $emoji',
                       isSelected: emoji == selectedReaction,
-                      style: IconButton.styleFrom(
-                        animationDuration: SadaMotion.duration(
-                          context,
-                          SadaMotion.fast,
-                        ),
-                        minimumSize: const Size.square(Space.xxxxl),
-                        maximumSize: const Size.square(Space.xxxxl),
-                        padding: EdgeInsets.zero,
-                        foregroundColor: colors.onPrimaryContainer,
-                        backgroundColor: emoji == selectedReaction
-                            ? colors.surfaceContainerLowest
-                            : null,
-                      ).copyWith(shape: SadaShapes.press(context)),
+                      style:
+                          messageReactionStyle(
+                            context,
+                            selected: emoji == selectedReaction,
+                          ).copyWith(
+                            maximumSize: const WidgetStatePropertyAll(
+                              Size.square(Space.xxxxl),
+                            ),
+                            padding: const WidgetStatePropertyAll(
+                              EdgeInsets.zero,
+                            ),
+                          ),
                       icon: Text(emoji, style: context.text.titleLarge),
                       onPressed: () => onReact!(emoji),
                     ),
@@ -287,6 +287,8 @@ class _MenuActionRow extends StatelessWidget {
     final fg = item.color ?? context.colors.onSurface;
     return InkWell(
       onTap: item.onTap,
+      overlayColor: messageActionOverlay(item.color ?? context.colors.primary),
+      borderRadius: BorderRadius.circular(SadaRadii.small),
       child: ConstrainedBox(
         constraints: const BoxConstraints(
           minHeight: SadaMenuAppearance.rowHeight,
