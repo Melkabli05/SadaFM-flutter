@@ -999,10 +999,16 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(PublicMemberScreen),
-          matching: find.text('Speaks French'),
+          matching: find.text('French'),
         ),
         findsOneWidget,
       );
+      final semantics = tester.ensureSemantics();
+      try {
+        expect(find.bySemanticsLabel('They speak: French'), findsOneWidget);
+      } finally {
+        semantics.dispose();
+      }
       expect(find.text('Follow'), findsNothing);
       expect(find.text('Join live room'), findsNothing);
 

@@ -35,6 +35,7 @@ class MemberIdentityHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final largeText = SadaLayout.stacksForLargeText(context);
+    final colors = context.colors;
     final avatar = PersonAvatar(
       name,
       radius: largeText ? 28 : 38,
@@ -42,22 +43,37 @@ class MemberIdentityHeader extends StatelessWidget {
       imageOrigin: imageOrigin,
     );
     final country = countryLabel(context, countryCode);
+    final identityAvatar = avatarBuilder?.call(avatar) ?? avatar;
     return Material(
+      key: compactPublic ? const ValueKey('public-profile-identity') : null,
       color: compactPublic
-          ? Colors.transparent
-          : context.colors.surfaceContainerLow,
-      shape: compactPublic ? null : SadaShapes.surface,
+          ? Color.alphaBlend(
+              colors.primaryContainer.withValues(alpha: .22),
+              colors.surfaceContainerLow,
+            )
+          : colors.surfaceContainerLow,
+      shape: compactPublic ? SadaShapes.expressiveSurface : SadaShapes.surface,
       child: Padding(
-        padding: compactPublic
-            ? EdgeInsets.zero
-            : const EdgeInsets.all(Space.md),
+        padding: const EdgeInsets.all(Space.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                avatarBuilder?.call(avatar) ?? avatar,
+                if (compactPublic)
+                  DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: colors.surface,
+                      shape: const CircleBorder(),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(Space.xxs),
+                      child: identityAvatar,
+                    ),
+                  )
+                else
+                  identityAvatar,
                 const SizedBox(width: Space.md),
                 Expanded(
                   child: Column(
@@ -67,11 +83,9 @@ class MemberIdentityHeader extends StatelessWidget {
                         header: true,
                         child: Text(
                           name,
-                          style:
-                              (compactPublic
-                                      ? context.text.profileName
-                                      : context.text.brandTitle)
-                                  ?.copyWith(color: context.colors.onSurface),
+                          style: context.text.brandTitle?.copyWith(
+                            color: colors.onSurface,
+                          ),
                         ),
                       ),
                       Wrap(
@@ -109,14 +123,13 @@ class MemberIdentityHeader extends StatelessWidget {
                             ),
                         ],
                       ),
-                      if ((compactPublic || !largeText) &&
+                      if (!largeText &&
                           (spokenLanguages.isNotEmpty ||
                               learningLanguages.isNotEmpty)) ...[
                         const SizedBox(height: Space.xs),
                         _LanguagePair(
                           spoken: spokenLanguages,
                           learning: learningLanguages,
-                          showRoles: compactPublic,
                         ),
                       ],
                     ],
@@ -124,15 +137,13 @@ class MemberIdentityHeader extends StatelessWidget {
                 ),
               ],
             ),
-            if (!compactPublic &&
-                largeText &&
+            if (largeText &&
                 (spokenLanguages.isNotEmpty ||
                     learningLanguages.isNotEmpty)) ...[
               const SizedBox(height: Space.sm),
               _LanguagePair(
                 spoken: spokenLanguages,
                 learning: learningLanguages,
-                showRoles: false,
               ),
             ],
             if (summary != null) ...[
@@ -151,15 +162,10 @@ class MemberIdentityHeader extends StatelessWidget {
 }
 
 class _LanguagePair extends StatelessWidget {
-  const _LanguagePair({
-    required this.spoken,
-    required this.learning,
-    required this.showRoles,
-  });
+  const _LanguagePair({required this.spoken, required this.learning});
 
   final List<String> spoken;
   final List<String> learning;
-  final bool showRoles;
 
   @override
   Widget build(BuildContext context) {
@@ -175,24 +181,14 @@ class _LanguagePair extends StatelessWidget {
           _LanguageChip(
             language: languageLabel(context, spoken.first),
             role: context.l.theySpeak,
-            visibleLabel: showRoles
-                ? context.l.peopleSpeaksLabel(
-                    languageLabel(context, spoken.first),
-                  )
-                : null,
             accent: SadaAccent.ocean,
           ),
-        if (!showRoles && spoken.isNotEmpty && learning.isNotEmpty)
+        if (spoken.isNotEmpty && learning.isNotEmpty)
           const ExcludeSemantics(child: Icon(Icons.compare_arrows, size: 15)),
         if (learning.isNotEmpty)
           _LanguageChip(
             language: languageLabel(context, learning.first),
             role: context.l.theyAreLearning,
-            visibleLabel: showRoles
-                ? context.l.peopleLearningLabel(
-                    languageLabel(context, learning.first),
-                  )
-                : null,
             accent: SadaAccent.lavender,
           ),
         if (extra > 0)
@@ -213,18 +209,17 @@ class _LanguageChip extends StatelessWidget {
     required this.language,
     required this.role,
     required this.accent,
-    this.visibleLabel,
   });
 
   final String language;
   final String role;
   final SadaAccent accent;
-  final String? visibleLabel;
 
   @override
   Widget build(BuildContext context) {
     final tone = accent.colors(context.colors);
     return Semantics(
+      container: true,
       label: '$role: $language',
       excludeSemantics: true,
       child: DecoratedBox(
@@ -238,7 +233,7 @@ class _LanguageChip extends StatelessWidget {
             vertical: Space.xs,
           ),
           child: Text(
-            visibleLabel ?? language,
+            language,
             style: context.text.labelMedium?.copyWith(color: tone.onContainer),
           ),
         ),

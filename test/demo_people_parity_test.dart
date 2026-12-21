@@ -131,6 +131,45 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
 
+  testWidgets('compact public profile opens Following actions as a sheet', (
+    tester,
+  ) async {
+    await _openPeople(tester);
+    await tester.tap(find.text('Chadia'));
+    await tester.pumpAndSettle();
+    final identity = find.byKey(const ValueKey('public-profile-identity'));
+    final message = find.widgetWithText(FilledButton, 'Message');
+    final following = find.byKey(const ValueKey('public-profile-following'));
+    expect(identity, findsOneWidget);
+    expect(
+      tester.getSize(message).width,
+      greaterThan(tester.getSize(following).width),
+    );
+    expect(
+      tester.getRect(message).right,
+      lessThan(tester.getRect(following).left),
+    );
+    await tester.tap(following);
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(sheet, findsOneWidget);
+    expect(
+      find.descendant(of: sheet, matching: find.text('Live alerts')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: sheet, matching: find.text('Unfollow')),
+      findsOneWidget,
+    );
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(following.hitTestable(), findsOneWidget);
+    expect(find.byType(DemoMemberScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('demo uses the full shared profile and keeps actions local', (
     tester,
   ) async {

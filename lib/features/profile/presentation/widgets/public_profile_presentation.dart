@@ -107,87 +107,208 @@ class _PublicProfileActionsState extends State<PublicProfileActions> {
     super.dispose();
   }
 
+  Future<void> _showFollowingActions(BuildContext context) async {
+    final choice = await showModalBottomSheet<_FollowingAction>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      sheetAnimationStyle: SadaMotion.controlSheet(context),
+      constraints: const BoxConstraints(
+        maxWidth: SadaBreakpoints.modalMaxWidth,
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              Space.page,
+              0,
+              Space.page,
+              Space.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    sheetContext.l.following,
+                    style: sheetContext.text.dialogTitle,
+                  ),
+                ),
+                const SizedBox(height: Space.md),
+                _FollowingSheetAction(
+                  label: sheetContext.l.liveNotifications,
+                  icon: Icons.notifications_outlined,
+                  accent: SadaAccent.lavender,
+                  onPressed: () =>
+                      Navigator.pop(sheetContext, _FollowingAction.alerts),
+                ),
+                const SizedBox(height: Space.xxs),
+                _FollowingSheetAction(
+                  label: sheetContext.l.unfollow,
+                  icon: Icons.person_remove_outlined,
+                  accent: SadaAccent.ocean,
+                  onPressed: () =>
+                      Navigator.pop(sheetContext, _FollowingAction.unfollow),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (!mounted || !widget.following || widget.busy) return;
+    switch (choice) {
+      case _FollowingAction.alerts:
+        widget.onLiveAlerts();
+      case _FollowingAction.unfollow:
+        widget.onToggleFollow();
+      case null:
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final mobile = MediaQuery.sizeOf(context).width < SadaBreakpoints.medium;
     return LayoutBuilder(
       builder: (context, bounds) {
         final stack =
-            bounds.maxWidth <
-                SadaBreakpoints.extraCompact -
-                    2 * SadaLayout.pageInset(SadaBreakpoints.extraCompact) ||
+            bounds.maxWidth < 300 ||
             SadaLayout.stacksForLargeText(context, at: 14);
         ButtonStyle pressStyle(OutlinedBorder resting) => ButtonStyle(
           animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-          shape: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.pressed)
-                ? SadaShapes.medium
-                : resting,
+          shape: SadaShapes.press(context, rest: resting),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: Space.sm, vertical: Space.xs),
           ),
+        );
+        final primary = widget.primary(
+          pressStyle(stack ? SadaShapes.pill : SadaShapes.actionGroupStart),
         );
         final followStyle = pressStyle(
           stack ? SadaShapes.pill : SadaShapes.actionGroupEnd,
         );
-        final actions = <Widget>[
-          widget.primary(
-            pressStyle(stack ? SadaShapes.pill : SadaShapes.actionGroupStart),
-          ),
-          if (widget.following)
-            MenuAnchor(
-              childFocusNode: _followingFocus,
-              animated: !SadaMotion.shouldReduceMotion(context),
-              consumeOutsideTap: true,
-              alignmentOffset: const Offset(0, Space.xs),
-              reservedPadding: const EdgeInsets.all(Space.sm),
-              menuChildren: [
-                MenuItemButton(
-                  leadingIcon: const Icon(Icons.notifications_outlined),
-                  onPressed: widget.onLiveAlerts,
-                  child: Text(context.l.liveNotifications),
-                ),
-                MenuItemButton(
-                  leadingIcon: const Icon(Icons.person_remove_outlined),
-                  onPressed: widget.busy ? null : widget.onToggleFollow,
-                  child: Text(context.l.unfollow),
-                ),
-              ],
-              builder: (context, controller, _) => OutlinedButton.icon(
-                focusNode: _followingFocus,
-                style: followStyle.copyWith(
-                  backgroundColor: WidgetStateProperty.resolveWith(
-                    (states) => states.contains(WidgetState.disabled)
-                        ? null
-                        : context.colors.surfaceContainer,
-                  ),
-                ),
-                onPressed: widget.busy
-                    ? null
-                    : () => controller.isOpen
-                          ? controller.close()
-                          : controller.open(),
-                icon: const Icon(Icons.expand_more),
-                iconAlignment: IconAlignment.end,
-                label: Text(context.l.following),
-              ),
-            )
-          else
-            OutlinedButton(
-              style: followStyle,
-              onPressed: widget.busy ? null : widget.onToggleFollow,
-              child: Text(
-                widget.followsMe ? context.l.alertFollowBack : context.l.follow,
-              ),
+
+        Widget followingButton(VoidCallback open) => OutlinedButton.icon(
+          key: const ValueKey('public-profile-following'),
+          focusNode: _followingFocus,
+          style: followStyle.copyWith(
+            backgroundColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.disabled)
+                  ? null
+                  : context.colors.surfaceContainerLowest,
             ),
-        ];
-        return Wrap(
+            side: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.focused)
+                  ? BorderSide(color: context.colors.primary)
+                  : BorderSide.none,
+            ),
+          ),
+          onPressed: widget.busy ? null : open,
+          icon: const Icon(Icons.expand_more),
+          iconAlignment: IconAlignment.end,
+          label: Text(context.l.following, textAlign: TextAlign.center),
+        );
+
+        final relationship = !widget.following
+            ? FilledButton.tonal(
+                style: followStyle,
+                onPressed: widget.busy ? null : widget.onToggleFollow,
+                child: Text(
+                  widget.followsMe
+                      ? context.l.alertFollowBack
+                      : context.l.follow,
+                  textAlign: TextAlign.center,
+                ),
+              )
+            : mobile
+            ? followingButton(() => _showFollowingActions(context))
+            : MenuAnchor(
+                childFocusNode: _followingFocus,
+                animated: !SadaMotion.shouldReduceMotion(context),
+                consumeOutsideTap: true,
+                alignmentOffset: const Offset(0, Space.xs),
+                reservedPadding: const EdgeInsets.all(Space.sm),
+                menuChildren: [
+                  MenuItemButton(
+                    leadingIcon: const Icon(Icons.notifications_outlined),
+                    onPressed: widget.onLiveAlerts,
+                    child: Text(context.l.liveNotifications),
+                  ),
+                  MenuItemButton(
+                    leadingIcon: const Icon(Icons.person_remove_outlined),
+                    onPressed: widget.busy ? null : widget.onToggleFollow,
+                    child: Text(context.l.unfollow),
+                  ),
+                ],
+                builder: (context, controller, _) => followingButton(
+                  () => controller.isOpen
+                      ? controller.close()
+                      : controller.open(),
+                ),
+              );
+
+        if (stack) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.xs,
+            children: [primary, relationship],
+          );
+        }
+        return Row(
           spacing: Space.xxs,
-          runSpacing: Space.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            for (final action in actions)
-              SizedBox(width: stack ? bounds.maxWidth : null, child: action),
+            Expanded(flex: 5, child: primary),
+            Expanded(flex: 4, child: relationship),
           ],
         );
       },
+    );
+  }
+}
+
+enum _FollowingAction { alerts, unfollow }
+
+class _FollowingSheetAction extends StatelessWidget {
+  const _FollowingSheetAction({
+    required this.label,
+    required this.icon,
+    required this.accent,
+    required this.onPressed,
+  });
+
+  final String label;
+  final IconData icon;
+  final SadaAccent accent;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = accent.colors(context.colors);
+    return Material(
+      color: context.colors.surfaceContainerLowest,
+      shape: SadaShapes.surface,
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        minTileHeight: 56,
+        leading: ExcludeSemantics(
+          child: Ink(
+            width: 36,
+            height: 36,
+            decoration: ShapeDecoration(
+              color: tone.container,
+              shape: SadaShapes.medium,
+            ),
+            child: Icon(icon, color: tone.onContainer, size: 20),
+          ),
+        ),
+        title: Text(label),
+        onTap: onPressed,
+      ),
     );
   }
 }
