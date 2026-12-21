@@ -1,0 +1,101 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+
+/// Keep the categories available on long feeds. Short windows and enlarged
+/// text scroll the controls with the inbox so they never crowd out the rows.
+class AlertsInbox<T> extends StatelessWidget {
+  const AlertsInbox({
+    required this.options,
+    required this.value,
+    required this.onChanged,
+    required this.children,
+    super.key,
+  });
+
+  final Map<T, String> options;
+  final T value;
+  final ValueChanged<T>? onChanged;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: LayoutBuilder(
+      builder: (context, bounds) {
+        final inset = SadaLayout.pageInset(bounds.maxWidth);
+        final large = SadaLayout.stacksForLargeText(context, at: 14);
+        final pinned = !large && bounds.maxHeight >= 320;
+        final filters = Material(
+          color: context.colors.surfaceContainer,
+          shape: large ? SadaShapes.surface : SadaShapes.pill,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+            child: Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              children: [
+                for (final entry in options.entries)
+                  ChoiceChip(
+                    key: ValueKey(entry.key),
+                    label: Text(entry.value, textAlign: TextAlign.center),
+                    selected: value == entry.key,
+                    labelStyle: context.text.labelLarge?.copyWith(
+                      fontWeight: entry.key == value
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: entry.key == value
+                          ? context.colors.onPrimaryContainer
+                          : context.colors.onSurfaceVariant,
+                    ),
+                    selectedColor: context.colors.primaryContainer,
+                    showCheckmark: false,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: Space.sm,
+                      horizontal: Space.xs,
+                    ),
+                    labelPadding: const EdgeInsets.symmetric(
+                      horizontal: Space.sm,
+                    ),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    visualDensity: VisualDensity.standard,
+                    backgroundColor: Colors.transparent,
+                    shape: SadaShapes.pill,
+                    side: BorderSide.none,
+                    onSelected: onChanged == null
+                        ? null
+                        : (selected) {
+                            if (!selected) return;
+                            HapticFeedback.selectionClick();
+                            onChanged!(entry.key);
+                          },
+                  ),
+              ],
+            ),
+          ),
+        );
+        final list = PageBody(
+          key: PageStorageKey('alerts-$value'),
+          topPadding: Space.sm,
+          children: [
+            if (!pinned) ...[filters, const SizedBox(height: Space.sm)],
+            ...children,
+          ],
+        );
+        if (!pinned) return list;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: inset,
+                vertical: Space.xs,
+              ),
+              child: filters,
+            ),
+            Expanded(child: list),
+          ],
+        );
+      },
+    ),
+  );
+}

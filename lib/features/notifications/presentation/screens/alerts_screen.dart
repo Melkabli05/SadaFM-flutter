@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/notifications_provider.dart';
-import 'package:sadafm_mobile/features/notifications/presentation/widgets/alerts_filter_bar.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/widgets/alerts_inbox.dart';
 
 class AlertsScreen extends ConsumerStatefulWidget {
   const AlertsScreen({super.key});
@@ -39,6 +39,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
         title: Text(context.l.alerts),
         actions: [
           PopupMenuButton<String>(
+            tooltip: context.l.moreActions,
             onSelected: (action) async {
               if (action == 'read') {
                 ref.read(alertsProvider.notifier).readAll();
@@ -68,20 +69,23 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
           ),
         ],
       ),
-      body: PageBody(
-        topPadding: Space.sm,
+      body: AlertsInbox(
+        options: filters,
+        value: filter,
+        onChanged: (value) => setState(() => filter = value),
         children: [
           const DemoNote(),
-          AlertsFilterBar(
-            options: filters,
-            value: filter,
-            onChanged: (value) => setState(() => filter = value),
-          ),
-          const SizedBox(height: Space.md),
+          const SizedBox(height: Space.sm),
           if (items.isEmpty)
             EmptyContent(
               icon: Icons.notifications_none,
               text: filter == 1 ? context.l.noUnread : context.l.noAlerts,
+              action: filter == 0
+                  ? null
+                  : TextButton(
+                      onPressed: () => setState(() => filter = 0),
+                      child: Text(context.l.all),
+                    ),
             ),
           for (final i in items)
             Padding(
@@ -90,20 +94,23 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(SadaRadii.large),
                 ),
-                selected: unread.contains(i),
-                selectedTileColor: context.colors.surfaceContainer,
-                selectedColor: context.colors.onSurface,
-                leading: CircleAvatar(
-                  backgroundColor: i == 0
-                      ? context.colors.surfaceContainerHigh
-                      : context.colors.secondaryContainer,
-                  foregroundColor: i == 0
-                      ? context.colors.onSurfaceVariant
-                      : context.colors.onSecondaryContainer,
-                  child: Icon(i == 0 ? Icons.history : Icons.person_add_alt),
+                tileColor: unread.contains(i)
+                    ? context.colors.surfaceContainer
+                    : context.colors.surfaceContainerLow,
+                leading: SadaAccentIcon(
+                  accent: i == 0 ? SadaAccent.ocean : SadaAccent.coral,
+                  icon: i == 0 ? Icons.history : Icons.person_add_alt_outlined,
                 ),
-                title: Text(
-                  'Jilali 2 ${i == 0 ? context.l.hostedRoom : context.l.followedYou}',
+                title: Semantics(
+                  label: unread.contains(i) ? context.l.unread : null,
+                  child: Text(
+                    'Jilali 2 ${i == 0 ? context.l.hostedRoom : context.l.followedYou}',
+                    style: context.text.bodyMedium?.copyWith(
+                      fontWeight: unread.contains(i)
+                          ? FontWeight.w600
+                          : FontWeight.w500,
+                    ),
+                  ),
                 ),
                 subtitle: i == 0
                     ? Text('Spanish practice · ${context.l.roomEnded}')
@@ -118,6 +125,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
                         color: context.colors.primary,
                       ),
                     PopupMenuButton<String>(
+                      tooltip: context.l.moreActions,
                       onSelected: (action) {
                         if (action == 'read') {
                           unread.contains(i)

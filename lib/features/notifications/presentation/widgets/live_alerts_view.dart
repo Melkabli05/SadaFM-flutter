@@ -7,7 +7,7 @@ import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/live_alert_row.dart';
-import 'package:sadafm_mobile/features/notifications/presentation/widgets/alerts_filter_bar.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/widgets/alerts_inbox.dart';
 
 class LiveAlertsView extends StatelessWidget {
   const LiveAlertsView({
@@ -115,74 +115,69 @@ class LiveAlertsView extends StatelessWidget {
           ),
         ],
       ),
-      body: SafeArea(
-        child: PageBody(
-          topPadding: Space.sm,
-          children: [
-            if (streamError != null)
-              RequestFeedback(streamError!, onRetryStream),
-            _buildFilters(context),
-            const SizedBox(height: Space.md),
-            if (error != null && items.isEmpty)
-              RequestFeedback(error!, onRetry)
-            else if (isLoading && items.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: Space.xxl),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (visibleItems.isEmpty)
-              _buildEmptyState(context)
-            else ...[
-              ..._buildInbox(context, visibleItems),
-              if (error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: Space.md),
-                  child: RequestFeedback(error!, onRetry),
-                ),
-            ],
-            if (isLoading && items.isNotEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: Space.sm),
-                child: LinearProgressIndicator(),
-              ),
-            if (moreError != null)
-              Padding(
-                padding: const EdgeInsets.only(top: Space.md),
-                child: RequestFeedback(moreError!, onRetry),
-              ),
-            if (nextCursor != null)
-              Padding(
-                padding: const EdgeInsets.only(top: Space.md),
-                child: Center(
-                  child: OutlinedButton.icon(
-                    onPressed: isLoadingMore || busy ? null : onLoadMore,
-                    icon: isLoadingMore
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.expand_more),
-                    label: Text(context.l.showMore),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+      body: AlertsInbox(
+        options: {
+          NotificationFilter.all: context.l.all,
+          NotificationFilter.unread: context.l.unread,
+          NotificationFilter.live: context.l.rooms,
+          NotificationFilter.social: context.l.social,
+        },
+        value: filter,
+        onChanged: busy ? null : onSetFilter,
+        children: [
+          if (streamError != null) RequestFeedback(streamError!, onRetryStream),
 
-  Widget _buildFilters(BuildContext context) {
-    final labels = {
-      NotificationFilter.all: context.l.all,
-      NotificationFilter.unread: context.l.unread,
-      NotificationFilter.live: context.l.rooms,
-      NotificationFilter.social: context.l.social,
-    };
-    return AlertsFilterBar(
-      options: labels,
-      value: filter,
-      onChanged: busy ? null : onSetFilter,
+          if (error != null && items.isEmpty)
+            RequestFeedback(error!, onRetry)
+          else if (isLoading && items.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: Space.xxl),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (visibleItems.isEmpty &&
+              error == null &&
+              moreError == null &&
+              !isLoadingMore &&
+              !isLoading)
+            nextCursor == null
+                ? _buildEmptyState(context)
+                : Padding(
+                    padding: const EdgeInsets.only(top: Space.xl),
+                    child: Text(
+                      context.l.noMatchingLoadedAlerts,
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+          else if (visibleItems.isNotEmpty)
+            ..._buildInbox(context, visibleItems),
+          if (error != null && items.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.md),
+              child: RequestFeedback(error!, onRetry),
+            ),
+          if (isLoading && items.isNotEmpty || isLoadingMore)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: Space.sm),
+              child: LinearProgressIndicator(),
+            ),
+          if (moreError != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.md),
+              child: RequestFeedback(moreError!, onRetry),
+            ),
+          if (nextCursor != null && moreError == null && !isLoadingMore)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.md),
+              child: Center(
+                child: OutlinedButton.icon(
+                  onPressed: busy || isLoading ? null : onLoadMore,
+                  icon: const Icon(Icons.expand_more),
+                  label: Text(context.l.showMore),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -197,7 +192,12 @@ class LiveAlertsView extends StatelessWidget {
       if (groups.isEmpty) continue;
       if (filter != NotificationFilter.unread) {
         yield Padding(
-          padding: const EdgeInsets.only(top: Space.md, bottom: Space.sm),
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            Space.sm,
+            Space.sm,
+            Space.sm,
+            Space.sm,
+          ),
           child: Semantics(
             header: true,
             child: Text(switch (day) {
@@ -311,7 +311,7 @@ class LiveAlertsView extends StatelessWidget {
         children: [
           ExpansionTile(
             key: PageStorageKey('alert-digest-${items.last.id}'),
-            title: Text(title),
+            title: Text(title, style: context.text.titleSmall),
             subtitle: unread == 0 && live.length < 2
                 ? null
                 : Text(
@@ -320,6 +320,7 @@ class LiveAlertsView extends StatelessWidget {
                       if (live.length > 1) context.l.alertViewLiveRooms,
                     ].join(' · '),
                   ),
+            expansionAnimationStyle: SadaMotion.controlSheet(context),
             shape: const Border(),
             collapsedShape: const Border(),
             leading: _DigestAvatar(items: items, imageOrigin: imageOrigin),

@@ -86,6 +86,75 @@ void main() {
     );
   });
 
+  testWidgets('filtered inbox retains categories and reaches the last cursor', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 700);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    const cursor = (time: '2026-12-19', id: 'next');
+    final requests = <InboxCursor?>[];
+    final client = MockClient(
+      (request) async => fail('Unexpected request: ${request.url}'),
+    );
+    addTearDown(client.close);
+    final api = ApiClient(
+      origin: Uri.https('service.test'),
+      client: client,
+      accessToken: () async => 'fixture',
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionProvider.overrideWith(_InviteAlertSession.new),
+          memberProfileProvider.overrideWith(_AlertViewer.new),
+          roomClientProvider.overrideWithValue(api),
+          inboxEventsProvider.overrideWith((_) => const Stream.empty()),
+          unreadCountProvider.overrideWith((_) async => 1),
+          liveDirectoryProvider.overrideWith(
+            (_, _) => Stream.value(const LiveDirectoryUpdate([], {})),
+          ),
+          inboxPageProvider.overrideWith((_, after) async {
+            requests.add(after);
+            return after == null
+                ? InboxPage([
+                    for (var i = 0; i < 16; i++)
+                      _item('read-$i', type: 'ROOM_DIRECT_INVITE', read: true),
+                  ], cursor)
+                : InboxPage([
+                    _item('unread', type: 'ROOM_DIRECT_INVITE'),
+                  ], null);
+          }),
+        ],
+        child: MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const LiveAlertsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final unread = find.byKey(const ValueKey(NotificationFilter.unread));
+    final position = tester.getCenter(unread);
+    await tester.drag(find.byType(ListView), const Offset(0, -490));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(unread), position);
+    await tester.tap(unread);
+    await tester.pumpAndSettle();
+    final labels = tester.element(unread).l;
+    expect(find.text(labels.noMatchingLoadedAlerts), findsOneWidget);
+    expect(find.text(labels.caughtUp), findsNothing);
+    expect(requests, [null]);
+    await tester.tap(find.text(labels.showMore));
+    await tester.pumpAndSettle();
+    expect(requests, [null, cursor]);
+    expect(find.text(labels.showMore), findsNothing);
+    expect(find.byKey(const ValueKey('alert-content-unread')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('checking an invite is on demand, read-only, and expires', (
     tester,
   ) async {

@@ -1014,3 +1014,9 @@ Matched both owner-profile references: identity with saved country and language 
 
 - Group spoken and learning language choices in Ocean and Lavender surfaces, retain Ocean selected-state checks, tighten the header, and pair a quiet Reset with a clear Apply action. The compact modal covers tab navigation; draft, reset, search and Apply behavior are unchanged.
 - Flutter 3.50.3: 28 focused People tests passed, plus one Android-style Flutter demo capture. Coverage includes modal ownership, dismissal without commit, applying both filters together, short Arabic RTL at 200% text, and signed-in API fixtures. Analyzer, changed-file formatting, source boundaries and diff check passed. No native device or APK rebuild.
+
+## 2026-12-21 · Mobile Alerts
+
+Shared the filter layout between preview and signed-in Alerts, with separate list offsets by category, native taps, and scrollable controls for large type or short windows. Follower text opens the existing profile action. Incomplete filtered pages now distinguish a partial result from an empty inbox. The last cursor no longer repeats. No server contract or permission changes.
+
+Flutter 3.50.3 with the offline lockfile. `flutter test --no-pub --reporter expanded test/smart_alerts_test.dart test/mobile_surface_matrix_test.dart` passed 17 tests, including paged fixture data and compact Arabic at 200%. `SADA_PUB_OFFLINE=1 ./scripts/verify.sh` on baseline bff9e2d stopped at 10 unrelated formatting differences. `flutter test --no-pub --reporter expanded --concurrency=4` on that unmodified baseline passed 417 tests with five failures in state_test.dart and widget_test.dart. No live service or device used.

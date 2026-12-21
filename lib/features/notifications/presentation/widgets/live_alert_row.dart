@@ -66,14 +66,23 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
         ? ref.watch(alertLiveMuteProvider(actorId)).asData?.value
         : null;
     final radius = BorderRadius.vertical(
-      top: Radius.circular(widget.first ? Space.lg : Space.xs),
-      bottom: Radius.circular(widget.last ? Space.lg : Space.xs),
+      top: Radius.circular(
+        widget.first ? SadaRadii.surface : SadaRadii.extraSmall,
+      ),
+      bottom: Radius.circular(
+        widget.last ? SadaRadii.surface : SadaRadii.extraSmall,
+      ),
     );
     final createdAt = DateTime.tryParse(item.createdAt)?.toLocal();
     final time = createdAt == null
         ? ''
-        : DateFormat.MMMd(Localizations.localeOf(context).toLanguageTag())
-              .format(createdAt);
+        : alertDay(item, DateTime.now()) != AlertDay.today
+        ? DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag())
+              .format(createdAt)
+        : MaterialLocalizations.of(context).formatTimeOfDay(
+            TimeOfDay.fromDateTime(createdAt),
+            alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+          );
     final status = switch (widget.roomStatus) {
       AlertRoomStatus.ended => context.l.roomEnded,
       AlertRoomStatus.unavailable => context.l.roomUnavailable,
@@ -140,7 +149,9 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                   if (!widget.compact)
                     if (canOpenProfile)
                       IconButton(
-                        tooltip: context.l.profile,
+                        tooltip: item.actor?.trim().isNotEmpty == true
+                            ? context.l.roomBannerHostProfile(item.actor!)
+                            : context.l.profile,
                         onPressed: widget.busy ? null : widget.onOpenProfile,
                         icon: avatar,
                       )
@@ -156,40 +167,51 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                     ),
                   const SizedBox(width: Space.xs),
                   Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: Space.sm),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.title,
-                            style: context.text.bodyMedium?.copyWith(
-                              fontWeight: item.read
-                                  ? FontWeight.w500
-                                  : FontWeight.w600,
-                            ),
-                          ),
-                          if (!widget.compact &&
-                              item.body?.trim().isNotEmpty == true)
-                            Text(item.body!, style: context.text.bodyMedium),
-                          if (time.isNotEmpty)
+                    child: InkWell(
+                      key: ValueKey('alert-content-${item.id}'),
+                      borderRadius: BorderRadius.circular(SadaRadii.medium),
+                      onTap: widget.busy || action != AlertAction.profile
+                          ? null
+                          : widget.onOpen,
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minHeight: Space.xxxxl,
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              time,
-                              style: context.text.bodySmall?.copyWith(
-                                color: tones.onSurfaceVariant,
+                              widget.title,
+                              style: context.text.bodyMedium?.copyWith(
+                                fontWeight: item.read
+                                    ? FontWeight.w500
+                                    : FontWeight.w600,
                               ),
                             ),
-                          if (status.isNotEmpty)
-                            SadaStatusCue(
-                              icon: widget.roomStatus == AlertRoomStatus.live
-                                  ? Icons.sensors
-                                  : Icons.info_outline,
-                              label: status,
-                              color: widget.roomStatus == AlertRoomStatus.live
-                                  ? SadaAccent.positive.colors(tones).ink
-                                  : tones.onSurfaceVariant,
-                            ),
-                        ],
+                            if (!widget.compact &&
+                                item.body?.trim().isNotEmpty == true &&
+                                item.body!.trim() != widget.title.trim())
+                              Text(item.body!, style: context.text.bodyMedium),
+                            if (time.isNotEmpty)
+                              Text(
+                                time,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: tones.onSurfaceVariant,
+                                ),
+                              ),
+                            if (status.isNotEmpty)
+                              SadaStatusCue(
+                                icon: widget.roomStatus == AlertRoomStatus.live
+                                    ? Icons.sensors
+                                    : Icons.info_outline,
+                                label: status,
+                                color: widget.roomStatus == AlertRoomStatus.live
+                                    ? SadaAccent.positive.colors(tones).ink
+                                    : tones.onSurfaceVariant,
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                   ),

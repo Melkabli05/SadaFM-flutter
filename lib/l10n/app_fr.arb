@@ -67,6 +67,7 @@
   "decline": "Refuser",
   "requestText": "Acceptez pour continuer la conversation.",
   "empty": "Rien pour le moment",
+  "noMatchingLoadedAlerts": "Aucun résultat parmi les notifications déjà chargées.",
   "markRead": "Tout marquer comme lu",
   "languages": "Langues",
   "native": "Langue maternelle",

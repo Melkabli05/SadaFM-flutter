@@ -67,6 +67,7 @@
   "decline": "Decline",
   "requestText": "Accept this request to continue chatting.",
   "empty": "Nothing here yet",
+  "noMatchingLoadedAlerts": "No matches in the alerts loaded so far.",
   "markRead": "Mark all as read",
   "languages": "Languages",
   "native": "Native",

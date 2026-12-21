@@ -383,14 +383,13 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
 
     Object? moreError;
     var isLoadingMore = false;
-    InboxCursor? nextCursor;
+
     for (final state in pageStates.skip(1)) {
       if (state.hasError) moreError = state.error;
       isLoadingMore = isLoadingMore || state.isLoading;
     }
-    for (final state in pageStates) {
-      nextCursor = state.asData?.value.next ?? nextCursor;
-    }
+    final candidate = pageStates.last.value?.next;
+    final nextCursor = _cursors.contains(candidate) ? null : candidate;
     final loadMoreCursor = nextCursor;
 
     final stream = ref.watch(inboxEventsProvider);
@@ -408,7 +407,7 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
         filter: _selectedFilter,
         unreadCount: ref.watch(unreadCountProvider).asData?.value,
         busy: _busy,
-        isLoading: pageStates.any((state) => state.isLoading),
+        isLoading: pageStates.first.isLoading,
         isLoadingMore: isLoadingMore,
         error: pageStates.first.hasError ? pageStates.first.error : null,
         streamError: stream.hasError ? stream.error : null,
