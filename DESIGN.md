@@ -440,6 +440,10 @@ keeps the Stay live action beside the warning when space allows. A compact
 pinned-comment spotlight jumps to the existing feed row and does not request
 history; omit it when the viewport cannot preserve useful comment space.
 
+### Voice-room audio output
+
+Use the room’s output button (or More while typing) without remounting the voice session. Show the OS-reported current output, not the last tapped preference. On Android 12+, list system communication devices when Android exposes them and revalidate a device before selecting it. iOS reads its current route from the shared audio session and presents LiveKit’s speaker/earpiece preferences in a Cupertino action sheet; accessories can take priority. Older Android falls back to the same preferences without guessing the active device. Offline preview options are explicitly marked as samples and do not read or change system audio.
+
 ### Offline room preview parity
 
 The independent preview must use the same local-width stage geometry, capacity heading, host identity, speaking ring, counted overflow and roster access as the live room, driven only by local fixtures. The 8-, 10- and 12-seat scenarios have a compact featured speaker when a grid cannot fit; an off-grid scripted speaker is named beside overflow. Show the activity peek independently of the stage height. When the keyboard or a small window limits the dock, combine GIFs, roster shortcuts, activity and keyboard/leave recovery in the existing anchored More menu instead of shrinking the writing area. Preview never publishes voice or accesses room services.

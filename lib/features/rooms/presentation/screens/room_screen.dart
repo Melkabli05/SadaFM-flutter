@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_routes_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
@@ -529,6 +530,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           );
     void minimize() => context.canPop() ? context.pop() : context.go('/rooms');
     final headerActions = [
+      SadaMenuAction(
+        label: context.l.roomAudioOutput,
+        icon: Icons.speaker_group_outlined,
+        onPressed: () => showPreviewRoomAudioRoutes(context),
+      ),
       if (canHost)
         SadaMenuAction(
           label: context.l.roomSettings,

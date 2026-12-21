@@ -12,10 +12,12 @@ import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
     private var voiceNoteAudio: VoiceNoteAudio? = null
+    private var roomAudioOutput: RoomAudioOutput? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         voiceNoteAudio = VoiceNoteAudio(this, flutterEngine.dartExecutor.binaryMessenger)
+        roomAudioOutput = RoomAudioOutput(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/room_playback")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -174,6 +176,8 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         voiceNoteAudio?.dispose()
         voiceNoteAudio = null
+        roomAudioOutput?.dispose()
+        roomAudioOutput = null
         RoomPlaybackService.stop(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/room_playback").setMethodCallHandler(null)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "sadafm/push_consent").setMethodCallHandler(null)

@@ -18,6 +18,27 @@ import UserNotifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     installNativeTabs(on: engineBridge)
     voiceNoteAudio = VoiceNoteAudio(messenger: engineBridge.applicationRegistrar.messenger())
+    let audioOutput = FlutterMethodChannel(name: "sadafm/room_audio_output",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    audioOutput.setMethodCallHandler { call, result in
+      guard call.method == "routes" else { result(FlutterMethodNotImplemented); return }
+      // Reading the current route does not change the LiveKit audio session.
+      guard let port = AVAudioSession.sharedInstance().currentRoute.outputs.first else {
+        result(nil)
+        return
+      }
+      let kind: String
+      switch port.portType {
+      case .builtInSpeaker: kind = "speaker"
+      case .builtInReceiver: kind = "earpiece"
+      case .headphones, .headsetMic, .usbAudio: kind = "headphones"
+      case .bluetoothA2DP, .bluetoothLE, .bluetoothHFP: kind = "bluetooth"
+      default: kind = "other"
+      }
+      var current = ["kind": kind]
+      if kind != "speaker" && kind != "earpiece" { current["name"] = port.portName }
+      result(["current": current])
+    }
     let resources = FlutterMethodChannel(name: "sadafm/public_resources",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
     resources.setMethodCallHandler { call, result in

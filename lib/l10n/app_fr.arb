@@ -1077,5 +1077,15 @@
   "roomGifExcited": "Enthousiaste",
   "roomGifHello": "Salut",
   "roomGifNiceIdea": "Bonne idée",
-  "roomGifCoffee": "Pause café"
+  "roomGifCoffee": "Pause café",
+  "roomAudioOutput": "Sortie audio",
+  "roomAudioSpeaker": "Haut-parleur",
+  "roomAudioEarpiece": "Écouteur du téléphone",
+  "roomAudioHeadphones": "Casque ou écouteurs",
+  "roomAudioBluetooth": "Appareil Bluetooth",
+  "roomAudioSystem": "Sortie gérée par le système",
+  "roomAudioPlayingOn": "Son diffusé sur {device}",
+  "roomAudioPreferSpeaker": "Privilégier le haut-parleur",
+  "roomAudioPreferEarpiece": "Privilégier l’écouteur",
+  "roomAudioAccessoryPriority": "Les accessoires connectés peuvent être prioritaires."
 }

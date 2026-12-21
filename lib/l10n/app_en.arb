@@ -1325,5 +1325,22 @@
   "roomGifExcited": "Excited",
   "roomGifHello": "Hello",
   "roomGifNiceIdea": "Nice idea",
-  "roomGifCoffee": "Coffee break"
+  "roomGifCoffee": "Coffee break",
+  "roomAudioOutput": "Audio output",
+  "roomAudioSpeaker": "Speaker",
+  "roomAudioEarpiece": "Phone earpiece",
+  "roomAudioHeadphones": "Headphones",
+  "roomAudioBluetooth": "Bluetooth device",
+  "roomAudioSystem": "System-managed audio",
+  "roomAudioPlayingOn": "Playing on {device}",
+  "roomAudioPreferSpeaker": "Prefer speaker",
+  "roomAudioPreferEarpiece": "Prefer earpiece",
+  "roomAudioAccessoryPriority": "Connected accessories may take priority.",
+  "@roomAudioPlayingOn": {
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  }
 }

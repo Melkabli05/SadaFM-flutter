@@ -22,6 +22,8 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_main_content.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_routes_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_bluetooth_permission_notice.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
@@ -323,16 +325,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           icon: Icons.back_hand_outlined,
           onPressed: () => _showRaisedHands(context, voice),
         ),
-      if (voice.canSwitchAudioOutput)
-        (
-          label: voice.speakerOutputPreferred
-              ? context.l.usePhoneEarpiece
-              : context.l.useSpeaker,
-          icon: voice.speakerOutputPreferred ? Icons.hearing : Icons.volume_up,
-          onPressed: voice.audioOutputBusy
-              ? null
-              : () => _toggleAudioOutput(context, voice),
-        ),
     ],
   );
 
@@ -451,16 +443,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     if (extended && context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.l.microMicExtended)));
-    }
-  }
-
-  Future<void> _toggleAudioOutput(BuildContext context, LiveVoice voice) async {
-    final changed = await voice.setSpeakerOutputPreferred(
-      !voice.speakerOutputPreferred,
-    );
-    if (!changed && voice.audioOutputError != null && context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(context.l.audioOutputFailed)));
     }
   }
 
@@ -604,7 +586,18 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               ? null
               : () => unawaited(_leaveAndReturn(context, voice, myId)),
         );
+        final showAudio = joined != null && voice.canSwitchAudioOutput;
+        final audioInHeader = showAudio && !keyboardOpen;
+        final onAudio = voice.connected && !voice.audioOutputBusy
+            ? () => unawaited(showRoomAudioRoutes(context, voice))
+            : null;
         final headerActions = [
+          if (showAudio && !audioInHeader)
+            SadaMenuAction(
+              label: context.l.roomAudioOutput,
+              icon: Icons.speaker_group_outlined,
+              onPressed: onAudio,
+            ),
           if (joined != null && !inviteInHeader)
             SadaMenuAction(
               label: context.l.inviteSomeone,
@@ -757,6 +750,20 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                       compact: tightKeyboard,
                     ),
                     actions: [
+                      if (audioInHeader)
+                        if (usesCupertinoRoomControls(context))
+                          RoomCupertinoDockButton(
+                            label: context.l.roomAudioOutput,
+                            icon: Icons.speaker_group_outlined,
+                            foreground: context.colors.onSurfaceVariant,
+                            onPressed: onAudio,
+                          )
+                        else
+                          IconButton(
+                            tooltip: context.l.roomAudioOutput,
+                            icon: const Icon(Icons.speaker_group_outlined),
+                            onPressed: onAudio,
+                          ),
                       if (inviteInHeader)
                         RoomHeaderButton(
                           key: const ValueKey('room-header-invite'),

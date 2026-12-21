@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoModalPopupRoute;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -10,6 +11,7 @@ Future<T?> showRoomSessionSheet<T>({
   required WidgetBuilder builder,
   bool isScrollControlled = false,
   bool asDialog = false,
+  String? cupertinoBarrierLabel,
   bool? showDragHandle,
   Color? barrierColor,
 }) async {
@@ -39,6 +41,15 @@ Future<T?> showRoomSessionSheet<T>({
       return builder(context);
     }
 
+    if (cupertinoBarrierLabel != null) {
+      return await Navigator.of(context, rootNavigator: true).push(
+        CupertinoModalPopupRoute<T>(
+          barrierLabel: cupertinoBarrierLabel,
+          semanticsDismissible: true,
+          builder: buildRoute,
+        ),
+      );
+    }
     if (asDialog) {
       return await showDialog<T>(context: context, builder: buildRoute);
     }

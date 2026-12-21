@@ -416,28 +416,22 @@ class RoomHeaderMenu extends StatelessWidget {
       CupertinoModalPopupRoute<VoidCallback>(
         barrierLabel: l.cancel,
         semanticsDismissible: true,
-        builder: (sheetContext) => Localizations.override(
-          context: sheetContext,
-          delegates: [_RoomSheetLocalizations(l.roomHeaderActions)],
-          child: CupertinoTheme(
-            data: CupertinoThemeData(
-              brightness: Theme.of(context).brightness,
-              primaryColor: context.colors.primary,
-            ),
-            child: CupertinoActionSheet(
-              actions: [
-                for (final action in enabled)
-                  CupertinoActionSheetAction(
-                    isDestructiveAction: action.destructive,
-                    onPressed: () =>
-                        Navigator.pop(sheetContext, action.onPressed),
-                    child: Text(action.label),
-                  ),
-              ],
-              cancelButton: CupertinoActionSheetAction(
-                onPressed: () => Navigator.pop(sheetContext),
-                child: Text(l.cancel),
-              ),
+        builder: (sheetContext) => roomCupertinoSheetTheme(
+          sheetContext,
+          heading: l.roomHeaderActions,
+          child: CupertinoActionSheet(
+            actions: [
+              for (final action in enabled)
+                CupertinoActionSheetAction(
+                  isDestructiveAction: action.destructive,
+                  onPressed: () =>
+                      Navigator.pop(sheetContext, action.onPressed),
+                  child: Text(action.label),
+                ),
+            ],
+            cancelButton: CupertinoActionSheetAction(
+              onPressed: () => Navigator.pop(sheetContext),
+              child: Text(l.cancel),
             ),
           ),
         ),
@@ -446,6 +440,23 @@ class RoomHeaderMenu extends StatelessWidget {
     if (context.mounted) selection?.call();
   }
 }
+
+/// Supplies the matching Cupertino package's sheet semantics on all locales.
+Widget roomCupertinoSheetTheme(
+  BuildContext context, {
+  required String heading,
+  required Widget child,
+}) => Localizations.override(
+  context: context,
+  delegates: [_RoomSheetLocalizations(heading)],
+  child: CupertinoTheme(
+    data: CupertinoThemeData(
+      brightness: Theme.of(context).brightness,
+      primaryColor: context.colors.primary,
+    ),
+    child: child,
+  ),
+);
 
 /// The package action sheet only consumes its accessibility heading here.
 class _RoomSheetStrings extends DefaultCupertinoLocalizations {

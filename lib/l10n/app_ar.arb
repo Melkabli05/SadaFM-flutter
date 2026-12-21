@@ -1077,5 +1077,15 @@
   "roomGifExcited": "حماس",
   "roomGifHello": "مرحبًا",
   "roomGifNiceIdea": "فكرة رائعة",
-  "roomGifCoffee": "استراحة قهوة"
+  "roomGifCoffee": "استراحة قهوة",
+  "roomAudioOutput": "مخرج الصوت",
+  "roomAudioSpeaker": "مكبر الصوت",
+  "roomAudioEarpiece": "سماعة الهاتف",
+  "roomAudioHeadphones": "سماعات الرأس",
+  "roomAudioBluetooth": "جهاز بلوتوث",
+  "roomAudioSystem": "النظام يحدد مخرج الصوت",
+  "roomAudioPlayingOn": "الصوت عبر {device}",
+  "roomAudioPreferSpeaker": "تفضيل مكبر الصوت",
+  "roomAudioPreferEarpiece": "تفضيل سماعة الهاتف",
+  "roomAudioAccessoryPriority": "قد تكون الأولوية للأجهزة الصوتية المتصلة."
 }
