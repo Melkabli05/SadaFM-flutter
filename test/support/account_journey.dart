@@ -353,7 +353,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(primary);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Skip for now'));
+  await tester.tap(find.text('Finish setup'));
   await tester.pumpAndSettle();
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;

@@ -874,7 +874,7 @@
   "onboardingProgress": "Step {step} of {total}",
   "onboardingContinue": "Continue",
   "onboardingFinish": "Finish setup",
-  "onboardingSkip": "Skip for now",
+  "onboardingOptional": "Optional. You can change these later.",
   "onboardingPhoto": "Add photo (optional)",
   "onboardingRemovePhoto": "Remove photo",
   "onboardingPhotoNotSaved": "Profile saved. You can retry your photo in Profile.",

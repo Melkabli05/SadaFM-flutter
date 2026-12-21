@@ -70,6 +70,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Arabic onboarding fits a narrow phone at large text sizes', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(() {
+      tester.view.reset();
+      tester.platformDispatcher.clearAllTestValues();
+    });
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          locale: Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: OnboardingForm(),
+        ),
+      ),
+    );
+    final field = find.byKey(const ValueKey('onboarding-name'));
+    final primary = find.byKey(const ValueKey('onboarding-primary'));
+    expect(Directionality.of(tester.element(field)), TextDirection.rtl);
+    await tester.enterText(field, 'سلمى');
+    final gender = find.byType(ChoiceChip).first;
+    await tester.ensureVisible(gender);
+    await tester.tap(gender);
+    await tester.pumpAndSettle();
+    await tester.tap(primary);
+    await tester.pumpAndSettle();
+    final language = find.byKey(const ValueKey('onboarding-native'));
+    expect(language.hitTestable(), findsOneWidget);
+    expect(tester.getSize(language).height, greaterThanOrEqualTo(48));
+    expect(primary.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('required fields, two learning languages, Back and retry', (
     tester,
   ) async {
@@ -144,6 +182,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Make it yours'), findsOneWidget);
     expect(find.text('Step 3 of 3'), findsOneWidget);
+    expect(find.text('Optional. You can change these later.'), findsOneWidget);
+    expect(find.text('Skip for now'), findsNothing);
+
     final interest = find.widgetWithText(FilterChip, 'Music');
     await tester.ensureVisible(interest);
     await tester.pumpAndSettle();

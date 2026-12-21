@@ -713,7 +713,7 @@
   "onboardingProgress": "الخطوة {step} من {total}",
   "onboardingContinue": "متابعة",
   "onboardingFinish": "إكمال الإعداد",
-  "onboardingSkip": "تخطَّ الآن",
+  "onboardingOptional": "اختياري. يمكنك تعديل هذه الخيارات لاحقًا.",
   "onboardingPhoto": "أضف صورة (اختياري)",
   "onboardingRemovePhoto": "إزالة الصورة",
   "onboardingPhotoNotSaved": "تم حفظ ملفك. يمكنك إعادة محاولة إضافة صورتك من ملفك الشخصي.",

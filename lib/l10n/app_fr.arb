@@ -713,7 +713,7 @@
   "onboardingProgress": "Étape {step} sur {total}",
   "onboardingContinue": "Continuer",
   "onboardingFinish": "Terminer",
-  "onboardingSkip": "Ignorer pour le moment",
+  "onboardingOptional": "Facultatif. Vous pourrez modifier ces choix plus tard.",
   "onboardingPhoto": "Ajouter une photo (facultatif)",
   "onboardingRemovePhoto": "Retirer la photo",
   "onboardingPhotoNotSaved": "Profil enregistré. Vous pourrez réessayer d’ajouter votre photo depuis votre profil.",

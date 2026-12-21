@@ -73,7 +73,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
     _goTo(_step + 1);
   }
 
-  Future<void> _save({bool skipPreferences = false}) async {
+  Future<void> _save() async {
     if (_busy || _step != 2 || _native == null || _gender == null) return;
     final messenger = ScaffoldMessenger.of(context);
     final avatar = _avatar;
@@ -96,8 +96,8 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                 for (final entry in _learning.entries)
                   LearningLanguageEntry(entry.key, entry.value),
               ],
-              interests: skipPreferences ? const [] : _interests.toList(),
-              objectives: skipPreferences ? const [] : _objectives.toList(),
+              interests: _interests.toList(),
+              objectives: _objectives.toList(),
             ),
             avatar: avatar == null
                 ? null
@@ -153,9 +153,6 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
       context.l.onboardingPersonalize,
     ];
     final progress = context.l.onboardingProgress(_step + 1, _steps);
-    final tight = SadaLayout.stacksForLargeText(context, at: 16);
-    final canSkip =
-        !_busy && _step == 2 && _interests.isEmpty && _objectives.isEmpty;
     return PopScope<Object?>(
       canPop: _step == 0 && !_busy,
       onPopInvokedWithResult: (didPop, _) {
@@ -164,7 +161,20 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: const Text('SadaFM'),
+          title: Row(
+            spacing: Space.xs,
+            children: [
+              Image.asset(
+                Theme.of(context).brightness == Brightness.dark
+                    ? 'assets/brand/mark_dark.png'
+                    : 'assets/brand/mark.png',
+                width: 28,
+                height: 24,
+                excludeFromSemantics: true,
+              ),
+              const Flexible(child: Text('SadaFM')),
+            ],
+          ),
           titleTextStyle: context.text.brandTitle,
           actions: [
             Padding(
@@ -194,51 +204,14 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       children: [
-                        Semantics(
-                          header: true,
-                          liveRegion: true,
-                          label: '$progress. ${titles[_step]}',
-                          child: ExcludeSemantics(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  progress,
-                                  style: context.text.labelMedium?.copyWith(
-                                    color: context.colors.onSurfaceVariant,
-                                  ),
-                                ),
-                                const SizedBox(height: Space.xs),
-                                Row(
-                                  key: const ValueKey('onboarding-progress'),
-                                  spacing: Space.xs,
-                                  children: [
-                                    for (var index = 0; index < _steps; index++)
-                                      Expanded(
-                                        child: DecoratedBox(
-                                          decoration: ShapeDecoration(
-                                            color: index <= _step
-                                                ? context.colors.primary
-                                                : context
-                                                      .colors
-                                                      .surfaceContainerHighest,
-                                            shape: const StadiumBorder(),
-                                          ),
-                                          child: const SizedBox(
-                                            height: Space.xs,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                                const SizedBox(height: Space.md),
-                                Text(
-                                  titles[_step],
-                                  style: context.text.onboardingHeadline,
-                                ),
-                              ],
-                            ),
-                          ),
+                        _OnboardingStepHeader(
+                          step: _step,
+                          steps: _steps,
+                          progress: progress,
+                          title: titles[_step],
+                          detail: _step == 2
+                              ? context.l.onboardingOptional
+                              : null,
                         ),
                         const SizedBox(height: Space.md),
                         switch (_step) {
@@ -267,22 +240,24 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                       Space.lg,
                       Space.sm,
                     ),
-                    child: tight
-                        ? Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (_step > 0)
-                                _secondaryActions(context, canSkip),
-                              _primary(context),
-                            ],
-                          )
-                        : Row(
-                            children: [
-                              if (_step > 0)
-                                _secondaryActions(context, canSkip),
-                              Expanded(child: _primary(context)),
-                            ],
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      spacing: Space.sm,
+                      children: [
+                        if (_step > 0)
+                          IconButton.filledTonal(
+                            tooltip: MaterialLocalizations.of(context)
+                                .backButtonTooltip,
+                            icon: const BackButtonIcon(),
+                            constraints: const BoxConstraints.tightFor(
+                              width: Space.xxxxl,
+                              height: Space.xxxxl,
+                            ),
+                            onPressed: _busy ? null : () => _goTo(_step - 1),
                           ),
+                        Expanded(child: _primary(context)),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -293,25 +268,11 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
     );
   }
 
-  Widget _secondaryActions(BuildContext context, bool canSkip) => Wrap(
-    children: [
-      IconButton(
-        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-        icon: const BackButtonIcon(),
-        onPressed: _busy ? null : () => _goTo(_step - 1),
-      ),
-      if (canSkip)
-        TextButton(
-          onPressed: () => _save(skipPreferences: true),
-          child: Text(context.l.onboardingSkip),
-        ),
-    ],
-  );
-
   Widget _primary(BuildContext context) => FilledButton(
     key: const ValueKey('onboarding-primary'),
-    style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-    onPressed: _busy ? null : (_step == 2 ? () => _save() : _continue),
+    style: FilledButton.styleFrom(minimumSize: const Size(48, 52))
+        .copyWith(shape: SadaShapes.press(context)),
+    onPressed: _busy ? null : (_step == 2 ? _save : _continue),
     child: _busy
         ? SizedBox.square(
             dimension: 20,
@@ -332,52 +293,6 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            AvatarUploadControl(
-              stageOnly: true,
-              enabled: !_busy,
-              onboardingAvatar: switch (_avatar) {
-                final photo? => ClipOval(
-                  child: Image.memory(
-                    photo.bytes,
-                    width: 64,
-                    height: 64,
-                    fit: BoxFit.cover,
-                    excludeFromSemantics: true,
-                    errorBuilder: (_, _, _) =>
-                        const PersonAvatar('', radius: 32),
-                  ),
-                ),
-                null => ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _name,
-                  builder: (context, name, _) =>
-                      PersonAvatar(name.text.trim(), radius: 32),
-                ),
-              },
-              upload: (bytes, contentType) async {
-                if (mounted) {
-                  setState(
-                    () => _avatar = (
-                      bytes: Uint8List.fromList(bytes),
-                      contentType: contentType,
-                    ),
-                  );
-                }
-              },
-            ),
-            if (_avatar != null)
-              IconButton(
-                tooltip: context.l.onboardingRemovePhoto,
-                onPressed: _busy ? null : () => setState(() => _avatar = null),
-                icon: const Icon(Icons.close),
-              ),
-          ],
-        ),
-        const SizedBox(height: Space.md),
         TextFormField(
           key: const ValueKey('onboarding-name'),
           controller: _name,
@@ -386,7 +301,10 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
           autofillHints: const [AutofillHints.name],
           textInputAction: TextInputAction.next,
           buildCounter: _counterNearLimit(ProfileCreation.maxNameLength),
-          decoration: InputDecoration(labelText: context.l.displayName),
+          decoration: InputDecoration(
+            labelText: context.l.displayName,
+            prefixIcon: const Icon(Icons.person_outline_rounded),
+          ),
           validator: (v) {
             final value = v?.trim() ?? '';
             if (value.isEmpty) return context.l.nameRequired;
@@ -417,6 +335,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                         code == 'FEMALE' ? Icons.female : Icons.male,
                       ),
                       label: Text(title),
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
                       selected: _gender == code,
                       onSelected: _busy
                           ? null
@@ -440,6 +359,54 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
           ),
         ),
         const SizedBox(height: Space.md),
+        Text(context.l.onboardingMoreAbout, style: context.text.titleSmall),
+        const SizedBox(height: Space.xs),
+        Wrap(
+          spacing: Space.sm,
+          runSpacing: Space.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            AvatarUploadControl(
+              stageOnly: true,
+              enabled: !_busy,
+              onboardingAvatar: switch (_avatar) {
+                final photo? => ClipOval(
+                  child: Image.memory(
+                    photo.bytes,
+                    width: 52,
+                    height: 52,
+                    fit: BoxFit.cover,
+                    excludeFromSemantics: true,
+                    errorBuilder: (_, _, _) =>
+                        const PersonAvatar('', radius: 26),
+                  ),
+                ),
+                null => ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _name,
+                  builder: (context, name, _) =>
+                      PersonAvatar(name.text.trim(), radius: 26),
+                ),
+              },
+              upload: (bytes, contentType) async {
+                if (mounted) {
+                  setState(
+                    () => _avatar = (
+                      bytes: Uint8List.fromList(bytes),
+                      contentType: contentType,
+                    ),
+                  );
+                }
+              },
+            ),
+            if (_avatar != null)
+              IconButton(
+                tooltip: context.l.onboardingRemovePhoto,
+                onPressed: _busy ? null : () => setState(() => _avatar = null),
+                icon: const Icon(Icons.close),
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.sm),
         OnboardingCountryPicker(
           countryCode: _country,
           enabled: !_busy,
@@ -470,14 +437,32 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Text(context.l.onboardingNative, style: context.text.titleSmall),
-      OutlinedButton.icon(
+      const SizedBox(height: Space.xs),
+      FilledButton.tonal(
         key: const ValueKey('onboarding-native'),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 56),
+          backgroundColor: context.colors.primaryContainer,
+          foregroundColor: context.colors.onPrimaryContainer,
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.md,
+            vertical: Space.sm,
+          ),
+        ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.large)),
         onPressed: _selectNative,
-        icon: const Icon(Icons.language),
-        label: Text(
-          _native == null
-              ? context.l.chooseOption
-              : languageLabel(context, _native!),
+        child: Row(
+          spacing: Space.sm,
+          children: [
+            const Icon(Icons.language_rounded),
+            Expanded(
+              child: Text(
+                _native == null
+                    ? context.l.chooseOption
+                    : languageLabel(context, _native!),
+              ),
+            ),
+            const Icon(Icons.expand_more_rounded),
+          ],
         ),
       ),
       if (_missingNative)
@@ -490,7 +475,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
         ),
       const SizedBox(height: Space.lg),
       Text(context.l.onboardingPractice, style: context.text.titleSmall),
-      Text(context.l.onboardingPracticeHelp),
+      Text(context.l.onboardingPracticeHelp, style: context.text.bodySmall),
       for (final entry in _learning.entries)
         Padding(
           padding: const EdgeInsets.only(top: Space.sm),
@@ -503,6 +488,11 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: languageLabel(context, entry.key),
+                    fillColor: context.colors.tertiaryContainer,
+                    prefixIcon: Icon(
+                      Icons.translate_rounded,
+                      color: context.colors.onTertiaryContainer,
+                    ),
                   ),
                   items: [
                     for (final level in _levels)
@@ -530,7 +520,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
       if (_learning.length < ProfileCreation.maxLearning)
         Align(
           alignment: AlignmentDirectional.centerStart,
-          child: TextButton.icon(
+          child: OutlinedButton.icon(
             key: const ValueKey('onboarding-add-learning'),
             onPressed: _addLearning,
             icon: const Icon(Icons.add),
@@ -545,6 +535,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
     children: [
       _choices(
         title: context.l.profileLearningGoals,
+        icon: Icons.flag_outlined,
         help: context.l.profileLearningGoalsHelp(ProfileCreation.maxObjectives),
         codes: profileObjectiveCodes,
         label: (code) => profileObjectiveLabel(context, code),
@@ -554,6 +545,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
       const SizedBox(height: Space.lg),
       _choices(
         title: context.l.profileInterests,
+        icon: Icons.interests_outlined,
         help: context.l.profileInterestsHelp(ProfileCreation.maxInterests),
         codes: _moreInterests
             ? profileInterestCodes
@@ -581,6 +573,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
 
   Widget _choices({
     required String title,
+    required IconData icon,
     required String help,
     required Iterable<String> codes,
     required String Function(String) label,
@@ -589,7 +582,15 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
   }) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(title, style: context.text.titleSmall),
+      Row(
+        spacing: Space.sm,
+        children: [
+          ExcludeSemantics(
+            child: Icon(icon, size: 18, color: context.colors.primary),
+          ),
+          Expanded(child: Text(title, style: context.text.titleSmall)),
+        ],
+      ),
       Text(help, style: context.text.bodySmall),
       const SizedBox(height: Space.xs),
       Wrap(
@@ -599,6 +600,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
           for (final code in codes)
             FilterChip(
               label: Text(label(code)),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
               selected: selection.contains(code),
               onSelected:
                   _busy ||
@@ -616,4 +618,107 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
       ),
     ],
   );
+}
+
+class _OnboardingStepHeader extends StatelessWidget {
+  const _OnboardingStepHeader({
+    required this.step,
+    required this.steps,
+    required this.progress,
+    required this.title,
+    this.detail,
+  });
+
+  final int step, steps;
+  final String progress, title;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final (accent, icon) = switch (step) {
+      0 => (SadaAccent.ocean, Icons.person_outline_rounded),
+      1 => (SadaAccent.lavender, Icons.translate_rounded),
+      _ => (SadaAccent.ocean, Icons.tune_rounded),
+    };
+    final tone = accent.colors(context.colors);
+    return Semantics(
+      header: true,
+      liveRegion: true,
+      label: detail == null
+          ? '$progress. $title'
+          : '$progress. $title. $detail',
+      child: ExcludeSemantics(
+        child: Material(
+          color: tone.container,
+          shape: SadaShapes.expressiveSurface,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Space.sm,
+              children: [
+                Row(
+                  spacing: Space.sm,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            progress,
+                            style: context.text.labelMedium?.copyWith(
+                              color: tone.onContainer,
+                            ),
+                          ),
+                          Text(
+                            title,
+                            style: context.text.onboardingHeadline?.copyWith(
+                              color: tone.onContainer,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox.square(
+                      dimension: Space.xxxl,
+                      child: Icon(icon, color: tone.ink),
+                    ),
+                  ],
+                ),
+                Row(
+                  key: const ValueKey('onboarding-progress'),
+                  spacing: Space.xs,
+                  children: [
+                    for (var index = 0; index < steps; index++)
+                      Expanded(
+                        child: AnimatedContainer(
+                          height: Space.xs,
+                          duration: SadaMotion.duration(
+                            context,
+                            SadaMotion.fast,
+                          ),
+                          decoration: ShapeDecoration(
+                            color: index <= step
+                                ? tone.ink
+                                : tone.onContainer.withValues(alpha: .17),
+                            shape: const StadiumBorder(),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                if (detail case final description?)
+                  Text(
+                    description,
+                    style: context.text.bodySmall?.copyWith(
+                      color: tone.onContainer,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

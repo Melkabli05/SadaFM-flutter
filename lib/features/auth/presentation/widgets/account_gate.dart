@@ -72,125 +72,177 @@ class _SignedOutPage extends StatelessWidget {
   final VoidCallback onSignIn;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsetsDirectional.fromSTEB(
-                  Space.lg,
-                  Space.md,
-                  Space.lg,
-                  Space.md,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Row(
-                    children: [
-                      Image.asset(
-                        Theme.of(context).brightness == Brightness.dark
-                            ? 'assets/brand/mark_dark.png'
-                            : 'assets/brand/mark.png',
-                        width: 28,
-                        height: 24,
-                        excludeFromSemantics: true,
-                      ),
-                      const SizedBox(width: Space.xs),
-                      Flexible(
-                        child: Text('SadaFM', style: context.text.brandTitle),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              SliverFillRemaining(
-                hasScrollBody: false,
-                child: Padding(
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final tone = SadaAccent.ocean.colors(colors);
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
                   padding: const EdgeInsetsDirectional.fromSTEB(
                     Space.lg,
+                    Space.md,
                     Space.lg,
-                    Space.lg,
-                    Space.sm,
+                    Space.md,
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: Space.xl),
-                        child: Column(
-                          children: [
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                context.l.signInTitle,
-                                textAlign: TextAlign.center,
-                                style: context.text.headlineMedium,
-                              ),
-                            ),
-                            const SizedBox(height: Space.sm),
-                            Text(
-                              context.l.signInHint,
-                              textAlign: TextAlign.center,
-                              style: context.text.bodyLarge?.copyWith(
-                                color: context.colors.onSurfaceVariant,
-                              ),
-                            ),
-                            const SizedBox(height: Space.md),
-                            if (!configured)
-                              SadaStatusCue(
-                                icon: Icons.info_outline,
-                                label: context.l.setupPending,
-                              )
-                            else if (loading)
-                              const LinearProgressIndicator()
-                            else
-                              FilledButton.icon(
-                                onPressed: onSignIn,
-                                iconAlignment: IconAlignment.end,
-                                icon: const Icon(Icons.arrow_forward),
-                                label: Text(context.l.signIn),
-                              ),
-                            if (error case final problem?)
-                              Padding(
-                                padding: const EdgeInsets.only(top: Space.sm),
-                                child: Semantics(
-                                  liveRegion: true,
-                                  child: Text(
-                                    requestMessage(context, problem),
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      color: context.colors.error,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
+                  sliver: SliverToBoxAdapter(
+                    child: Row(
+                      spacing: Space.xs,
+                      children: [
+                        Image.asset(
+                          Theme.of(context).brightness == Brightness.dark
+                              ? 'assets/brand/mark_dark.png'
+                              : 'assets/brand/mark.png',
+                          width: 28,
+                          height: 24,
+                          excludeFromSemantics: true,
                         ),
-                      ),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: Space.xs,
-                        children: const [
-                          PublicResourceLink(
-                            PublicResource.about,
-                            asTextButton: true,
-                          ),
-                          PublicResourceLink(
-                            PublicResource.privacy,
-                            asTextButton: true,
-                          ),
-                        ],
-                      ),
-                    ],
+                        Flexible(
+                          child: Text('SadaFM', style: context.text.brandTitle),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: Center(
+                            child: Material(
+                              color: tone.container,
+                              shape: SadaShapes.expressiveSurface,
+                              child: Padding(
+                                padding: const EdgeInsets.all(Space.xl),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Align(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: ExcludeSemantics(
+                                        child: DecoratedBox(
+                                          decoration: ShapeDecoration(
+                                            color:
+                                                colors.surfaceContainerLowest,
+                                            shape: SadaShapes.large,
+                                          ),
+                                          child: SizedBox.square(
+                                            dimension: Space.xxxxl,
+                                            child: Icon(
+                                              Icons.headphones_rounded,
+                                              color: tone.ink,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: Space.md),
+                                    Semantics(
+                                      header: true,
+                                      child: Text(
+                                        context.l.signInTitle,
+                                        style: context.text.headlineMedium
+                                            ?.copyWith(
+                                              color: tone.onContainer,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: Space.sm),
+                                    Text(
+                                      context.l.signInHint,
+                                      style: context.text.bodyLarge?.copyWith(
+                                        color: tone.onContainer,
+                                      ),
+                                    ),
+                                    const SizedBox(height: Space.xl),
+                                    if (!configured)
+                                      SadaStatusCue(
+                                        icon: Icons.info_outline,
+                                        label: context.l.setupPending,
+                                      )
+                                    else
+                                      FilledButton.icon(
+                                        style:
+                                            FilledButton.styleFrom(
+                                              minimumSize: const Size(48, 52),
+                                            ).copyWith(
+                                              shape: SadaShapes.press(context),
+                                            ),
+                                        onPressed: loading ? null : onSignIn,
+                                        iconAlignment: IconAlignment.end,
+                                        icon: loading
+                                            ? const SizedBox.square(
+                                                dimension: 18,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                              )
+                                            : const Icon(
+                                                Icons.arrow_forward_rounded,
+                                              ),
+                                        label: Text(context.l.signIn),
+                                      ),
+                                    if (error case final problem?)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          top: Space.sm,
+                                        ),
+                                        child: Semantics(
+                                          liveRegion: true,
+                                          child: Text(
+                                            requestMessage(context, problem),
+                                            style: TextStyle(
+                                              color: colors.error,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: Space.sm,
+                          ),
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: Space.xs,
+                            children: const [
+                              PublicResourceLink(
+                                PublicResource.about,
+                                asTextButton: true,
+                              ),
+                              PublicResourceLink(
+                                PublicResource.privacy,
+                                asTextButton: true,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
