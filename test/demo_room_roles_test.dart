@@ -47,12 +47,7 @@ void main() {
         'demo launch follows room ownership in $id at ${size.width}',
         (tester) async {
           final container = await _openRoom(tester, id, size: size);
-          final selector = size.width < 768
-              ? find.byKey(const ValueKey('room-dock-games'))
-              : find.widgetWithIcon(
-                  OutlinedButton,
-                  Icons.sports_esports_outlined,
-                );
+          final selector = find.byKey(const ValueKey('room-dock-games'));
           expect(selector.hitTestable(), host ? findsOneWidget : findsNothing);
           final controller = container.read(roomSessionProvider.notifier);
           if (host) {

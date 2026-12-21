@@ -446,11 +446,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
 
     final controller = ref.read(roomSessionProvider.notifier);
     final self = ref.watch(profileProvider).name;
-    final size = MediaQuery.sizeOf(context);
-    final isWide = size.width >= 768;
-    final isShortLandscape = size.width >= 576 && size.height <= 500;
+    final splitLayout = roomUsesSplitLayout(context);
     final tightKeyboard = !roomHeaderFitsWithKeyboard(context);
-    final compactStage = !isWide && SadaLayout.stacksForLargeText(context);
+    final compactStage = SadaLayout.stacksForLargeText(context);
     final canHost = room.owned;
     final stageAction = switch ((
       session.onStage,
@@ -549,10 +547,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         if (keyboard && bounds.maxHeight < 64) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.all(Space.sm),
-          child:
-              bounds.maxHeight > 420 && !SadaLayout.stacksForLargeText(context)
-              ? stageContent(compact: compactStage, allowExpansion: false)
-              : stageSummary,
+          child: SingleChildScrollView(
+            child:
+                bounds.maxHeight > 420 &&
+                    !SadaLayout.stacksForLargeText(context)
+                ? stageContent(compact: compactStage, allowExpansion: false)
+                : stageSummary,
+          ),
         );
       },
     );
@@ -717,185 +718,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       ],
     );
 
-    // Wide (tablet/desktop >= 768px): separate control rail + dedicated chat pane.
-    if (isWide) {
-      final ocean = SadaAccent.ocean.colors(context.colors);
-      final isLive = session.onStage && !session.muted;
-      final mic = RoomParticipationButton(
-        label: isLive ? context.l.mute : context.l.unmute,
-        icon: isLive ? Icons.mic : Icons.mic_off_outlined,
-        onPressed: controller.toggleMic,
-        toggled: isLive,
-        onAccentSurface: true,
-      );
-      return Scaffold(
-        appBar: tightKeyboard ? null : header,
-        body: SafeArea(
-          child: Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: Column(
-                  children: [
-                    Expanded(child: stagePane),
-                    Material(
-                      color: ocean.container,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.md,
-                          vertical: Space.sm,
-                        ),
-                        child: Builder(
-                          builder: (context) {
-                            final controls = Wrap(
-                              textDirection: session.onStage
-                                  ? TextDirection.ltr
-                                  : null,
-                              spacing: Space.sm,
-                              runSpacing: Space.xs,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                if (stageAction != null)
-                                  SizedBox(
-                                    height: Space.xxxxl,
-                                    width: session.invited || !session.hasSeat
-                                        ? null
-                                        : Space.xxxxl,
-                                    child: RoomParticipationButton(
-                                      label: stageAction.label,
-                                      icon: stageAction.icon,
-                                      onPressed: stageAction.press,
-                                      attention: session.invited,
-                                      prominent:
-                                          !session.invited && session.hasSeat,
-                                      showLabel:
-                                          session.invited || !session.hasSeat,
-                                      onAccentSurface: true,
-                                    ),
-                                  )
-                                else if (!session.onStage)
-                                  FilledButton.icon(
-                                    onPressed: controller.raiseHand,
-                                    style: FilledButton.styleFrom(
-                                      minimumSize: const Size.square(48),
-                                      backgroundColor:
-                                          context.colors.surfaceContainerLowest,
-                                      foregroundColor: context.colors.onSurface,
-                                    ),
-                                    icon: Icon(
-                                      session.handRaised
-                                          ? Icons.back_hand
-                                          : Icons.back_hand_outlined,
-                                    ),
-                                    label: Text(
-                                      session.handRaised
-                                          ? context.l.cancelHand
-                                          : context.l.raiseHand,
-                                    ),
-                                  ),
-                                if (returnToAudience != null)
-                                  RoomReturnToAudienceButton(
-                                    onPressed: returnToAudience,
-                                  ),
-                                if (session.invited)
-                                  TextButton(
-                                    onPressed: controller.declineInvite,
-                                    child: Text(context.l.decline),
-                                  ),
-                                if (canHost)
-                                  OutlinedButton.icon(
-                                    onPressed: chooseActivity,
-                                    style: OutlinedButton.styleFrom(
-                                      minimumSize: const Size(48, 48),
-                                    ),
-                                    icon: const Icon(
-                                      Icons.sports_esports_outlined,
-                                    ),
-                                    label: Text(context.l.activities),
-                                  ),
-                                TapRegion(
-                                  groupId: _reactionTrayGroup,
-                                  child: RoomReactionShortcut(
-                                    onPressed: _toggleReactions,
-                                    selected: _reactionsOpen,
-                                  ),
-                                ),
-                              ],
-                            );
-                            if (!session.onStage) return controls;
-                            return Row(
-                              textDirection: TextDirection.ltr,
-                              spacing: Space.sm,
-                              children: [
-                                Expanded(child: controls),
-                                SizedBox.square(
-                                  dimension: Space.xxxxl,
-                                  child: mic,
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const VerticalDivider(width: 1),
-              Expanded(
-                flex: 2,
-                child: Column(
-                  children: [
-                    if (!keyboard)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.md,
-                          vertical: Space.xs,
-                        ),
-                        child: _buildDiscussionHeader(
-                          context,
-                          hasActivity: hasActivity,
-                        ),
-                      ),
-                    Expanded(
-                      child: commentsVisible || !hasActivity
-                          ? commentsPane()
-                          : const SizedBox.shrink(),
-                    ),
-                    if (_reactionsOpen)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Space.sm,
-                        ),
-                        child: _reactionStrip(),
-                      ),
-                    replyBanner,
-                    mentionBar,
-                    Padding(
-                      padding: const EdgeInsets.all(Space.sm),
-                      child: RoomCommentInput(
-                        focusNode: commentFocus,
-                        compact: keyboard,
-                        showKeyboardDismiss: keyboard,
-                        fieldKey: ValueKey('preview-room-comment-${room.id}'),
-                        controller: draft,
-                        attachmentAction: RoomCommentTools(
-                          onOpenGif: _showPreviewGifPicker,
-                        ),
-                        onSend: send,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    // Short landscape (>= 576px wide & <= 500px high): stage & chat side by side.
-    if (isShortLandscape) {
+    // Tablets and short landscape share the same composer and dock.
+    if (splitLayout) {
       return Scaffold(
         appBar: tightKeyboard ? null : header,
         body: SafeArea(
@@ -937,7 +761,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       );
     }
 
-    // Mobile portrait (< 768px): full-width Ocean-toned capsule dock + Leave in room header.
+    // Stacked portrait: one full-width dock with Leave in the room header.
     return Scaffold(
       appBar: tightKeyboard ? null : header,
       body: SafeArea(

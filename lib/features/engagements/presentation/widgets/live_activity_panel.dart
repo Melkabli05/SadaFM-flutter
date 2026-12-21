@@ -94,7 +94,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     final voice = widget.voice, room = widget.room, me = widget.me;
     final actions = ref.read(liveActivityActionsProvider(voice));
     final a = room.activity;
-    final enabled = voice.fresh && !voice.busy;
+    final enabled = voice.connected && voice.fresh && !voice.busy;
     final type = a?['type'], turn = room.activityTurnUserId == me;
     final selectedOption = room.snapshot['engagement']?['myGuess'];
     final flagAsset = type == 'QUIZ_ROUND' && a != null

@@ -36,8 +36,15 @@ class _ProfileController extends MemberProfileController {
 class _ConnectedVoice extends LiveVoice {
   _ConnectedVoice(super.api);
 
+  bool online = true;
   @override
-  bool get connected => true;
+  bool get connected => online;
+
+  void setOnline(bool value) {
+    online = value;
+    fresh = value;
+    notifyListeners();
+  }
 
   void updateRoom(Map<String, dynamic> data) {
     joined = JoinedRoom.fromJson(data);
@@ -185,6 +192,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getRect(find.byKey(dockKey)), dock);
     expect(tester.getRect(find.byKey(feedKey)), feed);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reconnect preserves the composer instance and pending draft', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient(
+        (_) async => http.Response(jsonEncode(_roomJson()), 200),
+      ),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(
+        _joinedRoomJson(comments: [_commentJson(0)]),
+      );
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(_roomApp(api: api, voice: voice));
+    await tester.pumpAndSettle();
+
+    final composer = find.descendant(
+      of: find.byType(RoomCommentComposer),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(composer, 'Keep my draft');
+    final controller = tester.widget<TextField>(composer).controller;
+    voice.setOnline(false);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('room-recovery-status')), findsOneWidget);
+    expect(find.byType(RoomComments), findsOneWidget);
+    expect(tester.widget<TextField>(composer).controller, same(controller));
+    expect(controller!.text, 'Keep my draft');
+    voice.setOnline(true);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('room-recovery-status')), findsNothing);
+    expect(tester.widget<TextField>(composer).controller, same(controller));
+    expect(voice.draft, 'Keep my draft');
     expect(tester.takeException(), isNull);
   });
 

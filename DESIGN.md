@@ -383,3 +383,16 @@ standings. No podium, invented award, score calculation, extra server request or
 sound effect is required by this native live standings view. When a focused quiz
 ends and server ranks exist, offer one action that lands on the Quiz tab without
 opening a sheet automatically.
+
+### Mobile live room continuity
+
+The live and preview room use the same dock at all widths. Compact and tall
+medium windows stack stage and conversation; expanded windows (840dp+) and
+short medium landscape windows (600dp+) put stage and comments beside each
+other. The stage scrolls independently in a split window, including at large
+text sizes. Use 12dp phone gutters and reserve the keyboard viewport for the
+composer and latest comments. A cached joined-room snapshot stays mounted during
+media recovery; keep the draft, disable server mutations until connected and
+fresh, and offer explicit retry. Confirmed room removal or closure clears the
+session and offers a return to Rooms. Do not reconnect because of layout or
+keyboard changes.

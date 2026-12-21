@@ -340,9 +340,18 @@ class LiveVoice extends ChangeNotifier {
     } catch (e) {
       error = e;
       if (!joinRequested) roomId = previousRoomId;
-      if (e is ApiFailure && [403, 404].contains(e.status) && joined == null) {
-        unavailableRoom = (roomId: id, ended: _isClosedRoom(e));
+      if (joinRequested && e is ApiFailure && [403, 404].contains(e.status)) {
+        final ended = _isClosedRoom(e);
+        unavailableRoom = (roomId: id, ended: ended);
+        _finishRoomSummary(completed: ended);
         roomId = null;
+        joined = null;
+        soloRoomIdleWarningTargetUserId = null;
+        _pendingMute = false;
+        draft = '';
+        draftMentions = [];
+        draftReplyTo = null;
+        clearActivityDraft();
       }
       try {
         await _releaseMedia();

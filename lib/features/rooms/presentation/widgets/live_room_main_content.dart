@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_act
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
@@ -53,7 +54,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final focus = widget.focus;
       final activityFocus = focus == LiveRoomFocus.activity;
       final commentsFocus = focus == LiveRoomFocus.comments;
-      final wide = SadaLayout.windowMode(context) == SadaWindowMode.expanded;
+      final wide = roomUsesSplitLayout(context);
       final hasActivity = room.activity != null;
       final textSize = MediaQuery.textScalerOf(context).scale(16);
       final reserveForComments = textSize * 4 + Space.xl;
@@ -65,10 +66,11 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final stageBudget = wide
           ? bounds.maxHeight
           : bounds.maxHeight - reserveForComments - (allowStrip ? 64 : 0);
-      final gridBudget = room.speakers.length <= 4 ? 165.0 : 260.0;
+      final gridBudget = room.speakers.length <= 4 ? 186.0 : 290.0;
       final gridFits =
+          !widget.keyboardOpen &&
           !SadaLayout.stacksForLargeText(context) &&
-          stageBudget >= gridBudget + (widget.keyboardOpen ? 60 : 0);
+          stageBudget >= gridBudget;
       final canShowGrid = gridFits && !activityFocus && !commentsFocus;
       final compactStage = !canShowGrid || (_compactConversationStage ?? false);
       final presenceHeight = textSize * 3 + 42;
@@ -226,11 +228,19 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  stage,
-                  if (activityFocus)
-                    Expanded(child: activityPane())
-                  else if (allowStrip)
-                    activity,
+                  if (activityFocus) ...[
+                    if (showPresence)
+                      Flexible(child: SingleChildScrollView(child: stage)),
+                    Expanded(flex: 2, child: activityPane()),
+                  ] else
+                    Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [stage, if (allowStrip) activity],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

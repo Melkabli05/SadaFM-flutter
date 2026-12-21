@@ -141,7 +141,8 @@ class _RoomCommentsState extends State<RoomComments> {
       content: roomCommentPreview(context, message),
       own: message.author == widget.myId,
       actions: _availableActions(message),
-      canReact: voice.fresh && !voice.busy && !room.chatMuted,
+      canReact:
+          voice.connected && voice.fresh && !voice.busy && !room.chatMuted,
       selectedReaction: _reactionFor(message.id)?['mine'] as String?,
       session: voice,
       sessionIsCurrent: () => roomId != null && voice.roomId == roomId,
@@ -213,25 +214,31 @@ class _RoomCommentsState extends State<RoomComments> {
 
   List<RoomCommentAction> _availableActions(RoomMessage message) => [
     if (widget.onReplySelected != null) RoomCommentAction.reply,
-    if (voice.fresh && !voice.busy && message.type == 'TEXT' && !room.chatMuted)
+    if (voice.connected &&
+        voice.fresh &&
+        !voice.busy &&
+        message.type == 'TEXT' &&
+        !room.chatMuted)
       RoomCommentAction.correct,
     if (message.author != widget.myId) RoomCommentAction.report,
-    if (voice.fresh && !voice.busy && message.type != 'GIF')
+    if (voice.connected && voice.fresh && !voice.busy && message.type != 'GIF')
       RoomCommentAction.translate,
     RoomCommentAction.copy,
-    if (voice.fresh && !voice.busy && room.canManage) ...[
+    if (voice.connected && voice.fresh && !voice.busy && room.canManage) ...[
       message.pinned ? RoomCommentAction.unpin : RoomCommentAction.pin,
       if (message.author != room.hostId)
         room.mutedCommenters.contains(message.author)
             ? RoomCommentAction.unmute
             : RoomCommentAction.mute,
     ],
-    if (voice.fresh && !voice.busy && room.role == 'HOST')
+    if (voice.connected && voice.fresh && !voice.busy && room.role == 'HOST')
       RoomCommentAction.delete,
   ];
 
   Future<void> _react(RoomMessage message, String reaction) async {
-    if (!voice.fresh || voice.busy || room.chatMuted) return;
+    if (!voice.connected || !voice.fresh || voice.busy || room.chatMuted) {
+      return;
+    }
     final current = _reactionFor(message.id);
     await voice.perform(
       (id) => voice.api.react(
@@ -286,7 +293,12 @@ class _RoomCommentsState extends State<RoomComments> {
   }
 
   Future<void> _translate(RoomMessage message) async {
-    if (widget.nativeLanguage.isEmpty || !voice.fresh || voice.busy) return;
+    if (widget.nativeLanguage.isEmpty ||
+        !voice.connected ||
+        !voice.fresh ||
+        voice.busy) {
+      return;
+    }
     try {
       final response = await voice.api.translateComment(
         room.room.id,
@@ -308,7 +320,7 @@ class _RoomCommentsState extends State<RoomComments> {
   }
 
   Future<void> _resolveCorrection(RoomMessage message, String status) async {
-    if (!voice.fresh || voice.busy) return;
+    if (!voice.connected || !voice.fresh || voice.busy) return;
     final roomId = room.room.id;
     final confirmed = await confirmAction(
       context,
@@ -470,9 +482,10 @@ class _RoomCommentsState extends State<RoomComments> {
       translatedText: _translations[message.id],
       onOpenActions: (anchor) => _openActions(anchor, message),
       onResolve: (status) => _resolveCorrection(message, status),
-      canResolve: voice.fresh && !voice.busy,
+      canResolve: voice.connected && voice.fresh && !voice.busy,
       onReaction: (reaction) => _react(message, reaction),
-      canReact: voice.fresh && !voice.busy && !room.chatMuted,
+      canReact:
+          voice.connected && voice.fresh && !voice.busy && !room.chatMuted,
       selected: _selectedMessageId == message.id,
       onAuthorTap: participant == null
           ? null

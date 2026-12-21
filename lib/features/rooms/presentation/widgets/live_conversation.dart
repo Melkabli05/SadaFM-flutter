@@ -66,7 +66,7 @@ class LiveConversation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canSendRoomActions = voice.fresh && !voice.busy;
+    final canSendRoomActions = voice.connected && voice.fresh && !voice.busy;
     final isHost = room.role == 'HOST';
     final participants = {
       for (final participant in [...room.speakers, ...room.audience])

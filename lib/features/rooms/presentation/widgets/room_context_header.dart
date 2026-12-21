@@ -74,6 +74,15 @@ bool roomHeaderFitsWithKeyboard(BuildContext context) {
               (SadaLayout.stacksForLargeText(context) ? 260 : 184);
 }
 
+/// One responsive policy for the live room and its offline preview.
+bool roomUsesSplitLayout(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.width >= SadaBreakpoints.expanded ||
+      (size.width >= SadaBreakpoints.medium &&
+          size.height <= 500 &&
+          !SadaLayout.stacksForLargeText(context));
+}
+
 bool roomHeaderShowsStandings(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= 420 &&
     !SadaLayout.stacksForLargeText(context);
@@ -244,6 +253,7 @@ class RoomHeaderTitle extends StatelessWidget {
     this.status,
     this.connectionAnnouncement,
     this.demo = false,
+    this.connected = false,
     super.key,
   });
 
@@ -252,7 +262,7 @@ class RoomHeaderTitle extends StatelessWidget {
   final int count;
   final Widget? status;
   final String? connectionAnnouncement;
-  final bool demo;
+  final bool demo, connected;
 
   static double toolbarHeight(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
@@ -286,30 +296,40 @@ class RoomHeaderTitle extends StatelessWidget {
         ),
       ),
       status ??
-          Text.rich(
-            TextSpan(
-              children: [
-                if (demo)
+          Row(
+            children: [
+              if (connected) ...[
+                Icon(Icons.sensors, size: 14, color: context.colors.primary),
+                const SizedBox(width: Space.xs),
+              ],
+              Flexible(
+                child: Text.rich(
                   TextSpan(
-                    text: '${context.l.demoPreview} · ',
-                    semanticsLabel: '${context.l.demo}. ',
+                    children: [
+                      if (demo)
+                        TextSpan(
+                          text: '${context.l.demoPreview} · ',
+                          semanticsLabel: '${context.l.demo}. ',
+                        ),
+                      TextSpan(
+                        text: languageLabel(context, language),
+                        style: TextStyle(
+                          color: context.colors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const TextSpan(text: ' · '),
+                      TextSpan(text: context.l.roomAttendance(count)),
+                    ],
                   ),
-                TextSpan(
-                  text: languageLabel(context, language),
-                  style: TextStyle(
-                    color: context.colors.primary,
-                    fontWeight: FontWeight.w600,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.onSurfaceVariant,
                   ),
                 ),
-                const TextSpan(text: ' · '),
-                TextSpan(text: context.l.roomAttendance(count)),
-              ],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.bodySmall?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
+              ),
+            ],
           ),
     ],
   );
