@@ -1,4 +1,5 @@
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 
 const demoRooms = [
   DemoRoom(
@@ -213,6 +214,7 @@ const demoRooms = [
     nativeLanguage: 'fr',
     entry: DemoRoomEntry.listener,
     previewSpeaker: 'Karim',
+    initialActivity: DemoActivity.poll,
     maxStageSeats: 12,
     audience: [
       'Rania',
@@ -296,6 +298,7 @@ const demoRooms = [
     nativeLanguage: 'fr',
     entry: DemoRoomEntry.moderator,
     previewSpeaker: 'Youssef',
+    initialActivity: DemoActivity.quiz,
     maxStageSeats: 10,
     audience: ['Rania', 'Hamza', 'Amina', 'Tarek', 'Zineb', 'Mehdi'],
     seedComments: [

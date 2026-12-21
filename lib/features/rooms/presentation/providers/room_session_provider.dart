@@ -18,6 +18,7 @@ class RoomController extends Notifier<RoomSession> {
     state = RoomSession(
       room: room,
       onStage: room.startsOnStage,
+      activity: room.initialActivity,
       handRaised: room.entry == DemoRoomEntry.handRaised,
       invited: room.entry == DemoRoomEntry.invited,
     );
@@ -160,7 +161,43 @@ class RoomController extends Notifier<RoomSession> {
   }
 
   void preview(DemoActivity activity) {
-    if (state.room?.owned == true) state = state.copyWith(activity: activity);
+    if (state.room?.owned == true) {
+      state = state.copyWith(activity: activity, resetActivityResponse: true);
+    }
+  }
+
+  // These responses are local preview state only, not service submissions.
+  void chooseActivityAnswer(DemoActivity activity, int choice) {
+    if (state.activity != activity ||
+        choice < 0 ||
+        choice >= (activity == DemoActivity.poll ? 2 : 3))
+      return;
+    if (activity != DemoActivity.poll &&
+        activity != DemoActivity.quiz &&
+        activity != DemoActivity.twoTruths)
+      return;
+    if (activity != DemoActivity.poll && state.activityChoice != null) return;
+    state = state.copyWith(activityChoice: choice);
+  }
+
+  void saveActivityDraft(DemoActivity activity, String draft) {
+    if (state.activity == activity && state.activityAnswer.isEmpty) {
+      state = state.copyWith(activityDraft: draft);
+    }
+  }
+
+  void submitActivityAnswer(DemoActivity activity) {
+    final answer = state.activityDraft.trim();
+    if (state.activity != activity ||
+        state.activityAnswer.isNotEmpty ||
+        answer.isEmpty ||
+        answer.characters.length > 200)
+      return;
+    if (activity != DemoActivity.hotSeat &&
+        activity != DemoActivity.storyChain &&
+        activity != DemoActivity.wordClue)
+      return;
+    state = state.copyWith(activityAnswer: answer, activityDraft: '');
   }
 
   void endPreview() {

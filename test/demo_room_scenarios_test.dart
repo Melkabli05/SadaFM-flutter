@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/app/router.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_answer_option.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
 
@@ -32,6 +34,99 @@ Future<ProviderContainer> openPreviewRoom(
 }
 
 void main() {
+  testWidgets('demo poll keeps the selected vote and permits changing it', (
+    tester,
+  ) async {
+    final container = await openPreviewRoom(
+      tester,
+      'full-stage',
+      size: const Size(320, 568),
+    );
+    final peek = find.byKey(const ValueKey('demo-room-activity-peek'));
+    await tester.tap(peek);
+    await tester.pumpAndSettle();
+    final a = find.byKey(const ValueKey('demo-poll-option-0'));
+    final b = find.byKey(const ValueKey('demo-poll-option-1'));
+    await tester.tap(a);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: a, matching: find.text('7')), findsOneWidget);
+    expect(container.read(roomSessionProvider).activityChoice, 0);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Answer submitted'), findsOneWidget);
+    await tester.tap(peek);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: a, matching: find.text('7')), findsOneWidget);
+    await tester.tap(b);
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: a, matching: find.text('6')), findsOneWidget);
+    expect(find.descendant(of: b, matching: find.text('5')), findsOneWidget);
+    expect(container.read(roomSessionProvider).activityChoice, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('demo quiz reveals answers and cannot be answered twice', (
+    tester,
+  ) async {
+    final container = await openPreviewRoom(tester, 'long-title');
+    final peek = find.byKey(const ValueKey('demo-room-activity-peek'));
+    await tester.tap(peek);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('activity-answer-1')));
+    await tester.pumpAndSettle();
+    final reveal = tester.widgetList<ActivityRevealedAnswer>(
+      find.byType(ActivityRevealedAnswer),
+    );
+    expect(
+      reveal.where((option) => option.correct).single.text,
+      'Break the ice',
+    );
+    expect(
+      reveal.where((option) => option.chosenWrong).single.text,
+      'Hit the road',
+    );
+    container
+        .read(roomSessionProvider.notifier)
+        .chooseActivityAnswer(DemoActivity.quiz, 0);
+    expect(container.read(roomSessionProvider).activityChoice, 1);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(peek);
+    await tester.pumpAndSettle();
+    expect(find.byType(ActivityRevealedAnswer), findsNWidgets(3));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'host word clue preserves draft while reopening and submits locally',
+    (tester) async {
+      final container = await openPreviewRoom(
+        tester,
+        'host-topic',
+        size: const Size(320, 568),
+      );
+      container
+          .read(roomSessionProvider.notifier)
+          .preview(DemoActivity.wordClue);
+      await tester.pumpAndSettle();
+      final peek = find.byKey(const ValueKey('demo-room-activity-peek'));
+      await tester.tap(peek);
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('demo-activity-draft-wordClue'));
+      await tester.enterText(field, 'banana');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(peek);
+      await tester.pumpAndSettle();
+      expect(find.text('banana'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+      await tester.pumpAndSettle();
+      expect(container.read(roomSessionProvider).activityAnswer, 'banana');
+      expect(find.byType(ActivityRevealedAnswer), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final (id, capacity) in [
     ('english', 8),
     ('long-title', 10),

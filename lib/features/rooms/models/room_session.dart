@@ -8,6 +8,9 @@ class RoomSession {
     this.muted = true,
     this.comments = const [],
     this.activity,
+    this.activityChoice,
+    this.activityAnswer = '',
+    this.activityDraft = '',
     this.handRaised = false,
     this.invited = false,
     this.onStage = true,
@@ -54,11 +57,17 @@ class RoomSession {
   final String draft;
   final List<RoomCommentMention> draftMentions;
   final DemoActivity? activity;
+  final int? activityChoice;
+  final String activityAnswer, activityDraft;
   RoomSession copyWith({
     bool? muted,
     List<DemoRoomComment>? comments,
     DemoActivity? activity,
     bool clearActivity = false,
+    bool resetActivityResponse = false,
+    int? activityChoice,
+    String? activityAnswer,
+    String? activityDraft,
     bool? handRaised,
     bool? invited,
     bool? onStage,
@@ -75,6 +84,15 @@ class RoomSession {
     muted: muted ?? this.muted,
     comments: comments ?? this.comments,
     activity: clearActivity ? null : activity ?? this.activity,
+    activityChoice: clearActivity || resetActivityResponse
+        ? null
+        : activityChoice ?? this.activityChoice,
+    activityAnswer: clearActivity || resetActivityResponse
+        ? ''
+        : activityAnswer ?? this.activityAnswer,
+    activityDraft: clearActivity || resetActivityResponse
+        ? ''
+        : activityDraft ?? this.activityDraft,
     handRaised: handRaised ?? this.handRaised,
     invited: invited ?? this.invited,
     onStage: onStage ?? this.onStage,

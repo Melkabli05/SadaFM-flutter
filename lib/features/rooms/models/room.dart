@@ -1,5 +1,6 @@
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 
 enum DemoRoomEntry { speaker, listener, handRaised, invited, moderator }
 
@@ -53,6 +54,7 @@ class DemoRoom {
     this.audience = const [],
     this.seedComments = const [],
     this.previewSpeaker,
+    this.initialActivity,
   });
   final String id, title, language, host;
   final int count, maxStageSeats;
@@ -69,6 +71,7 @@ class DemoRoom {
 
   /// Scripted audio activity in the offline demo, never a microphone reading.
   final String? previewSpeaker;
+  final DemoActivity? initialActivity;
 
   static const _speakerPool = [
     'Jilali',

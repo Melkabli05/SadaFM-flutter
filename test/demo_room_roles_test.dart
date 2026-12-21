@@ -57,11 +57,12 @@ void main() {
             await tester.binding.handlePopRoute();
             await tester.pumpAndSettle();
           }
+          final previous = container.read(roomSessionProvider).activity;
           controller.preview(DemoActivity.storyChain);
           await tester.pumpAndSettle();
           expect(
             container.read(roomSessionProvider).activity,
-            host ? DemoActivity.storyChain : isNull,
+            host ? DemoActivity.storyChain : previous,
           );
           expect(tester.takeException(), isNull);
         },
