@@ -1181,3 +1181,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Seed host and moderator rooms with open or full stages, plus listener, raised-hand, speaker and invited states. Offstage hosts retain host actions. Accepting an invitation or joining as a manager uses an available seat and starts muted. Declining stays in the audience; no demo controls contact the server.
 - 30 focused role, stage and data tests and six preview navigation checks passed; captured the actual Flutter screen in four role states. No real call was placed.
+
+## 2026-12-21 · Compact listener count
+
+- The listener strip uses a headphones glyph and a fixed Ocean count pill without repeating “Listening”. The total remains visible during an avatar swipe and opens the full audience list. A screen reader still gets the count and the action name.
+- 24 focused room, preview, and RTL/accessibility checks passed. Captured the Flutter demo before and after swiping.

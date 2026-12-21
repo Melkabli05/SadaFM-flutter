@@ -60,7 +60,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('English practice'), findsOneWidget);
-    expect(find.text('Listening · 15'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('room-listener-count')),
+        matching: find.text('15'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Listening · 15'), findsNothing);
     expect(find.byType(SadaReactionChip), findsWidgets);
     expect(find.byType(DemoRoomCommentTile), findsWidgets);
     final reply = find.textContaining('What do you say to break the ice').last;

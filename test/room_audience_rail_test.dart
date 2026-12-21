@@ -37,7 +37,18 @@ void main() {
     final rail = find.byKey(const PageStorageKey('room-listener-avatars'));
     final audience = find.byTooltip('View all listeners');
     final lastListener = find.byKey(const ValueKey('listener-14'));
-    expect(find.text('Listening · 20'), findsOneWidget);
+    final count = find.byKey(const ValueKey('room-listener-count'));
+    expect(find.text('Listening · 20'), findsNothing);
+    expect(
+      find.descendant(of: count, matching: find.text('20')),
+      findsOneWidget,
+    );
+    expect(find.text('+5'), findsNothing);
+    expect(find.byIcon(Icons.headphones_outlined), findsOneWidget);
+    expect(tester.getTopLeft(rail).dx, lessThan(tester.getTopLeft(count).dx));
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Listening: 20'), findsOneWidget);
+    semantics.dispose();
     expect(lastListener.hitTestable(), findsNothing);
     await tester.drag(rail, const Offset(-125, 0));
     await tester.pumpAndSettle();

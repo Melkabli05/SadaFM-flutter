@@ -168,29 +168,3 @@ class RoomTopicCue extends StatelessWidget {
     ),
   );
 }
-
-/// The count itself is the affordance; there is no second audience heading.
-class RoomAudienceAction extends StatelessWidget {
-  const RoomAudienceAction({
-    required this.count,
-    required this.onPressed,
-    super.key,
-  });
-
-  final int count;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: context.l.viewAllListeners,
-    child: TextButton.icon(
-      style: TextButton.styleFrom(
-        minimumSize: const Size(48, Space.xxxxl),
-        padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-      ),
-      onPressed: onPressed,
-      icon: const Icon(Icons.headphones_outlined, size: 18),
-      label: Text('${context.l.listeners} · $count'),
-    ),
-  );
-}
