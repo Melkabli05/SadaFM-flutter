@@ -176,6 +176,10 @@ class _SignedOutPage extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (configured) ...[
+                  const SizedBox(height: Space.sm),
+                  const _WelcomeRoomPreview(),
+                ],
                 const SizedBox(height: Space.xs),
                 Wrap(
                   alignment: WrapAlignment.center,
@@ -194,6 +198,110 @@ class _SignedOutPage extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A bundled example, not a live listing or an unauthenticated room entrance.
+class _WelcomeRoomPreview extends StatelessWidget {
+  const _WelcomeRoomPreview();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final tone = SadaAccent.lavender.colors(colors);
+    return Material(
+      key: const ValueKey('welcome-room-preview'),
+      color: tone.container,
+      shape: SadaShapes.connectedBottom,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: Space.md,
+          children: [
+            Row(
+              spacing: Space.sm,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Space.xxs,
+                    children: [
+                      Text(
+                        context.l.welcomeRoomPreview,
+                        style: context.text.labelMedium?.copyWith(
+                          color: tone.onContainer,
+                        ),
+                      ),
+                      Text(
+                        context.l.welcomeRoomTitle,
+                        style: context.text.titleLarge?.copyWith(
+                          color: tone.onContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                ExcludeSemantics(
+                  child: Icon(Icons.graphic_eq_rounded, color: tone.ink),
+                ),
+              ],
+            ),
+            Row(
+              spacing: Space.sm,
+              children: const [
+                PersonAvatar(
+                  'Nora',
+                  radius: 20,
+                  imageUrl: 'asset:assets/avatars/nora.jpg',
+                ),
+                PersonAvatar(
+                  'Jilali',
+                  radius: 18,
+                  imageUrl: 'asset:assets/avatars/jilali.jpg',
+                ),
+                PersonAvatar(
+                  'Chadia',
+                  radius: 18,
+                  imageUrl: 'asset:assets/avatars/chadia.jpg',
+                ),
+              ],
+            ),
+            DecoratedBox(
+              decoration: ShapeDecoration(
+                color: colors.surfaceContainerLowest,
+                shape: SadaShapes.actionGroupStart,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.md,
+                  vertical: Space.sm,
+                ),
+                child: Row(
+                  spacing: Space.sm,
+                  children: [
+                    ExcludeSemantics(
+                      child: Icon(
+                        Icons.format_quote_rounded,
+                        color: tone.ink,
+                        size: 20,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        context.l.welcomeRoomPrompt,
+                        style: context.text.bodyMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

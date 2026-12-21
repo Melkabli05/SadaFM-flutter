@@ -68,6 +68,56 @@ void main() {
   );
 
   testWidgets(
+    'welcome shows an example room without offering unauthenticated joining',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      addTearDown(tester.view.reset);
+
+      final login = _RecordingLogin();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            configurationProvider.overrideWithValue(login.config),
+            nativeAuthProvider.overrideWithValue(login),
+          ],
+          child: const SadaApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final preview = find.byKey(const ValueKey('welcome-room-preview'));
+      expect(
+        find
+            .descendant(of: preview, matching: find.text('Example voice room'))
+            .hitTestable(),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: preview, matching: find.text('English practice')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: preview, matching: find.byType(Image)),
+        findsNWidgets(3),
+      );
+      expect(
+        find.descendant(of: preview, matching: find.text('Join room')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('account-entry-sign-in')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('account-entry-create')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(login.requests, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'sign-in and signup are visible at 320dp and handle an interrupted attempt',
     (tester) async {
       tester.view.devicePixelRatio = 1;
