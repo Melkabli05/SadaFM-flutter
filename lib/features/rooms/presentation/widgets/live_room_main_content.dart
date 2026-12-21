@@ -10,7 +10,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 
 enum LiveRoomFocus { conversation, activity, comments }
@@ -77,7 +77,22 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
           : bounds.maxHeight -
                 reserveForComments -
                 (allowStrip ? stripBudget : 0);
-      final gridBudget = room.speakers.length <= 4 ? 186.0 : 290.0;
+      final paneWidth = wide
+          ? (bounds.maxWidth - Space.lg) / 2
+          : bounds.maxWidth;
+      final largeText = SadaLayout.stacksForLargeText(context);
+      final columns = stageColumnCount(
+        paneWidth,
+        room.speakers.length,
+        largeText,
+      );
+      final previewCount = room.speakers.length.clamp(0, columns * 2);
+      final rows = (previewCount / columns).ceil();
+      final gridBudget =
+          28.0 +
+          rows * (78 + textSize * 1.4) +
+          (room.speakers.length > previewCount ? 56 : 0) +
+          61;
       final gridFits =
           !widget.keyboardOpen &&
           !SadaLayout.stacksForLargeText(context) &&
@@ -89,28 +104,12 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final showStageTools =
           stageBudget >= (compactStage ? presenceHeight + 61 : gridBudget);
 
-      void showSpeakers() => showRoomSessionSheet<void>(
+      void showSpeakers() => showRoomStageRoster(
         context: context,
         voice: widget.voice,
-        isScrollControlled: true,
-        showDragHandle: true,
-        builder: (_) => FractionallySizedBox(
-          heightFactor: .66,
-          child: ListenableBuilder(
-            listenable: widget.voice,
-            builder: (context, _) => ListView(
-              padding: const EdgeInsets.all(Space.md),
-              children: [
-                StageSpeakers(
-                  voice: widget.voice,
-                  room: widget.voice.joined ?? room,
-                  currentUserId: widget.currentUserId,
-                  imageOrigin: widget.imageOrigin,
-                ),
-              ],
-            ),
-          ),
-        ),
+        room: room,
+        currentUserId: widget.currentUserId,
+        imageOrigin: widget.imageOrigin,
       );
 
       final openActivity = activityFocus
@@ -173,7 +172,9 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               imageOrigin: widget.imageOrigin,
               compact: compactStage,
               summaryOnly: compactStage,
-              onShowAll: !compactStage || !showStageTools ? showSpeakers : null,
+              onShowAll: !compactStage || !showStageTools || widget.keyboardOpen
+                  ? showSpeakers
+                  : null,
             ),
           if (showStageTools)
             Row(

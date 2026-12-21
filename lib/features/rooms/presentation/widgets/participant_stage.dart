@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_rail.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
 
 class ParticipantStage extends StatefulWidget {
   const ParticipantStage({
@@ -80,9 +81,11 @@ class _ParticipantStageState extends State<ParticipantStage> {
         LayoutBuilder(
           builder: (context, bounds) {
             final largeText = SadaLayout.stacksForLargeText(context);
-            final columns = largeText
-                ? (bounds.maxWidth < 220 ? 1 : 2)
-                : (bounds.maxWidth < 300 ? 3 : 4);
+            final columns = stageColumnCount(
+              bounds.maxWidth,
+              speakers.length,
+              largeText,
+            );
             const spacing = Space.xs;
             final width = (bounds.maxWidth - spacing * (columns - 1)) / columns;
             final previewLimit = widget.compact ? columns : columns * 2;

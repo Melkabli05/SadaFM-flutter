@@ -6,6 +6,8 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
 
 class StageSpeakers extends StatefulWidget {
   const StageSpeakers({
@@ -15,6 +17,7 @@ class StageSpeakers extends StatefulWidget {
     this.imageOrigin,
     this.compact = false,
     this.summaryOnly = false,
+    this.allSpeakers = false,
     this.onShowAll,
     super.key,
   });
@@ -23,7 +26,7 @@ class StageSpeakers extends StatefulWidget {
   final JoinedRoom room;
   final String currentUserId;
   final Uri? imageOrigin;
-  final bool compact, summaryOnly;
+  final bool compact, summaryOnly, allSpeakers;
   final VoidCallback? onShowAll;
 
   @override
@@ -61,6 +64,7 @@ class _StageSpeakersState extends State<StageSpeakers> {
                   speakers
                       .where(
                         (speaker) =>
+                            !widget.voice.reconnecting &&
                             !room.hostMuted(speaker.id) &&
                             widget.voice.participantIsMuted(speaker.id) !=
                                 true &&
@@ -109,7 +113,7 @@ class _StageSpeakersState extends State<StageSpeakers> {
       }
 
       final largeText = SadaLayout.stacksForLargeText(context);
-      final columns = _columnCount(
+      final columns = stageColumnCount(
         constraints.maxWidth,
         speakers.length,
         largeText,
@@ -148,25 +152,67 @@ class _StageSpeakersState extends State<StageSpeakers> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _StageHeading(room: room),
-          tiles(speakers.take(previewLimit)),
-          if (speakers.length > previewLimit) ...[
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: const ValueKey('room-toggle-speaker-preview'),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size.square(Space.xxxxl),
-                ),
-                onPressed:
-                    widget.onShowAll ??
-                    () => setState(() => _showAll = !_showAll),
-                icon: Icon(_showAll ? Icons.expand_less : Icons.expand_more),
-                label: Text(
-                  _showAll
-                      ? context.l.roomShowFewerSpeakers
-                      : context.l.roomSeeAllSpeakers,
-                ),
-              ),
+          tiles(widget.allSpeakers ? speakers : speakers.take(previewLimit)),
+          if (!widget.allSpeakers && speakers.length > previewLimit) ...[
+            ListenableBuilder(
+              listenable: Listenable.merge({
+                widget.voice,
+                for (final speaker in speakers.skip(previewLimit))
+                  ?widget.voice.participantListenable(speaker.id),
+              }),
+              builder: (context, _) {
+                final active = _showAll || widget.voice.reconnecting
+                    ? null
+                    : speakers
+                          .skip(previewLimit)
+                          .where(
+                            (speaker) =>
+                                !room.hostMuted(speaker.id) &&
+                                widget.voice.participantIsMuted(speaker.id) !=
+                                    true &&
+                                widget.voice.participantIsSpeaking(
+                                      speaker.id,
+                                    ) ==
+                                    true,
+                          )
+                          .firstOrNull;
+                final hidden = MaterialLocalizations.of(context)
+                    .formatDecimal(speakers.length - previewLimit);
+                return TextButton(
+                  key: const ValueKey('room-toggle-speaker-preview'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed:
+                      widget.onShowAll ??
+                      () => setState(() => _showAll = !_showAll),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _showAll ? Icons.expand_less : Icons.groups_outlined,
+                      ),
+                      const SizedBox(width: Space.xs),
+                      Expanded(
+                        child: Text(
+                          _showAll
+                              ? context.l.roomShowFewerSpeakers
+                              : '${context.l.roomSeeAllSpeakers} · +$hidden',
+                        ),
+                      ),
+                      if (active != null) ...[
+                        const SizedBox(width: Space.xs),
+                        Flexible(
+                          child: Text(
+                            '${active.name ?? context.l.participant} · ${context.l.speaking}',
+                            key: const ValueKey('room-hidden-active-speaker'),
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                            style: context.text.labelSmall,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
             ),
             if (_showAll) tiles(speakers.skip(previewLimit)),
           ],
@@ -174,15 +220,42 @@ class _StageSpeakersState extends State<StageSpeakers> {
       );
     },
   );
-
-  int _columnCount(double width, int participantCount, bool largeText) {
-    if (largeText) return width < 260 ? 1 : 2;
-    if (participantCount <= 2) return participantCount;
-    if (participantCount <= 4) return width < 260 ? 2 : participantCount;
-    if (participantCount <= 6) return width < 260 ? 2 : 3;
-    return width < 270 ? 3 : 4;
-  }
 }
+
+/// Open the complete roster immediately, preserving the active voice session.
+Future<void> showRoomStageRoster({
+  required BuildContext context,
+  required LiveVoice voice,
+  required JoinedRoom room,
+  required String currentUserId,
+  required Uri? imageOrigin,
+}) => showRoomSessionSheet<void>(
+  context: context,
+  voice: voice,
+  isScrollControlled: true,
+  showDragHandle: true,
+  builder: (_) => FractionallySizedBox(
+    heightFactor: .82,
+    child: SafeArea(
+      top: false,
+      child: ListenableBuilder(
+        listenable: voice,
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.all(Space.md),
+          children: [
+            StageSpeakers(
+              voice: voice,
+              room: voice.joined ?? room,
+              currentUserId: currentUserId,
+              imageOrigin: imageOrigin,
+              allSpeakers: true,
+            ),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
 
 class _StageHeading extends StatelessWidget {
   const _StageHeading({required this.room});

@@ -420,7 +420,9 @@ void main() {
       expect(eighth, findsOneWidget);
       expect(ninth, findsNothing);
 
-      await tester.tap(find.text('See all speakers'));
+      await tester.tap(
+        find.byKey(const ValueKey('room-toggle-speaker-preview')),
+      );
       await tester.pumpAndSettle();
       expect(ninth, findsOneWidget);
       expect(tester.getTopLeft(host), position);
@@ -432,6 +434,95 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final (width, count, preview) in [
+    (320.0, 8, 6),
+    (320.0, 10, 6),
+    (320.0, 12, 6),
+    (390.0, 8, 8),
+    (390.0, 10, 8),
+    (390.0, 12, 8),
+  ]) {
+    testWidgets('stage $count seats at ${width}dp', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 568);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final voice = _SpeakingVoice(
+        RoomApi(
+          ApiClient(
+            origin: Uri.https('rooms.test'),
+            client: MockClient(
+              (_) async => throw StateError('Unexpected call'),
+            ),
+            accessToken: () async => 'token',
+          ),
+        ),
+      )..onlySpeaking = 'speaker-$count';
+      final room = _room(extraSpeakers: count - 4);
+      voice.roomId = room.room.id;
+      voice.joined = room;
+      addTearDown(voice.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: StageSpeakers(
+                  voice: voice,
+                  room: room,
+                  currentUserId: 'listener',
+                  onShowAll: () => showRoomStageRoster(
+                    context: context,
+                    voice: voice,
+                    room: room,
+                    currentUserId: 'listener',
+                    imageOrigin: null,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final host = find.byKey(const ValueKey('room-speaker-host'));
+      final last = find.byKey(ValueKey('room-speaker-speaker-$count'));
+      final overflow = find.byKey(
+        const ValueKey('room-toggle-speaker-preview'),
+      );
+      final active = find.byKey(const ValueKey('room-hidden-active-speaker'));
+      final hostPosition = tester.getTopLeft(host);
+      if (preview < count) {
+        expect(last, findsNothing);
+        expect(active, findsOneWidget);
+        expect(find.textContaining('+${count - preview}'), findsOneWidget);
+        voice.updateAudio(speaking: false);
+        await tester.pumpAndSettle();
+        expect(active, findsNothing);
+        expect(tester.getTopLeft(host), hostPosition);
+        await tester.tap(overflow);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(of: find.byType(BottomSheet), matching: last),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: find.byType(BottomSheet), matching: overflow),
+          findsNothing,
+        );
+      } else {
+        expect(last, findsOneWidget);
+        expect(overflow, findsNothing);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('stage speaker layout remains scrollable in landscape', (
     tester,

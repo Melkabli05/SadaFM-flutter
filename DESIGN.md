@@ -410,7 +410,13 @@ launching still follows the existing host-only contract.
 
 ### Stage presence and room cues
 
-Keep full stage seats stable so speaking never causes a grid reflow. On short
+Keep full stage seats stable so speaking never causes a grid reflow. Use
+local pane width: small phones show up to three seats per row, wider phones
+up to four, and enlarged text uses one or two. For 8, 10 and 12 occupied seats,
+preview at most two rows and show the number remaining; a hidden active
+speaker is identified beside the overflow action without reordering seats.
+The complete scrollable roster opens immediately, including from More when
+the keyboard or a short viewport hides the stage. On short
 viewports feature an actual active speaker, with a stable fallback and access
 to the stage roster. Show occupied/capacity counts, compact host/moderator
 identity cues and a distinct microphone-state icon; confirmed host mute takes

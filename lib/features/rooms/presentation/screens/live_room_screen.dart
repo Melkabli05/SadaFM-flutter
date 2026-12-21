@@ -33,6 +33,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/solo_room_keepalive.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 
 class LiveRoomScreen extends ConsumerStatefulWidget {
   const LiveRoomScreen(this.id, {super.key});
@@ -271,6 +272,17 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       builder: builder,
     ),
     secondaryActions: [
+      (
+        label: context.l.roomSeeAllSpeakers,
+        icon: Icons.groups_outlined,
+        onPressed: () => showRoomStageRoster(
+          context: context,
+          voice: voice,
+          room: joined,
+          currentUserId: myId,
+          imageOrigin: Uri.parse(ref.read(configurationProvider).userOrigin),
+        ),
+      ),
       if (keyboardOpen && MediaQuery.sizeOf(context).width < 484)
         (
           label: context.l.roomHideKeyboard,
