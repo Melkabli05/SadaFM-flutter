@@ -15,7 +15,6 @@ final _mentionSuffix = RegExp(
 );
 final _separator = RegExp(r'^[\s\p{P}]', unicode: true);
 final _whitespace = RegExp(r'^\s');
-final _spaceAtEnd = RegExp(r'\s$');
 
 /// The service uses UTF-16 offsets. Only picking a roster member creates a
 /// mention; plain typed @text remains ordinary text.
@@ -76,33 +75,6 @@ class RoomMentionController extends TextEditingController {
         yield _shift(mention, delta);
       }
     }
-  }
-
-  void startMention() {
-    if (activeMention != null ||
-        (value.isComposingRangeValid && !value.composing.isCollapsed)) {
-      return;
-    }
-    var start = selection.isValid ? selection.start : text.length;
-    var end = selection.isValid ? selection.end : text.length;
-    if (start == end) {
-      for (final mention in _mentions) {
-        if (start >= mention.offset &&
-            start < mention.offset + mention.length) {
-          start = end = mention.offset + mention.length;
-          break;
-        }
-      }
-    }
-    final prefix = start == 0 || _spaceAtEnd.hasMatch(text.substring(0, start))
-        ? ''
-        : ' ';
-    final next = text.replaceRange(start, end, '$prefix@');
-    if (next.characters.length > roomCommentLimit) return;
-    value = TextEditingValue(
-      text: next,
-      selection: TextSelection.collapsed(offset: start + prefix.length + 1),
-    );
   }
 
   bool selectMention(RoomSpeaker person) {

@@ -146,7 +146,7 @@ void main() {
       _dock(_room(seated: true), withComposer: true, compact: true),
     );
     expect(tester.getCenter(field).dy, lessThan(tester.getCenter(primary).dy));
-    expect(find.byTooltip('Reaction fixture'), findsNothing);
+    expect(find.byTooltip('Reaction fixture'), findsOneWidget);
     expect(find.byTooltip('Unmute'), findsOneWidget);
 
     await tester.pumpWidget(

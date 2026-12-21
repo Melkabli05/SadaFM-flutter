@@ -875,10 +875,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         fieldKey: ValueKey('preview-room-comment-${room.id}'),
                         controller: draft,
                         attachmentAction: RoomCommentTools(
-                          controller: draft,
-                          focusNode: commentFocus,
                           onOpenGif: _showPreviewGifPicker,
-                          onOpenReactions: _showRoomReactions,
                         ),
                         onSend: send,
                       ),

@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 
 /// Single Ocean-toned capsule dock for mobile live voice rooms (< 768px):
 /// - Listeners use the leading participation action; speakers mute on the right.
@@ -78,16 +79,18 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
     final ocean = SadaAccent.ocean.colors(colors);
     final veryNarrow = availableWidth <= 384;
     final chatMuted = widget.chatMutedReason != null;
-    // Reserve 10 em for writing after +, Send, the keyboard action and stage
+    // Reserve room for writing after GIFs, reactions, Send, the keyboard and stage
     // controls. Move only Hide keyboard when the direct shortcut would crowd it.
     final actionSlots =
         3 +
+        (widget.onOpenReactions == null ? 0 : 1) +
         (widget.showStartAction ? 1 : 0) +
         (widget.onReturnToAudience == null ? 0 : 1);
-    final writingWidth = MediaQuery.textScalerOf(context).scale(16) * 10;
+    final writingWidth = MediaQuery.textScalerOf(context).scale(16) * 7.5;
     final hideKeyboardInTools =
         widget.keyboardOpen &&
         !chatMuted &&
+        widget.onOpenGif != null &&
         availableWidth < writingWidth + actionSlots * Space.xxxxl + Space.sm;
 
     final Widget startAction;
@@ -106,7 +109,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
             HapticFeedback.selectionClick();
             widget.onToggleMic();
           },
-          icon: Icon(isLive ? Icons.mic : Icons.mic_off_outlined, size: 20),
+          icon: Icon(isLive ? Icons.mic : Icons.mic_off_outlined, size: 18),
           style: IconButton.styleFrom(
             minimumSize: roomDockButtonSize,
             fixedSize: roomDockButtonSize,
@@ -245,14 +248,16 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                       inDock: true,
                       compact: widget.keyboardOpen,
                       showSend: false,
-                      attachmentAction: chatMuted
-                          ? null
-                          : RoomCommentTools(
-                              controller: widget.controller,
-                              focusNode: _focusNode,
-                              onOpenGif: widget.onOpenGif,
-                              onOpenReactions: widget.onOpenReactions,
+                      attachmentAction: !chatMuted && widget.onOpenGif != null
+                          ? RoomCommentTools(
+                              onOpenGif: widget.onOpenGif!,
                               offerKeyboardDismiss: hideKeyboardInTools,
+                            )
+                          : null,
+                      reactionAction: widget.onOpenReactions == null
+                          ? null
+                          : RoomReactionShortcut(
+                              onPressed: widget.onOpenReactions,
                             ),
                     ),
                   ),

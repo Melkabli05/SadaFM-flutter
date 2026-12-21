@@ -11,7 +11,7 @@ const roomBackToAudienceIcon = Icons.arrow_circle_down_outlined;
 
 // Compact painted background. Use padded, standard-density buttons so the
 // accessible Material tap target remains 48dp.
-const roomDockButtonSize = Size.square(40);
+const roomDockButtonSize = Size.square(36);
 
 /// The same motion, shape, and focus feedback for live and preview controls.
 /// Only confirmed state changes morph the shape; the touch target never moves.
@@ -204,7 +204,7 @@ class RoomReturnToAudienceButton extends StatelessWidget {
               HapticFeedback.selectionClick();
               onPressed!();
             },
-      icon: Icon(roomBackToAudienceIcon, size: compact ? 20 : 22),
+      icon: Icon(roomBackToAudienceIcon, size: compact ? 18 : 22),
     );
   }
 }

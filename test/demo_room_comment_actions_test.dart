@@ -59,15 +59,9 @@ void main() {
       final field = find.byKey(
         const ValueKey('preview-room-comment-comment-test'),
       );
-      final gif = find.text('Choose a GIF');
-      expect(gif, findsNothing);
-      await tester.tap(find.byKey(const ValueKey('room-comment-tools')));
-      await tester.pumpAndSettle();
-      expect(gif.hitTestable(), findsOneWidget);
-      await tester.tap(find.text('Mention a participant'));
-      await tester.pumpAndSettle();
-      expect(tester.widget<TextField>(field).controller!.text, '@');
-      expect(gif, findsNothing);
+      expect(find.byTooltip('Choose a GIF').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('React to the room').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Mention a participant'), findsNothing);
       await tester.enterText(field, '@No');
       await tester.pumpAndSettle();
       final nora = find.byKey(const ValueKey('room-mention-choice-Nora'));
@@ -84,6 +78,24 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('direct room reactions do not replace a draft', (tester) async {
+    final container = await _showRoom(tester, host: true);
+    final field = find.byKey(
+      const ValueKey('preview-room-comment-comment-test'),
+    );
+    await tester.enterText(field, 'Keep this draft');
+    await tester.tap(find.byTooltip('React to the room'));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(sheet, findsOneWidget);
+    await tester.tap(find.descendant(of: sheet, matching: find.text('🔥')));
+    await tester.pump(const Duration(milliseconds: 1300));
+    await tester.pumpAndSettle();
+    expect(sheet, findsNothing);
+    expect(container.read(roomSessionProvider).draft, 'Keep this draft');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'typing keeps the stage and either keyboard dismissal preserves the draft',

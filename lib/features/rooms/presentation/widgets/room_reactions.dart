@@ -3,6 +3,25 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
+/// Direct room-level reactions keep the same labeled 48dp target in all docks.
+class RoomReactionShortcut extends StatelessWidget {
+  const RoomReactionShortcut({required this.onPressed, super.key});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    key: const ValueKey('room-reaction-shortcut'),
+    tooltip: context.l.reactToRoom,
+    onPressed: onPressed,
+    icon: const Icon(Icons.sentiment_satisfied_alt_outlined, size: 18),
+    constraints: const BoxConstraints.tightFor(
+      width: Space.xxxxl,
+      height: Space.xxxxl,
+    ),
+  );
+}
+
 class RoomReactions extends StatelessWidget {
   const RoomReactions(
     this.voice, {
@@ -94,11 +113,7 @@ class RoomReactions extends StatelessWidget {
             onPressed: react,
             icon: const Icon(Icons.add_reaction_outlined),
           )
-        : IconButton(
-            tooltip: context.l.reaction,
-            onPressed: react,
-            icon: const Icon(Icons.sentiment_satisfied_alt_outlined),
-          );
+        : RoomReactionShortcut(onPressed: react);
     if (!showBursts || voice.reactionBursts.isEmpty) return trigger;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

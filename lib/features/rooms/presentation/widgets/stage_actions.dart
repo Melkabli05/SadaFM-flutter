@@ -251,7 +251,7 @@ class StageActions extends StatelessWidget {
               );
               final actions = [
                 if (returnShortcut) control(returnToAudience),
-                if (!compact) control(reactionAction),
+                control(reactionAction),
                 if (!compact)
                   if (activityAction case final activity?) control(activity),
                 if (moreActions.isNotEmpty) control(more),

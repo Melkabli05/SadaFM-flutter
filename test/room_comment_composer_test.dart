@@ -315,15 +315,9 @@ void main() {
           ),
         ),
       );
-      final gif = find.text('Choose a GIF');
-      expect(gif, findsNothing);
-      await tester.tap(find.byKey(const ValueKey('room-comment-tools')));
-      await tester.pumpAndSettle();
-      expect(gif.hitTestable(), findsOneWidget);
-      await tester.tap(find.text('Mention a participant'));
-      await tester.pumpAndSettle();
+      expect(find.byTooltip('Choose a GIF').hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Mention a participant'), findsNothing);
       final field = find.byKey(const ValueKey('room-comment-composer-room-id'));
-      expect(tester.widget<TextField>(field).controller!.text, '@');
       await tester.enterText(field, '@la');
       await tester.pump(const Duration(milliseconds: 100));
       await tester.enterText(field, '@lat');
@@ -335,7 +329,6 @@ void main() {
         find.byKey(const ValueKey('room-mention-choice-late-id')),
         findsNothing,
       );
-      expect(gif, findsNothing);
       if (supportsSearch) {
         expect(find.byType(BottomSheet), findsNothing);
         await tester.tap(find.text('More matches'));
@@ -505,9 +498,7 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.byKey(const ValueKey('room-comment-tools')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Choose a GIF'));
+      await tester.tap(find.byTooltip('Choose a GIF'));
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('room-gif-search'));
       expect(field, findsOneWidget);

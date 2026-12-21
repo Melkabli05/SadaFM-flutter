@@ -23,6 +23,7 @@ void main() {
         addTearDown(focus.dispose);
         const fieldKey = ValueKey('editor');
         var sends = 0;
+        var reactions = 0;
         await tester.pumpWidget(
           MaterialApp(
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -53,7 +54,7 @@ void main() {
                           onToggleHand: () {},
                           onReturnToAudience: () {},
                           onOpenGif: () {},
-                          onOpenReactions: () {},
+                          onOpenReactions: () => reactions++,
                         ),
                       ),
                     ),
@@ -68,21 +69,24 @@ void main() {
         final mic = find.byTooltip('Unmute');
         final tools = find.byTooltip('Comment tools');
         final send = find.byTooltip('Send comment');
+        final reaction = find.byTooltip('React to the room');
         final micX = tester.getCenter(mic).dx;
         expect(tester.getSize(dock).height, lessThanOrEqualTo(60));
         expect(tools, findsOneWidget);
+        expect(reaction.hitTestable(), findsOneWidget);
         expect(find.text('Choose a GIF'), findsNothing);
         expect(send, findsNothing);
 
         await tester.enterText(field, 'Hi');
         await tester.pumpAndSettle();
-        expect(tester.getSize(dock).height, lessThanOrEqualTo(60));
+        expect(tester.getSize(dock).height, lessThanOrEqualTo(88));
         expect(tester.getCenter(mic).dx, micX);
         expect(tester.getSize(field).width, greaterThanOrEqualTo(width - 174));
         for (final key in [
           'room-dock-mic',
           'room-send-comment',
           'room-return-to-audience',
+          'room-reaction-shortcut',
         ]) {
           expect(
             tester.getSize(find.byKey(ValueKey(key))).shortestSide,
@@ -94,17 +98,18 @@ void main() {
         await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
 
+        await tester.tap(reaction);
+        expect(reactions, 1);
+        await tester.enterText(field, 'Hi @');
+        await tester.pumpAndSettle();
+        expect(draft.activeMention?.query, '');
+        expect(focus.hasFocus, isTrue);
         await tester.tap(tools);
         await tester.pumpAndSettle();
         expect(find.text('Choose a GIF').hitTestable(), findsOneWidget);
         expect(find.text('Hide keyboard').hitTestable(), findsOneWidget);
-        expect(find.text('React to the room').hitTestable(), findsOneWidget);
-        await tester.tap(find.text('Mention a participant'));
-        await tester.pumpAndSettle();
-        expect(draft.text, 'Hi @');
-        expect(focus.hasFocus, isTrue);
-        await tester.tap(tools);
-        await tester.pumpAndSettle();
+        expect(find.text('React to the room'), findsNothing);
+        expect(find.text('Mention a participant'), findsNothing);
         await tester.tap(find.text('Hide keyboard'));
         await tester.pumpAndSettle();
         expect(focus.hasFocus, isFalse);

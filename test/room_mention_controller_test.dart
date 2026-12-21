@@ -52,11 +52,19 @@ void main() {
     );
     expect(editor.activeMention, isNull);
     editor.clear();
+    void typeAt() {
+      final text = '${editor.text}@';
+      editor.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
+
     for (var i = 0; i < roomMentionLimit; i++) {
-      editor.startMention();
+      typeAt();
       expect(editor.selectMention(nora), isTrue);
     }
-    editor.startMention();
+    typeAt();
     expect(editor.selectMention(nora), isFalse);
     expect(editor.mentions, hasLength(roomMentionLimit));
   });

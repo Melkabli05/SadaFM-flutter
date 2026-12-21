@@ -582,11 +582,9 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
           controller: _controller,
           focusNode: _focus,
           onSend: canSend ? _sendText : null,
-          attachmentAction: RoomCommentTools(
-            controller: _controller,
-            focusNode: _focus,
-            onOpenGif: gifEnabled && canSend ? _openGifPicker : null,
-          ),
+          attachmentAction: gifEnabled && canSend
+              ? RoomCommentTools(onOpenGif: _openGifPicker)
+              : null,
         ),
       ],
     );

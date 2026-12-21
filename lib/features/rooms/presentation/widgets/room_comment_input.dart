@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 
 const roomCommentLimit = 500;
@@ -19,6 +18,7 @@ class RoomCommentInput extends StatelessWidget {
     required this.onSend,
     this.focusNode,
     this.attachmentAction,
+    this.reactionAction,
     this.inDock = false,
     this.showSend = true,
     this.disabledReason,
@@ -32,7 +32,7 @@ class RoomCommentInput extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final VoidCallback? onSend;
   final FocusNode? focusNode;
-  final Widget? attachmentAction;
+  final Widget? attachmentAction, reactionAction;
   final bool inDock, compact, showKeyboardDismiss, showSend;
   final String? disabledReason;
 
@@ -85,6 +85,11 @@ class RoomCommentInput extends StatelessWidget {
                         : null,
                     constraints: const BoxConstraints(minHeight: Space.xxxxl),
                     prefixIcon: attachmentAction,
+                    suffixIcon: reactionAction,
+                    suffixIconConstraints: const BoxConstraints(
+                      minWidth: Space.xxxxl,
+                      minHeight: Space.xxxxl,
+                    ),
                     prefixIconConstraints: const BoxConstraints(
                       minWidth: Space.xxxxl,
                       minHeight: Space.xxxxl,
@@ -115,58 +120,51 @@ class RoomCommentInput extends StatelessWidget {
       );
 }
 
-/// One labeled entry point for occasional composer actions. Typing @ still
-/// opens the room roster directly without opening this menu.
+/// GIFs keep a direct shortcut except when the narrow dock needs to share it
+/// with the keyboard action. Mentions are triggered exclusively by typing @.
 class RoomCommentTools extends StatelessWidget {
   const RoomCommentTools({
-    required this.controller,
-    required this.focusNode,
-    this.onOpenGif,
-    this.onOpenReactions,
+    required this.onOpenGif,
     this.offerKeyboardDismiss = false,
     super.key,
   });
 
-  final RoomMentionController controller;
-  final FocusNode focusNode;
-  final VoidCallback? onOpenGif, onOpenReactions;
+  final VoidCallback onOpenGif;
   final bool offerKeyboardDismiss;
 
   @override
-  Widget build(BuildContext context) => SadaContextMenu(
-    key: const ValueKey('room-comment-tools'),
-    tooltip: context.l.roomCommentTools,
-    icon: Icons.add_rounded,
-    alignToStart: true,
-    items: [
-      SadaMenuAction(
-        label: context.l.roomMentionParticipant,
-        icon: Icons.alternate_email_rounded,
-        onPressed: () {
-          controller.startMention();
-          focusNode.requestFocus();
-        },
-      ),
-      if (onOpenGif case final open?)
+  Widget build(BuildContext context) {
+    if (!offerKeyboardDismiss) {
+      return IconButton(
+        key: const ValueKey('room-comment-gif'),
+        tooltip: context.l.openGifs,
+        onPressed: onOpenGif,
+        icon: const Icon(Icons.gif_box_outlined, size: 18),
+        constraints: const BoxConstraints.tightFor(
+          width: Space.xxxxl,
+          height: Space.xxxxl,
+        ),
+      );
+    }
+    return SadaContextMenu(
+      key: const ValueKey('room-comment-tools'),
+      tooltip: context.l.roomCommentTools,
+      icon: Icons.more_horiz_rounded,
+      alignToStart: true,
+      items: [
         SadaMenuAction(
           label: context.l.openGifs,
           icon: Icons.gif_box_outlined,
-          onPressed: open,
+          onPressed: onOpenGif,
         ),
-      if (onOpenReactions case final open?)
-        SadaMenuAction(
-          label: context.l.reactToRoom,
-          icon: Icons.sentiment_satisfied_alt_outlined,
-          onPressed: open,
-        ),
-      if (offerKeyboardDismiss)
         SadaMenuAction(
           label: context.l.roomHideKeyboard,
           icon: Icons.keyboard_hide_outlined,
           onPressed: dismissRoomKeyboard,
         ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 /// Shared tactile Send action with a 48dp touch target.
@@ -190,7 +188,7 @@ class RoomCommentSendButton extends StatelessWidget {
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
       ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.extraLarge)),
-      icon: const Icon(Icons.arrow_upward_rounded, size: 20),
+      icon: const Icon(Icons.arrow_upward_rounded, size: 18),
       onPressed: onSend == null
           ? null
           : () {
