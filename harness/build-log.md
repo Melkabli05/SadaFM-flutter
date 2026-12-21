@@ -1039,3 +1039,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Group public identity and actions on a soft Ocean surface with a compact language pair. Keep each language role announced and preserve the detailed language cards. Give Say hi and Message priority, and stack actions on narrow or enlarged text. Following opens a scrollable two-action sheet on compact windows and stays anchored on wider windows.
 - Rechecked profile, People and settings fixtures after rebasing on current main, including cached identity, language-role semantics, 200% Arabic RTL, and dismissing the Following sheet without mutating state. The screenshots are from the Android-style Flutter demo. No device or native rebuild was performed.
+
+## 2026-12-21 · Expressive room settings and stage capacity
+
+- The Flutter creation form offers one host-inclusive capacity selector, 8 through 12, with 8 as the fallback for absent or invalid values. Remove the duplicate stepper, popup and presets. Simplify topic choice chips and use the Ocean primary action. The modal covers the app tabs. Existing-room settings, the backend contract, and the room-switch confirmation are unchanged.
+- Flutter 3.50.3: 52 focused widget checks passed across room creation, signed-in API fixtures, discovery, navigation and offline room creation/return, plus Android-style Flutter demo captures. Analyzer, scoped formatting, dependency boundaries and diff checks passed. No native APK or physical-device check.

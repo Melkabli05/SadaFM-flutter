@@ -18,7 +18,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/language_excha
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 const _defaultStageSeats = 8;
-const _minimumStageSeats = 2;
+const _minimumStageSeats = 8;
 const _maximumStageSeats = 12;
 
 typedef PreviewRoomCreation = ({
@@ -50,6 +50,7 @@ Future<String?> showCreateRoomSheet(
       size.height < 560 || SadaLayout.stacksForLargeText(context, at: 20);
   return showModalBottomSheet<String>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: !fullScreen,
@@ -444,7 +445,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Divider(height: 1, color: colors.outlineVariant),
+                        _stageSeats(context, enabled: enabled),
                         const SizedBox(height: Space.md),
                         ExcludeSemantics(
                           child: Text(
@@ -463,21 +464,10 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                             runSpacing: Space.xs,
                             children: [
                               for (final option in topicOptions)
-                                _ExpressiveTopicChip(
-                                  key: ValueKey('create-room-topic-$option'),
-                                  label: option,
-                                  selected: option == _selectedTopic,
-                                  enabled: enabled,
-                                  onTap: () {
-                                    HapticFeedback.selectionClick();
-                                    setState(() => _selectedTopic = option);
-                                  },
-                                ),
+                                _topicChoice(context, option, enabled: enabled),
                             ],
                           ),
                         ),
-                        const SizedBox(height: Space.md),
-                        _stageSeats(context, enabled: enabled),
                       ],
                     ),
                   )
@@ -516,143 +506,111 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
   void _toggleRoomSettings() =>
       setState(() => _settingsExpanded = !_settingsExpanded);
 
+  Widget _topicChoice(
+    BuildContext context,
+    String topic, {
+    required bool enabled,
+  }) {
+    final colors = context.colors;
+    final (icon, accent) = roomTopicStyle(topic);
+    final selected = topic == _selectedTopic;
+    return ChoiceChip(
+      key: ValueKey('create-room-topic-$topic'),
+      label: Text(topic),
+      avatar: Icon(
+        selected ? Icons.check_rounded : icon,
+        size: 18,
+        color: selected ? colors.onPrimaryContainer : accent.colors(colors).ink,
+      ),
+      selected: selected,
+      showCheckmark: false,
+      selectedColor: colors.primaryContainer,
+      backgroundColor: colors.surfaceContainerLowest,
+      labelStyle: TextStyle(
+        color: selected ? colors.onPrimaryContainer : colors.onSurface,
+      ),
+      shape: selected ? SadaShapes.medium : SadaShapes.pill,
+      side: BorderSide.none,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      visualDensity: VisualDensity.standard,
+      onSelected: enabled
+          ? (_) {
+              if (selected) return;
+              HapticFeedback.selectionClick();
+              setState(() => _selectedTopic = topic);
+            }
+          : null,
+    );
+  }
+
   void _setStageSeats(int seats) {
-    if (_submitting || !_validSeatCount(seats)) return;
+    if (_submitting || !_validSeatCount(seats) || seats == _maxStageSeats) {
+      return;
+    }
+    HapticFeedback.selectionClick();
     setState(() => _maxStageSeats = seats);
   }
 
   Widget _stageSeats(BuildContext context, {required bool enabled}) {
     final colors = context.colors;
-    final count = _maxStageSeats;
-    final buttonStyle = IconButton.styleFrom(
-      backgroundColor: colors.primaryContainer,
-      foregroundColor: colors.onPrimaryContainer,
-      minimumSize: const Size.square(Space.xxxxl),
-    );
-    final stepper = Material(
-      color: colors.surfaceContainerLowest,
-      shape: SadaShapes.pill,
-      child: Padding(
-        padding: const EdgeInsets.all(Space.xs),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton.filledTonal(
-              key: const ValueKey('create-room-seat-decrease'),
-              tooltip: context.l.removeStageSeat,
-              style: buttonStyle,
-              onPressed: enabled && count > _minimumStageSeats
-                  ? () => _setStageSeats(count - 1)
-                  : null,
-              icon: const Icon(Icons.remove),
-            ),
-            PopupMenuButton<int>(
-              key: const ValueKey('create-room-stage-seats'),
-              tooltip: context.l.chooseStageSeats(count),
-              enabled: enabled,
-              initialValue: count,
-              onSelected: _setStageSeats,
-              itemBuilder: (_) => [
-                for (
-                  var seats = _minimumStageSeats;
-                  seats <= _maximumStageSeats;
-                  seats++
-                )
-                  PopupMenuItem(value: seats, child: Text('$seats')),
-              ],
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minWidth: Space.xxxxl,
-                  minHeight: Space.xxxxl,
-                ),
-                child: Align(
-                  alignment: Alignment.center,
-                  widthFactor: 1,
-                  heightFactor: 1,
-                  child: Text(
-                    '$count',
-                    style: context.text.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            IconButton.filledTonal(
-              key: const ValueKey('create-room-seat-increase'),
-              tooltip: context.l.addStageSeat,
-              style: buttonStyle,
-              onPressed: enabled && count < _maximumStageSeats
-                  ? () => _setStageSeats(count + 1)
-                  : null,
-              icon: const Icon(Icons.add),
-            ),
-          ],
-        ),
-      ),
-    );
-    final labels = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final number = MaterialLocalizations.of(context).formatDecimal;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(context.l.roomStageSeats, style: context.text.titleSmall),
+        Semantics(
+          header: true,
+          child: Text(context.l.roomStageSeats, style: context.text.titleSmall),
+        ),
         Text(
           context.l.stageSeatsIncludingYou,
           style: context.text.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,
           ),
         ),
-      ],
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        LayoutBuilder(
-          builder: (context, constraints) =>
-              constraints.maxWidth >= 248 &&
-                  !SadaLayout.stacksForLargeText(context, at: 20)
-              ? Row(
-                  children: [
-                    Expanded(child: labels),
-                    const SizedBox(width: Space.sm),
-                    stepper,
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    labels,
-                    const SizedBox(height: Space.sm),
-                    stepper,
-                  ],
-                ),
-        ),
-        const SizedBox(height: Space.sm),
+        const SizedBox(height: Space.xs),
         Wrap(
-          alignment: WrapAlignment.center,
+          key: const ValueKey('create-room-stage-seats'),
           spacing: Space.xs,
+          runSpacing: Space.xxs,
           children: [
-            for (final seats in const [4, 6, 8, 12])
-              Semantics(
-                selected: count == seats,
-                child: TextButton(
-                  key: ValueKey('create-room-seat-preset-$seats'),
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size.square(Space.xxxxl),
-                    padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-                    backgroundColor: count == seats
-                        ? colors.primaryContainer
-                        : null,
-                    foregroundColor: count == seats
-                        ? colors.onPrimaryContainer
-                        : colors.onSurface,
-                    shape: SadaShapes.pill,
-                  ),
-                  onPressed: enabled ? () => _setStageSeats(seats) : null,
+            for (
+              var seats = _minimumStageSeats;
+              seats <= _maximumStageSeats;
+              seats++
+            )
+              ChoiceChip(
+                key: ValueKey('create-room-seat-$seats'),
+                label: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 28),
                   child: Text(
-                    '$seats',
+                    number(seats),
+                    textAlign: TextAlign.center,
                     semanticsLabel: context.l.stageSeatPreset(seats),
                   ),
                 ),
+                selected: _maxStageSeats == seats,
+                showCheckmark: false,
+                selectedColor: colors.primaryContainer,
+                backgroundColor: colors.surfaceContainerLowest,
+                labelStyle: TextStyle(
+                  color: _maxStageSeats == seats
+                      ? colors.onPrimaryContainer
+                      : colors.onSurface,
+                  fontWeight: _maxStageSeats == seats
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                ),
+                shape: _maxStageSeats == seats
+                    ? SadaShapes.medium
+                    : SadaShapes.pill,
+                side: BorderSide.none,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Space.xs + Space.xxs,
+                ),
+                labelPadding: const EdgeInsets.symmetric(horizontal: Space.xs),
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                visualDensity: VisualDensity.standard,
+                onSelected: enabled ? (_) => _setStageSeats(seats) : null,
               ),
           ],
         ),
@@ -670,7 +628,13 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
     child: Row(
       children: [
         Expanded(
-          child: Text(context.l.startARoom, style: context.text.headlineSmall),
+          child: Semantics(
+            header: true,
+            child: Text(
+              context.l.startARoom,
+              style: context.text.headlineSmall,
+            ),
+          ),
         ),
         IconButton.filledTonal(
           style: IconButton.styleFrom(
@@ -715,12 +679,16 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                   child: Text(context.l.returnRoom),
                 )
               : FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: context.colors.inverseSurface,
-                    foregroundColor: context.colors.onInverseSurface,
-                    minimumSize: const Size(0, 56),
-                    shape: SadaShapes.pill,
-                  ),
+                  style:
+                      const ButtonStyle(
+                        minimumSize: WidgetStatePropertyAll(Size(0, 56)),
+                      ).copyWith(
+                        shape: SadaShapes.press(context),
+                        animationDuration: SadaMotion.duration(
+                          context,
+                          SadaMotion.fast,
+                        ),
+                      ),
                   onPressed: isBusy
                       ? null
                       : () =>
@@ -975,103 +943,4 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       value != null &&
       value >= _minimumStageSeats &&
       value <= _maximumStageSeats;
-}
-
-class _ExpressiveTopicChip extends StatelessWidget {
-  const _ExpressiveTopicChip({
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.onTap,
-    super.key,
-  });
-
-  final String label;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final (icon, accent) = roomTopicStyle(label);
-    final tone = accent.colors(colors);
-    final reduceMotion = SadaMotion.shouldReduceMotion(context);
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(selected ? 999 : 14),
-      side: BorderSide(
-        color: selected
-            ? tone.ink
-            : colors.outlineVariant.withValues(alpha: 0.7),
-        width: selected ? 1.5 : 1,
-      ),
-    );
-    final duration = reduceMotion ? Duration.zero : SadaMotion.standard;
-    final foreground = selected ? tone.onContainer : colors.onSurfaceVariant;
-    final iconColor = selected ? tone.ink : tone.ink.withValues(alpha: 0.8);
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: enabled,
-      label: label,
-      child: ExcludeSemantics(
-        child: AnimatedScale(
-          scale: selected && !reduceMotion ? 1.02 : 1.0,
-          duration: duration,
-          curve: SadaMotion.spatialCurve,
-          child: AnimatedContainer(
-            duration: duration,
-            curve: SadaMotion.spatialCurve,
-            decoration: ShapeDecoration(
-              color: selected ? tone.container : colors.surfaceContainerLowest,
-              shape: shape,
-            ),
-            child: Material(
-              color: Colors.transparent,
-              shape: shape,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                customBorder: shape,
-                onTap: enabled ? onTap : null,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: Space.xxxxl),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Space.md,
-                      vertical: Space.sm,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: Space.xs + 2,
-                      children: [
-                        Icon(
-                          selected ? Icons.check_rounded : icon,
-                          size: 18,
-                          color: iconColor,
-                        ),
-                        Flexible(
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.labelLarge?.copyWith(
-                              color: foreground,
-                              fontWeight: selected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

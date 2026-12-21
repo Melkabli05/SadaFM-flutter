@@ -126,17 +126,20 @@ void main() {
       await tester.ensureVisible(settings);
       await tester.tap(settings);
       await tester.pumpAndSettle();
-      final topic = find.byKey(const ValueKey('create-room-topic'));
+      final topic = find.byKey(
+        const ValueKey('create-room-topic-Travel & culture'),
+      );
       await tester.ensureVisible(topic);
-      await tester.enterText(topic, 'Travel stories');
-      final six = find.byKey(const ValueKey('create-room-seat-preset-6'));
-      await tester.ensureVisible(six);
-      await tester.tap(six);
+      await tester.tap(topic);
+      await tester.pumpAndSettle();
+      final ten = find.byKey(const ValueKey('create-room-seat-10'));
+      await tester.ensureVisible(ten);
+      await tester.tap(ten);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Open room'));
       await tester.pumpAndSettle();
-      expect(find.text('Travel stories'), findsOneWidget);
-      expect(find.text('On stage · 1/6'), findsOneWidget);
+      expect(find.text('Travel & culture'), findsOneWidget);
+      expect(find.text('On stage · 1/10'), findsOneWidget);
       await tester.tap(find.byTooltip('Minimize'));
       await tester.pumpAndSettle();
 
@@ -150,7 +153,7 @@ void main() {
 
       await tester.tap(inBar(find.text('Weekend practice')));
       await tester.pumpAndSettle();
-      expect(find.text('On stage · 1/6'), findsOneWidget);
+      expect(find.text('On stage · 1/10'), findsOneWidget);
       await tester.tap(find.byTooltip('Minimize'));
       await tester.pumpAndSettle();
       await tester.tap(inBar(find.byTooltip('Leave')));

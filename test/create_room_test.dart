@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:flag/flag.dart' as flag_package;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'dart:ui' show Tristate;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -629,13 +631,11 @@ void main() {
       find.byKey(const ValueKey('create-room-topic-Travel & culture')),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('create-room-stage-seats')),
-    );
-    await tester.tap(find.byKey(const ValueKey('create-room-stage-seats')));
+    final seats = find.byKey(const ValueKey('create-room-seat-12'));
+    await tester.ensureVisible(seats);
+    await tester.tap(seats);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PopupMenuItem<int>, '12'));
-    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(seats).selected, isTrue);
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('create-room-stage-seats')),
@@ -658,7 +658,7 @@ void main() {
   });
 
   testWidgets(
-    'reference layout keeps language roles and exposes all seat controls',
+    'reference layout keeps language roles and only offers 8 through 12 seats',
     (tester) async {
       _useCompactViewport(tester, width: 320);
       final voice = _Voice();
@@ -708,35 +708,58 @@ void main() {
       await tester.ensureVisible(settings);
       await tester.tap(settings);
       await tester.pumpAndSettle();
-      final stepper = find.byKey(const ValueKey('create-room-stage-seats'));
-      final add = find.byKey(const ValueKey('create-room-seat-increase'));
-      final remove = find.byKey(const ValueKey('create-room-seat-decrease'));
-      Future<void> tapVisible(Finder target) async {
-        await tester.ensureVisible(target);
-        await tester.tap(target);
+      final selector = find.byKey(const ValueKey('create-room-stage-seats'));
+      final choices = find.descendant(
+        of: selector,
+        matching: find.byType(ChoiceChip),
+      );
+      expect(
+        tester
+            .widgetList<Text>(
+              find.descendant(of: choices, matching: find.byType(Text)),
+            )
+            .map((label) => label.data),
+        ['8', '9', '10', '11', '12'],
+      );
+      for (final count in [8, 9, 10, 11, 12]) {
+        final choice = find.byKey(ValueKey('create-room-seat-$count'));
+        await tester.ensureVisible(choice);
+        expect(tester.getSize(choice).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(choice).width, greaterThanOrEqualTo(48));
+        await tester.tap(choice);
         await tester.pumpAndSettle();
+        expect(tester.widget<ChoiceChip>(choice).selected, isTrue);
+        expect(
+          tester.widgetList<ChoiceChip>(choices).where((chip) => chip.selected),
+          hasLength(1),
+        );
       }
-
-      await tapVisible(
-        find.byKey(const ValueKey('create-room-seat-preset-12')),
-      );
-      expect(tester.widget<IconButton>(add).onPressed, isNull);
-      await tapVisible(remove);
-      expect(
-        find.descendant(of: stepper, matching: find.text('11')),
-        findsOneWidget,
-      );
-      await tapVisible(stepper);
-      await tapVisible(find.widgetWithText(PopupMenuItem<int>, '2'));
-      expect(tester.widget<IconButton>(remove).onPressed, isNull);
-      await tapVisible(add);
-      expect(
-        find.descendant(of: stepper, matching: find.text('3')),
-        findsOneWidget,
-      );
+      expect(find.byType(PopupMenuButton<int>), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
+
+  for (final seededCapacity in [6, 11, 13]) {
+    testWidgets(
+      'only supported capacity is submitted from seed $seededCapacity',
+      (tester) async {
+        final voice = _Voice();
+        addTearDown(voice.dispose);
+        await tester.pumpWidget(
+          _app(
+            voice,
+            initialTitle: 'Language practice',
+            initialMaxStageSeats: seededCapacity,
+          ),
+        );
+        await tester.tap(find.text('Open room form'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Open room'));
+        await tester.pumpAndSettle();
+        expect(voice.calls.single.$5, seededCapacity == 11 ? 11 : 8);
+      },
+    );
+  }
 
   testWidgets('required title validation is contextual and makes no request', (
     tester,
@@ -781,13 +804,11 @@ void main() {
       find.byKey(const ValueKey('create-room-topic-Food & cooking')),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('create-room-stage-seats')),
-    );
-    await tester.tap(find.byKey(const ValueKey('create-room-stage-seats')));
+    final seats = find.byKey(const ValueKey('create-room-seat-10'));
+    await tester.ensureVisible(seats);
+    await tester.tap(seats);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(PopupMenuItem<int>, '10'));
-    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(seats).selected, isTrue);
     await tester.ensureVisible(find.text('Open room'));
     await tester.tap(find.text('Open room'));
     await tester.pumpAndSettle();
