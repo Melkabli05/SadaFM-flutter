@@ -200,10 +200,15 @@ class LiveInRoomBanner extends ConsumerWidget {
             children: [
               Semantics(
                 liveRegion: true,
-                child: SadaStatusCue(
-                  icon: connectionIcon,
-                  label: connectionLabel,
-                  color: connectionColor,
+                child: SadaStateArrival(
+                  identity: roomId,
+                  ready: voice.connected && !voice.reconnecting,
+                  accent: SadaEnergy.electricAqua,
+                  child: SadaStatusCue(
+                    icon: connectionIcon,
+                    label: connectionLabel,
+                    color: connectionColor,
+                  ),
                 ),
               ),
               if (micStatus != null)

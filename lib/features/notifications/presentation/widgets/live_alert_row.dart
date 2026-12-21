@@ -245,7 +245,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                                   color: tones.onSurfaceVariant,
                                 ),
                               ),
-                            if (time.isNotEmpty || status.isNotEmpty)
+                            if (time.isNotEmpty || isRoomAlert(item))
                               Wrap(
                                 spacing: Space.sm,
                                 runSpacing: Space.xxs,
@@ -258,28 +258,33 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                                         color: tones.onSurfaceVariant,
                                       ),
                                     ),
-                                  if (status.isNotEmpty)
-                                    SadaEnergyMark(
+                                  if (isRoomAlert(item))
+                                    SadaStateArrival(
+                                      identity: item.id,
+                                      ready:
+                                          widget.roomStatus ==
+                                          AlertRoomStatus.live,
                                       eventAt:
                                           item.type == 'HOST_WENT_LIVE' &&
-                                              widget.roomStatus ==
-                                                  AlertRoomStatus.live
+                                              action == AlertAction.join
                                           ? createdAt
                                           : null,
                                       accent: SadaEnergy.guava,
-                                      child: SadaStatusCue(
-                                        icon:
-                                            widget.roomStatus ==
-                                                AlertRoomStatus.live
-                                            ? Icons.sensors
-                                            : Icons.info_outline,
-                                        label: status,
-                                        color:
-                                            widget.roomStatus ==
-                                                AlertRoomStatus.live
-                                            ? tones.secondary
-                                            : tones.onSurfaceVariant,
-                                      ),
+                                      child: status.isEmpty
+                                          ? const SizedBox.shrink()
+                                          : SadaStatusCue(
+                                              icon:
+                                                  widget.roomStatus ==
+                                                      AlertRoomStatus.live
+                                                  ? Icons.sensors
+                                                  : Icons.info_outline,
+                                              label: status,
+                                              color:
+                                                  widget.roomStatus ==
+                                                      AlertRoomStatus.live
+                                                  ? tones.secondary
+                                                  : tones.onSurfaceVariant,
+                                            ),
                                     ),
                                 ],
                               ),

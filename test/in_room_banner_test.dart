@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
@@ -196,6 +197,36 @@ final _leave = find.byKey(const ValueKey('mini-room-leave'));
 final _return = find.byKey(const ValueKey('mini-room-return'));
 
 void main() {
+  testWidgets('audio recovery runs once and does not move the return target', (
+    tester,
+  ) async {
+    _size(tester, const Size(390, 844));
+    final voice = _voice(tester)
+      ..online = false
+      ..recovering = true;
+    await _pump(tester, voice);
+    final motion = find.descendant(
+      of: find.byType(SadaStateArrival),
+      matching: find.byType(CustomPaint),
+    );
+    expect(motion, findsNothing);
+    voice
+      ..online = true
+      ..recovering = false
+      ..notifyListeners();
+    await tester.pump();
+    expect(find.text('Connected'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(motion, findsOneWidget);
+    final returnTarget = tester.getRect(_return);
+    await tester.pumpAndSettle();
+    expect(motion, findsNothing);
+    expect(tester.getRect(_return), returnTarget);
+    voice.notifyListeners();
+    await tester.pump();
+    expect(motion, findsNothing);
+  });
+
   testWidgets('web banner uses a low surface and a tonal chat variant', (
     tester,
   ) async {

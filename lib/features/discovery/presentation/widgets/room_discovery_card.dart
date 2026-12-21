@@ -17,6 +17,7 @@ class RoomDiscoveryCard extends StatelessWidget {
     this.recommended = false,
     this.followedHost = false,
     required this.currentRoom,
+    this.membershipConfirmed = false,
     required this.availabilityUnknown,
     required this.joining,
     this.ended = false,
@@ -35,6 +36,7 @@ class RoomDiscoveryCard extends StatelessWidget {
   final bool recommended;
   final bool followedHost;
   final bool currentRoom;
+  final bool membershipConfirmed;
   final bool availabilityUnknown;
   final bool joining;
   final bool ended;
@@ -140,7 +142,9 @@ class RoomDiscoveryCard extends StatelessWidget {
 
     final topic = room.topic.trim();
     final showTopicPill =
-        topic.isNotEmpty && topic != room.title.trim() && isPresetRoomTopic(topic);
+        topic.isNotEmpty &&
+        topic != room.title.trim() &&
+        isPresetRoomTopic(topic);
     final showTopicText =
         topic.isNotEmpty && topic != room.title.trim() && !showTopicPill;
     final canShowPeople =
@@ -285,9 +289,7 @@ class RoomDiscoveryCard extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.all(Radius.circular(999)),
           side: BorderSide(
-            color: currentRoom
-                ? ocean.ink
-                : ocean.ink.withValues(alpha: 0.2),
+            color: currentRoom ? ocean.ink : ocean.ink.withValues(alpha: 0.2),
             width: currentRoom ? 1.25 : 1,
           ),
         ),
@@ -438,18 +440,27 @@ class RoomDiscoveryCard extends StatelessWidget {
                   ),
               ],
             ),
-            if (status != null) ...[
-              const SizedBox(height: Space.xs),
-              SadaStatusCue(
-                icon: ended
-                    ? Icons.event_busy_outlined
-                    : currentRoom
-                    ? Icons.headphones_outlined
-                    : Icons.info_outline,
-                label: status,
-                color: currentRoom ? colors.primary : foreground,
+            if (status != null) const SizedBox(height: Space.xs),
+            Align(
+              key: const ValueKey('room-availability-cue'),
+              alignment: AlignmentDirectional.centerStart,
+              child: SadaStateArrival(
+                identity: room.id,
+                ready: currentRoom && membershipConfirmed && !joining && !ended,
+                accent: SadaEnergy.electricAqua,
+                child: status == null
+                    ? const SizedBox.shrink()
+                    : SadaStatusCue(
+                        icon: ended
+                            ? Icons.event_busy_outlined
+                            : currentRoom
+                            ? Icons.headphones_outlined
+                            : Icons.info_outline,
+                        label: status,
+                        color: currentRoom ? colors.primary : foreground,
+                      ),
               ),
-            ],
+            ),
             if (activity != null || poll != null) ...[
               const SizedBox(height: Space.xs),
               Wrap(

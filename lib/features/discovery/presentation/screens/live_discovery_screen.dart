@@ -641,6 +641,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
           loadMoreError: _loadMoreError,
           canStartRoom: canStartRoom,
           currentRoomId: voice.roomId,
+          confirmedRoomId: voice.joined?.room.id,
           joiningRoomId: _joiningRoomId,
           availabilityUnknown: availabilityUnknown,
           pinnedRoomIds: _pinnedRoomOrder.toSet(),

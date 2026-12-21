@@ -43,6 +43,7 @@ class LiveDiscoveryView extends StatelessWidget {
     required this.loadMoreError,
     required this.canStartRoom,
     required this.currentRoomId,
+    required this.confirmedRoomId,
     required this.joiningRoomId,
     required this.availabilityUnknown,
     required this.pinnedRoomIds,
@@ -93,6 +94,7 @@ class LiveDiscoveryView extends StatelessWidget {
   final Object? loadMoreError;
   final bool canStartRoom;
   final String? currentRoomId;
+  final String? confirmedRoomId;
   final String? joiningRoomId;
   final bool availabilityUnknown;
   final Set<String> pinnedRoomIds;
@@ -506,6 +508,7 @@ class LiveDiscoveryView extends StatelessWidget {
     room: room,
     imageOrigin: imageOrigin,
     currentRoom: room.id == currentRoomId,
+    membershipConfirmed: room.id == confirmedRoomId,
     nowMillis: nowMillis,
     recommended: preferredLanguages.contains(room.language),
     followedHost: followedHosts.contains(room.hostId),

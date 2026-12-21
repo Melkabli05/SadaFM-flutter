@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/discovery/data/discovery_api.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
@@ -912,6 +913,61 @@ void main() {
     expect(find.text('Return to room'), findsOneWidget);
     expect(find.text('Today\'s conversation · French'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('room card waits for confirmed membership before motion', (
+    tester,
+  ) async {
+    var current = false;
+    var confirmed = false;
+    late StateSetter update;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (_, setState) {
+              update = setState;
+              return RoomDiscoveryCard(
+                room: const ListedRoom(
+                  'room-1',
+                  'English practice',
+                  '',
+                  'en',
+                  'Chadia',
+                  8,
+                  null,
+                  [],
+                ),
+                imageOrigin: Uri.https('users.test'),
+                currentRoom: current,
+                membershipConfirmed: confirmed,
+                availabilityUnknown: false,
+                joining: false,
+                pinned: false,
+                onAction: () {},
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    final cue = find.descendant(
+      of: find.byType(SadaStateArrival),
+      matching: find.byType(CustomPaint),
+    );
+    update(() => current = true);
+    await tester.pump();
+    expect(cue, findsNothing);
+    update(() => confirmed = true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 130));
+    expect(cue, findsOneWidget);
+    expect(find.text('In this room'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(cue, findsNothing);
   });
 
   testWidgets('room cards expose direct join and reversible options', (

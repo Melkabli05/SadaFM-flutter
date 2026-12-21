@@ -96,11 +96,13 @@ class SadaEnergyMark extends StatelessWidget {
     required this.eventAt,
     required this.accent,
     required this.child,
+    this.radius,
     super.key,
   });
 
   final DateTime? eventAt;
   final Color accent;
+  final BorderRadiusGeometry? radius;
   final Widget child;
 
   @override
@@ -113,9 +115,56 @@ class SadaEnergyMark extends StatelessWidget {
       age: age ?? Duration.zero,
       eventKey: created == null ? null : ValueKey(created),
       accent: accent,
+      radius: radius,
       child: child,
     );
   }
+}
+
+/// Emphasizes a newly confirmed state while preserving its static label.
+/// Already-ready widgets start quietly, including recycled list rows.
+class SadaStateArrival extends StatefulWidget {
+  const SadaStateArrival({
+    required this.identity,
+    required this.ready,
+    required this.accent,
+    required this.child,
+    this.eventAt,
+    super.key,
+  });
+
+  final Object identity;
+  final bool ready;
+  final Color accent;
+  final Widget child;
+
+  /// A separately timestamped fresh event can qualify even on first display.
+  final DateTime? eventAt;
+
+  @override
+  State<SadaStateArrival> createState() => _SadaStateArrivalState();
+}
+
+class _SadaStateArrivalState extends State<SadaStateArrival> {
+  DateTime? _confirmedAt;
+
+  @override
+  void didUpdateWidget(SadaStateArrival oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.identity != widget.identity || !widget.ready) {
+      _confirmedAt = null;
+    } else if (!oldWidget.ready) {
+      _confirmedAt = DateTime.now();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SadaEnergyMark(
+    eventAt: widget.ready ? (_confirmedAt ?? widget.eventAt) : null,
+    accent: widget.accent,
+    radius: SadaShapes.small.borderRadius,
+    child: widget.child,
+  );
 }
 
 /// A short accent that travels from the leading edge to the trailing edge.

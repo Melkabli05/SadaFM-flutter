@@ -193,6 +193,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                       ),
                       imageOrigin: Uri(),
                       currentRoom: room.id == local?.id,
+                      membershipConfirmed: room.id == local?.id,
                       availabilityUnknown: false,
                       joining: false,
                       pinned: false,

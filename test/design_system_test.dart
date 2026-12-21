@@ -124,6 +124,47 @@ void main() {
     expect(tester.getRect(find.byKey(icon)), idleBounds);
   });
 
+  testWidgets('arrival runs only for the same newly confirmed state', (
+    tester,
+  ) async {
+    Future<void> show(String id, bool ready, {bool reduced = false}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: reduced),
+              child: Center(
+                child: SadaStateArrival(
+                  identity: id,
+                  ready: ready,
+                  accent: SadaEnergy.guava,
+                  child: const SizedBox(width: 80, height: 24),
+                ),
+              ),
+            ),
+          ),
+        );
+    final sweep = find.descendant(
+      of: find.byType(SadaStateArrival),
+      matching: find.byType(CustomPaint),
+    );
+    await show('a', true);
+    expect(sweep, findsNothing);
+    await show('a', false);
+    expect(sweep, findsNothing);
+    await show('a', true);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(sweep, findsOneWidget);
+    await tester.pump(SadaMotion.extended);
+    await show('a', true);
+    expect(sweep, findsNothing);
+    await show('a', false);
+    await show('b', true);
+    expect(sweep, findsNothing);
+    await show('b', false, reduced: true);
+    await show('b', true, reduced: true);
+    expect(sweep, findsNothing);
+  });
+
   test('motion tokens define a shared expressive timing scale', () {
     expect(SadaMotion.instant, Duration.zero);
     expect(SadaMotion.fast, const Duration(milliseconds: 100));

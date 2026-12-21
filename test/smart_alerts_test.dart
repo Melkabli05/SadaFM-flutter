@@ -922,8 +922,17 @@ void main() {
       await tester.tap(find.text('Follow back'));
       expect(followCount, 1);
 
+      final availabilityMotion = find.descendant(
+        of: find.byType(SadaStateArrival),
+        matching: find.byType(CustomPaint),
+      );
+      expect(availabilityMotion, findsNothing);
       rebuild(() => roomStatus = AlertRoomStatus.live);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 130));
+      expect(availabilityMotion, findsOneWidget);
       await tester.pumpAndSettle();
+      expect(availabilityMotion, findsNothing);
       expect(find.widgetWithText(FilledButton, 'Join room'), findsOneWidget);
       expect(
         tester.widget<Material>(hostSurface).shape,
@@ -940,6 +949,8 @@ void main() {
       expect(liveMarks, findsOneWidget);
       expect(coralMarks, findsOneWidget);
       rebuild(() => roomStatus = AlertRoomStatus.ended);
+      await tester.pump();
+      expect(availabilityMotion, findsNothing);
       await tester.pumpAndSettle();
       expect(find.text('Join room'), findsNothing);
       expect(find.textContaining('Room ended'), findsOneWidget);
