@@ -12,10 +12,6 @@ void main() {
         theme: SadaTheme.light,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
-          child: child!,
-        ),
         home: Scaffold(
           body: Center(
             child: SadaContextMenu(
@@ -44,12 +40,20 @@ void main() {
       ),
     );
     await tester.tap(find.byTooltip('Example actions'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    expect(
+      find.widgetWithText(MenuItemButton, 'Edit').hitTestable(),
+      findsOneWidget,
+    );
     expect(
       tester.widget<MenuAnchor>(find.byType(MenuAnchor)).animated,
       isFalse,
     );
     expect(calls, isEmpty);
+    final menu = tester.widget<MenuAnchor>(find.byType(MenuAnchor));
+    expect(menu.style!.shape!.resolve({}), SadaMenuAppearance.shape);
+    expect(menu.style!.elevation!.resolve({}), SadaMenuAppearance.elevation);
+    expect(find.byType(SadaMenuLabel), findsNWidgets(3));
     final share = find.widgetWithText(MenuItemButton, 'Share');
     expect(tester.widget<MenuItemButton>(share).onPressed, isNull);
     await tester.tap(find.widgetWithText(MenuItemButton, 'Edit'));

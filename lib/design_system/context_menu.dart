@@ -2,6 +2,63 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
+/// Visual contract shared by anchored menus and the message action overlay.
+abstract final class SadaMenuAppearance {
+  static const inset = Space.md;
+  static const verticalPadding = Space.xs;
+  static const rowHeight = Space.xxxxl;
+  static const rowPadding = EdgeInsets.symmetric(horizontal: Space.md);
+  static const dividerHeight = 1.0;
+  static const elevation = 3.0;
+  static const shape = SadaShapes.extraLarge;
+
+  static double width(BuildContext context) =>
+      (MediaQuery.sizeOf(context).width - 2 * inset).clamp(0.0, 272.0);
+
+  static Color surface(BuildContext context) =>
+      context.colors.surfaceContainerHigh;
+
+  static Color shadow(BuildContext context) =>
+      context.colors.shadow.withValues(alpha: .18);
+
+  static const divider = Divider(
+    height: dividerHeight,
+    thickness: dividerHeight,
+    indent: Space.md,
+    endIndent: Space.md,
+  );
+}
+
+class SadaMenuLabel extends StatelessWidget {
+  const SadaMenuLabel({
+    required this.icon,
+    required this.label,
+    this.color,
+    super.key,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: Space.sm,
+    children: [
+      ExcludeSemantics(child: Icon(icon, size: 20, color: color)),
+      Expanded(
+        child: Text(
+          label,
+          style: context.text.bodyMedium?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
 /// Anchored overflow for a short, contextual set of actions.
 ///
 /// Screens supply localized labels and callbacks, and own any confirmation.
@@ -40,10 +97,7 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final width = (MediaQuery.sizeOf(context).width - Space.xl).clamp(
-      0.0,
-      240.0,
-    );
+    final width = SadaMenuAppearance.width(context);
     final common = widget.items.where((item) => !item.destructive);
     final destructive = widget.items.where((item) => item.destructive);
     return MenuAnchor(
@@ -51,33 +105,30 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
       childFocusNode: _buttonFocus,
       useRootOverlay: true,
       crossAxisUnconstrained: false,
-      animated: !SadaMotion.shouldReduceMotion(context),
       alignmentOffset: Offset(-width, Space.xs),
-      reservedPadding: const EdgeInsets.all(Space.md),
+      reservedPadding: const EdgeInsets.all(SadaMenuAppearance.inset),
       clipBehavior: Clip.antiAlias,
       consumeOutsideTap: true,
       onOpen: widget.onOpen,
       onClose: widget.onClose,
       style: MenuStyle(
         alignment: AlignmentDirectional.bottomEnd,
-        backgroundColor: WidgetStatePropertyAll(colors.surfaceContainerHigh),
-        elevation: const WidgetStatePropertyAll(2),
-        shape: const WidgetStatePropertyAll(SadaShapes.extraLarge),
+        backgroundColor: WidgetStatePropertyAll(
+          SadaMenuAppearance.surface(context),
+        ),
+        elevation: const WidgetStatePropertyAll(SadaMenuAppearance.elevation),
+        shadowColor: WidgetStatePropertyAll(SadaMenuAppearance.shadow(context)),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shape: const WidgetStatePropertyAll(SadaMenuAppearance.shape),
         padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(vertical: Space.xs),
+          EdgeInsets.symmetric(vertical: SadaMenuAppearance.verticalPadding),
         ),
         fixedSize: WidgetStatePropertyAll(Size(width, double.infinity)),
       ),
       menuChildren: [
         for (final action in common) action._build(context),
         if (common.isNotEmpty && destructive.isNotEmpty)
-          Divider(
-            height: Space.xxs,
-            thickness: 1,
-            indent: Space.md,
-            endIndent: Space.md,
-            color: colors.outlineVariant,
-          ),
+          SadaMenuAppearance.divider,
         for (final action in destructive) action._build(context),
       ],
       builder: (context, controller, child) => IconButton(
@@ -119,18 +170,14 @@ class SadaMenuAction {
     return MenuItemButton(
       onPressed: onPressed,
       style: MenuItemButton.styleFrom(
-        minimumSize: const Size(0, Space.xxxxl),
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.lg,
-          vertical: Space.sm,
-        ),
+        minimumSize: const Size(0, SadaMenuAppearance.rowHeight),
+        padding: SadaMenuAppearance.rowPadding,
         shape: SadaShapes.small,
         foregroundColor: destructive ? colors.error : colors.onSurface,
         iconColor: destructive ? colors.error : colors.onSurface,
         backgroundColor: Colors.transparent,
       ),
-      leadingIcon: ExcludeSemantics(child: Icon(icon)),
-      child: Text(label),
+      child: SadaMenuLabel(icon: icon, label: label),
     );
   }
 }

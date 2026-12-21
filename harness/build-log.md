@@ -1145,3 +1145,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Match the message-action panel’s visual treatment in the shared menu: one rounded tonal surface, flat icon-and-label rows, a divider before destructive actions, and error-colored text and icons without a filled danger tile. Existing triggers, focus, actions and confirmations are unchanged.
 - 20 focused tests passed, plus demo screenshots in Chats and Alerts. Coverage includes long-press, overflow, dark Arabic at 320 dp, dismissal, focus restoration and destructive styles.
+
+## 2026-12-21 · Message-reference menu appearance and instant opening
+
+- The shared overflow uses the message long-press panel's dimensions, surface, shadow, divider and icon/label composition directly. Message reactions and bubble previews stay in the message-only overlay. Anchored menus open immediately; the demo message overlay uses only a short fade, or no animation with Reduce Motion.
+- 26 focused widget tests passed, plus a demo capture of both menu contexts. Includes first-frame hit testing, large Arabic over the keyboard, and unchanged alert actions.

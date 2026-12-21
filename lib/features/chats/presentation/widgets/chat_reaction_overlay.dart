@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
@@ -34,10 +35,8 @@ Future<void> showChatReactionOverlay({
       barrierDismissible: true,
       barrierColor: context.colors.scrim.withValues(alpha: 0.28),
       barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-      transitionDuration: reduceMotion ? Duration.zero : SadaMotion.emphasized,
-      reverseTransitionDuration: reduceMotion
-          ? Duration.zero
-          : SadaMotion.standard,
+      transitionDuration: reduceMotion ? Duration.zero : SadaMotion.fast,
+      reverseTransitionDuration: reduceMotion ? Duration.zero : SadaMotion.fast,
       pageBuilder: (routeContext, animation, _) => _ChatReactionOverlay(
         animation: animation,
         bubbleRect: bubbleRect,
@@ -112,17 +111,17 @@ class _ChatReactionOverlay extends StatelessWidget {
     final safe = MediaQuery.viewPaddingOf(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     final colors = context.colors;
-    final surface = colors.surfaceContainerHigh;
-    const inset = Space.md;
+    const inset = SadaMenuAppearance.inset;
     const gap = Space.xs;
     const pillHeight = Space.xxxxl + Space.xs;
-    const menuPadding = Space.xs;
+    const menuPadding = SadaMenuAppearance.verticalPadding;
     final hasDivider = primaryActions.isNotEmpty && secondaryActions.isNotEmpty;
     final menuHeight =
         menuPadding * 2 +
-        (primaryActions.length + secondaryActions.length) * Space.xxxxl +
-        (hasDivider ? 1 : 0);
-    final menuWidth = (screen.width - 2 * inset).clamp(0.0, 272.0);
+        (primaryActions.length + secondaryActions.length) *
+            SadaMenuAppearance.rowHeight +
+        (hasDivider ? SadaMenuAppearance.dividerHeight : 0);
+    final menuWidth = SadaMenuAppearance.width(context);
     final top = math.min(screen.height, safe.top + inset);
     final bottom = math.max(
       top,
@@ -136,22 +135,8 @@ class _ChatReactionOverlay extends StatelessWidget {
     final reduceMotion = SadaMotion.shouldReduceMotion(context);
     final fade = animation.drive(CurveTween(curve: SadaMotion.effectsCurve));
 
-    Widget appear(Widget child, {required AlignmentGeometry from}) {
-      if (reduceMotion) return child;
-      return FadeTransition(
-        opacity: fade,
-        child: ScaleTransition(
-          alignment: from.resolve(Directionality.of(context)),
-          scale: animation.drive(
-            Tween<double>(
-              begin: 0.95,
-              end: 1,
-            ).chain(CurveTween(curve: SadaMotion.spatialCurve)),
-          ),
-          child: child,
-        ),
-      );
-    }
+    Widget appear(Widget child) =>
+        reduceMotion ? child : FadeTransition(opacity: fade, child: child);
 
     final preview = ExcludeSemantics(child: bubblePreview);
     final reactions = hasReactions
@@ -201,10 +186,10 @@ class _ChatReactionOverlay extends StatelessWidget {
       width: menuWidth,
       child: Material(
         key: const ValueKey('demo-message-actions-menu'),
-        color: surface,
-        elevation: 3,
-        shadowColor: colors.shadow.withValues(alpha: 0.18),
-        shape: SadaShapes.extraLarge,
+        color: SadaMenuAppearance.surface(context),
+        elevation: SadaMenuAppearance.elevation,
+        shadowColor: SadaMenuAppearance.shadow(context),
+        shape: SadaMenuAppearance.shape,
         clipBehavior: Clip.antiAlias,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: menuPadding),
@@ -213,8 +198,7 @@ class _ChatReactionOverlay extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (final item in primaryActions) _MenuActionRow(item: item),
-              if (hasDivider)
-                const Divider(height: 1, indent: Space.md, endIndent: Space.md),
+              if (hasDivider) SadaMenuAppearance.divider,
               for (final item in secondaryActions) _MenuActionRow(item: item),
             ],
           ),
@@ -234,13 +218,6 @@ class _ChatReactionOverlay extends StatelessWidget {
           ),
         )
         .toDouble();
-    final trayAnchor = own
-        ? AlignmentDirectional.bottomEnd
-        : AlignmentDirectional.bottomStart;
-    final menuAnchor = own
-        ? AlignmentDirectional.topEnd
-        : AlignmentDirectional.topStart;
-
     return Material(
       type: MaterialType.transparency,
       child: GestureDetector(
@@ -269,7 +246,6 @@ class _ChatReactionOverlay extends StatelessWidget {
                       ],
                     ),
                   ),
-                  from: trayAnchor,
                 ),
               )
             else ...[
@@ -279,10 +255,7 @@ class _ChatReactionOverlay extends StatelessWidget {
                   left: inset,
                   right: inset,
                   height: pillHeight,
-                  child: Align(
-                    alignment: side,
-                    child: appear(reactions, from: trayAnchor),
-                  ),
+                  child: Align(alignment: side, child: appear(reactions)),
                 ),
               Positioned(
                 left: inset,
@@ -294,10 +267,7 @@ class _ChatReactionOverlay extends StatelessWidget {
                 top: bubbleTop + bubbleRect.height + gap,
                 left: inset,
                 right: inset,
-                child: Align(
-                  alignment: side,
-                  child: appear(menu, from: menuAnchor),
-                ),
+                child: Align(alignment: side, child: appear(menu)),
               ),
             ],
           ],
@@ -318,24 +288,12 @@ class _MenuActionRow extends StatelessWidget {
     return InkWell(
       onTap: item.onTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: Space.xxxxl),
+        constraints: const BoxConstraints(
+          minHeight: SadaMenuAppearance.rowHeight,
+        ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.md),
-          child: Row(
-            spacing: Space.sm,
-            children: [
-              Icon(item.icon, size: 20, color: fg),
-              Expanded(
-                child: Text(
-                  item.label,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: fg,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          padding: SadaMenuAppearance.rowPadding,
+          child: SadaMenuLabel(icon: item.icon, label: item.label, color: fg),
         ),
       ),
     );
