@@ -433,6 +433,8 @@
   "cancelHand": "Lower hand",
   "draftSaved": "Draft",
   "demoPreview": "Demo preview",
+  "authCreateAccount": "Create account",
+  "authConnecting": "Connecting…",
   "signIn": "Sign in",
   "signOut": "Sign out",
   "signInTitle": "Learn a language by talking.",

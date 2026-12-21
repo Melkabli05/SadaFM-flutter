@@ -66,10 +66,16 @@ class NativeAuth {
     return credentials.user.sub;
   }
 
-  Future<String> signIn() async {
+  Future<String> signIn({bool createAccount = false}) async {
     final credentials = await _auth
         .webAuthentication(scheme: MobileConfiguration.scheme)
-        .login(audience: config.audience, scopes: {'openid', 'offline_access'});
+        .login(
+          audience: config.audience,
+          scopes: {'openid', 'offline_access'},
+          parameters: createAccount
+              ? const {'screen_hint': 'signup', 'prompt': 'login'}
+              : const {},
+        );
     if (!_isDpopToken(credentials)) {
       await _auth.credentialsManager.clearCredentials();
       await _auth.clearDPoPKey();

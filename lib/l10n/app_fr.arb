@@ -381,6 +381,8 @@
   "cancelHand": "Baisser la main",
   "draftSaved": "Brouillon",
   "demoPreview": "Aperçu de démonstration",
+  "authCreateAccount": "Créer un compte",
+  "authConnecting": "Connexion…",
   "signIn": "Se connecter",
   "signOut": "Se déconnecter",
   "signInTitle": "Apprenez une langue en parlant.",

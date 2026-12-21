@@ -1,0 +1,117 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/app/app.dart';
+import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
+import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+
+import 'support/account_journey.dart';
+
+class _RecordingLogin extends TestLogin {
+  final requests = <bool>[];
+  Completer<String>? pending;
+
+  @override
+  Future<String> signIn({bool createAccount = false}) {
+    requests.add(createAccount);
+    return (pending = Completer<String>()).future;
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'native signup opens the signup screen using the same auth flow',
+    () async {
+      const channel = MethodChannel('auth0.com/auth0_flutter/web_auth');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final calls = <MethodCall>[];
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        throw PlatformException(
+          code: 'test-stop',
+          message: 'No real authentication.',
+        );
+      });
+
+      final auth = NativeAuth(TestLogin().config);
+      for (final create in [false, true]) {
+        await expectLater(
+          auth.signIn(createAccount: create),
+          throwsA(isA<Exception>()),
+        );
+      }
+
+      expect(calls.map((call) => call.method), [
+        'webAuth#login',
+        'webAuth#login',
+      ]);
+      final signIn = calls[0].arguments as Map;
+      final signUp = calls[1].arguments as Map;
+      expect(signIn['parameters'], isEmpty);
+      expect(signUp['parameters'], {
+        'screen_hint': 'signup',
+        'prompt': 'login',
+      });
+      for (final options in [signIn, signUp]) {
+        expect(options['scheme'], MobileConfiguration.scheme);
+        expect(options['audience'], 'aud');
+        expect(options['useDPoP'], isTrue);
+      }
+    },
+  );
+
+  testWidgets(
+    'sign-in and signup are visible at 320dp and handle an interrupted attempt',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 568);
+      tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(() {
+        tester.view.reset();
+        tester.platformDispatcher.clearAllTestValues();
+      });
+
+      final login = _RecordingLogin();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            configurationProvider.overrideWithValue(login.config),
+            nativeAuthProvider.overrideWithValue(login),
+          ],
+          child: const SadaApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final signIn = find.byKey(const ValueKey('account-entry-sign-in'));
+      final create = find.byKey(const ValueKey('account-entry-create'));
+      expect(Directionality.of(tester.element(signIn)), TextDirection.rtl);
+      for (final action in [signIn, create]) {
+        expect(action.hitTestable(), findsOneWidget);
+        expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
+      }
+      await tester.tap(create);
+      await tester.pump();
+      expect(login.requests, [true]);
+      expect(tester.widget<FilledButton>(signIn).onPressed, isNull);
+      expect(tester.widget<OutlinedButton>(create).onPressed, isNull);
+
+      login.pending!.completeError(StateError('Test interruption'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(signIn).onPressed, isNotNull);
+      expect(tester.widget<OutlinedButton>(create).onPressed, isNotNull);
+      await tester.tap(signIn);
+      await tester.pump();
+      expect(login.requests, [true, false]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+}

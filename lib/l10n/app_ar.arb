@@ -381,6 +381,8 @@
   "cancelHand": "خفض اليد",
   "draftSaved": "مسودة",
   "demoPreview": "معاينة تجريبية",
+  "authCreateAccount": "إنشاء حساب",
+  "authConnecting": "جارٍ الاتصال…",
   "signIn": "تسجيل الدخول",
   "signOut": "تسجيل الخروج",
   "signInTitle": "تعلّم لغةً بالمحادثة.",

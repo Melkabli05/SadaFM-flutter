@@ -31,7 +31,7 @@ class TestLogin implements NativeAuth {
   @override
   Future<String?> restore() async => null;
   @override
-  Future<String> signIn() async => 'account';
+  Future<String> signIn({bool createAccount = false}) async => 'account';
   @override
   Future<void> signOut() async {}
   @override

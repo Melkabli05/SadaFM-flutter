@@ -25,10 +25,12 @@ class AccountSession extends AsyncNotifier<String?> {
     return ref.watch(nativeAuthProvider).restore();
   }
 
-  Future<void> signIn() async {
+  Future<void> signIn({bool createAccount = false}) async {
     if (state.isLoading) return;
     state = const AsyncLoading();
-    state = await AsyncValue.guard(ref.read(nativeAuthProvider).signIn);
+    state = await AsyncValue.guard(
+      () => ref.read(nativeAuthProvider).signIn(createAccount: createAccount),
+    );
   }
 
   bool _signingOut = false;
