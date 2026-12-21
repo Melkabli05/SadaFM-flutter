@@ -143,6 +143,11 @@ class _SignedOutPage extends StatelessWidget {
           ).copyWith(
             shape: SadaShapes.press(
               context,
+              pressed: editorial
+                  ? const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(32)),
+                    )
+                  : SadaShapes.medium,
               rest: editorial
                   ? const CircleBorder()
                   : sideBySide
@@ -375,12 +380,35 @@ class _WelcomeRoomPreview extends StatelessWidget {
           height: stageHeight,
           width: double.infinity,
           child: stageHeight > 58
-              ? const _PortraitCollage()
+              ? const _WelcomeArtworkEntrance(child: _PortraitCollage())
               : const _CompactPortraits(),
         ),
       ),
     ],
   );
+}
+
+/// Move the artwork once, without delaying either account action.
+class _WelcomeArtworkEntrance extends StatelessWidget {
+  const _WelcomeArtworkEntrance({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (SadaMotion.shouldReduceMotion(context)) return child;
+    return TweenAnimationBuilder<double>(
+      key: const ValueKey('welcome-artwork-entrance'),
+      tween: Tween(begin: 0, end: 1),
+      duration: SadaMotion.emphasized,
+      curve: SadaMotion.spatialCurve,
+      child: child,
+      builder: (context, progress, artwork) => Transform.translate(
+        offset: Offset(0, 14 * (1 - progress)),
+        child: Transform.scale(scale: .94 + .06 * progress, child: artwork),
+      ),
+    );
+  }
 }
 
 class _PortraitCollage extends StatelessWidget {

@@ -169,6 +169,69 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final reduceMotion in [false, true]) {
+    testWidgets('artwork settles once (reduce motion: $reduceMotion)', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          FakeAccessibilityFeatures(disableAnimations: reduceMotion);
+      addTearDown(() {
+        tester.view.reset();
+        tester.platformDispatcher.clearAllTestValues();
+      });
+      final login = _RecordingLogin();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            configurationProvider.overrideWithValue(login.config),
+            nativeAuthProvider.overrideWithValue(login),
+          ],
+          child: const SadaApp(),
+        ),
+      );
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump();
+      }
+      final signIn = find.byKey(const ValueKey('account-entry-sign-in'));
+      final entrance = find.byKey(const ValueKey('welcome-artwork-entrance'));
+      expect(signIn.hitTestable(), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('account-entry-create')).hitTestable(),
+        findsOneWidget,
+      );
+      final shape = tester.widget<FilledButton>(signIn).style!.shape!;
+      if (reduceMotion) {
+        expect(entrance, findsNothing);
+        expect(shape.resolve({WidgetState.pressed}), const CircleBorder());
+      } else {
+        expect(
+          shape.resolve({WidgetState.pressed}),
+          isA<RoundedRectangleBorder>(),
+        );
+        final picture = find.descendant(
+          of: entrance,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Image &&
+                widget.image is AssetImage &&
+                (widget.image as AssetImage).assetName.endsWith(
+                  'welcome-conversation.webp',
+                ),
+          ),
+        );
+        final before = tester.getCenter(picture);
+        await tester.pump(const Duration(milliseconds: 300));
+        final settled = tester.getCenter(picture);
+        expect(settled.dy, lessThan(before.dy));
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.getCenter(picture), settled);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets(
     'sign-in and signup are visible at 320dp and handle an interrupted attempt',
     (tester) async {
