@@ -117,6 +117,39 @@ Widget _dock(
 );
 
 void main() {
+  testWidgets(
+    'stage invite is inline, disappears while typing, and respects capacity',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final actions = <String>[];
+      Widget dock({bool compact = false, bool full = false}) => _dock(
+        _room(invited: true, full: full),
+        withComposer: true,
+        compact: compact,
+        onAction: actions.add,
+      );
+      final card = find.byKey(const ValueKey('room-stage-invitation'));
+      final join = find.byKey(const ValueKey('room-stage-invite-join'));
+      final decline = find.byKey(const ValueKey('room-stage-invite-decline'));
+      await tester.pumpWidget(dock());
+      expect(card, findsOneWidget);
+      expect(find.byTooltip('Accept stage invitation'), findsNothing);
+      expect(tester.getSize(join).height, greaterThanOrEqualTo(48));
+      await tester.tap(join);
+      await tester.tap(decline);
+      expect(actions, ['accept', 'decline']);
+      await tester.pumpWidget(dock(full: true));
+      expect(find.text('Stage is full'), findsOneWidget);
+      expect(tester.widget<FilledButton>(join).onPressed, isNull);
+      await tester.pumpWidget(dock(compact: true));
+      expect(card, findsNothing);
+      expect(find.byTooltip('Accept stage invitation'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('phone overflow offers keyboard dismissal and keeps the draft', (
     tester,
   ) async {

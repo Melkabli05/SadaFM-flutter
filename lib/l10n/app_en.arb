@@ -497,6 +497,7 @@
   "@roomReconnectingStatus": { "placeholders": { "room": {} } },
   "@roomDisconnectedStatus": { "placeholders": { "room": {} } },
   "leaveCurrentRoom": "Leave your current room to enter this one.",
+  "roomStageInviteTitle": "Stage invitation",
   "acceptInvite": "Accept stage invitation",
   "joinMicroMic": "Take a Micro-Mic turn",
   "findPartner": "Find a language partner",

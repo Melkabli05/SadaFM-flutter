@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_invitation_card.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 
 typedef RoomToolbarAction = ({
@@ -40,6 +41,7 @@ class StageActions extends StatelessWidget {
     this.compactActivityAction,
     this.foldKeyboardIntoMore = false,
     this.compact = false,
+    this.hasMicroMicInvitation = false,
     this.inlineWhileCompact = false,
     this.keyboardAction,
     this.composer,
@@ -69,7 +71,7 @@ class StageActions extends StatelessWidget {
   final List<RoomToolbarAction> secondaryActions;
   final List<SadaMenuAction> roomHeaderActions;
   final RoomToolbarAction? compactActivityAction;
-  final bool foldKeyboardIntoMore;
+  final bool foldKeyboardIntoMore, hasMicroMicInvitation;
   final bool compact, inlineWhileCompact;
   final Widget? composer, keyboardAction;
   final Future<VoidCallback?> Function(BuildContext, WidgetBuilder)?
@@ -89,6 +91,12 @@ class StageActions extends StatelessWidget {
     final canUseMicrophone =
         microphoneOn ||
         (!isListener && canPublish && !room.hostMuted(currentUserId));
+    final showStageInvitation =
+        invited &&
+        composer != null &&
+        !compact &&
+        !hasMicroMicInvitation &&
+        !canUseMicrophone;
     final raised = isListener && room.raised(currentUserId);
     final micAtRight = !isListener || microphoneOn;
     final canReturnToAudience = !isListener && room.role == 'SPEAKER';
@@ -122,10 +130,10 @@ class StageActions extends StatelessWidget {
         microphoneOn ? Icons.mic : Icons.mic_off_outlined,
         microphoneOn || canAct ? onToggleMicrophone : null,
       ),
-      (_, true, _, _, _) => (
-        context.l.acceptInvite,
+      (_, true, _, _, final hasSeat) => (
+        hasSeat ? context.l.acceptInvite : context.l.stageAtCapacity,
         roomJoinStageIcon,
-        canAct ? onAcceptInvite : null,
+        canAct && hasSeat ? onAcceptInvite : null,
       ),
       (_, _, true, true, true) => (
         context.l.joinStage,
@@ -161,7 +169,7 @@ class StageActions extends StatelessWidget {
           icon: Icons.keyboard_hide_outlined,
           onPressed: dismissRoomKeyboard,
         ),
-      if (invited)
+      if (invited && !showStageInvitation)
         (
           label: context.l.decline,
           icon: Icons.close,
@@ -225,6 +233,15 @@ class StageActions extends StatelessWidget {
       icon: const Icon(Icons.call_end_outlined),
     );
     final status = <Widget>[
+      if (showStageInvitation)
+        Padding(
+          padding: const EdgeInsets.only(bottom: Space.xs),
+          child: StageInvitationCard(
+            hasSeat: room.hasSeat,
+            onJoin: canAct && room.hasSeat ? onAcceptInvite : null,
+            onDecline: canAct ? onDeclineInvite : null,
+          ),
+        ),
       if (managerAtCapacity && !invited && !microphoneOn)
         Text(context.l.stageAtCapacity, style: context.text.bodySmall),
       if (isMicroMicSeat && !isListener)
@@ -278,11 +295,15 @@ class StageActions extends StatelessWidget {
                 dimension: SadaExpressiveToolbar.actionExtent,
                 child: child,
               );
-              final primary = SizedBox(
-                height: SadaExpressiveToolbar.primaryExtent,
-                width: showLabel ? 140 : SadaExpressiveToolbar.primaryExtent,
-                child: participation(showLabel: showLabel),
-              );
+              final primary = showStageInvitation
+                  ? const SizedBox.shrink()
+                  : SizedBox(
+                      height: SadaExpressiveToolbar.primaryExtent,
+                      width: showLabel
+                          ? 140
+                          : SadaExpressiveToolbar.primaryExtent,
+                      child: participation(showLabel: showLabel),
+                    );
               final actions = [
                 if (returnShortcut) control(returnToAudience),
                 control(reactionAction),

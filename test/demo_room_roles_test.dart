@@ -240,7 +240,7 @@ void main() {
 
   testWidgets('accepting a stage invitation starts muted', (tester) async {
     final container = await _openRoom(tester, 'spanish');
-    await tester.tap(find.byTooltip('Accept stage invitation'));
+    await tester.tap(find.byKey(const ValueKey('room-stage-invite-join')));
     await tester.pumpAndSettle();
     expect(find.byTooltip('Unmute'), findsOneWidget);
     expect(container.read(roomSessionProvider).invited, isFalse);
@@ -251,7 +251,8 @@ void main() {
     await _openRoom(tester, 'spanish');
     tester.view.physicalSize = const Size(768, 820);
     await tester.pumpAndSettle();
-    expect(find.text('Accept stage invitation'), findsOneWidget);
+    expect(find.text('Stage invitation'), findsOneWidget);
+    expect(find.text('Join the stage'), findsOneWidget);
     expect(find.text('Decline'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

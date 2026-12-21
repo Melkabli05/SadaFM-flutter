@@ -444,6 +444,7 @@
   "@roomReconnectingStatus": { "placeholders": { "room": {} } },
   "@roomDisconnectedStatus": { "placeholders": { "room": {} } },
   "leaveCurrentRoom": "Quittez votre salon actuel pour rejoindre celui-ci.",
+  "roomStageInviteTitle": "Invitation à prendre la parole",
   "acceptInvite": "Accepter l’invitation à parler",
   "joinMicroMic": "Prendre un tour Micro-Mic",
   "findPartner": "Trouver un partenaire linguistique",

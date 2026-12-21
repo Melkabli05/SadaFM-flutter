@@ -5,6 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoModalPopupRoute;
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_routes_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_invitation_card.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_bar.dart';
@@ -513,8 +514,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       room.canManage,
       session.hasSeat,
     )) {
-      (false, true, _, _) => (
-        label: context.l.acceptInvite,
+      (false, true, _, final hasSeat) => (
+        label: hasSeat ? context.l.acceptInvite : context.l.stageAtCapacity,
         icon: roomJoinStageIcon,
         press: session.hasSeat ? controller.joinStage : null,
       ),
@@ -530,27 +531,21 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       ),
       _ => null,
     };
-    final stageBanner =
-        session.invited || (stageAction != null && !session.hasSeat)
-        ? Row(
-            children: [
-              Expanded(
-                child: Text(
-                  session.hasSeat
-                      ? context.l.acceptInvite
-                      : context.l.stageAtCapacity,
-                  style: context.text.labelMedium,
-                ),
-              ),
-              if (session.invited)
-                TextButton(
-                  onPressed: controller.declineInvite,
-                  child: Text(context.l.decline),
-                ),
-            ],
-          )
-        : null;
     final inviteSeconds = session.microMicInviteSeconds;
+    final showStageInvitation =
+        !keyboard &&
+        session.invited &&
+        !session.onStage &&
+        (inviteSeconds == null || inviteSeconds == 0);
+    final stageBanner = showStageInvitation
+        ? StageInvitationCard(
+            hasSeat: session.hasSeat,
+            onJoin: session.hasSeat ? controller.joinStage : null,
+            onDecline: controller.declineInvite,
+          )
+        : stageAction != null && !session.hasSeat
+        ? Text(context.l.stageAtCapacity, style: context.text.labelMedium)
+        : null;
     final turnSeconds = session.microMicTurnSeconds;
     final compactMicroMic =
         keyboard ||
@@ -736,7 +731,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   onToggleMic: controller.toggleMic,
                   onToggleHand: controller.raiseHand,
                   onReturnToAudience: returnToAudience,
-                  showStartAction: inviteSeconds == null || inviteSeconds == 0,
+                  showStartAction:
+                      !showStageInvitation &&
+                      (inviteSeconds == null || inviteSeconds == 0),
                   handOnly: keyboard,
                   keyboardOpen: keyboard,
                   contextBanner: stageBanner,
@@ -763,6 +760,12 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           MediaQuery.sizeOf(context).width < 360 ||
                           MediaQuery.sizeOf(context).height < 700
                       ? [
+                          if (keyboard && session.invited && !session.onStage)
+                            SadaMenuAction(
+                              label: context.l.decline,
+                              icon: Icons.close,
+                              onPressed: controller.declineInvite,
+                            ),
                           SadaMenuAction(
                             label: context.l.roomSeeAllSpeakers,
                             icon: Icons.groups_outlined,
