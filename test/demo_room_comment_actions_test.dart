@@ -53,6 +53,46 @@ Future<ProviderContainer> _showRoom(
 
 void main() {
   testWidgets(
+    'typing keeps the stage and either keyboard dismissal preserves the draft',
+    (tester) async {
+      final container = await _showRoom(tester, host: true);
+      addTearDown(tester.view.resetViewInsets);
+      final field = find.byKey(
+        const ValueKey('preview-room-comment-comment-test'),
+      );
+      final hide = find.byTooltip('Hide keyboard');
+      await tester.enterText(field, 'Keep this draft');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 330);
+      await tester.pumpAndSettle();
+      expect(find.byType(ParticipantStage), findsOneWidget);
+      expect(hide.hitTestable(), findsOneWidget);
+      expect(tester.getSize(hide).shortestSide, greaterThanOrEqualTo(48));
+      final focus = tester.widget<TextField>(field).focusNode!;
+      expect(focus.hasFocus, isTrue);
+      await tester.tap(hide);
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      expect(
+        tester.testTextInput.log.any((call) => call.method == 'TextInput.hide'),
+        isTrue,
+      );
+
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isFalse);
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(hide, findsNothing);
+      expect(container.read(roomSessionProvider).draft, 'Keep this draft');
+      expect(find.text('Conversation practice'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'only the comments list scrolls; swipe replies and long press reacts',
     (tester) async {
       final container = await _showRoom(tester);

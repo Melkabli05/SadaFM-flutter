@@ -18,6 +18,9 @@ class DemoRoomCommentTile extends StatelessWidget {
     this.original,
     this.authorOverride,
     this.onReply,
+    this.onOpenOriginal,
+    this.jumpAnchor,
+    this.jumpHighlighted = false,
     required this.onActions,
     required this.onReaction,
     this.myReaction,
@@ -26,7 +29,9 @@ class DemoRoomCommentTile extends StatelessWidget {
 
   final DemoRoomComment comment;
   final DemoRoomComment? original;
-  final VoidCallback? onReply;
+  final VoidCallback? onReply, onOpenOriginal;
+  final Key? jumpAnchor;
+  final bool jumpHighlighted;
   final ValueChanged<BuildContext> onActions;
   final ValueChanged<String> onReaction;
   final String? myReaction;
@@ -35,50 +40,6 @@ class DemoRoomCommentTile extends StatelessWidget {
 
   String get _author => authorOverride ?? comment.author;
 
-  Future<void> _showOriginal(BuildContext context, DemoRoomComment source) =>
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        shape: SadaShapes.sheet,
-        sheetAnimationStyle: SadaMotion.controlSheet(context),
-        builder: (context) => SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              spacing: Space.xs,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        context.l.originalMessage,
-                        style: context.text.titleLarge,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: context.l.close,
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-                Text(source.author, style: context.text.labelLarge),
-                Text(
-                  source.text,
-                  textDirection: _direction(source.text),
-                  style: context.text.bodyMedium,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-
   @override
   Widget build(BuildContext context) {
     final counts = {...comment.reactions};
@@ -86,6 +47,8 @@ class DemoRoomCommentTile extends StatelessWidget {
     final localEmoji = local == null ? null : roomCommentReactions[local];
     if (localEmoji != null) counts[localEmoji] = (counts[localEmoji] ?? 0) + 1;
     return RoomCommentGesture(
+      key: jumpAnchor,
+      jumpHighlighted: jumpHighlighted,
       label: '$_author. ${comment.gif == null ? comment.text : context.l.gif}',
       onReplySelected: onReply,
       onOpenActions: () => onActions(context),
@@ -111,10 +74,15 @@ class DemoRoomCommentTile extends StatelessWidget {
                   ),
                   if (original case final source?)
                     RoomCommentQuoteButton(
-                      onPressed: () => _showOriginal(context, source),
+                      onPressed: onOpenOriginal,
                       label: comment.corrected == null
                           ? context.l.replyingTo(source.text)
                           : context.l.originalMessage,
+                    )
+                  else if (comment.replyTo != null)
+                    Text(
+                      context.l.roomOriginalUnavailable,
+                      style: context.text.labelSmall,
                     ),
                   if (comment.gif case final gif?)
                     Semantics(

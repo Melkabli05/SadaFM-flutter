@@ -14,6 +14,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_a
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_composer.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_surface.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_gesture.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_jump.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
@@ -30,6 +31,7 @@ class RoomComments extends StatefulWidget {
     this.imageOrigin,
     this.expanded = false,
     this.onReplySelected,
+    this.onOpenFullFeed,
     super.key,
   });
 
@@ -41,6 +43,7 @@ class RoomComments extends StatefulWidget {
   final Uri? imageOrigin;
   final bool expanded;
   final ValueChanged<RoomMessage>? onReplySelected;
+  final VoidCallback? onOpenFullFeed;
 
   @override
   State<RoomComments> createState() => _RoomCommentsState();
@@ -48,6 +51,9 @@ class RoomComments extends StatefulWidget {
 
 class _RoomCommentsState extends State<RoomComments> {
   final ScrollController _scrollController = ScrollController();
+  late final _commentJump = RoomCommentJump(() {
+    if (mounted) setState(() {});
+  });
   bool _nearLatest = true;
   final Set<String> _deferredLatest = {};
   String? _selectedMessageId;
@@ -61,6 +67,7 @@ class _RoomCommentsState extends State<RoomComments> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.room.room.id != room.room.id) {
       _deferredLatest.clear();
+      _commentJump.dispose();
       _nearLatest = true;
       return;
     }
@@ -86,6 +93,7 @@ class _RoomCommentsState extends State<RoomComments> {
 
   @override
   void dispose() {
+    _commentJump.dispose();
     _scrollController.dispose();
     super.dispose();
   }
@@ -252,7 +260,7 @@ class _RoomCommentsState extends State<RoomComments> {
       context: context,
       voice: voice,
       isScrollControlled: true,
-      showDragHandle: true,
+      showDragHandle: false,
       builder: (_) => ListenableBuilder(
         listenable: voice,
         builder: (context, _) => RoomCorrectionComposer(
@@ -338,26 +346,11 @@ class _RoomCommentsState extends State<RoomComments> {
     return null;
   }
 
-  Future<void> _openOriginal(String commentId) async {
-    final roomId = room.room.id;
-    await showRoomSessionSheet<void>(
-      context: context,
-      voice: voice,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => _OriginalCommentSheet(
-        voice: voice,
-        roomId: roomId,
-        commentId: commentId,
-        myId: widget.myId,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final snapshot = room.messages;
     final byId = {for (final message in snapshot) message.id: message};
+    _commentJump.retain(byId.keys);
     final messages = snapshot
         .where((message) => !_deferredLatest.contains(message.id))
         .toList();
@@ -399,6 +392,7 @@ class _RoomCommentsState extends State<RoomComments> {
             reverse: true,
             key: PageStorageKey('room-comments-${room.room.id}'),
             controller: _scrollController,
+            scrollCacheExtent: _commentJump.scrollCacheExtent,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
             padding: const EdgeInsetsDirectional.fromSTEB(
               Space.xs,
@@ -461,7 +455,14 @@ class _RoomCommentsState extends State<RoomComments> {
           : roomCommentPreview(context, original),
       onOpenOriginal: original == null
           ? null
-          : () => _openOriginal(original.id),
+          : () => _commentJump.reveal(
+              context,
+              _scrollController,
+              original.id,
+              openFeed: widget.expanded ? null : widget.onOpenFullFeed,
+            ),
+      jumpAnchor: _commentJump.anchor(message.id),
+      jumpHighlighted: _commentJump.highlighted == message.id,
       correctionForMe: _correctionForMe(message),
       reaction: _reactionFor(message.id),
       translatedText: _translations[message.id],
@@ -527,6 +528,8 @@ class _CommentItem extends StatelessWidget {
     required this.showAuthor,
     required this.replyPreview,
     required this.onOpenOriginal,
+    required this.jumpAnchor,
+    required this.jumpHighlighted,
     required this.correctionForMe,
     required this.reaction,
     required this.translatedText,
@@ -549,6 +552,8 @@ class _CommentItem extends StatelessWidget {
   final bool showAuthor;
   final String? replyPreview;
   final VoidCallback? onOpenOriginal;
+  final Key jumpAnchor;
+  final bool jumpHighlighted;
   final bool correctionForMe;
   final Map<String, dynamic>? reaction;
   final String? translatedText;
@@ -591,6 +596,8 @@ class _CommentItem extends StatelessWidget {
       _ => message.content,
     };
     return RoomCommentGesture(
+      key: jumpAnchor,
+      jumpHighlighted: jumpHighlighted,
       label: '$spokenAuthor. $content',
       onOpenActions: () => onOpenActions(context),
       onReplySelected: onReplySelected,
@@ -791,92 +798,6 @@ class _CommentItem extends StatelessWidget {
       ),
     );
   }
-}
-
-class _OriginalCommentSheet extends StatelessWidget {
-  const _OriginalCommentSheet({
-    required this.voice,
-    required this.roomId,
-    required this.commentId,
-    required this.myId,
-  });
-
-  final LiveVoice voice;
-  final String roomId, commentId, myId;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.lg),
-      child: ListenableBuilder(
-        listenable: voice,
-        builder: (context, _) {
-          final joined = voice.joined;
-          final current = voice.roomId == roomId && joined?.room.id == roomId
-              ? joined
-              : null;
-          final message = current?.messages
-              .where((message) => message.id == commentId)
-              .firstOrNull;
-          final author = message == null
-              ? null
-              : message.author == myId
-              ? context.l.you
-              : [...current!.speakers, ...current.audience]
-                        .where((speaker) => speaker.id == message.author)
-                        .firstOrNull
-                        ?.name ??
-                    context.l.participant;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        context.l.originalMessage,
-                        style: context.text.titleLarge,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: context.l.close,
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              if (message == null)
-                Semantics(
-                  liveRegion: true,
-                  child: Text(context.l.roomOriginalUnavailable),
-                )
-              else ...[
-                Text(author!, style: context.text.labelLarge),
-                if (message.type == 'GIF')
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: _GifComment(message: message),
-                  )
-                else if (message.type == 'CORRECTION')
-                  LanguageCorrectionCard(
-                    original: message.content,
-                    corrected: message.correctedContent ?? '',
-                    tip: message.tip,
-                  )
-                else
-                  _MentionText(message: message),
-              ],
-            ],
-          );
-        },
-      ),
-    ),
-  );
 }
 
 class _MentionText extends StatelessWidget {

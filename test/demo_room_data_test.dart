@@ -70,15 +70,25 @@ void main() {
     expect(find.text('Listening · 15'), findsNothing);
     expect(find.byType(SadaReactionChip), findsWidgets);
     expect(find.byType(DemoRoomCommentTile), findsWidgets);
-    final reply = find.textContaining('What do you say to break the ice').last;
-    await tester.ensureVisible(reply);
-    await tester.tap(reply);
+    final quote = find.widgetWithText(
+      TextButton,
+      'Replying to: What do you say to break the ice in a new room?',
+    );
+    final feed = find.byKey(const ValueKey('preview-room-comments-scroll'));
+    final scrollable = find
+        .descendant(of: feed, matching: find.byType(Scrollable))
+        .first;
+    await tester.scrollUntilVisible(quote, 160, scrollable: scrollable);
+    await tester.tap(quote);
     await tester.pumpAndSettle();
-    expect(find.text('Original message'), findsWidgets);
-    await tester.tap(find.byTooltip('Close').last);
-    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    expect(
+      find.byKey(const ValueKey('room-original-highlight')).hitTestable(),
+      findsOneWidget,
+    );
+
     final correction = find.byType(LanguageCorrectionCard);
-    await tester.ensureVisible(correction);
+    await tester.scrollUntilVisible(correction, 160, scrollable: scrollable);
     expect(
       find.descendant(
         of: correction,

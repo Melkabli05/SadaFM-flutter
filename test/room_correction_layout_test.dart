@@ -66,6 +66,17 @@ void main() {
     await tester.ensureVisible(button);
     await tester.pumpAndSettle();
     expect(tester.getRect(button).bottom, lessThanOrEqualTo(380));
+    final hide = find.byKey(const ValueKey('room-hide-keyboard'));
+    await tester.ensureVisible(hide);
+    await tester.tap(hide);
+    await tester.pumpAndSettle();
+    expect(field, findsOneWidget);
+    expect(tester.widget<TextField>(field).controller!.text, 'ذهبت إلى المتجر');
+    expect(
+      tester.testTextInput.log.any((call) => call.method == 'TextInput.hide'),
+      isTrue,
+    );
+    await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
     expect(drafts.single.corrected, 'ذهبت إلى المتجر');

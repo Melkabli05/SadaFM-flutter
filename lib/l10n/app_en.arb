@@ -842,6 +842,8 @@
   "activityDecide": "Make a choice",
   "activityEndedNotice": "Activity ended",
   "roomWriteComment": "Write a comment…",
+  "roomCorrectionAddTip": "Add a tip",
+  "roomHideKeyboard": "Hide keyboard",
   "roomSendComment": "Send comment",
   "roomCorrectedText": "Corrected sentence",
   "createRoomSwitchAction": "Leave and create",

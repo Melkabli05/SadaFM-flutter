@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -16,6 +18,7 @@ class RoomCommentInput extends StatelessWidget {
     this.attachmentAction,
     this.inDock = false,
     this.compact = false,
+    this.showKeyboardDismiss = false,
     super.key,
   });
 
@@ -25,7 +28,7 @@ class RoomCommentInput extends StatelessWidget {
   final VoidCallback? onSend;
   final FocusNode? focusNode;
   final Widget? attachmentAction;
-  final bool inDock, compact;
+  final bool inDock, compact, showKeyboardDismiss;
 
   @override
   Widget build(BuildContext context) =>
@@ -91,6 +94,7 @@ class RoomCommentInput extends StatelessWidget {
                 onSend: draft.text.trim().isEmpty ? null : onSend,
               ),
             ],
+            if (showKeyboardDismiss) const RoomHideKeyboardButton(),
           ],
         ),
       );
@@ -231,5 +235,28 @@ class RoomCommentReplyBanner extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+/// Release editing focus and explicitly ask the platform to hide its IME.
+/// The caller keeps its draft, selection and room route.
+void dismissRoomKeyboard() {
+  FocusManager.instance.primaryFocus?.unfocus();
+  unawaited(SystemChannels.textInput.invokeMethod<void>('TextInput.hide'));
+}
+
+class RoomHideKeyboardButton extends StatelessWidget {
+  const RoomHideKeyboardButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    key: const ValueKey('room-hide-keyboard'),
+    tooltip: context.l.roomHideKeyboard,
+    constraints: const BoxConstraints.tightFor(
+      width: Space.xxxxl,
+      height: Space.xxxxl,
+    ),
+    onPressed: dismissRoomKeyboard,
+    icon: const Icon(Icons.keyboard_hide_outlined),
   );
 }

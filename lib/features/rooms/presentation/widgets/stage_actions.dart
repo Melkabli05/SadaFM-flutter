@@ -35,6 +35,7 @@ class StageActions extends StatelessWidget {
     this.secondaryActions = const [],
     this.compact = false,
     this.inlineWhileCompact = false,
+    this.keyboardAction,
     this.composer,
     this.presentMoreSheet,
     super.key,
@@ -61,7 +62,7 @@ class StageActions extends StatelessWidget {
   final Widget activityAction;
   final List<RoomToolbarAction> secondaryActions;
   final bool compact, inlineWhileCompact;
-  final Widget? composer;
+  final Widget? composer, keyboardAction;
   final Future<VoidCallback?> Function(BuildContext, WidgetBuilder)?
   presentMoreSheet;
 
@@ -232,6 +233,8 @@ class StageActions extends StatelessWidget {
                 if (!compact) control(reactionAction),
                 if (!compact) control(activityAction),
                 if (moreActions.isNotEmpty) control(more),
+                if (keyboardAction case final hideKeyboard?)
+                  control(hideKeyboard),
                 if (onLeaveRoom != null) control(leave),
               ];
               return Material(

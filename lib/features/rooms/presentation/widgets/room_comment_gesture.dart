@@ -14,6 +14,7 @@ class RoomCommentGesture extends StatefulWidget {
     required this.onReplySelected,
     required this.child,
     this.selected = false,
+    this.jumpHighlighted = false,
     super.key,
   });
 
@@ -21,7 +22,7 @@ class RoomCommentGesture extends StatefulWidget {
   final VoidCallback onOpenActions;
   final VoidCallback? onReplySelected;
   final Widget child;
-  final bool selected;
+  final bool selected, jumpHighlighted;
 
   @override
   State<RoomCommentGesture> createState() => _RoomCommentGestureState();
@@ -90,6 +91,7 @@ class _RoomCommentGestureState extends State<RoomCommentGesture> {
     container: true,
     explicitChildNodes: true,
     label: widget.label,
+    liveRegion: widget.jumpHighlighted,
     hint: context.l.commentActions,
     customSemanticsActions: {
       CustomSemanticsAction(label: context.l.commentActions):
@@ -159,7 +161,9 @@ class _RoomCommentGestureState extends State<RoomCommentGesture> {
                 0,
               ),
               decoration: BoxDecoration(
-                color: widget.selected
+                color: widget.jumpHighlighted
+                    ? context.colors.primaryContainer
+                    : widget.selected
                     ? context.colors.surfaceContainerHigh
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(SadaRadii.commentBubble),
@@ -167,7 +171,14 @@ class _RoomCommentGestureState extends State<RoomCommentGesture> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: widget.child),
+                  Expanded(
+                    child: KeyedSubtree(
+                      key: widget.jumpHighlighted
+                          ? const ValueKey('room-original-highlight')
+                          : null,
+                      child: widget.child,
+                    ),
+                  ),
                   IconButton(
                     tooltip: context.l.commentActions,
                     constraints: const BoxConstraints.tightFor(

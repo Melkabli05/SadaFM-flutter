@@ -22,7 +22,6 @@ class LiveRoomMainContent extends StatefulWidget {
     required this.onFocusChanged,
     required this.onReplySelected,
     required this.keyboardOpen,
-    required this.commentTyping,
     super.key,
   });
 
@@ -35,7 +34,6 @@ class LiveRoomMainContent extends StatefulWidget {
   final ValueChanged<LiveRoomFocus> onFocusChanged;
   final ValueChanged<RoomMessage> onReplySelected;
   final bool keyboardOpen;
-  final bool commentTyping;
 
   @override
   State<LiveRoomMainContent> createState() => _LiveRoomMainContentState();
@@ -53,12 +51,9 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
     builder: (context, bounds) {
       final room = widget.room;
       final focus = widget.focus;
-      final typing = widget.commentTyping;
-      final activityFocus = focus == LiveRoomFocus.activity && !typing;
-      final commentsFocus = focus == LiveRoomFocus.comments || typing;
-      final wide =
-          SadaLayout.windowMode(context) == SadaWindowMode.expanded &&
-          !widget.keyboardOpen;
+      final activityFocus = focus == LiveRoomFocus.activity;
+      final commentsFocus = focus == LiveRoomFocus.comments;
+      final wide = SadaLayout.windowMode(context) == SadaWindowMode.expanded;
       final hasActivity = room.activity != null;
       final textSize = MediaQuery.textScalerOf(context).scale(16);
       final reserveForComments = textSize * 4 + Space.xl;
@@ -79,11 +74,10 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final compactStage =
           !canShowGrid ||
           (_compactConversationStage ?? (!wide && bounds.maxHeight < 460));
-      final showPresence =
-          !widget.keyboardOpen && stageBudget >= textSize * 3 + 42;
+      final presenceHeight = textSize * 3 + 42;
+      final showPresence = stageBudget >= presenceHeight;
       final showStageTools =
-          !widget.keyboardOpen &&
-          stageBudget >= (compactStage ? textSize * 3 + 103 : gridBudget);
+          stageBudget >= (compactStage ? presenceHeight + 61 : gridBudget);
 
       void showSpeakers() => showRoomSessionSheet<void>(
         context: context,
@@ -143,33 +137,36 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
                     imageOrigin: widget.imageOrigin,
                   ),
                 ),
-                IconButton(
-                  key: ValueKey(
-                    compactStage
-                        ? 'room-show-full-stage'
-                        : 'room-show-compact-stage',
-                  ),
-                  tooltip: compactStage
-                      ? context.l.roomShowFullStage
-                      : context.l.roomCompactStage,
-                  constraints: const BoxConstraints.tightFor(
-                    width: Space.xxxxl,
-                    height: Space.xxxxl,
-                  ),
-                  onPressed: () {
-                    if (compactStage && !gridFits) {
-                      showSpeakers();
-                    } else {
-                      if (focus != LiveRoomFocus.conversation) {
-                        widget.onFocusChanged(LiveRoomFocus.conversation);
+                if (!widget.keyboardOpen)
+                  IconButton(
+                    key: ValueKey(
+                      compactStage
+                          ? 'room-show-full-stage'
+                          : 'room-show-compact-stage',
+                    ),
+                    tooltip: compactStage
+                        ? context.l.roomShowFullStage
+                        : context.l.roomCompactStage,
+                    constraints: const BoxConstraints.tightFor(
+                      width: Space.xxxxl,
+                      height: Space.xxxxl,
+                    ),
+                    onPressed: () {
+                      if (compactStage && !gridFits) {
+                        showSpeakers();
+                      } else {
+                        if (focus != LiveRoomFocus.conversation) {
+                          widget.onFocusChanged(LiveRoomFocus.conversation);
+                        }
+                        setState(
+                          () => _compactConversationStage = !compactStage,
+                        );
                       }
-                      setState(() => _compactConversationStage = !compactStage);
-                    }
-                  },
-                  icon: Icon(
-                    compactStage ? Icons.unfold_more : Icons.unfold_less,
+                    },
+                    icon: Icon(
+                      compactStage ? Icons.unfold_more : Icons.unfold_less,
+                    ),
                   ),
-                ),
               ],
             ),
         ],
@@ -184,7 +181,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         imageOrigin: widget.imageOrigin,
         maxVisibleComments: fullComments ? null : 1,
         expandedComments: fullComments,
-        showPoll: !commentsFocus,
+        showPoll: !widget.keyboardOpen && !commentsFocus,
         showContext: !widget.keyboardOpen && !activityFocus,
         commentsFocused: focus == LiveRoomFocus.comments,
         onToggleCommentsFocus: widget.keyboardOpen
@@ -196,6 +193,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               ),
         nativeLanguage: widget.nativeLanguage,
         onReplySelected: room.chatMuted ? null : widget.onReplySelected,
+        onOpenFullFeed: () => widget.onFocusChanged(LiveRoomFocus.conversation),
       );
 
       Widget activityPane() => Column(

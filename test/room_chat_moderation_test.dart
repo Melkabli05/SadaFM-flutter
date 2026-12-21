@@ -210,6 +210,10 @@ void main() {
     );
     expect(tester.widget<FilledButton>(send).onPressed, isNull);
     await tester.enterText(field, 'I agree with you.');
+    expect(tip, findsNothing);
+    await tester.tap(find.byKey(const ValueKey('room-correction-add-tip')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(tip).focusNode!.hasFocus, isTrue);
     await tester.enterText(tip, 'Agree is already a verb.');
     await tester.pumpAndSettle();
     expect(find.byType(LanguageCorrectionCard), findsOneWidget);
@@ -570,7 +574,7 @@ void main() {
   });
 
   testWidgets(
-    'reply quotes show room-scoped context without fetching history',
+    'reply quotes reveal offscreen originals in place without fetching history',
     (tester) async {
       tester.view.physicalSize = const Size(320, 640);
       tester.view.devicePixelRatio = 1;
@@ -610,7 +614,18 @@ void main() {
           JoinedRoom.fromJson(
             _snapshot(comments: comments, mutedUsers: const []),
           );
-      voice.replace(joined([original, reply]));
+      voice.replace(
+        joined([
+          original,
+          for (var n = 0; n < 24; n++)
+            {
+              ...original,
+              'id': 'middle-$n',
+              'content': 'Intermediate comment $n',
+            },
+          reply,
+        ]),
+      );
 
       await tester.pumpWidget(
         MaterialApp(
@@ -631,30 +646,32 @@ void main() {
                 room: voice.joined!,
                 myId: 'host',
                 nativeLanguage: 'en',
-                maxVisibleComments: 1,
+                expanded: true,
               ),
             ),
           ),
         ),
       );
       final quote = find.byKey(const ValueKey('room-open-original-reply'));
-      Finder inSheet(String text) => find.descendant(
-        of: find.byType(BottomSheet),
-        matching: find.text(text),
-      );
-      expect(find.text('Old context'), findsNothing);
+      final highlighted = find.byKey(const ValueKey('room-original-highlight'));
+      final feed = find.byKey(const PageStorageKey('room-comments-room'));
+      expect(find.text('Old context').hitTestable(), findsNothing);
       expect(tester.getSize(quote).height, greaterThanOrEqualTo(48));
       await tester.tap(quote);
       await tester.pumpAndSettle();
-      expect(inSheet('Old context'), findsOneWidget);
-      expect(inSheet('Bob'), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('Old context').hitTestable(), findsOneWidget);
+      expect(highlighted.hitTestable(), findsOneWidget);
+      expect(
+        tester.getRect(feed).overlaps(tester.getRect(highlighted)),
+        isTrue,
+      );
+      await tester.pump(const Duration(seconds: 2));
+      expect(highlighted, findsNothing);
 
       voice.replace(joined([reply]));
       await tester.pumpAndSettle();
-      expect(inSheet('Old context'), findsNothing);
-      expect(inSheet('Original comment unavailable'), findsOneWidget);
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
+      expect(find.text('Original comment unavailable'), findsOneWidget);
       expect(quote, findsNothing);
 
       const imageUrl = 'https://static.klipy.com/example.gif';
@@ -669,7 +686,7 @@ void main() {
       expect(find.textContaining(imageUrl), findsNothing);
       await tester.tap(quote);
       await tester.pumpAndSettle();
-      expect(inSheet('GIF'), findsOneWidget);
+      expect(highlighted.hitTestable(), findsOneWidget);
 
       voice.roomId = 'different-room';
       voice.replace(joined([reply]));
@@ -954,7 +971,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.byKey(const ValueKey('live-room-stacked-content')),
+      find.byKey(const ValueKey('live-room-expanded-content')),
       findsOneWidget,
     );
 
@@ -1003,7 +1020,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('live-room-comments-focus')),
+      find.byKey(const ValueKey('live-room-stacked-content')),
       findsOneWidget,
     );
     expect(voice.roomId, 'room');

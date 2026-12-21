@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -188,6 +187,14 @@ void main() {
       await tester.pump();
       final send = find.byKey(const ValueKey('room-send-comment'));
       final feed = find.byKey(const PageStorageKey('room-comments-room'));
+      expect(
+        find.byKey(const ValueKey('live-room-comments-focus')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('live-room-stacked-content')),
+        findsOneWidget,
+      );
       expect(tester.getRect(send).bottom, lessThanOrEqualTo(350));
       expect(tester.getSize(feed).height, greaterThanOrEqualTo(48));
       expect(tester.getSize(send).shortestSide, greaterThanOrEqualTo(48));
@@ -212,7 +219,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(voice.draftReplyTo, isNull);
       expect(voice.draft, draft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      final hide = find.byKey(const ValueKey('room-hide-keyboard'));
+      expect(tester.getSize(hide).shortestSide, greaterThanOrEqualTo(48));
+      await tester.tap(hide);
       await tester.pumpAndSettle();
       expect(focus.hasFocus, isFalse);
       expect(voice.draft, draft);

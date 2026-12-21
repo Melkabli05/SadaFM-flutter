@@ -688,6 +688,8 @@
   "activityDecide": "اختاروا معًا",
   "activityEndedNotice": "انتهى النشاط",
   "roomWriteComment": "اكتب تعليقًا…",
+  "roomCorrectionAddTip": "أضف نصيحة",
+  "roomHideKeyboard": "إخفاء لوحة المفاتيح",
   "roomSendComment": "أرسل التعليق",
   "roomCorrectedText": "الجملة المصحّحة",
   "createRoomSwitchAction": "غادر وأنشئ غرفة",

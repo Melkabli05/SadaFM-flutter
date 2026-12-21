@@ -688,6 +688,8 @@
   "activityDecide": "Faire un choix",
   "activityEndedNotice": "Activité terminée",
   "roomWriteComment": "Écrivez un commentaire…",
+  "roomCorrectionAddTip": "Ajouter un conseil",
+  "roomHideKeyboard": "Masquer le clavier",
   "roomSendComment": "Envoyer le commentaire",
   "roomCorrectedText": "Phrase corrigée",
   "createRoomSwitchAction": "Quitter et créer",

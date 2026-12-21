@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_a
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_composer.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_dock.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_jump.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
@@ -31,6 +32,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   final draft = TextEditingController();
   final commentsScroll = ScrollController();
   final commentFocus = FocusNode(debugLabel: 'Preview room comment');
+  late final _commentJump = RoomCommentJump(() {
+    if (mounted) setState(() {});
+  });
   String? replyToId;
   bool commentsVisible = true;
   String? lastBurstEmoji;
@@ -45,6 +49,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   @override
   void dispose() {
     draft.dispose();
+    _commentJump.dispose();
     commentsScroll.dispose();
     commentFocus.dispose();
     super.dispose();
@@ -63,7 +68,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   void _replyTo(DemoRoomComment comment) {
     setState(() {
       replyToId = comment.id;
-      commentsVisible = true;
     });
     commentFocus.requestFocus();
   }
@@ -115,6 +119,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           context: context,
           isScrollControlled: true,
           useSafeArea: true,
+          showDragHandle: false,
           shape: SadaShapes.sheet,
           sheetAnimationStyle: SadaMotion.controlSheet(context),
           builder: (_) => RoomCorrectionComposer(
@@ -384,6 +389,17 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return PopScope<Object?>(
+      canPop: !keyboard,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && keyboard) dismissRoomKeyboard();
+      },
+      child: _buildRoom(context, keyboard: keyboard),
+    );
+  }
+
+  Widget _buildRoom(BuildContext context, {required bool keyboard}) {
     final session = ref.watch(roomSessionProvider);
     final room = session.room;
     final activity = session.activity;
@@ -409,7 +425,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final controller = ref.read(roomSessionProvider.notifier);
     final self = ref.watch(profileProvider).name;
     final size = MediaQuery.sizeOf(context);
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final isWide = size.width >= 768;
     final isShortLandscape = size.width >= 576 && size.height <= 500;
     final tightKeyboard = !roomHeaderFitsWithKeyboard(context);
@@ -487,7 +502,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           compact: compact,
           allowExpansion: allowExpansion,
         ),
-        if (hasActivity)
+        if (hasActivity && !keyboard)
           ListTile(
             leading: const SadaAccentIcon(
               icon: Icons.games_outlined,
@@ -509,16 +524,21 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       ],
     );
     final stagePane = LayoutBuilder(
-      builder: (context, bounds) => Padding(
-        padding: const EdgeInsets.all(Space.sm),
-        child: bounds.maxHeight > 420 && !SadaLayout.stacksForLargeText(context)
-            ? stageContent(compact: compactStage, allowExpansion: false)
-            : stageSummary,
-      ),
+      builder: (context, bounds) {
+        if (keyboard && bounds.maxHeight < 64) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.all(Space.sm),
+          child:
+              bounds.maxHeight > 420 && !SadaLayout.stacksForLargeText(context)
+              ? stageContent(compact: compactStage, allowExpansion: false)
+              : stageSummary,
+        );
+      },
     );
 
     final visibleComments = session.visibleComments.toList();
     final byId = {for (final comment in visibleComments) ?comment.id: comment};
+    _commentJump.retain(byId.keys);
     final reply = byId[replyToId];
     final replyBanner = reply == null
         ? const SizedBox.shrink()
@@ -538,6 +558,15 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           comment,
           key: ValueKey('preview-room-comment-item-${comment.id}'),
           original: byId[comment.replyTo],
+          jumpAnchor: _commentJump.anchor(comment.id!),
+          jumpHighlighted: _commentJump.highlighted == comment.id,
+          onOpenOriginal: byId.containsKey(comment.replyTo)
+              ? () => _commentJump.reveal(
+                  context,
+                  commentsScroll,
+                  comment.replyTo!,
+                )
+              : null,
           authorOverride: comment.id?.startsWith('local-') == true
               ? self
               : null,
@@ -551,6 +580,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     Widget commentsPane() => ListView(
       key: const ValueKey('preview-room-comments-scroll'),
       controller: commentsScroll,
+      scrollCacheExtent: _commentJump.scrollCacheExtent,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
       padding: const EdgeInsets.symmetric(horizontal: Space.md),
       children: commentsList,
@@ -665,9 +695,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 flex: 3,
                 child: Column(
                   children: [
-                    Expanded(
-                      child: keyboard ? const SizedBox.shrink() : stagePane,
-                    ),
+                    Expanded(child: stagePane),
                     Material(
                       color: ocean.container,
                       child: Padding(
@@ -763,7 +791,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         ),
                       ),
                     Expanded(
-                      child: keyboard || commentsVisible || !hasActivity
+                      child: commentsVisible || !hasActivity
                           ? commentsPane()
                           : const SizedBox.shrink(),
                     ),
@@ -773,6 +801,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       child: RoomCommentInput(
                         focusNode: commentFocus,
                         compact: keyboard,
+                        showKeyboardDismiss: keyboard,
                         fieldKey: ValueKey('preview-room-comment-${room.id}'),
                         controller: draft,
                         onChanged: controller.saveDraft,
@@ -798,10 +827,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               Expanded(
                 child: Row(
                   children: [
-                    if (!keyboard) ...[
-                      Expanded(child: stagePane),
-                      const VerticalDivider(width: 1),
-                    ],
+                    Expanded(child: stagePane),
+                    const VerticalDivider(width: 1),
                     Expanded(
                       child: Column(
                         children: [
@@ -816,7 +843,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                               ),
                             ),
                           Expanded(
-                            child: keyboard || commentsVisible || !hasActivity
+                            child: commentsVisible || !hasActivity
                                 ? commentsPane()
                                 : const SizedBox.shrink(),
                           ),
@@ -847,9 +874,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       final textScale = MediaQuery.textScalerOf(context)
                           .scale(16);
                       final roomForStage =
-                          !keyboard && bounds.maxHeight >= textScale * 3 + 150;
+                          bounds.maxHeight >=
+                          (keyboard ? textScale * 2 + 96 : textScale * 3 + 150);
                       final roomForGrid =
-                          bounds.maxHeight >= textScale * 5 + 310;
+                          bounds.maxHeight >=
+                          (keyboard
+                              ? textScale * 4 + 200
+                              : textScale * 5 + 310);
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -862,7 +893,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                   roomForGrid &&
                                       !SadaLayout.stacksForLargeText(context)
                                   ? stageContent(
-                                      compact: false,
+                                      compact: keyboard,
                                       allowExpansion: false,
                                     )
                                   : stageSummary,
@@ -878,7 +909,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                               ),
                             ),
                           Expanded(
-                            child: keyboard || commentsVisible || !hasActivity
+                            child: commentsVisible || !hasActivity
                                 ? commentsPane()
                                 : const SizedBox.shrink(),
                           ),

@@ -197,7 +197,10 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                 MediaQuery.textScalerOf(context).scale(14) * 8;
             final toolsBelow =
                 toolCount > 0 &&
-                availableWidth < minimumEditor + 48 * toolCount + 116;
+                availableWidth <
+                    minimumEditor +
+                        48 * toolCount +
+                        (widget.keyboardOpen ? 164 : 116);
 
             final inlineTools = Row(
               mainAxisSize: MainAxisSize.min,
@@ -370,6 +373,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                       child: endAction,
                     ),
                   ),
+                  if (widget.keyboardOpen) const RoomHideKeyboardButton(),
                 ],
               ),
             );

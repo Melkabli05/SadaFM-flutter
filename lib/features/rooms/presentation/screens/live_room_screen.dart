@@ -22,6 +22,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversat
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_bluetooth_permission_notice.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_standings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/leave_live_room.dart';
@@ -144,6 +145,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     currentUserId: myId,
     compact: keyboardOpen,
     inlineWhileCompact: keyboardOpen,
+    keyboardAction: keyboardOpen ? const RoomHideKeyboardButton() : null,
     composer: composer,
     canAct: voice.fresh && !voice.busy,
     microphoneOn: voice.micOn,
@@ -502,7 +504,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
             if (keyboardOpen) {
-              FocusManager.instance.primaryFocus?.unfocus();
+              dismissRoomKeyboard();
             } else if (_focus != LiveRoomFocus.conversation) {
               _selectFocus(LiveRoomFocus.conversation);
             }
@@ -750,24 +752,17 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: Space.sm),
-                  child: ListenableBuilder(
-                    listenable: _commentFocusNode,
-                    builder: (context, _) {
-                      return LiveRoomMainContent(
-                        key: ValueKey(room.room.id),
-                        voice: voice,
-                        room: room,
-                        currentUserId: myId,
-                        nativeLanguage: nativeLanguage,
-                        imageOrigin: imageOrigin,
-                        focus: _focus,
-                        onFocusChanged: _selectFocus,
-                        onReplySelected: onReplySelected,
-                        keyboardOpen: keyboardOpen,
-                        commentTyping:
-                            keyboardOpen && _commentFocusNode.hasFocus,
-                      );
-                    },
+                  child: LiveRoomMainContent(
+                    key: ValueKey(room.room.id),
+                    voice: voice,
+                    room: room,
+                    currentUserId: myId,
+                    nativeLanguage: nativeLanguage,
+                    imageOrigin: imageOrigin,
+                    focus: _focus,
+                    onFocusChanged: _selectFocus,
+                    onReplySelected: onReplySelected,
+                    keyboardOpen: keyboardOpen,
                   ),
                 ),
               ),

@@ -27,6 +27,7 @@ class LiveConversation extends StatelessWidget {
     this.commentsFocused = false,
     this.onToggleCommentsFocus,
     this.onReplySelected,
+    this.onOpenFullFeed,
     super.key,
   });
 
@@ -43,6 +44,7 @@ class LiveConversation extends StatelessWidget {
   final bool commentsFocused;
   final VoidCallback? onToggleCommentsFocus;
   final ValueChanged<RoomMessage>? onReplySelected;
+  final VoidCallback? onOpenFullFeed;
 
   Future<void> _editTopic(BuildContext context, String? current) async {
     final topic = await showRoomSessionSheet<String>(
@@ -87,6 +89,7 @@ class LiveConversation extends StatelessWidget {
       maxVisibleComments: maxVisibleComments,
       expanded: expandedComments,
       onReplySelected: onReplySelected,
+      onOpenFullFeed: onOpenFullFeed,
     );
     final focusLabel = commentsFocused
         ? context.l.roomBackToConversation
