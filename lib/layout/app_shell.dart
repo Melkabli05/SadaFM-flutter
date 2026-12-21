@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/rooms_nav_tuck_provider.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/create_room_fab.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/rooms_screen.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/active_room_bar.dart';
@@ -86,15 +87,17 @@ class _AppShellState extends ConsumerState<AppShell> {
           final wide = constraints.maxWidth >= SadaBreakpoints.navigationRail;
           final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
           final mobile = SadaPlatformNavigation.usesMobileBar(context);
-          final apple =
+          // Rooms keeps its FAB and player above the Apple bar, not behind it.
+          final behindAppleTabs =
               !wide &&
               !keyboard &&
+              !onRoomsTab &&
               SadaPlatformNavigation.usesAppleBar(context);
           return Scaffold(
             // Release capsule vertical space on Rooms scroll while keeping
             // ActiveRoomBar always reachable and unaffected.
             extendBody:
-                apple ||
+                behindAppleTabs ||
                 (!mobile && onRoomsTab && !wide && !keyboard && !hasActiveRoom),
             body: Row(
               children: [
@@ -125,9 +128,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                 Expanded(
                   child: Column(
                     children: [
-                      Expanded(child: shell),
+                      Expanded(
+                        child: RoomFabKeyboard(visible: keyboard, child: shell),
+                      ),
                       ActiveRoomBar(
-                        includeBottomInset: wide || keyboard || apple,
+                        includeBottomInset: wide || keyboard || behindAppleTabs,
                         compact: keyboard || shell.currentIndex == 2,
                       ),
                     ],

@@ -4,6 +4,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/discovery/models/daily_conversation_prompt.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/create_room_fab.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/daily_conversation_card.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/discovery_language_filters.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/room_discovery_card.dart';
@@ -58,7 +59,7 @@ class LiveDiscoveryView extends StatelessWidget {
     required this.onOpenProfile,
     required this.onTogglePin,
     required this.onHideRoom,
-    this.roomToolbarAction,
+    this.onCreateRoom,
     super.key,
   });
 
@@ -108,11 +109,15 @@ class LiveDiscoveryView extends StatelessWidget {
   final ValueChanged<String> onOpenProfile;
   final ValueChanged<String> onTogglePin;
   final ValueChanged<String> onHideRoom;
-  final Widget? roomToolbarAction;
+  final VoidCallback? onCreateRoom;
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    floatingActionButton: CreateRoomFab.visible(context)
+        ? CreateRoomFab(onPressed: onCreateRoom)
+        : null,
     body: SafeArea(
+      minimum: EdgeInsets.only(bottom: CreateRoomFab.bodyClearance(context)),
       child: LayoutBuilder(
         builder: (context, bounds) {
           final horizontalPadding = SadaLayout.pageInset(bounds.maxWidth);
@@ -153,7 +158,6 @@ class LiveDiscoveryView extends StatelessWidget {
                         icon: Icon(searchOpen ? Icons.close : Icons.search),
                         onPressed: onToggleSearch,
                       ),
-                      ?roomToolbarAction,
                     ],
                     backgroundColor: context.colors.surface,
                     surfaceTintColor: Colors.transparent,

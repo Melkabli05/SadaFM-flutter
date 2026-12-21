@@ -16,14 +16,19 @@ void main() {
     await tester.pumpAndSettle();
     final tabBar = find.byType(CupertinoTabBar);
     expect(tabBar, findsOneWidget);
-    expect(find.byKey(const ValueKey('sada-nav-create')), findsOneWidget);
+    final fab = find.byType(FloatingActionButton);
+    expect(fab, findsOneWidget);
+    expect(tester.getRect(fab).bottom, lessThan(tester.getRect(tabBar).top));
 
-    await tester.tap(find.text('Join room').first);
+    final join = find.text('Join room').first;
+    await tester.ensureVisible(join);
+    await tester.tap(join);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Minimize'));
     await tester.pumpAndSettle();
     final player = find.byKey(const ValueKey('room-player-surface'));
     expect(player, findsOneWidget);
+    expect(tester.getRect(fab).bottom, lessThan(tester.getRect(player).top));
     expect(
       tester.getRect(player).bottom,
       lessThanOrEqualTo(tester.getRect(tabBar).top),
@@ -31,6 +36,7 @@ void main() {
 
     await tester.tap(find.text('Chats'));
     await tester.pumpAndSettle();
+    expect(fab, findsNothing);
     expect(player, findsOneWidget);
     expect(
       tester.getRect(player).bottom,

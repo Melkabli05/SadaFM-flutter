@@ -17,6 +17,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_in_room_b
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/widgets/account_gate.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/create_room_fab.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/create_room_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
@@ -334,10 +335,13 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
       builder: (c, box) {
         final wide = box.maxWidth >= SadaBreakpoints.navigationRail;
         final keyboard = MediaQuery.viewInsetsOf(c).bottom > 0;
-        final apple =
-            !wide && !keyboard && SadaPlatformNavigation.usesAppleBar(c);
+        final behindAppleTabs =
+            !wide &&
+            !keyboard &&
+            shell.currentIndex != 0 &&
+            SadaPlatformNavigation.usesAppleBar(c);
         return Scaffold(
-          extendBody: apple,
+          extendBody: behindAppleTabs,
           body: Row(
             children: [
               if (wide)
@@ -377,11 +381,13 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
               Expanded(
                 child: Column(
                   children: [
-                    Expanded(child: shell),
+                    Expanded(
+                      child: RoomFabKeyboard(visible: keyboard, child: shell),
+                    ),
                     LiveInRoomBanner(
                       voice: voice,
                       compact: keyboard || shell.currentIndex == 2,
-                      includeBottomInset: wide || keyboard || apple,
+                      includeBottomInset: wide || keyboard || behindAppleTabs,
                     ),
                   ],
                 ),

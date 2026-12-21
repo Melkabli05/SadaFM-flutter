@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/rooms_nav_tuck_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
@@ -17,6 +16,7 @@ import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
 
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/models/daily_conversation_prompt.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/create_room_fab.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/daily_conversation_card.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/discovery_language_filters.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/room_discovery_card.dart';
@@ -120,7 +120,8 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
       filter ?? learning.keys.firstOrNull ?? 'en',
       rotation: promptRotation,
     );
-    final bottomClearance = local == null
+    final showCreate = CreateRoomFab.visible(context);
+    final bottomClearance = !showCreate && local == null
         ? MediaQuery.paddingOf(context).bottom +
               SadaExpressiveNavigation.createExtent +
               Space.xl
@@ -130,73 +131,74 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
       appBar: AppBar(
         key: const ValueKey('preview-rooms-header'),
         title: Text(context.l.rooms),
-        actions: [
-          if (SadaRoomToolbarCreate.visible(context))
-            SadaRoomToolbarCreate(
-              onPressed: () => createDemoRoom(context, ref),
-            ),
-        ],
       ),
-      body: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: PageBody(
-          topPadding: Space.sm,
-          bottomPadding: bottomClearance,
-          children: [
-            const DemoNote(),
-            if (local == null) ...[
-              DailyConversationCard(
-                prompt: prompt,
-                onStartRoom: () => createDemoRoom(context, ref, prompt: prompt),
-                onRotatePrompt: () => setState(() => promptRotation++),
+      floatingActionButton: showCreate
+          ? CreateRoomFab(onPressed: () => createDemoRoom(context, ref))
+          : null,
+      body: Padding(
+        padding: EdgeInsets.only(bottom: CreateRoomFab.bodyClearance(context)),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: PageBody(
+            topPadding: Space.sm,
+            bottomPadding: bottomClearance,
+            children: [
+              const DemoNote(),
+              if (local == null) ...[
+                DailyConversationCard(
+                  prompt: prompt,
+                  onStartRoom: () =>
+                      createDemoRoom(context, ref, prompt: prompt),
+                  onRotatePrompt: () => setState(() => promptRotation++),
+                ),
+                const SizedBox(height: Space.md),
+              ],
+              DiscoveryDirectoryHeading(liveCount: rooms.length),
+              const SizedBox(height: Space.sm),
+              DiscoveryLanguageFilters(
+                languages: {'en', 'fr', 'ar', ?local?.language}.toList(),
+                selectedLanguage: filter,
+                onSelected: (value) => setState(() => filter = value),
+                onMore: () => _openFilterSheet(learning.keys),
               ),
               const SizedBox(height: Space.md),
-            ],
-            DiscoveryDirectoryHeading(liveCount: rooms.length),
-            const SizedBox(height: Space.sm),
-            DiscoveryLanguageFilters(
-              languages: {'en', 'fr', 'ar', ?local?.language}.toList(),
-              selectedLanguage: filter,
-              onSelected: (value) => setState(() => filter = value),
-              onMore: () => _openFilterSheet(learning.keys),
-            ),
-            const SizedBox(height: Space.md),
-            if (rooms.isEmpty)
-              EmptyContent(icon: Icons.search_off, text: context.l.noRooms),
-            for (final room in rooms)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: RoomDiscoveryCard(
-                  room: ListedRoom(
-                    room.id,
-                    room.title,
-                    room.topic ?? '',
-                    room.language,
-                    room.host,
-                    room.count,
-                    demoAvatarFor(room.host),
-                    [
-                      for (final name in room.speakers)
-                        if (name != room.host)
-                          RoomSpeakerPreview(
-                            'speaker-$name',
-                            name,
-                            demoAvatarFor(name),
-                          ),
-                    ],
+              if (rooms.isEmpty)
+                EmptyContent(icon: Icons.search_off, text: context.l.noRooms),
+              for (final room in rooms)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: RoomDiscoveryCard(
+                    room: ListedRoom(
+                      room.id,
+                      room.title,
+                      room.topic ?? '',
+                      room.language,
+                      room.host,
+                      room.count,
+                      demoAvatarFor(room.host),
+                      [
+                        for (final name in room.speakers)
+                          if (name != room.host)
+                            RoomSpeakerPreview(
+                              'speaker-$name',
+                              name,
+                              demoAvatarFor(name),
+                            ),
+                      ],
+                    ),
+                    imageOrigin: Uri(),
+                    currentRoom: room.id == local?.id,
+                    availabilityUnknown: false,
+                    joining: false,
+                    pinned: false,
+                    onAction: () {
+                      ref.read(roomsNavTuckProvider.notifier).reveal();
+                      joinDemoRoom(context, ref, room);
+                    },
                   ),
-                  imageOrigin: Uri(),
-                  currentRoom: room.id == local?.id,
-                  availabilityUnknown: false,
-                  joining: false,
-                  pinned: false,
-                  onAction: () {
-                    ref.read(roomsNavTuckProvider.notifier).reveal();
-                    joinDemoRoom(context, ref, room);
-                  },
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

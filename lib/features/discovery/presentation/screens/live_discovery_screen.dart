@@ -5,7 +5,6 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
@@ -653,14 +652,9 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
           onLoadMore: () => _loadNextPage(retry: true),
           onRefresh: () =>
               _loadRooms(retainResults: _rooms.isNotEmpty, refreshStream: true),
-          roomToolbarAction: SadaRoomToolbarCreate.visible(context)
-              ? SadaRoomToolbarCreate(
-                  onPressed:
-                      voice.busy || _creatingRoom || _joiningRoomId != null
-                      ? null
-                      : () => _createRoom(allowRoomSwitch: true),
-                )
-              : null,
+          onCreateRoom: voice.busy || _creatingRoom || _joiningRoomId != null
+              ? null
+              : () => _createRoom(allowRoomSwitch: true),
           onStartPrompt: () => _createRoom(
             title: prompt.discoveryCard?.creationTitle ?? prompt.topic,
             language: prompt.practiceLanguage,

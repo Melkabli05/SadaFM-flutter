@@ -147,6 +147,33 @@ void main() {
     },
   );
 
+  testWidgets('signed-in discovery opens room setup from the FAB', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final api = _api(
+      MockClient((_) async => http.Response(jsonEncode(_page([])), 200)),
+    );
+    addTearDown(api.client.close);
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
+    await tester.pumpAndSettle();
+    final fab = find.byType(FloatingActionButton);
+    final list = find.byType(CustomScrollView);
+    expect(fab, findsOneWidget);
+    expect(
+      tester.getRect(list).bottom,
+      lessThanOrEqualTo(tester.getRect(fab).top),
+    );
+    await tester.tap(fab);
+    await tester.pumpAndSettle();
+    expect(find.text('Open room'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('rooms grid switches at 600 dp of available content width', (
     tester,
   ) async {

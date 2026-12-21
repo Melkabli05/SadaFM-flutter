@@ -101,51 +101,6 @@ class SadaPlatformNavigation extends StatelessWidget {
   }
 }
 
-/// Keep Create in the pinned Rooms toolbar, clear of room rows and player.
-class SadaRoomToolbarCreate extends StatelessWidget {
-  const SadaRoomToolbarCreate({required this.onPressed, super.key});
-
-  final VoidCallback? onPressed;
-
-  static bool visible(BuildContext context) =>
-      SadaPlatformNavigation.usesMobileBar(context) &&
-      MediaQuery.sizeOf(context).width < SadaBreakpoints.navigationRail;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = context.l.createRoom;
-    const targetKey = ValueKey('sada-nav-create');
-    if (!SadaPlatformNavigation.usesAppleBar(context)) {
-      return IconButton.filledTonal(
-        key: targetKey,
-        tooltip: label,
-        style: IconButton.styleFrom(
-          backgroundColor: context.colors.primaryContainer,
-          foregroundColor: context.colors.onPrimaryContainer,
-        ),
-        onPressed: onPressed,
-        icon: const Icon(Icons.add),
-      );
-    }
-    return Tooltip(
-      message: label,
-      child: SizedBox.square(
-        dimension: Space.xxxxl,
-        child: cupertino.CupertinoButton(
-          key: targetKey,
-          padding: EdgeInsets.zero,
-          onPressed: onPressed,
-          child: Icon(
-            Icons.add_rounded,
-            color: context.colors.primary,
-            semanticLabel: label,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _AppleTabs extends StatefulWidget {
   const _AppleTabs({
     required this.destinations,
