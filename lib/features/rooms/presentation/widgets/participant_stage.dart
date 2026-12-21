@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_rail.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
 
 class ParticipantStage extends StatefulWidget {
   const ParticipantStage({
@@ -75,6 +76,7 @@ class _ParticipantStageState extends State<ParticipantStage> {
                         child: _SpeakerTile(
                           name: name,
                           host: name == room.host,
+                          speaking: name == room.previewSpeaker,
                           muted: name == room.viewer ? session.muted : null,
                           moderator:
                               name == room.viewer &&
@@ -170,10 +172,11 @@ class _SpeakerTile extends StatelessWidget {
     required this.host,
     required this.moderator,
     required this.muted,
+    required this.speaking,
   });
 
   final String name;
-  final bool host, moderator;
+  final bool host, moderator, speaking;
   final bool? muted;
 
   @override
@@ -182,7 +185,17 @@ class _SpeakerTile extends StatelessWidget {
       Stack(
         clipBehavior: Clip.none,
         children: [
-          PersonAvatar(name, radius: 22, imageUrl: demoAvatarFor(name)),
+          Semantics(
+            label: speaking ? context.l.speaking : null,
+            child: RoomSpeakingRing(
+              speaking: speaking,
+              child: PersonAvatar(
+                name,
+                radius: 22,
+                imageUrl: demoAvatarFor(name),
+              ),
+            ),
+          ),
           if (muted case final micOff?)
             PositionedDirectional(
               end: -2,

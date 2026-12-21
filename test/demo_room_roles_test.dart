@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/app/router.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
 
 Future<ProviderContainer> _openRoom(WidgetTester tester, String id) async {
   tester.view.physicalSize = const Size(390, 844);
@@ -29,6 +31,19 @@ Future<ProviderContainer> _openRoom(WidgetTester tester, String id) async {
 }
 
 void main() {
+  testWidgets('demo shows one scripted speaker, not an unmuted microphone', (
+    tester,
+  ) async {
+    final container = await _openRoom(tester, 'english');
+    final visibleRings = tester
+        .widgetList<RoomSpeakingRing>(find.byType(RoomSpeakingRing))
+        .where((ring) => ring.speaking);
+    expect(visibleRings, hasLength(1));
+    final speakingAvatar = visibleRings.single.child as PersonAvatar;
+    expect(speakingAvatar.name, 'Chadia');
+    expect(container.read(roomSessionProvider).room!.viewer, isNot('Chadia'));
+  });
+
   testWidgets('host can listen, keep host controls, and join stage muted', (
     tester,
   ) async {

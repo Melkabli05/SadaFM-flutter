@@ -63,26 +63,65 @@ void main() {
         ),
       ),
     );
-    final mark = find.ancestor(
-      of: find.byKey(label),
-      matching: find.byType(DecoratedBox),
+    final mark = find.descendant(
+      of: find.byType(SadaEnergySweep),
+      matching: find.byType(CustomPaint),
     );
-    double opacity() =>
-        ((tester.widget<DecoratedBox>(mark).decoration as BoxDecoration)
-                .gradient!)
-            .colors
-            .first
-            .a;
     await show(DateTime.now());
-    expect(opacity(), greaterThan(0));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(mark, findsOneWidget);
     await tester.pump(SadaMotion.extended);
-    expect(opacity(), 0);
+    expect(mark, findsNothing);
     await show(DateTime.now().subtract(const Duration(seconds: 15)));
     expect(mark, findsNothing);
     await show(DateTime.now(), reduced: true);
     expect(mark, findsNothing);
     await show(DateTime.now(), highContrast: true);
     expect(mark, findsNothing);
+    expect(find.byKey(label), findsOneWidget);
+  });
+
+  testWidgets('audio onset plays once without moving the cue content', (
+    tester,
+  ) async {
+    const icon = ValueKey('audio-content');
+    Future<void> show(bool speaking, {bool reduced = false}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            home: MediaQuery(
+              data: MediaQueryData(disableAnimations: reduced),
+              child: Center(
+                child: SadaEnergySweep(
+                  active: speaking,
+                  accent: SadaEnergy.electricAqua,
+                  strokeWidth: 2,
+                  child: const SizedBox.square(key: icon, dimension: 40),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    final paint = find.descendant(
+      of: find.byType(SadaEnergySweep),
+      matching: find.byType(CustomPaint),
+    );
+    await show(false);
+    final idleBounds = tester.getRect(find.byKey(icon));
+    expect(paint, findsNothing);
+    await show(true);
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(paint, findsOneWidget);
+    expect(tester.getRect(find.byKey(icon)), idleBounds);
+    await tester.pump(SadaMotion.extended);
+    await show(true);
+    expect(paint, findsNothing);
+    await show(false);
+    await show(true);
+    expect(paint, findsOneWidget);
+    await show(true, reduced: true);
+    expect(paint, findsNothing);
+    expect(tester.getRect(find.byKey(icon)), idleBounds);
   });
 
   test('motion tokens define a shared expressive timing scale', () {

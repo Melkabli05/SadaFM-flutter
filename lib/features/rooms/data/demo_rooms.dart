@@ -8,6 +8,7 @@ const demoRooms = [
     'Chadia',
     23,
     topic: 'Just chatting',
+    previewSpeaker: 'Chadia',
     nativeLanguage: 'fr',
     maxStageSeats: 8,
     audience: [

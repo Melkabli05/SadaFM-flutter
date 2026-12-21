@@ -27,6 +27,7 @@ class ActiveRoomBar extends ConsumerWidget {
       compact: compact,
       title: room.title,
       icon: Icons.graphic_eq,
+      isSomeoneSpeaking: () => session.speakers.contains(room.previewSpeaker),
       onReturn: () => context.push('/room/${room.id}'),
       status: Text(
         '${context.l.demoPreview} · $action',

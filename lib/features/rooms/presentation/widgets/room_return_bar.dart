@@ -101,7 +101,7 @@ class RoomReturnBar extends StatelessWidget {
                           _RoomWaveform(
                             icon: icon,
                             compact: compact,
-                            speaking: false,
+                            speaking: isSomeoneSpeaking?.call() == true,
                           ),
                         const SizedBox(width: Space.xs),
                       ],
@@ -196,14 +196,21 @@ class _RoomWaveform extends StatelessWidget {
           borderRadius: SadaShapes.medium.borderRadius,
           color: compact ? colors.surfaceContainerLow : colors.primaryContainer,
         ),
-        child: Icon(
-          icon,
-          size: Space.page,
-          color: speaking
-              ? SadaEnergy.speaking(context)
-              : compact
-              ? colors.primary
-              : colors.onPrimaryContainer,
+        child: SadaEnergySweep(
+          active: speaking,
+          accent: SadaEnergy.electricAqua,
+          radius: SadaShapes.medium.borderRadius,
+          child: Center(
+            child: Icon(
+              icon,
+              size: Space.page,
+              color: speaking
+                  ? SadaEnergy.speaking(context)
+                  : compact
+                  ? colors.primary
+                  : colors.onPrimaryContainer,
+            ),
+          ),
         ),
       ),
     );

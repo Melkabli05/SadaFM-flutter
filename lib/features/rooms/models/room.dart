@@ -35,6 +35,7 @@ class DemoRoom {
     this.maxStageSeats = 8,
     this.audience = const [],
     this.seedComments = const [],
+    this.previewSpeaker,
   });
   final String id, title, language, host;
   final int count, maxStageSeats;
@@ -48,6 +49,9 @@ class DemoRoom {
   bool get canManage => owned || entry == DemoRoomEntry.moderator;
   final List<String> audience;
   final List<DemoRoomComment> seedComments;
+
+  /// Scripted audio activity in the offline demo, never a microphone reading.
+  final String? previewSpeaker;
 
   static const _speakerPool = [
     'Jilali',

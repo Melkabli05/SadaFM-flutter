@@ -105,39 +105,144 @@ class SadaEnergyMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const lifetime = SadaMotion.extended;
     final created = eventAt;
-    if (created == null ||
-        MediaQuery.highContrastOf(context) ||
-        SadaMotion.shouldReduceMotion(context)) {
-      return child;
-    }
-    final age = DateTime.now().difference(created);
-    if (age.isNegative || age >= lifetime) return child;
-    return TweenAnimationBuilder<double>(
-      key: ValueKey(created),
-      tween: Tween(
-        begin: 1 - age.inMicroseconds / lifetime.inMicroseconds,
-        end: 0,
-      ),
-      duration: lifetime - age,
-      curve: Curves.easeOutCubic,
+    final age = created == null ? null : DateTime.now().difference(created);
+    final fresh = age != null && !age.isNegative && age < SadaMotion.extended;
+    return SadaEnergySweep(
+      active: fresh,
+      age: age ?? Duration.zero,
+      eventKey: created == null ? null : ValueKey(created),
+      accent: accent,
       child: child,
-      builder: (context, strength, content) => DecoratedBox(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            center: AlignmentDirectional.centerStart,
-            colors: [
-              accent.withValues(alpha: .24 * strength),
-              accent.withValues(alpha: 0),
-            ],
-          ),
-        ),
-        child: content,
-      ),
     );
   }
+}
+
+/// A short accent that travels from the leading edge to the trailing edge.
+/// The child and its hit target stay fixed; this never carries state by itself.
+class SadaEnergySweep extends StatelessWidget {
+  const SadaEnergySweep({
+    required this.active,
+    required this.accent,
+    required this.child,
+    this.age = Duration.zero,
+    this.eventKey,
+    this.radius,
+    this.strokeWidth = 0,
+    super.key,
+  });
+
+  final bool active;
+  final Color accent;
+  final Widget child;
+  final Duration age;
+  final Key? eventKey;
+  final BorderRadiusGeometry? radius;
+  final double strokeWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    const lifetime = SadaMotion.extended;
+    final direction = Directionality.of(context);
+    final show =
+        active &&
+        age < lifetime &&
+        !MediaQuery.highContrastOf(context) &&
+        !SadaMotion.shouldReduceMotion(context);
+    final sweep = show
+        ? Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: TweenAnimationBuilder<double>(
+                  key: eventKey,
+                  duration: lifetime - age,
+                  tween: Tween(
+                    begin: age.inMicroseconds / lifetime.inMicroseconds,
+                    end: 1,
+                  ),
+                  builder: (context, progress, _) {
+                    if (progress >= 1) return const SizedBox.shrink();
+                    final head = progress * 1.34 - .04;
+                    final strength =
+                        (progress * 8).clamp(0.0, 1.0) *
+                        ((1 - progress) * 4).clamp(0.0, 1.0);
+                    final gradient = LinearGradient(
+                      begin: AlignmentDirectional(head * 2 - 1.78, 0),
+                      end: AlignmentDirectional(head * 2 - .93, 0),
+                      stops: const [0, .35, .9, 1],
+                      colors: [
+                        accent.withValues(alpha: 0),
+                        accent.withValues(alpha: .12 * strength),
+                        accent.withValues(
+                          alpha: (strokeWidth > 0 ? .60 : .38) * strength,
+                        ),
+                        accent.withValues(alpha: 0),
+                      ],
+                    );
+                    return CustomPaint(
+                      painter: _EnergySweepPainter(
+                        gradient: gradient,
+                        direction: direction,
+                        radius: radius?.resolve(direction),
+                        strokeWidth: strokeWidth,
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          )
+        : null;
+    return Stack(
+      children: [
+        if (sweep != null && strokeWidth == 0) sweep,
+        // Keep the icon ahead of its wash and keep its element mounted as the
+        // optional painter comes and goes during live audio updates.
+        KeyedSubtree(key: const ValueKey('energy-content'), child: child),
+        if (sweep != null && strokeWidth > 0) sweep,
+      ],
+    );
+  }
+}
+
+class _EnergySweepPainter extends CustomPainter {
+  const _EnergySweepPainter({
+    required this.gradient,
+    required this.direction,
+    required this.radius,
+    required this.strokeWidth,
+  });
+
+  final LinearGradient gradient;
+  final TextDirection direction;
+  final BorderRadius? radius;
+  final double strokeWidth;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final bounds = strokeWidth == 0 ? rect : rect.deflate(strokeWidth / 2);
+    final paint = Paint()
+      ..shader = gradient.createShader(rect, textDirection: direction);
+    if (strokeWidth > 0) {
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth;
+    }
+    final corners = radius;
+    if (corners == null) {
+      canvas.drawOval(bounds, paint);
+    } else {
+      canvas.drawRRect(corners.toRRect(bounds), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_EnergySweepPainter oldDelegate) =>
+      gradient != oldDelegate.gradient ||
+      direction != oldDelegate.direction ||
+      radius != oldDelegate.radius ||
+      strokeWidth != oldDelegate.strokeWidth;
 }
 
 class PersonAvatar extends StatelessWidget {
