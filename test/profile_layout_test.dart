@@ -4,15 +4,98 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/app/router.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/profile/models/language_matrix.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_languages.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/account_profile_view.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_language_tile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_live_room_card.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets(
+    'demo Profile shows sample conversation and weekly availability',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final router = container.read(routerProvider);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const SadaApp.preview(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      router.go('/profile');
+      await tester.pumpAndSettle();
+
+      expect(find.text('@jilali'), findsOneWidget);
+      expect(find.textContaining('Morocco', findRichText: true), findsWidgets);
+      final portrait = tester.widget<PersonAvatar>(
+        find
+            .byWidgetPredicate(
+              (widget) => widget is PersonAvatar && widget.name == 'Jilali',
+            )
+            .first,
+      );
+      expect(portrait.imageUrl, 'asset:assets/avatars/jilali.jpg');
+      expect(find.text('Intermediate'), findsOneWidget);
+      expect(find.text('Beginner'), findsOneWidget);
+
+      final availability = find.byKey(
+        const ValueKey('profile-view-weekly-availability'),
+      );
+      final scrollable = find
+          .descendant(
+            of: find.byType(PageBody),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        availability,
+        220,
+        scrollable: scrollable,
+      );
+      expect(find.text('Cooking'), findsOneWidget);
+      expect(
+        find.textContaining('Speaking confidence', findRichText: true),
+        findsOneWidget,
+      );
+      await tester.drag(scrollable, const Offset(0, -260));
+      await tester.pumpAndSettle();
+      await tester.tap(availability.hitTestable());
+      await tester.pumpAndSettle();
+      expect(find.text('Tuesday'), findsOneWidget);
+      expect(find.text('Thursday'), findsOneWidget);
+      expect(find.text('Saturday'), findsOneWidget);
+      expect(find.textContaining('Africa/Casablanca'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  test('editing the demo profile preserves the fixture details', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final before = container.read(profileProvider);
+    final levels = {'en': 'advanced'};
+    container
+        .read(profileProvider.notifier)
+        .update('Jilali', 'New bio', learning: levels);
+    levels['en'] = 'beginner';
+    final edited = container.read(profileProvider);
+    expect(edited.bio, 'New bio');
+    expect(edited.learning, {'en': 'advanced'});
+    expect(edited.details, same(before.details));
+    expect(edited.avatarUrl, before.avatarUrl);
+    expect(edited.memberSince, before.memberSince);
+  });
+
   testWidgets('preview counts open the corresponding connection list', (
     tester,
   ) async {

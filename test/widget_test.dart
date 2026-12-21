@@ -176,7 +176,8 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(find.text('Advanced'), findsOneWidget);
-      expect(find.text('I’m learning'), findsOneWidget);
+      expect(find.text('I’m learning'), findsNWidgets(2));
+      expect(find.text('Beginner'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

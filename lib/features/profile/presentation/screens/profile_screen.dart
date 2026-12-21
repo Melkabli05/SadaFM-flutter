@@ -8,6 +8,7 @@ import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_conn
 import 'package:sadafm_mobile/features/profile/presentation/widgets/member_identity_header.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_language_tile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_live_room_card.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 
@@ -35,8 +36,9 @@ class ProfileScreen extends ConsumerWidget {
             const DemoNote(),
             MemberIdentityHeader(
               name: p.name,
-              username: 'jilali',
-              avatarUrl: null,
+              username: p.username,
+              avatarUrl: p.avatarUrl,
+              countryCode: p.countryCode,
               imageOrigin: null,
               spokenLanguages: const ['ar'],
               learningLanguages: p.learning.keys.toList(),
@@ -98,6 +100,21 @@ class ProfileScreen extends ConsumerWidget {
                   onPressed: () => context.push('/edit-profile'),
                   icon: const Icon(Icons.add),
                   label: Text(context.l.addBio),
+                ),
+              ),
+            const SizedBox(height: Space.lg),
+            ProfileDetailsSummary(p.details),
+            if (p.memberSince case final since?)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: Space.md),
+                child: Text(
+                  context.l.memberSince(
+                    MaterialLocalizations.of(context).formatMonthYear(since),
+                  ),
+                  textAlign: TextAlign.center,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
                 ),
               ),
           ],
