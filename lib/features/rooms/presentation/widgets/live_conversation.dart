@@ -397,6 +397,18 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
     widget.voice.draftMentions = _controller.mentions;
   }
 
+  Future<RoomAudiencePage> _searchParticipants(
+    String query,
+    String? cursor,
+  ) async {
+    final response = await widget.voice.api.audience(
+      widget.room.room.id,
+      cursor: cursor,
+      query: query,
+    );
+    return RoomAudiencePage.fromJson(response.data as Map<String, dynamic>);
+  }
+
   Future<void> _browseListeners() async {
     final query = _controller.activeMention;
     final roomId = widget.room.room.id;
@@ -546,11 +558,19 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
             ),
           ),
         RoomMentionBar(
+          key: ValueKey((widget.room.room.id, widget.myId)),
           controller: _controller,
           focusNode: _focus,
           participants: widget.participants,
           myId: widget.myId,
+          replyAuthorId: widget.replyTo?.author,
+          recentAuthors: widget.room.messages.reversed.map(
+            (message) => message.author,
+          ),
           imageOrigin: widget.imageOrigin,
+          onSearch: widget.room.hasMoreAudience && canSend
+              ? _searchParticipants
+              : null,
           onBrowseListeners: widget.room.hasMoreAudience && canSend
               ? _browseListeners
               : null,

@@ -693,6 +693,8 @@
   "roomMentionNoMatches": "لا يوجد مشاركون مطابقون في الغرفة",
   "roomMentionLimit": "يمكنك إضافة ما يصل إلى 10 إشارات في كل تعليق.",
   "roomJumpToOriginal": "انتقل إلى التعليق الأصلي",
+  "roomMentionSearching": "جارٍ البحث عن المشاركين في الغرفة",
+  "roomMentionMoreMatches": "المزيد من النتائج",
   "roomMentionMoreListeners": "المزيد من المستمعين",
   "roomMentionSearchListeners": "البحث في قائمة المستمعين المعروضة",
   "roomHideKeyboard": "إخفاء لوحة المفاتيح",

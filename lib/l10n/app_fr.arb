@@ -693,6 +693,8 @@
   "roomMentionNoMatches": "Aucun participant correspondant",
   "roomMentionLimit": "Vous pouvez ajouter jusqu’à 10 mentions par commentaire.",
   "roomJumpToOriginal": "Aller au commentaire original",
+  "roomMentionSearching": "Recherche parmi les participants du salon",
+  "roomMentionMoreMatches": "Plus de résultats",
   "roomMentionMoreListeners": "Plus d’auditeurs",
   "roomMentionSearchListeners": "Rechercher parmi les auditeurs chargés",
   "roomHideKeyboard": "Masquer le clavier",

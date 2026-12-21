@@ -198,11 +198,14 @@ class RoomApi {
       http.request('GET', _room(id, ['participants']));
   Future<ApiResponse> kickParticipant(String id, String member) =>
       http.request('DELETE', _room(id, ['participants', member]));
-  Future<ApiResponse> audience(String id, {String? cursor}) => http.request(
-    'GET',
-    _room(id, ['participants', 'audience']),
-    query: cursor == null ? null : {'cursor': cursor},
-  );
+  Future<ApiResponse> audience(String id, {String? cursor, String? query}) =>
+      http.request(
+        'GET',
+        _room(id, ['participants', 'audience']),
+        query: cursor == null && query == null
+            ? null
+            : {'cursor': ?cursor, 'query': ?query},
+      );
   Future<ApiResponse> comments(String id) =>
       http.request('GET', _room(id, ['comments']));
   Future<ApiResponse> raiseHand(String id, bool enabled) => http.request(

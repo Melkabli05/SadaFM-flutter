@@ -561,6 +561,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     _commentJump.retain(byId.keys);
     final reply = byId[replyToId];
     final mentionBar = RoomMentionBar(
+      key: ValueKey((room.id, room.viewer)),
       controller: draft,
       focusNode: commentFocus,
       participants: [
@@ -568,6 +569,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           RoomSpeaker(name, name, demoAvatarFor(name)),
       ],
       myId: room.viewer,
+      replyAuthorId: reply?.author,
+      recentAuthors: visibleComments.reversed.map((comment) => comment.author),
     );
     final mentionAction = RoomMentionButton(
       controller: draft,

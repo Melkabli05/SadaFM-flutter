@@ -1302,3 +1302,9 @@ The compact index shows the active theme and app language, supports retry, and w
 - Suggestions stay next to the composer below reply context; GIF and reactions step aside during an @ query and return afterward. The extra listener action appears only when the existing live roster has another page. Keyboard dismissal and draft retention are unchanged.
 - The correction sheet keeps one prefilled Iris field with a quieter optional tip. No diff appears for an unchanged sentence, and tips are not echoed while editing. Submission and backend contracts are unchanged.
 - 57 focused Flutter tests passed, including mention accessory visibility, pagination, direct quote jumps, retained drafts, large Arabic text, and correction preview and keyboard states. Scoped analysis, formatting, diff and feature-boundary checks passed. No physical-device or screen-reader verification.
+
+### Smarter room mention suggestions · 2026-12-21
+
+- Bare @ prioritizes the reply author and room-local recent commenters; typed exact or prefix matches take priority. Avatars and available handles distinguish duplicate display names. Only deliberate selection inserts a tag, keeps the editor focused, and preserves the existing UTF-16 contract.
+- For a live room with additional listeners, two or more characters trigger a 260 ms debounced query on the existing audience route. The row keeps local matches visible and pages confirmed server matches inline. Out-of-date responses are ignored. Older servers without the search marker fall back to local matches and the existing listener browser; demo performs no network search.
+- 60 focused Flutter tests passed including contextual ranking, duplicate handles, out-of-order responses, both generations of the audience API, draft/keyboard, RTL and corrections. Scoped analysis, formatting, feature-boundary and diff checks passed. Captured the real Flutter demo; no authenticated deployed-server or physical-device verification.

@@ -44,9 +44,11 @@ class RoomAudiencePage {
           .map(RoomSpeaker.fromJson)
           .toList(),
       hasMoreAudience = data['hasMoreAudience'] as bool,
-      nextCursor = data['nextCursor'] as String?;
+      nextCursor = data['nextCursor'] as String?,
+      searchApplied = data['searchApplied'] == true;
 
   final List<RoomSpeaker> audiencePreview;
+  final bool searchApplied;
   final bool hasMoreAudience;
   final String? nextCursor;
 }

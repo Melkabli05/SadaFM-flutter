@@ -237,110 +237,138 @@ void main() {
     expect(voice.draftMentions, isEmpty);
   });
 
-  testWidgets('a listener outside the snapshot can be selected and posted', (
-    tester,
-  ) async {
-    final data = _joinedRoom();
-    final snapshot = data['snapshot'] as Map;
-    snapshot['audience'] = {
-      'audiencePreview': [
-        {'userId': 'first-listener', 'displayName': 'First'},
-      ],
-      'hasMoreAudience': true,
-      'nextCursor': 'listener-cursor',
-    };
-    final hits = <Uri>[];
-    Map<String, dynamic>? body;
-    final client = MockClient((request) async {
-      if (request.url.path.endsWith('/participants/audience')) {
-        hits.add(request.url);
-        return http.Response(
-          jsonEncode({
-            'audiencePreview': [
-              {
-                'userId': 'late-id',
-                'displayName': 'Late Listener',
-                'username': 'late',
-              },
-            ],
-            'hasMoreAudience': false,
-            'nextCursor': null,
-          }),
-          200,
-        );
-      }
-      if (request.method == 'POST' && request.url.path.endsWith('/comments')) {
-        body = jsonDecode(request.body) as Map<String, dynamic>;
-        return http.Response('', 201);
-      }
-      if (request.url.path.endsWith('/snapshot')) {
-        return http.Response(jsonEncode(data), 200);
-      }
-      return http.Response('', 404);
-    });
-    final voice =
-        _ComposerVoice(
-            RoomApi(
-              ApiClient(
-                origin: Uri.https('rooms.test'),
-                client: client,
-                accessToken: () async => 'token',
+  for (final supportsSearch in [true, false]) {
+    testWidgets('mention beyond the room preview (search: $supportsSearch)', (
+      tester,
+    ) async {
+      final data = _joinedRoom();
+      final snapshot = data['snapshot'] as Map;
+      snapshot['audience'] = {
+        'audiencePreview': [
+          {'userId': 'first-listener', 'displayName': 'First'},
+        ],
+        'hasMoreAudience': true,
+        'nextCursor': 'listener-cursor',
+      };
+      final hits = <Uri>[];
+      Map<String, dynamic>? body;
+      final client = MockClient((request) async {
+        if (request.url.path.endsWith('/participants/audience')) {
+          hits.add(request.url);
+          final cursor = request.url.queryParameters['cursor'];
+          final more = supportsSearch && cursor == null;
+          return http.Response(
+            jsonEncode({
+              if (supportsSearch) 'searchApplied': true,
+              'audiencePreview': [
+                if (!more)
+                  {
+                    'userId': 'late-id',
+                    'displayName': 'Late Listener',
+                    'username': 'late',
+                  },
+              ],
+              'hasMoreAudience': more,
+              'nextCursor': more ? 'search-cursor' : null,
+            }),
+            200,
+          );
+        }
+        if (request.method == 'POST' &&
+            request.url.path.endsWith('/comments')) {
+          body = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response('', 201);
+        }
+        if (request.url.path.endsWith('/snapshot')) {
+          return http.Response(jsonEncode(data), 200);
+        }
+        return http.Response('', 404);
+      });
+      final voice =
+          _ComposerVoice(
+              RoomApi(
+                ApiClient(
+                  origin: Uri.https('rooms.test'),
+                  client: client,
+                  accessToken: () async => 'token',
+                ),
               ),
+            )
+            ..roomId = 'room-id'
+            ..fresh = true
+            ..joined = JoinedRoom.fromJson(data);
+      addTearDown(voice.dispose);
+      addTearDown(client.close);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: RoomCommentComposer(
+              voice: voice,
+              room: voice.joined!,
+              myId: 'host-id',
+              nativeLanguage: 'en',
+              participants: voice.joined!.audience,
+              gifApiKey: 'configured',
             ),
-          )
-          ..roomId = 'room-id'
-          ..fresh = true
-          ..joined = JoinedRoom.fromJson(data);
-    addTearDown(voice.dispose);
-    addTearDown(client.close);
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: RoomCommentComposer(
-            voice: voice,
-            room: voice.joined!,
-            myId: 'host-id',
-            nativeLanguage: 'en',
-            participants: voice.joined!.audience,
-            gifApiKey: 'configured',
           ),
         ),
-      ),
-    );
-    final gif = find.byTooltip('Choose a GIF');
-    expect(gif.hitTestable(), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('room-mention-button')));
-    await tester.pumpAndSettle();
-    final field = find.byKey(const ValueKey('room-comment-composer-room-id'));
-    expect(tester.widget<TextField>(field).controller!.text, '@');
-    await tester.enterText(field, '@lat');
-    await tester.pumpAndSettle();
-    expect(hits, isEmpty);
-    expect(gif, findsNothing);
-    await tester.tap(find.text('More listeners'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Load more'));
-    await tester.pumpAndSettle();
-    expect(hits.single.queryParameters['cursor'], 'listener-cursor');
-    await tester.tap(find.text('Late Listener'));
-    await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(field).controller!.text, '@late ');
-    expect(gif.hitTestable(), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('room-send-comment')));
-    await tester.pumpAndSettle();
-    expect(body?['mentions'], [
-      {
-        'userId': 'late-id',
-        'offset': 0,
-        'length': 5,
-        'username': 'late',
-        'displayName': 'Late Listener',
-      },
-    ]);
-    expect(tester.takeException(), isNull);
-  });
+      );
+      final gif = find.byTooltip('Choose a GIF');
+      expect(gif.hitTestable(), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('room-mention-button')));
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('room-comment-composer-room-id'));
+      expect(tester.widget<TextField>(field).controller!.text, '@');
+      await tester.enterText(field, '@la');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.enterText(field, '@lat');
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(hits, isEmpty);
+      await tester.pumpAndSettle();
+      expect(hits.single.queryParameters, {'query': 'lat'});
+      expect(
+        find.byKey(const ValueKey('room-mention-choice-late-id')),
+        findsNothing,
+      );
+      expect(gif, findsNothing);
+      if (supportsSearch) {
+        expect(find.byType(BottomSheet), findsNothing);
+        await tester.tap(find.text('More matches'));
+        await tester.pumpAndSettle();
+        expect(hits.last.queryParameters, {
+          'query': 'lat',
+          'cursor': 'search-cursor',
+        });
+        await tester.tap(
+          find.byKey(const ValueKey('room-mention-choice-late-id')),
+        );
+      } else {
+        await tester.tap(find.text('More listeners'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Load more'));
+        await tester.pumpAndSettle();
+        expect(hits.last.queryParameters, {'cursor': 'listener-cursor'});
+        await tester.tap(find.text('Late Listener'));
+      }
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(field).controller!.text, '@late ');
+      expect(gif.hitTestable(), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('room-send-comment')));
+      await tester.pumpAndSettle();
+      expect(body?['mentions'], [
+        {
+          'userId': 'late-id',
+          'offset': 0,
+          'length': 5,
+          'username': 'late',
+          'displayName': 'Late Listener',
+        },
+      ]);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('ambiguous send reconciles from the refreshed room snapshot', (
     tester,
