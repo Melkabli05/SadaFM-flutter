@@ -1,3 +1,6 @@
+import 'package:sadafm_mobile/l10n/language_labels.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_greeting_welcome.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -34,14 +37,16 @@ bool _connectMessages(DmMessage first, DmMessage other) =>
         other.createdAt.millisecondsSinceEpoch ~/ 60000;
 
 class LiveDmThreadScreen extends ConsumerStatefulWidget {
-  const LiveDmThreadScreen(this.id, {super.key});
+  const LiveDmThreadScreen(this.id, {super.key, this.greeting});
   final String id;
+  final DmGreetingEntry? greeting;
   @override
   ConsumerState<LiveDmThreadScreen> createState() => _ThreadState();
 }
 
 class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
   late final TextEditingController _text;
+  final _composerFocus = FocusNode(debugLabel: 'Direct message composer');
   final _scroll = ScrollController();
   String? _priorityInvitation;
 
@@ -67,7 +72,27 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
   void dispose() {
     _scroll.dispose();
     _text.dispose();
+    _composerFocus.dispose();
     super.dispose();
+  }
+
+  void _useStarter(DmThread thread, String text) {
+    if (thread.loading ||
+        thread.busy ||
+        thread.conversation?.canCompose != true ||
+        thread.conversation?.peerId != widget.greeting?.peerId ||
+        _draft.hasContent ||
+        _draft.needsRetry ||
+        _draft.replyTo != null ||
+        _draft.kind != 'TEXT') {
+      return;
+    }
+    _store(DmDraft(text: text));
+    _text.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _composerFocus.requestFocus();
   }
 
   void _readVisible() {
@@ -234,17 +259,49 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
   Widget build(BuildContext context) {
     final thread = ref.watch(dmThreadProvider(widget.id));
     final draft = ref.watch(dmDraftsProvider)[widget.id] ?? const DmDraft();
-    final me = ref.watch(memberProfileProvider).asData?.value?.id ?? '';
+    final member = ref.watch(memberProfileProvider).asData?.value;
+    final me = member?.id ?? '';
     final voice = ref.watch(liveVoiceProvider);
     final configuration = ref.watch(configurationProvider);
     final gifKey = configuration.klipyApiKey;
     final imageOrigin = Uri.tryParse(configuration.userOrigin);
-    final language =
-        ref.watch(memberProfileProvider).asData?.value?.nativeLanguage ?? 'en';
+    final language = member?.nativeLanguage ?? 'en';
     return ListenableBuilder(
       listenable: thread,
       builder: (context, _) {
         final chat = thread.conversation;
+        // lastMessageAt is set even before a request has a message. Use
+        // server history/summary, not conversation creation or a local draft.
+        final hasHistory =
+            thread.messages.isNotEmpty ||
+            thread.nextCursor != null ||
+            chat?.lastMessageKind != null ||
+            chat?.preview != null;
+        final outgoingRequest = chat?.pending == true && !chat!.incomingRequest;
+        final firstRequest = outgoingRequest && !hasHistory;
+        final greeting = widget.greeting;
+        final peer = thread.peer;
+        final isGreetingEntry =
+            greeting != null &&
+            chat?.canCompose == true &&
+            chat!.peerId == greeting.peerId &&
+            peer?.id == greeting.peerId &&
+            !hasHistory;
+        final showWelcome =
+            !thread.loading &&
+            !thread.busy &&
+            isGreetingEntry &&
+            !draft.hasContent &&
+            !draft.needsRetry &&
+            draft.replyTo == null &&
+            MediaQuery.viewInsetsOf(context).bottom == 0;
+        final spoken = showWelcome
+            ? greeting.spokenLanguages.map(baseLanguageCode).toSet()
+            : const <String>{};
+        final practiceLanguage = member?.learning
+            .map(baseLanguageCode)
+            .where((code) => code.isNotEmpty && spoken.contains(code))
+            .firstOrNull;
         final inviteScope = ModalRoute.of(context)?.isCurrent == false
             ? null
             : roomAvailabilityScope(
@@ -412,8 +469,23 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                       )
                     else
                       Expanded(
-                        child: thread.messages.isEmpty && !thread.loading
-                            ? Center(child: Text(context.l.startChat))
+                        child: showWelcome
+                            ? DmGreetingWelcome(
+                                name: peer!.name,
+                                starters: [
+                                  if (practiceLanguage != null)
+                                    context.l.dmGreetingLanguageStarter(
+                                      languageLabel(context, practiceLanguage),
+                                    ),
+                                  context.l.dmGreetingGeneralStarter,
+                                ],
+                                onUseStarter: (text) =>
+                                    _useStarter(thread, text),
+                              )
+                            : thread.messages.isEmpty && !thread.loading
+                            ? (isGreetingEntry
+                                  ? const SizedBox.expand()
+                                  : Center(child: Text(context.l.startChat)))
                             : ListView.builder(
                                 controller: _scroll,
                                 reverse: true,
@@ -507,10 +579,15 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                         padding: const EdgeInsets.all(Space.md),
                         child: Column(
                           children: [
-                            Text(
-                              chat!.incomingRequest
-                                  ? context.l.requestText
-                                  : context.l.dmPendingRequest,
+                            Semantics(
+                              liveRegion: outgoingRequest,
+                              child: Text(
+                                chat!.incomingRequest
+                                    ? context.l.requestText
+                                    : firstRequest
+                                    ? context.l.dmGreetingFirstRequest
+                                    : context.l.dmGreetingRequestSent,
+                              ),
                             ),
                             if (chat.incomingRequest)
                               Wrap(
@@ -670,6 +747,10 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                       )
                                     : null,
                                 controller: _text,
+                                focusNode: _composerFocus,
+                                sendLabel: firstRequest
+                                    ? context.l.dmGreetingSendRequest
+                                    : null,
                                 enabled: !thread.busy && !draft.needsRetry,
                                 maxLength: draft.kind == 'CORRECTION'
                                     ? 300
@@ -694,7 +775,7 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                     thread.sendTyping();
                                   }
                                 },
-                                retry: draft.needsRetry,
+                                retry: draft.needsRetry && !thread.busy,
                                 onSend: thread.busy || !draft.hasContent
                                     ? null
                                     : () => _send(thread),

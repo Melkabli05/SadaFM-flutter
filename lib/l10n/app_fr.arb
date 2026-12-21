@@ -1010,5 +1010,11 @@
   "peopleFollowBackPerson": "Suivre {name} en retour",
   "peopleMessagePerson": "Envoyer un message à {name}",
   "peopleJoinPersonRoom": "Rejoindre le salon de {name}",
-  "peopleSearchAll": "Rechercher tous les profils"
+  "peopleSearchAll": "Rechercher tous les profils",
+  "dmGreetingHint": "Choisis une phrase pour commencer ou écris la tienne.",
+  "dmGreetingLanguageStarter": "Salut ! Ça te dit de pratiquer ensemble en {language} ?",
+  "dmGreetingGeneralStarter": "Salut ! De quoi aimes-tu parler ?",
+  "dmGreetingFirstRequest": "Ton premier message sera une demande.",
+  "dmGreetingSendRequest": "Envoyer la demande",
+  "dmGreetingRequestSent": "Demande envoyée. La personne pourra l’accepter quand elle le souhaite."
 }

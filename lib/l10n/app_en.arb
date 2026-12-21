@@ -1249,5 +1249,12 @@
   "@peopleMessagePerson": {"placeholders": {"name": {"type": "String"}}},
   "peopleJoinPersonRoom": "Join {name}’s room",
   "@peopleJoinPersonRoom": {"placeholders": {"name": {"type": "String"}}},
-  "peopleSearchAll": "Search all people"
+  "peopleSearchAll": "Search all people",
+  "dmGreetingHint": "Choose a starter or write your own.",
+  "dmGreetingLanguageStarter": "Hi! I’m practising {language}. Want to chat?",
+  "@dmGreetingLanguageStarter": {"placeholders": {"language": {"type": "String"}}},
+  "dmGreetingGeneralStarter": "Hi! What do you like talking about?",
+  "dmGreetingFirstRequest": "Your first message will be a request.",
+  "dmGreetingSendRequest": "Send request",
+  "dmGreetingRequestSent": "Request sent. They can accept when ready."
 }

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
+import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 import 'package:sadafm_mobile/features/chats/presentation/screens/live_dm_inbox_screen.dart';
 import 'package:sadafm_mobile/features/chats/presentation/screens/live_dm_thread_screen.dart';
 import 'package:sadafm_mobile/features/chats/presentation/screens/dm_message_context_screen.dart';
@@ -76,7 +77,13 @@ final liveRouterProvider = Provider((ref) {
           ),
           GoRoute(
             path: '/chat/:id',
-            builder: (c, s) => LiveDmThreadScreen(s.pathParameters['id']!),
+            builder: (_, state) {
+              final entry = state.extra;
+              return LiveDmThreadScreen(
+                state.pathParameters['id']!,
+                greeting: entry is DmGreetingEntry ? entry : null,
+              );
+            },
           ),
           GoRoute(
             path: '/chat/:id/message/:messageId',

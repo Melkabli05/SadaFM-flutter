@@ -52,6 +52,9 @@ class MemberDirectoryItem extends StatelessWidget {
             peerId: member.id,
             peerName: member.name,
             offerGreeting: true,
+            peerSpokenLanguages: member.nativeLanguages.isNotEmpty
+                ? member.nativeLanguages
+                : [if (member.language.isNotEmpty) member.language],
             hasKnownChat: hasKnownChat,
           )
         : Wrap(

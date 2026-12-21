@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_open_button.dart';
 import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/dm_audio_provider.dart';
@@ -586,6 +588,232 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'Say hi drafts a real language starter and confirms only a sent request',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final writes = <Map<String, Object?>>[];
+      final sendResponse = Completer<http.Response>();
+      final opens = <String>[];
+      Map<String, Object?>? sent;
+      final pending = {
+        ..._conversation,
+        'state': 'PENDING_REQUEST',
+        'unreadCount': 0,
+      };
+      final client = MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/users/batch')) {
+          return _json([
+            {'id': 'peer', 'displayName': 'Camille'},
+          ]);
+        }
+        if (path.endsWith('/conversations/peer') && request.method == 'POST') {
+          opens.add(path);
+          return _json(pending);
+        }
+        if (path.endsWith('/conversations/chat')) {
+          return _json({
+            ...pending,
+            if (sent != null) 'lastMessageKind': 'TEXT',
+          });
+        }
+        if (path.endsWith('/messages') && request.method == 'GET') {
+          return _json({
+            'items': [?sent],
+            'hasMore': false,
+            'sequence': sent == null ? 0 : 1,
+          });
+        }
+        if (path.endsWith('/changes')) {
+          return _json({
+            'items': [],
+            'updates': [?sent],
+            'nextSequence': sent == null ? 0 : 1,
+            'hasMore': false,
+            'resetRequired': false,
+          });
+        }
+        if (path.endsWith('/messages') && request.method == 'POST') {
+          writes.add(jsonDecode(request.body) as Map<String, Object?>);
+          return sendResponse.future;
+        }
+        fail('Unexpected route ${request.url}');
+      });
+      final voice = _JoinedVoice(RoomApi(_api(client)));
+      final router = GoRouter(
+        initialLocation: '/people',
+        routes: [
+          GoRoute(
+            path: '/people',
+            builder: (context, _) => Scaffold(
+              body: Center(
+                child: DmOpenButton(
+                  peerId: 'peer',
+                  peerName: 'Camille',
+                  offerGreeting: true,
+                  peerSpokenLanguages: const ['fr'],
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/chat/:id',
+            builder: (context, state) => LiveDmThreadScreen(
+              state.pathParameters['id']!,
+              greeting: state.extra as DmGreetingEntry?,
+            ),
+          ),
+        ],
+      );
+      addTearDown(client.close);
+      addTearDown(voice.dispose);
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        _app(_api(client), Router.withConfig(config: router), voice: voice),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Say hi'));
+      await tester.pumpAndSettle();
+      final composer = find.byKey(const ValueKey('dm-composer'));
+      final send = find.byKey(const ValueKey('dm-send'));
+      final start = find.byKey(const ValueKey('dm-starter-0'));
+      expect(find.text('Say hi to Camille'), findsOneWidget);
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
+      expect(
+        find.text('Your first message will be a request.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Request sent'), findsNothing);
+      expect(find.text('Send request'), findsOneWidget);
+      expect(tester.widget<FilledButton>(send).onPressed, isNull);
+      expect(opens, hasLength(1));
+      expect(writes, isEmpty);
+
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(composer).controller!.text,
+        'Hi! I’m practising French. Want to chat?',
+      );
+      expect(tester.testTextInput.isVisible, isTrue);
+      expect(writes, isEmpty);
+      await tester.enterText(composer, 'Bonjour Camille!');
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Message'), findsOneWidget);
+      expect(voice.roomId, 'room-one');
+      await tester.tap(find.text('Message'));
+      await tester.pumpAndSettle();
+      expect(find.text('Say hi to Camille'), findsNothing);
+      expect(
+        tester.widget<TextField>(composer).controller!.text,
+        'Bonjour Camille!',
+      );
+      expect(tester.testTextInput.isVisible, isFalse);
+      await tester.tap(send);
+      await tester.pump();
+      expect(writes.single['body'], 'Bonjour Camille!');
+      expect(find.textContaining('Request sent'), findsNothing);
+      sent = _message(
+        'server-message',
+        body: 'Bonjour Camille!',
+        sender: 'me',
+        client: writes.single['clientMsgId'] as String,
+      );
+      sendResponse.complete(_json(sent, 201));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Request sent. They can accept when ready.'),
+        findsOneWidget,
+      );
+      expect(find.text('Send request'), findsNothing);
+      expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
+      expect(voice.roomId, 'room-one');
+      final container = ProviderScope.containerOf(tester.element(composer));
+      expect(container.read(dmThreadProvider('chat')).error, isNull);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  for (final hasHistory in [false, true]) {
+    testWidgets('Arabic Say hi handles request history: $hasHistory', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 680));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final client = MockClient((request) async {
+        final path = request.url.path;
+        if (path.endsWith('/users/batch')) {
+          return _json([
+            {'id': 'peer', 'displayName': 'هند'},
+          ]);
+        }
+        if (path.endsWith('/conversations/chat')) {
+          return _json({
+            ..._conversation,
+            'state': 'PENDING_REQUEST',
+            'unreadCount': 0,
+            if (hasHistory) 'lastMessageKind': 'TEXT',
+          });
+        }
+        if (path.endsWith('/messages')) {
+          // A server-owned previous-message summary must not be ignored just
+          // because the current history page no longer exposes its contents.
+          return _json({'items': [], 'hasMore': false, 'sequence': 0});
+        }
+        fail('Unexpected route ${request.url}');
+      });
+      addTearDown(client.close);
+      await tester.pumpWidget(
+        _app(
+          _api(client),
+          LiveDmThreadScreen('chat', greeting: DmGreetingEntry('peer', ['ar'])),
+          locale: const Locale('ar'),
+          scale: 2,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final composer = find.byKey(const ValueKey('dm-composer'));
+      final l = AppLocalizations.of(tester.element(composer))!;
+      expect(
+        find.text(l.peopleQuickHiTo('هند')),
+        hasHistory ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.text(l.dmGreetingFirstRequest),
+        hasHistory ? findsNothing : findsOneWidget,
+      );
+      expect(
+        find.text(l.dmGreetingRequestSent),
+        hasHistory ? findsOneWidget : findsNothing,
+      );
+      expect(find.text(l.dmGreetingLanguageStarter('العربية')), findsNothing);
+      if (!hasHistory) {
+        final starter = find.byKey(const ValueKey('dm-starter-0'));
+        await tester.ensureVisible(starter);
+        await tester.pumpAndSettle();
+        await tester.tap(starter);
+        await tester.pumpAndSettle();
+        expect(tester.testTextInput.isVisible, isTrue);
+        expect(
+          tester.widget<TextField>(composer).controller!.text,
+          l.dmGreetingGeneralStarter,
+        );
+        final send = find.byKey(const ValueKey('dm-send'));
+        expect(
+          tester.getTopLeft(send).dy,
+          greaterThan(tester.getTopLeft(composer).dy),
+        );
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 
   testWidgets(
     'native DM inbox and request thread render at 320 dp Arabic RTL with enlarged text',

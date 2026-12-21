@@ -10,6 +10,8 @@ class ChatComposerInput extends StatelessWidget {
     required this.maxLength,
     required this.onSend,
     this.onChanged,
+    this.focusNode,
+    this.sendLabel,
     this.enabled = true,
     this.retry = false,
     this.attachment,
@@ -19,6 +21,8 @@ class ChatComposerInput extends StatelessWidget {
 
   final TextEditingController controller;
   final String hint;
+  final String? sendLabel;
+  final FocusNode? focusNode;
   final int maxLength;
   final bool enabled, retry;
   final VoidCallback? onSend;
@@ -26,43 +30,69 @@ class ChatComposerInput extends StatelessWidget {
   final Widget? attachment, idleAction;
 
   @override
-  Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      Expanded(
-        child: TextField(
-          key: const ValueKey('dm-composer'),
-          controller: controller,
-          enabled: enabled,
-          minLines: 1,
-          maxLines: 4,
-          maxLength: maxLength,
-          textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.newline,
-          decoration: InputDecoration(
-            hintText: hint,
-            counterText: '',
-            isDense: true,
-            suffixIcon: attachment,
-            constraints: const BoxConstraints(minHeight: 48),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: Space.md,
-              vertical: Space.sm,
+  Widget build(BuildContext context) {
+    final sendIcon = Icon(retry ? Icons.refresh : Icons.arrow_upward);
+    final action =
+        idleAction ??
+        (sendLabel != null
+            ? FilledButton.icon(
+                key: const ValueKey('dm-send'),
+                icon: sendIcon,
+                label: Text(retry ? context.l.tryAgain : sendLabel!),
+                onPressed: onSend,
+              )
+            : IconButton.filled(
+                key: const ValueKey('dm-send'),
+                tooltip: retry ? context.l.tryAgain : context.l.send,
+                icon: sendIcon,
+                onPressed: onSend,
+              ));
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final stack =
+            sendLabel != null &&
+            (bounds.maxWidth < SadaBreakpoints.extraCompact - 2 * Space.sm ||
+                SadaLayout.stacksForLargeText(context, at: 14));
+        return Flex(
+          direction: stack ? Axis.vertical : Axis.horizontal,
+          mainAxisSize: stack ? MainAxisSize.min : MainAxisSize.max,
+          crossAxisAlignment: stack
+              ? CrossAxisAlignment.stretch
+              : CrossAxisAlignment.center,
+          children: [
+            Flexible(
+              flex: stack ? 0 : 1,
+              child: TextField(
+                key: const ValueKey('dm-composer'),
+                controller: controller,
+                focusNode: focusNode,
+                enabled: enabled,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: maxLength,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.newline,
+                decoration: InputDecoration(
+                  hintText: hint,
+                  counterText: '',
+                  isDense: true,
+                  suffixIcon: attachment,
+                  constraints: const BoxConstraints(minHeight: 48),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: Space.md,
+                    vertical: Space.sm,
+                  ),
+                ),
+                onChanged: onChanged,
+              ),
             ),
-          ),
-          onChanged: onChanged,
-        ),
-      ),
-      const SizedBox(width: Space.xs),
-      idleAction ??
-          IconButton.filled(
-            key: const ValueKey('dm-send'),
-            tooltip: retry ? context.l.tryAgain : context.l.send,
-            icon: Icon(retry ? Icons.refresh : Icons.arrow_upward),
-            onPressed: onSend,
-          ),
-    ],
-  );
+            const SizedBox(width: Space.xs, height: Space.xs),
+            action,
+          ],
+        );
+      },
+    );
+  }
 }
 
 class ChatReplyBanner extends StatelessWidget {

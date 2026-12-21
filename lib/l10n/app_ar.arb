@@ -1010,5 +1010,11 @@
   "peopleFollowBackPerson": "رد متابعة {name}",
   "peopleMessagePerson": "راسل {name}",
   "peopleJoinPersonRoom": "انضم إلى غرفة {name}",
-  "peopleSearchAll": "البحث في جميع الأشخاص"
+  "peopleSearchAll": "البحث في جميع الأشخاص",
+  "dmGreetingHint": "اختر عبارة للبدء أو اكتب رسالتك الخاصة.",
+  "dmGreetingLanguageStarter": "مرحبًا! أتمرّن على اللغة {language}. هل تحب أن نتحدث؟",
+  "dmGreetingGeneralStarter": "مرحبًا! ما المواضيع التي تحب التحدث عنها؟",
+  "dmGreetingFirstRequest": "ستُرسل رسالتك الأولى كطلب محادثة.",
+  "dmGreetingSendRequest": "إرسال الطلب",
+  "dmGreetingRequestSent": "أُرسل الطلب. يمكن للطرف الآخر قبوله عندما يكون مستعدًا."
 }

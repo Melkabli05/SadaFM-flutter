@@ -231,6 +231,12 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
                           context,
                           member.id,
                           member.name,
+                          member.nativeLanguages.isNotEmpty
+                              ? member.nativeLanguages
+                              : [
+                                  if (member.nativeLanguage.isNotEmpty)
+                                    member.nativeLanguage,
+                                ],
                           value.following,
                           value.followsMe,
                         ),
@@ -283,6 +289,7 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
     BuildContext context,
     String memberId,
     String name,
+    List<String> spokenLanguages,
     bool following,
     bool followsMe,
   ) {
@@ -322,6 +329,7 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
             peerId: memberId,
             peerName: name,
             offerGreeting: true,
+            peerSpokenLanguages: spokenLanguages,
             hasKnownChat: hasKnownChat,
             emphasized: true,
             emphasizedStyle: pressStyle(

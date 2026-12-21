@@ -3,6 +3,15 @@ import 'dart:typed_data';
 
 enum DmInboxTab { primary, requests, archived }
 
+/// Public discovery context for the current navigation only.
+class DmGreetingEntry {
+  DmGreetingEntry(this.peerId, Iterable<String> spokenLanguages)
+    : spokenLanguages = List.unmodifiable(spokenLanguages);
+
+  final String peerId;
+  final List<String> spokenLanguages;
+}
+
 class DmPage<T> {
   const DmPage(this.items, this.nextCursor, {this.sequence});
   final List<T> items;

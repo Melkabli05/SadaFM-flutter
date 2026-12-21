@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
+import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 
 /// Canonical server conversation resolution from a public member profile.
 class DmOpenButton extends ConsumerStatefulWidget {
@@ -14,12 +15,14 @@ class DmOpenButton extends ConsumerStatefulWidget {
     this.hasKnownChat = false,
     this.emphasized = false,
     this.emphasizedStyle,
+    this.peerSpokenLanguages = const [],
     super.key,
   }) : assert(!offerGreeting || peerName != null);
   final String peerId;
   final String? peerName;
   final bool offerGreeting, hasKnownChat, emphasized;
   final ButtonStyle? emphasizedStyle;
+  final List<String> peerSpokenLanguages;
   @override
   ConsumerState<DmOpenButton> createState() => _DmOpenState();
 }
@@ -29,13 +32,19 @@ class _DmOpenState extends ConsumerState<DmOpenButton> {
 
   Future<void> _open() async {
     if (_busy) return;
+    final greeting = widget.offerGreeting && !widget.hasKnownChat && !_opened
+        ? DmGreetingEntry(widget.peerId, widget.peerSpokenLanguages)
+        : null;
     setState(() => _busy = true);
     try {
       final chat = await ref.read(dmApiProvider).open(widget.peerId);
       if (!mounted) return;
       _opened = true;
       ref.invalidate(dmInboxProvider);
-      context.push('/chat/${Uri.encodeComponent(chat.id)}');
+      context.push(
+        '/chat/${Uri.encodeComponent(chat.id)}',
+        extra: greeting?.peerId == chat.peerId ? greeting : null,
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
