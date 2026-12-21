@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -302,4 +304,87 @@ void main() {
     expect(voice.draft, isEmpty);
     expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
   });
+  for (final success in [true, false]) {
+    testWidgets('GIF reply remains linked; HTTP success=$success', (
+      tester,
+    ) async {
+      const original = RoomMessage(
+        id: 'first-comment',
+        author: 'other',
+        content: 'Which phrase do you use?',
+        type: 'TEXT',
+        pinned: false,
+      );
+      const gif = RoomGif(
+        id: 'test',
+        title: 'Test GIF',
+        previewUrl: 'https://static.klipy.com/test.jpg',
+        url: 'https://static.klipy.com/test.gif',
+        width: 320,
+        height: 200,
+      );
+      Map<String, dynamic>? posted;
+      final api = MockClient((request) async {
+        if (request.method == 'POST' &&
+            request.url.path.endsWith('/comments')) {
+          posted = jsonDecode(request.body) as Map<String, dynamic>;
+          return http.Response('', success ? 201 : 503);
+        }
+        return http.Response(jsonEncode(_joinedRoom()), 200);
+      });
+      final voice =
+          _ComposerVoice(
+              RoomApi(
+                ApiClient(
+                  origin: Uri.https('rooms.test'),
+                  client: api,
+                  accessToken: () async => 'token',
+                ),
+              ),
+            )
+            ..roomId = 'room-id'
+            ..fresh = true
+            ..joined = JoinedRoom.fromJson(_joinedRoom())
+            ..draft = 'A draft worth keeping'
+            ..draftReplyTo = original;
+      addTearDown(voice.dispose);
+      addTearDown(api.close);
+      var cleared = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: RoomCommentComposer(
+              voice: voice,
+              room: voice.joined!,
+              myId: 'host-id',
+              nativeLanguage: 'fr',
+              participants: const [],
+              gifApiKey: 'test-key',
+              replyTo: original,
+              onClearReply: () => cleared++,
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('GIF'));
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('room-gif-search'));
+      expect(field, findsOneWidget);
+      Navigator.of(tester.element(field)).pop(gif);
+      await tester.pumpAndSettle();
+
+      expect(posted, {
+        'type': 'GIF',
+        'content': gif.url,
+        'replyTo': original.id,
+        'width': 320,
+        'height': 200,
+      });
+      expect(voice.draft, 'A draft worth keeping');
+      expect(cleared, success ? 1 : 0);
+      expect(voice.draftReplyTo, success ? null : original);
+    });
+  }
 }

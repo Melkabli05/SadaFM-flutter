@@ -13,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
+import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_gif_picker.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 
@@ -46,21 +48,25 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   void send() {
     if (ref.read(roomSessionProvider.notifier).comment(draft.text)) {
       draft.clear();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !commentsScroll.hasClients) return;
-        final duration = SadaMotion.duration(context, SadaMotion.fast);
-        final end = commentsScroll.position.maxScrollExtent;
-        if (duration == Duration.zero) {
-          commentsScroll.jumpTo(end);
-        } else {
-          commentsScroll.animateTo(
-            end,
-            duration: duration,
-            curve: SadaMotion.effectsCurve,
-          );
-        }
-      });
+      _scrollToLatest();
     }
+  }
+
+  void _scrollToLatest() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !commentsScroll.hasClients) return;
+      final duration = SadaMotion.duration(context, SadaMotion.fast);
+      final end = commentsScroll.position.maxScrollExtent;
+      if (duration == Duration.zero) {
+        commentsScroll.jumpTo(end);
+      } else {
+        commentsScroll.animateTo(
+          end,
+          duration: duration,
+          curve: SadaMotion.effectsCurve,
+        );
+      }
+    });
   }
 
   Future<void> chooseActivity() async {
@@ -76,46 +82,22 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   }
 
   Future<void> _showPreviewGifPicker() async {
-    const items = [
-      ('🎉 Welcome!', 'celebration'),
-      ('👏 Great point!', 'applause'),
-      ('😂 So funny', 'laugh'),
-      ('🔥 Love that', 'fire'),
-      ('☕ Good vibes', 'coffee'),
-      ('💡 Nice tip!', 'idea'),
-    ];
-    final picked = await showModalBottomSheet<String>(
+    final picked = await showModalBottomSheet<RoomGif>(
       context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.lg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: Space.sm,
-            children: [
-              Text(context.l.gif, style: context.text.titleMedium),
-              Wrap(
-                spacing: Space.sm,
-                runSpacing: Space.sm,
-                children: [
-                  for (final (label, _) in items)
-                    ActionChip(
-                      label: Text(label),
-                      onPressed: () => Navigator.pop(sheetContext, label),
-                    ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+      shape: SadaShapes.sheet,
+      sheetAnimationStyle: SadaMotion.controlSheet(context),
+      builder: (_) => const RoomGifPicker.offline(),
     );
-    if (mounted &&
-        picked != null &&
-        ref.read(roomSessionProvider).room?.id == widget.id) {
-      ref.read(roomSessionProvider.notifier).comment(picked);
+    if (!mounted ||
+        picked == null ||
+        ref.read(roomSessionProvider).room?.id != widget.id) {
+      return;
+    }
+    if (ref.read(roomSessionProvider.notifier).commentGif(picked)) {
+      _scrollToLatest();
     }
   }
 
@@ -453,12 +435,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       for (final (index, comment) in session.comments.indexed)
         Semantics(
           liveRegion: index == session.comments.length - 1,
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: PersonAvatar(self, radius: 16),
-            title: Text(self, style: context.text.labelLarge),
-            subtitle: Text(comment, style: context.text.bodyMedium),
-          ),
+          child: DemoRoomCommentTile(comment, authorOverride: self),
         ),
     ];
 

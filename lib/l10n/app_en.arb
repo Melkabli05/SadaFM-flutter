@@ -1270,5 +1270,12 @@
   "demoProfileShareUnavailable": "Demo profiles don’t have public links to share.",
   "demoFirstRequest": "Demo request · stays on this device.",
   "demoSendRequest": "Send demo request",
-  "demoRequestSaved": "Saved in demo. Nothing was sent."
+  "demoRequestSaved": "Saved in demo. Nothing was sent.",
+  "roomGifTrending": "Trending",
+  "roomGifLaugh": "Laugh",
+  "roomGifThanks": "Thanks",
+  "roomGifExcited": "Excited",
+  "roomGifHello": "Hello",
+  "roomGifNiceIdea": "Nice idea",
+  "roomGifCoffee": "Coffee break"
 }

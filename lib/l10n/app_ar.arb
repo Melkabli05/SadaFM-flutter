@@ -1023,5 +1023,12 @@
   "demoProfileShareUnavailable": "لا توجد روابط عامة لمشاركة ملفات العرض التجريبي.",
   "demoFirstRequest": "طلب تجريبي · يبقى على هذا الجهاز.",
   "demoSendRequest": "إرسال طلب تجريبي",
-  "demoRequestSaved": "حُفظ في العرض التجريبي. لم يُرسل شيء."
+  "demoRequestSaved": "حُفظ في العرض التجريبي. لم يُرسل شيء.",
+  "roomGifTrending": "الرائج",
+  "roomGifLaugh": "ضحك",
+  "roomGifThanks": "شكرًا",
+  "roomGifExcited": "حماس",
+  "roomGifHello": "مرحبًا",
+  "roomGifNiceIdea": "فكرة رائعة",
+  "roomGifCoffee": "استراحة قهوة"
 }

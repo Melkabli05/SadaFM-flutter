@@ -118,9 +118,24 @@ class RoomGifSearch {
       ('hd', 'webp'),
     ]);
     if (preview == null || feed == null) return null;
+    final still = _firstRendition(file, const [
+      ('sm', 'jpg'),
+      ('xs', 'jpg'),
+      ('md', 'jpg'),
+      ('hd', 'jpg'),
+      ('sm', 'jpeg'),
+      ('xs', 'jpeg'),
+      ('md', 'jpeg'),
+      ('hd', 'jpeg'),
+      ('sm', 'png'),
+      ('xs', 'png'),
+      ('md', 'png'),
+      ('hd', 'png'),
+    ]);
     return RoomGif(
       id: id,
       previewUrl: preview.url,
+      stillUrl: still?.url,
       url: feed.url,
       width: feed.width ?? preview.width,
       height: feed.height ?? preview.height,

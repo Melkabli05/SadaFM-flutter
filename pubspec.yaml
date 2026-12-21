@@ -34,5 +34,6 @@ flutter:
     - assets/brand/
     - assets/activities/
     - assets/avatars/
+    - assets/room_gifs/
   uses-material-design: true
   generate: true

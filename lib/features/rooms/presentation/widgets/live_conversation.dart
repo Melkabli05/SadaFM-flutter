@@ -1,19 +1,16 @@
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:http/http.dart' as http;
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/features/rooms/data/room_gif_search.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comments.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_gif_picker.dart';
 
 class LiveConversation extends StatelessWidget {
   const LiveConversation({
@@ -564,26 +561,39 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
 
   Future<void> _openGifPicker() async {
     if (widget.gifApiKey.trim().isEmpty) return;
+    final voice = widget.voice;
+    final roomId = voice.roomId;
+    final replyId = widget.replyTo?.id;
     final gif = await showRoomSessionSheet<RoomGif>(
       context: context,
-      voice: widget.voice,
+      voice: voice,
       isScrollControlled: true,
+      showDragHandle: true,
       builder: (context) => RoomGifPicker(
         apiKey: widget.gifApiKey,
         customerId: widget.myId,
         language: widget.room.room.language,
       ),
     );
-    if (gif == null || !mounted) return;
-    await widget.voice.perform(
-      (id) => widget.voice.api.comment(
+    if (gif == null || !mounted || voice.roomId != roomId) return;
+    final sent = await voice.perform(
+      (id) => voice.api.comment(
         id,
         type: 'GIF',
         content: gif.url,
+        replyTo: replyId,
         width: gif.width,
         height: gif.height,
       ),
     );
+    if (!sent ||
+        voice.roomId != roomId ||
+        (mounted ? widget.replyTo?.id : voice.draftReplyTo?.id) != replyId ||
+        replyId == null) {
+      return;
+    }
+    voice.draftReplyTo = null;
+    if (mounted) widget.onClearReply?.call();
   }
 
   @override
@@ -689,212 +699,6 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
               : null,
         ),
       ],
-    );
-  }
-}
-
-class RoomGifPicker extends StatefulWidget {
-  const RoomGifPicker({
-    required this.apiKey,
-    required this.customerId,
-    required this.language,
-    super.key,
-  });
-
-  final String apiKey;
-  final String customerId;
-  final String language;
-
-  @override
-  State<RoomGifPicker> createState() => _RoomGifPickerState();
-}
-
-class _RoomGifPickerState extends State<RoomGifPicker> {
-  late final http.Client _client = http.Client();
-  late final RoomGifSearch _search = RoomGifSearch(
-    client: _client,
-    apiKey: widget.apiKey,
-  );
-  final _query = TextEditingController();
-  Timer? _debounce;
-  List<RoomGif> _gifs = const [];
-  Object? _error;
-  bool _loading = true;
-  int _request = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _search.cancel();
-    _client.close();
-    _query.dispose();
-    super.dispose();
-  }
-
-  void _changed(String value) {
-    _debounce?.cancel();
-    _search.cancel();
-    _debounce = Timer(const Duration(milliseconds: 350), _load);
-  }
-
-  Future<void> _load() async {
-    final request = ++_request;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final gifs = await _search.search(
-        _query.text,
-        customerId: widget.customerId,
-        locale: RoomGifSearch.localeForLanguage(widget.language),
-      );
-      if (!mounted || request != _request) return;
-      setState(() {
-        _gifs = gifs;
-        _loading = false;
-      });
-    } catch (error) {
-      if (!mounted || request != _request) return;
-      setState(() {
-        _error = error;
-        _loading = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final noMotion = MediaQuery.disableAnimationsOf(context);
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        child: FractionallySizedBox(
-          heightFactor: 0.9,
-          child: CustomScrollView(
-            slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.all(Space.lg),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              context.l.gifs,
-                              style: context.text.titleLarge,
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: context.l.close,
-                            icon: const Icon(Icons.close),
-                            onPressed: () => Navigator.pop(context),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: Space.sm),
-                      TextField(
-                        key: const ValueKey('room-gif-search'),
-                        controller: _query,
-                        onChanged: _changed,
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.search),
-                          labelText: context.l.searchGifs,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (_loading || _error != null || _gifs.isEmpty)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Center(
-                    child: _loading
-                        ? const CircularProgressIndicator()
-                        : _error != null
-                        ? Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(context.l.gifSearchFailed),
-                              TextButton(
-                                onPressed: _load,
-                                child: Text(context.l.tryAgain),
-                              ),
-                            ],
-                          )
-                        : Text(context.l.noGifs),
-                  ),
-                )
-              else
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Space.lg,
-                    0,
-                    Space.lg,
-                    Space.lg,
-                  ),
-                  sliver: SliverGrid(
-                    key: const ValueKey('room-gif-results'),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: Space.sm,
-                          crossAxisSpacing: Space.sm,
-                        ),
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final gif = _gifs[index];
-                      final title = gif.title.isEmpty
-                          ? context.l.gif
-                          : gif.title;
-                      return Semantics(
-                        button: true,
-                        label: title,
-                        child: InkWell(
-                          onTap: () => Navigator.pop(context, gif),
-                          child: ExcludeSemantics(
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(
-                                SadaRadii.medium,
-                              ),
-                              child: noMotion
-                                  ? Center(
-                                      child: Text(
-                                        title,
-                                        textAlign: TextAlign.center,
-                                        maxLines: 3,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    )
-                                  : Image.network(
-                                      gif.previewUrl,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, _, _) => const Center(
-                                        child: Icon(
-                                          Icons.broken_image_outlined,
-                                        ),
-                                      ),
-                                    ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }, childCount: _gifs.length),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

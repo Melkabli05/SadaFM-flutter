@@ -34,12 +34,12 @@ class RoomSession {
   }
 
   bool get hasSeat => room != null && speakers.length < room!.maxStageSeats;
-  final List<String> comments;
+  final List<DemoRoomComment> comments;
   final String draft;
   final DemoActivity? activity;
   RoomSession copyWith({
     bool? muted,
-    List<String>? comments,
+    List<DemoRoomComment>? comments,
     DemoActivity? activity,
     bool clearActivity = false,
     bool? handRaised,

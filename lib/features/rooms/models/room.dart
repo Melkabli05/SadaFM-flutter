@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
+
 enum DemoRoomEntry { speaker, listener, handRaised, invited, moderator }
 
 class DemoRoomComment {
@@ -8,12 +10,14 @@ class DemoRoomComment {
     this.replyTo,
     this.corrected,
     this.tip,
+    this.gif,
     this.reactions = const {},
   });
   final String author;
   final String text;
   final String? id, replyTo, corrected, tip;
   final Map<String, int> reactions;
+  final RoomGif? gif;
 }
 
 class DemoRoom {

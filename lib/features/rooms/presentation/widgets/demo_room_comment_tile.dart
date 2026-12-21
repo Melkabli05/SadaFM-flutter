@@ -10,10 +10,18 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correctio
 /// An offline example of a comment, using the same correction and reaction
 /// visuals as a live room without pretending to change anyone else's data.
 class DemoRoomCommentTile extends StatelessWidget {
-  const DemoRoomCommentTile(this.comment, {this.original, super.key});
+  const DemoRoomCommentTile(
+    this.comment, {
+    this.original,
+    this.authorOverride,
+    super.key,
+  });
 
   final DemoRoomComment comment;
   final DemoRoomComment? original;
+  final String? authorOverride;
+
+  String get _author => authorOverride ?? comment.author;
 
   Future<void> _showOriginal(BuildContext context, DemoRoomComment source) =>
       showModalBottomSheet<void>(
@@ -66,17 +74,13 @@ class DemoRoomCommentTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: Space.sm,
       children: [
-        PersonAvatar(
-          comment.author,
-          radius: 16,
-          imageUrl: demoAvatarFor(comment.author),
-        ),
+        PersonAvatar(_author, radius: 16, imageUrl: demoAvatarFor(_author)),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: Space.xxs,
             children: [
-              Text(comment.author, style: context.text.labelLarge),
+              Text(_author, style: context.text.labelLarge),
               if (original case final source?)
                 TextButton.icon(
                   onPressed: () => _showOriginal(context, source),
@@ -96,7 +100,26 @@ class DemoRoomCommentTile extends StatelessWidget {
                     ),
                   ),
                 ),
-              if (comment.corrected case final corrected?)
+              if (comment.gif case final gif?)
+                Semantics(
+                  image: true,
+                  label: '${context.l.gif}: ${gif.title}',
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(SadaRadii.medium),
+                    child: Image.asset(
+                      SadaMotion.shouldReduceMotion(context)
+                          ? gif.previewUrl
+                          : gif.url,
+                      key: const ValueKey('demo-room-inline-gif'),
+                      width: 192,
+                      height: 120,
+                      fit: BoxFit.cover,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, _, _) => Text(context.l.gifUnavailable),
+                    ),
+                  ),
+                )
+              else if (comment.corrected case final corrected?)
                 RoomCorrectionCard(original: comment.text, corrected: corrected)
               else
                 Text(

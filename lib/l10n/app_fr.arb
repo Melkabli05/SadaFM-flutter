@@ -1023,5 +1023,12 @@
   "demoProfileShareUnavailable": "Les profils de démonstration n’ont pas de lien public à partager.",
   "demoFirstRequest": "Demande de démo · reste sur cet appareil.",
   "demoSendRequest": "Envoyer la demande de démo",
-  "demoRequestSaved": "Enregistré dans la démo. Rien n’a été envoyé."
+  "demoRequestSaved": "Enregistré dans la démo. Rien n’a été envoyé.",
+  "roomGifTrending": "Tendances",
+  "roomGifLaugh": "Rire",
+  "roomGifThanks": "Merci",
+  "roomGifExcited": "Enthousiaste",
+  "roomGifHello": "Salut",
+  "roomGifNiceIdea": "Bonne idée",
+  "roomGifCoffee": "Pause café"
 }

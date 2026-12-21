@@ -153,6 +153,7 @@ void main() {
           'title': 'Hello',
           'file': {
             'sm': {
+              'jpg': {'url': 'https://static.klipy.com/still.jpg'},
               'webp': {
                 'url': 'https://static.klipy.com/small.webp',
                 'width': 160,
@@ -190,6 +191,7 @@ void main() {
     expect(items, hasLength(1));
     expect(items.single.id, 'safe');
     expect(items.single.previewUrl, 'https://static.klipy.com/small.webp');
+    expect(items.single.stillUrl, 'https://static.klipy.com/still.jpg');
     expect(items.single.url, 'https://static.klipy.com/full.gif');
     expect(items.single.width, 320);
     expect(items.single.height, 240);

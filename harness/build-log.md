@@ -1191,3 +1191,9 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Larger crop within each compact 48 dp touch slot, with names under every avatar. Long names keep an accessible full label; large text grows the rail vertically. The count stays fixed during horizontal swipes.
 - Ten audience, profile and RTL checks passed. Captured the listener row at mobile width before and after a swipe.
+
+## 2026-12-21 · Real room GIFs in live and offline modes
+
+- Share a search-first bottom sheet with Ocean & Coral tokens, static posters, quick searches and quiet loading/error states. The demo bundle contains six original multi-frame animations and provides posters when reduced motion is enabled.
+- Live GIFs keep the existing authenticated comment API and preserve the reply on failure and the text draft on success. Animated room comments use the unchanged inline renderer in signed-in rooms; demo GIFs never call KLIPY.
+- 12 focused tests and the Flutter screenshot capture passed; analysis and source-boundary checks passed. The unrelated pending-DM fixture expectation also fails on the unchanged parent.

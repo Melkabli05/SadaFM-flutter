@@ -19,7 +19,7 @@ import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_voice_note.
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_availability_provider.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_gif_picker.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_message_bubble.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
