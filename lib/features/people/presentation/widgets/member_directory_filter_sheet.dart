@@ -22,8 +22,10 @@ Future<PeopleFiltersSelection?> showPeopleFilters(
   return size.width < SadaBreakpoints.medium
       ? showModalBottomSheet<PeopleFiltersSelection>(
           context: context,
+          useRootNavigator: true,
           useSafeArea: true,
           isScrollControlled: true,
+          sheetAnimationStyle: SadaMotion.controlSheet(context),
           backgroundColor: context.colors.surface,
           shape: SadaShapes.sheet,
           constraints: BoxConstraints(
@@ -52,7 +54,7 @@ Future<PeopleFiltersSelection?> showPeopleFilters(
                 learningOptions: learningOptions,
                 spokenLanguage: spokenLanguage,
                 learningLanguage: learningLanguage,
-                resizeForKeyboard: false,
+                inDialog: true,
               ),
             ),
           ),
@@ -65,7 +67,7 @@ class MemberDirectoryFilterSheet extends StatefulWidget {
     required this.learningOptions,
     required this.spokenLanguage,
     required this.learningLanguage,
-    this.resizeForKeyboard = true,
+    this.inDialog = false,
     super.key,
   });
 
@@ -73,7 +75,7 @@ class MemberDirectoryFilterSheet extends StatefulWidget {
   final List<LanguageOption> learningOptions;
   final String? spokenLanguage;
   final String? learningLanguage;
-  final bool resizeForKeyboard;
+  final bool inDialog;
 
   @override
   State<MemberDirectoryFilterSheet> createState() =>
@@ -112,7 +114,7 @@ class _MemberDirectoryFilterSheetState
         duration: SadaMotion.duration(context, SadaMotion.fast),
         curve: SadaMotion.spatialCurve,
         padding: EdgeInsets.only(
-          bottom: widget.resizeForKeyboard
+          bottom: !widget.inDialog
               ? MediaQuery.viewInsetsOf(context).bottom
               : 0,
         ),
@@ -131,18 +133,21 @@ class _MemberDirectoryFilterSheetState
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(
+        padding: EdgeInsetsDirectional.fromSTEB(
           Space.page,
-          Space.md,
+          widget.inDialog ? Space.md : 0,
           Space.sm,
-          Space.xs,
+          Space.sm,
         ),
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                context.l.peopleFilters,
-                style: context.text.dialogTitle,
+              child: Semantics(
+                header: true,
+                child: Text(
+                  context.l.peopleFilters,
+                  style: context.text.dialogTitle,
+                ),
               ),
             ),
             IconButton(
@@ -160,9 +165,7 @@ class _MemberDirectoryFilterSheetState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _group(context, _LanguageRole.spoken),
-              const SizedBox(height: Space.md),
-              Divider(color: context.colors.outlineVariant),
-              const SizedBox(height: Space.md),
+              const SizedBox(height: Space.sm),
               _group(context, _LanguageRole.learning),
             ],
           ),
@@ -177,7 +180,7 @@ class _MemberDirectoryFilterSheetState
         ),
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final reset = OutlinedButton(
+            final reset = TextButton(
               onPressed: _spokenLanguage == null && _learningLanguage == null
                   ? null
                   : () => setState(() {
@@ -186,12 +189,13 @@ class _MemberDirectoryFilterSheetState
                     }),
               child: Text(context.l.resetPeopleFilters),
             );
-            final apply = FilledButton(
+            final apply = FilledButton.icon(
+              icon: const Icon(Icons.check_rounded),
               onPressed: () => Navigator.pop<PeopleFiltersSelection>(context, (
                 spokenLanguage: _spokenLanguage,
                 learningLanguage: _learningLanguage,
               )),
-              child: Text(
+              label: Text(
                 context.l.applyPeopleFilters,
                 textAlign: TextAlign.center,
               ),
@@ -228,6 +232,13 @@ class _MemberDirectoryFilterSheetState
     final colors = context.colors;
     final ink = colors.onPrimaryContainer;
     final active = colors.primaryContainer;
+    final accent = (spoken ? SadaAccent.ocean : SadaAccent.lavender).colors(
+      colors,
+    );
+    final panel = Color.alphaBlend(
+      accent.container.withValues(alpha: .36),
+      colors.surface,
+    );
 
     Widget choice(String? code, String label) => ChoiceChip(
       key: ValueKey('people-filter-${role.name}-${code ?? "all"}'),
@@ -235,54 +246,75 @@ class _MemberDirectoryFilterSheetState
       labelStyle: TextStyle(color: selection == code ? ink : colors.onSurface),
       selected: selection == code,
       selectedColor: active,
-      backgroundColor: colors.surfaceContainer,
+      backgroundColor: colors.surfaceContainerLowest,
       checkmarkColor: ink,
       showCheckmark: true,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
       side: BorderSide.none,
-      shape: selection == code ? SadaShapes.large : SadaShapes.pill,
+      shape: selection == code ? SadaShapes.medium : SadaShapes.pill,
       onSelected: (_) => _select(role, code),
     );
 
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: Material(
+        key: ValueKey('people-filter-group-${role.name}'),
+        color: panel,
+        shape: SadaShapes.surface,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.sm),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(
-                spoken ? Icons.graphic_eq : Icons.school_outlined,
-                color: spoken ? colors.primary : colors.tertiary,
+              Row(
+                children: [
+                  ExcludeSemantics(
+                    child: Ink(
+                      width: 36,
+                      height: 36,
+                      decoration: ShapeDecoration(
+                        color: accent.container,
+                        shape: spoken
+                            ? SadaShapes.expressiveSurface
+                            : SadaShapes.large,
+                      ),
+                      child: Icon(
+                        spoken ? Icons.graphic_eq : Icons.school_outlined,
+                        color: accent.onContainer,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: Space.sm),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(title, style: context.text.titleMedium),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: Space.sm),
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(title, style: context.text.titleMedium),
-                ),
+              const SizedBox(height: Space.xs),
+              Wrap(
+                spacing: Space.xs,
+                children: [
+                  choice(null, context.l.anyLanguage),
+                  for (final (index, option) in options.indexed)
+                    if (index < _visibleOptions || option.code == selection)
+                      choice(option.code, option.label),
+                  if (options.length > _visibleOptions)
+                    TextButton.icon(
+                      onPressed: () => setState(() => _picking = role),
+                      icon: const Icon(Icons.search),
+                      label: Text(context.l.searchLanguages),
+                    ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: Space.xs),
-          Wrap(
-            spacing: Space.xs,
-            children: [
-              choice(null, context.l.anyLanguage),
-              for (final (index, option) in options.indexed)
-                if (index < _visibleOptions || option.code == selection)
-                  choice(option.code, option.label),
-              if (options.length > _visibleOptions)
-                TextButton.icon(
-                  onPressed: () => setState(() => _picking = role),
-                  icon: const Icon(Icons.search),
-                  label: Text(context.l.searchLanguages),
-                ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

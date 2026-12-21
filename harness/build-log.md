@@ -1009,3 +1009,8 @@ Matched both owner-profile references: identity with saved country and language 
 
 - Remove the full-width FAB shelf. Keep clearance at the end of the scroll, so the final room action can move above the FAB. Float on the logical leading side opposite Join on compact native layouts. The Ocean FAB uses an asymmetric rest shape, a fixed-size press morph and softer elevation; Reduce Motion keeps the rest shape.
 - Flutter 3.50.3: 47 focused widget tests plus an Android-style offline capture passed. The checks include full-height feed geometry, trailing Join hit tests, access to the final room, RTL mirroring, reduced-motion shape, keyboard dismissal, signed-in fixture room setup and iOS fallback mini-player separation. No new APK or device run.
+
+## 2026-12-21 · Expressive People filters
+
+- Group spoken and learning language choices in Ocean and Lavender surfaces, retain Ocean selected-state checks, tighten the header, and pair a quiet Reset with a clear Apply action. The compact modal covers tab navigation; draft, reset, search and Apply behavior are unchanged.
+- Flutter 3.50.3: 28 focused People tests passed, plus one Android-style Flutter demo capture. Coverage includes modal ownership, dismissal without commit, applying both filters together, short Arabic RTL at 200% text, and signed-in API fixtures. Analyzer, changed-file formatting, source boundaries and diff check passed. No native device or APK rebuild.

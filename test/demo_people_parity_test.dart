@@ -10,6 +10,9 @@ import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_greeting_we
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/demo_member_screen.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/public_profile_presentation.dart';
+import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/preferences_provider.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 Future<void> _openPeople(WidgetTester tester) async {
   tester.view.physicalSize = const Size(390, 844);
@@ -35,6 +38,99 @@ Future<void> _openPeople(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'People filters cover the tabs and apply both tones as one draft',
+    (tester) async {
+      await _openPeople(tester);
+      final trigger = find.byKey(const ValueKey('people-filter-trigger'));
+      final tabs = find.byType(NavigationBar);
+      final tabBottom = tester.getRect(tabs).bottom;
+      final sheet = find.byType(MemberDirectoryFilterSheet);
+      final spoken = find.byKey(const ValueKey('people-filter-group-spoken'));
+      final learning = find.byKey(
+        const ValueKey('people-filter-group-learning'),
+      );
+      final apply = find.text('Apply filters');
+      final nativeFrench = find.byKey(
+        const ValueKey('people-filter-spoken-fr'),
+      );
+      final learningEnglish = find.byKey(
+        const ValueKey('people-filter-learning-en'),
+      );
+
+      Future<void> openSheet() async {
+        await tester.tap(trigger);
+        await tester.pumpAndSettle();
+        expect(sheet, findsOneWidget);
+      }
+
+      await openSheet();
+      expect(tester.getRect(sheet).bottom, tabBottom);
+      expect(find.text('Rooms').hitTestable(), findsNothing);
+      expect(
+        tester.widget<Material>(spoken).color,
+        isNot(tester.widget<Material>(learning).color),
+      );
+      await tester.tap(nativeFrench);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(nativeFrench).selected, isTrue);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+
+      await openSheet();
+      expect(tester.widget<ChoiceChip>(nativeFrench).selected, isFalse);
+      await tester.tap(nativeFrench);
+      await tester.tap(learningEnglish);
+      await tester.pumpAndSettle();
+      await tester.tap(apply);
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(find.text('Chadia'), findsOneWidget);
+      expect(find.text('Adam'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'People filter controls stay reachable in short Arabic large text',
+    (tester) async {
+      await _openPeople(tester);
+      addTearDown(
+        tester.binding.platformDispatcher.clearTextScaleFactorTestValue,
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(SadaApp)),
+      );
+      container.read(localeProvider.notifier).select(const Locale('ar'));
+      tester.view.physicalSize = const Size(320, 480);
+      tester.binding.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('people-filter-trigger')));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(MemberDirectoryFilterSheet);
+      final context = tester.element(sheet);
+      expect(Directionality.of(context), TextDirection.rtl);
+      final apply = find.text(AppLocalizations.of(context)!.applyPeopleFilters);
+      expect(apply.hitTestable(), findsOneWidget);
+      final learningEnglish = find.byKey(
+        const ValueKey('people-filter-learning-en'),
+      );
+      await tester.ensureVisible(learningEnglish);
+      await tester.pumpAndSettle();
+      await tester.tap(learningEnglish);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(learningEnglish).selected, isTrue);
+      await tester.tap(apply);
+      await tester.pumpAndSettle();
+      expect(sheet, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
   testWidgets('demo uses the full shared profile and keeps actions local', (
     tester,
   ) async {
