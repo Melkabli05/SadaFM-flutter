@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/widgets/alert_actions_menu.dart';
 
 class LiveAlertRow extends ConsumerStatefulWidget {
   const LiveAlertRow({
@@ -293,60 +294,68 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                         ),
                       ),
                     ),
-                  MenuAnchor(
+                  AlertActionsMenu(
+                    icon: Icons.more_horiz,
+                    enabled: !widget.busy,
                     onOpen: () => setState(() => _menuOpen = true),
                     onClose: () => setState(() => _menuOpen = false),
-                    builder: (context, controller, child) => IconButton(
-                      tooltip: context.l.moreActions,
-                      onPressed: widget.busy
-                          ? null
-                          : () {
-                              if (controller.isOpen) {
-                                controller.close();
-                              } else {
-                                controller.open();
-                              }
-                            },
-                      icon: const Icon(Icons.more_horiz),
-                    ),
-                    menuChildren: [
+                    items: [
                       if (!item.read)
-                        MenuItemButton(
+                        alertMenuAction(
+                          context,
+                          icon: Icons.done,
+                          label: context.l.markOneRead,
                           onPressed: widget.onMarkRead,
-                          child: Text(context.l.markOneRead),
                         ),
                       if (canOpenProfile && widget.onMessage != null)
-                        MenuItemButton(
+                        alertMenuAction(
+                          context,
+                          icon: Icons.chat_bubble_outline,
+                          label: context.l.message,
                           onPressed: widget.messageBusy
                               ? null
                               : widget.onMessage,
-                          leadingIcon: const Icon(Icons.chat_bubble_outline),
-                          child: Text(context.l.message),
                         ),
                       if (canOpenProfile)
-                        MenuItemButton(
+                        alertMenuAction(
+                          context,
+                          icon: Icons.person_outline,
+                          label: context.l.profile,
                           onPressed: widget.onOpenProfile,
-                          child: Text(context.l.profile),
                         ),
                       if (known?.following == true)
-                        MenuItemButton(
+                        alertMenuAction(
+                          context,
+                          icon: Icons.person_remove_outlined,
+                          label: context.l.unfollow,
                           onPressed: widget.relationshipBusy
                               ? null
                               : widget.onUnfollow,
-                          child: Text(context.l.unfollow),
                         ),
                       if (muted != null)
-                        MenuItemButton(
+                        alertMenuAction(
+                          context,
+                          icon: muted
+                              ? Icons.notifications_active_outlined
+                              : Icons.notifications_off_outlined,
+                          label: muted
+                              ? context.l.alertUnmute
+                              : context.l.alertMute,
                           onPressed: widget.relationshipBusy
                               ? null
                               : () => widget.onToggleLiveAlerts(muted),
-                          child: Text(
-                            muted ? context.l.alertUnmute : context.l.alertMute,
-                          ),
                         ),
-                      MenuItemButton(
+                      if (!item.read ||
+                          canOpenProfile ||
+                          known?.following == true ||
+                          muted != null)
+                        const SizedBox(height: Space.xs),
+                      alertMenuAction(
+                        context,
+                        icon: Icons.delete_outline,
+                        label: context.l.remove,
                         onPressed: widget.onRemove,
-                        child: Text(context.l.remove),
+                        destructive: true,
                       ),
                     ],
                   ),

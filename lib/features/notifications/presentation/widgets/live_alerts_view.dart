@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
+import 'package:sadafm_mobile/features/notifications/presentation/widgets/alert_actions_menu.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/live_alert_row.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/alerts_inbox.dart';
 
@@ -99,33 +100,39 @@ class LiveAlertsView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l.alerts),
+        actionsPadding: const EdgeInsetsDirectional.only(end: Space.md),
         actions: [
-          PopupMenuButton<String>(
-            tooltip: context.l.moreActions,
+          AlertActionsMenu(
+            icon: Icons.more_vert,
             enabled: !busy,
-            onSelected: (action) {
-              if (action == 'read') onMarkAllRead?.call();
-              if (action == 'settings') onOpenSettings();
-              if (action == 'clear') onClearHistory();
-            },
-            itemBuilder: (context) => [
+            items: [
               if ((unreadCount ?? 0) > 0 && onMarkAllRead != null)
-                PopupMenuItem(value: 'read', child: Text(context.l.markRead)),
-              PopupMenuItem(
-                value: 'settings',
-                child: Text(context.l.notificationSettings),
-              ),
-              if (canClear)
-                PopupMenuItem(
-                  value: 'clear',
-                  child: Text(
-                    filter == NotificationFilter.all
-                        ? context.l.clearHistory
-                        : context.l.alertClearCategory(
-                            alertFilterLabel(context, filter),
-                          ),
-                  ),
+                alertMenuAction(
+                  context,
+                  icon: Icons.done_all,
+                  label: context.l.markRead,
+                  onPressed: onMarkAllRead,
                 ),
+              alertMenuAction(
+                context,
+                icon: Icons.settings_outlined,
+                label: context.l.notificationSettings,
+                onPressed: onOpenSettings,
+              ),
+              if (canClear) ...[
+                const SizedBox(height: Space.xs),
+                alertMenuAction(
+                  context,
+                  icon: Icons.delete_sweep_outlined,
+                  label: filter == NotificationFilter.all
+                      ? context.l.clearHistory
+                      : context.l.alertClearCategory(
+                          alertFilterLabel(context, filter),
+                        ),
+                  onPressed: onClearHistory,
+                  destructive: true,
+                ),
+              ],
             ],
           ),
         ],

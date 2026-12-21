@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -284,7 +285,7 @@ void main() {
     expect(find.text(labels.noMatchingLoadedAlerts), findsOneWidget);
     final more = find.descendant(
       of: find.byType(AppBar),
-      matching: find.byTooltip(labels.moreActions),
+      matching: find.widgetWithIcon(IconButton, Icons.more_vert),
     );
     Future<void> openClear() async {
       await tester.tap(more);
@@ -919,6 +920,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ExpansionTile), findsOneWidget);
       expect(find.text('متابعة بالمقابل'), findsNothing);
+      final row = find.byKey(const ValueKey('social'));
+      final labels = tester.element(row).l;
+      final more = find.descendant(
+        of: row,
+        matching: find.widgetWithIcon(IconButton, Icons.more_horiz),
+      );
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      final remove = find.widgetWithText(MenuItemButton, labels.remove);
+      expect(remove, findsOneWidget);
+      expect(
+        find.widgetWithText(MenuItemButton, labels.markOneRead),
+        findsOneWidget,
+      );
+      final removeBounds = tester.getRect(remove);
+      expect(removeBounds.left, greaterThanOrEqualTo(Space.md));
+      expect(removeBounds.right, lessThanOrEqualTo(320 - Space.md));
+      expect(removeBounds.height, greaterThanOrEqualTo(Space.xxxxl));
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(remove, findsNothing);
+      expect(tester.widget<IconButton>(more).focusNode!.hasFocus, isTrue);
       await tester.tap(find.byType(ExpansionTile).first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

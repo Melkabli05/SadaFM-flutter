@@ -1090,3 +1090,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Confirmed Join and Return states get the expressive Ocean surface and press shape. Ended rooms and normal alerts retain the quieter connected list; unread state retains text weight, the marker and semantics. Actions align beneath their alert with a compact text treatment for Open room.
 - Flutter: 20 focused Alerts and Chat swipe tests passed, plus the demo capture. The tests exercise promotion/demotion of room states, Arabic RTL with large text, and unchanged remove behavior. No physical-device check.
+
+## 2026-12-21 · Expressive Alerts menus
+
+- Individual alerts and the inbox header share an anchored, rounded menu. Labelled icons keep actions scannable, with Remove and Clear separated on an error-toned surface. Menus use native focus and dismissal with motion gated by Reduce Motion.
+- All 17 focused Alerts widget tests passed. The Arabic 320 dp large-text check verifies menu bounds, Escape dismissal and focus return. Captured both menus in the Flutter demo; no physical-device or staging check.
