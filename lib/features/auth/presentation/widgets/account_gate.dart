@@ -77,6 +77,50 @@ class _SignedOutPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final tone = SadaAccent.ocean.colors(colors);
+    final viewport = MediaQuery.sizeOf(context);
+    final sideBySide =
+        viewport.width >= SadaBreakpoints.extraCompact &&
+        !SadaLayout.stacksForLargeText(context, at: 16);
+    final leadWithPreview = configured && sideBySide && viewport.height >= 640;
+    final signIn = FilledButton(
+      key: const ValueKey('account-entry-sign-in'),
+      style:
+          FilledButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            tapTargetSize: MaterialTapTargetSize.padded,
+            animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+          ).copyWith(
+            shape: SadaShapes.press(
+              context,
+              rest: sideBySide
+                  ? SadaShapes.actionGroupStart
+                  : SadaShapes.connectedTop,
+            ),
+          ),
+      onPressed: loading ? null : onSignIn,
+      child: Text(context.l.signIn, textAlign: TextAlign.center),
+    );
+    final create = OutlinedButton(
+      key: const ValueKey('account-entry-create'),
+      style:
+          OutlinedButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            tapTargetSize: MaterialTapTargetSize.padded,
+            animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+            backgroundColor: colors.surfaceContainerLowest,
+            foregroundColor: tone.onContainer,
+            side: BorderSide.none,
+          ).copyWith(
+            shape: SadaShapes.press(
+              context,
+              rest: sideBySide
+                  ? SadaShapes.actionGroupEnd
+                  : SadaShapes.connectedBottom,
+            ),
+          ),
+      onPressed: loading ? null : onCreateAccount,
+      child: Text(context.l.authCreateAccount, textAlign: TextAlign.center),
+    );
     return Scaffold(
       body: SafeArea(
         child: Align(
@@ -115,9 +159,15 @@ class _SignedOutPage extends StatelessWidget {
                           header: true,
                           child: Text(
                             context.l.signInTitle,
-                            style: context.text.onboardingHeadline?.copyWith(
-                              color: tone.onContainer,
-                            ),
+                            style:
+                                (sideBySide
+                                        ? context.text.headlineMedium
+                                        : context.text.headlineSmall)
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.16,
+                                      color: tone.onContainer,
+                                    ),
                           ),
                         ),
                         const SizedBox(height: Space.xs),
@@ -127,32 +177,31 @@ class _SignedOutPage extends StatelessWidget {
                             color: tone.onContainer,
                           ),
                         ),
-                        const SizedBox(height: Space.lg),
+                        if (leadWithPreview) ...[
+                          const SizedBox(height: Space.md),
+                          const _WelcomeRoomPreview(),
+                        ],
+                        const SizedBox(height: Space.md),
                         if (!configured)
                           SadaStatusCue(
                             icon: Icons.info_outline,
                             label: context.l.setupPending,
                           )
                         else ...[
-                          FilledButton(
-                            key: const ValueKey('account-entry-sign-in'),
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(48, 48),
-                            ).copyWith(shape: SadaShapes.press(context)),
-                            onPressed: loading ? null : onSignIn,
-                            child: Text(context.l.signIn),
-                          ),
-                          const SizedBox(height: Space.sm),
-                          OutlinedButton(
-                            key: const ValueKey('account-entry-create'),
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(48, 48),
-                              foregroundColor: tone.onContainer,
-                              side: BorderSide(color: tone.ink),
-                            ).copyWith(shape: SadaShapes.press(context)),
-                            onPressed: loading ? null : onCreateAccount,
-                            child: Text(context.l.authCreateAccount),
-                          ),
+                          if (sideBySide)
+                            Row(
+                              spacing: Space.xxs,
+                              children: [
+                                Expanded(child: signIn),
+                                Expanded(child: create),
+                              ],
+                            )
+                          else
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: Space.xxs,
+                              children: [signIn, create],
+                            ),
                           if (loading)
                             Padding(
                               padding: const EdgeInsets.only(top: Space.md),
@@ -176,7 +225,7 @@ class _SignedOutPage extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (configured) ...[
+                if (configured && !leadWithPreview) ...[
                   const SizedBox(height: Space.sm),
                   const _WelcomeRoomPreview(),
                 ],
@@ -215,7 +264,7 @@ class _WelcomeRoomPreview extends StatelessWidget {
     return Material(
       key: const ValueKey('welcome-room-preview'),
       color: tone.container,
-      shape: SadaShapes.connectedBottom,
+      shape: SadaShapes.expressiveSurface,
       child: Padding(
         padding: const EdgeInsets.all(Space.lg),
         child: Column(
@@ -251,30 +300,37 @@ class _WelcomeRoomPreview extends StatelessWidget {
                 ),
               ],
             ),
-            Row(
-              spacing: Space.sm,
-              children: const [
-                PersonAvatar(
-                  'Nora',
-                  radius: 20,
-                  imageUrl: 'asset:assets/avatars/nora.jpg',
+            Center(
+              child: ExcludeSemantics(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: Space.sm,
+                  children: [
+                    _PreviewPortrait(
+                      asset: 'assets/avatars/jilali.jpg',
+                      size: 42,
+                      shape: MaterialShapeBorder(shape: MaterialShapes.arch),
+                    ),
+                    _PreviewPortrait(
+                      asset: 'assets/avatars/nora.jpg',
+                      size: 58,
+                      shape: MaterialShapeBorder(
+                        shape: MaterialShapes.cookie6Sided,
+                      ),
+                    ),
+                    _PreviewPortrait(
+                      asset: 'assets/avatars/chadia.jpg',
+                      size: 46,
+                      shape: MaterialShapeBorder(shape: MaterialShapes.puffy),
+                    ),
+                  ],
                 ),
-                PersonAvatar(
-                  'Jilali',
-                  radius: 18,
-                  imageUrl: 'asset:assets/avatars/jilali.jpg',
-                ),
-                PersonAvatar(
-                  'Chadia',
-                  radius: 18,
-                  imageUrl: 'asset:assets/avatars/chadia.jpg',
-                ),
-              ],
+              ),
             ),
             DecoratedBox(
               decoration: ShapeDecoration(
                 color: colors.surfaceContainerLowest,
-                shape: SadaShapes.actionGroupStart,
+                shape: SadaShapes.connectedBottom,
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -306,4 +362,27 @@ class _WelcomeRoomPreview extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PreviewPortrait extends StatelessWidget {
+  const _PreviewPortrait({
+    required this.asset,
+    required this.size,
+    required this.shape,
+  });
+
+  final String asset;
+  final double size;
+  final ShapeBorder shape;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: Material(
+      color: context.colors.surfaceContainerLowest,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: Image.asset(asset, fit: BoxFit.cover, excludeFromSemantics: true),
+    ),
+  );
 }

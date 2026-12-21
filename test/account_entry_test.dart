@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/app/app.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 
@@ -116,6 +117,48 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('connected actions sit below the preview on a regular phone', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final login = _RecordingLogin();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          configurationProvider.overrideWithValue(login.config),
+          nativeAuthProvider.overrideWithValue(login),
+        ],
+        child: const SadaApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final preview = find.byKey(const ValueKey('welcome-room-preview'));
+    final signIn = find.byKey(const ValueKey('account-entry-sign-in'));
+    final create = find.byKey(const ValueKey('account-entry-create'));
+    expect(
+      tester.getBottomLeft(preview).dy,
+      lessThan(tester.getTopLeft(signIn).dy),
+    );
+    expect(tester.getCenter(signIn).dy, tester.getCenter(create).dy);
+    expect(tester.getSize(signIn).height, greaterThanOrEqualTo(48));
+    final shape = tester.widget<FilledButton>(signIn).style!.shape!;
+    expect(shape.resolve({}), SadaShapes.actionGroupStart);
+    expect(shape.resolve({WidgetState.pressed}), SadaShapes.medium);
+    expect(
+      find.descendant(
+        of: preview,
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Material && widget.shape is MaterialShapeBorder,
+        ),
+      ),
+      findsNWidgets(3),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'sign-in and signup are visible at 320dp and handle an interrupted attempt',
