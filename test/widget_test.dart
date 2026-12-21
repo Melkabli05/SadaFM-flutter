@@ -49,6 +49,39 @@ void main() {
     }
   });
 
+  testWidgets('long press in Chats opens the same local menu as More actions', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
+    await tester.pumpAndSettle();
+    final row = find.byKey(const ValueKey('preview-chat-row-chadia'));
+    final name = find.descendant(of: row, matching: find.text('Chadia'));
+    await tester.longPress(name);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, 'Mute'), findsOneWidget);
+    expect(find.widgetWithText(MenuItemButton, 'Archive'), findsOneWidget);
+    expect(find.byKey(const ValueKey('chat-inbox-search')), findsOneWidget);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Mute'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(of: row, matching: find.byTooltip('More actions')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(MenuItemButton, 'Unmute'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    await tester.tap(name);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('chat-inbox-search')), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('demo uses one compose action and keeps unread count in dock', (
     tester,
   ) async {

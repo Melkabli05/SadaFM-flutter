@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
+import 'package:sadafm_mobile/features/chats/models/chat_state.dart';
+import 'package:sadafm_mobile/features/people/models/person.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_recipient_row.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/design_system/swipe_action_reveal.dart';
@@ -261,87 +264,86 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                   ],
                 ],
             ] else
-              for (final p in matches)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.xs),
-                  child: SwipeActionReveal(
-                    key: ValueKey('preview-chat-swipe-${p.id}'),
-                    enabled: filter != 3 && !s.requests.contains(p.id),
-                    side: openSwipeId == p.id ? openSwipeSide : null,
-                    onSideChanged: (side) => setState(() {
-                      openSwipeId = side == null ? null : p.id;
-                      openSwipeSide = side;
-                    }),
-                    leadingActions: [
-                      if (!s.archived.contains(p.id))
-                        (
-                          label: s.pinned.contains(p.id)
-                              ? context.l.dmUnpin
-                              : context.l.dmPin,
-                          icon: s.pinned.contains(p.id)
-                              ? Icons.push_pin_outlined
-                              : Icons.push_pin,
-                          onPressed: () {
-                            setState(() {
-                              openSwipeId = null;
-                              openSwipeSide = null;
-                            });
-                            ref.read(chatProvider.notifier).togglePin(p.id);
-                          },
-                        ),
-                    ],
-                    actions: [
-                      (
-                        label: s.muted.contains(p.id)
-                            ? context.l.unmute
-                            : context.l.mute,
-                        icon: s.muted.contains(p.id)
-                            ? Icons.notifications_active_outlined
-                            : Icons.notifications_off_outlined,
-                        onPressed: () {
-                          setState(() {
-                            openSwipeId = null;
-                            openSwipeSide = null;
-                          });
-                          ref.read(chatProvider.notifier).toggleMute(p.id);
-                        },
-                      ),
-                      (
-                        label: s.archived.contains(p.id)
-                            ? context.l.dmUnarchive
-                            : context.l.dmArchive,
-                        icon: s.archived.contains(p.id)
-                            ? Icons.unarchive_outlined
-                            : Icons.archive_outlined,
-                        onPressed: () {
-                          setState(() {
-                            openSwipeId = null;
-                            openSwipeSide = null;
-                          });
-                          ref.read(chatProvider.notifier).toggleArchive(p.id);
-                        },
-                      ),
-                    ],
-                    child: ChatInboxRow(
-                      name: p.name,
-                      avatarUrl: demoAvatarFor(p.name),
-                      preview: _previewFor(
-                        context,
-                        p.id,
-                        s.messages[p.id],
-                        drafts[p.id],
-                      ),
-                      unread: s.unread.contains(p.id),
-                      unreadCount: s.unreadCountFor(p.id),
-                      pinned: s.pinned.contains(p.id),
-                      request: filter == 2 && !showArchived,
-                      muted: s.muted.contains(p.id),
-                      time: s.messages[p.id]?.lastOrNull?.createdAt,
-                      onTap: () => openChat(p.id),
-                    ),
-                  ),
+              for (final person in matches)
+                _chatRow(
+                  context,
+                  person,
+                  s,
+                  drafts[person.id],
+                  () => openChat(person.id),
                 ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _chatRow(
+    BuildContext context,
+    Person person,
+    ChatState state,
+    PreviewChatDraft? draft,
+    VoidCallback open,
+  ) {
+    final id = person.id;
+    final pinned = state.pinned.contains(id);
+    final muted = state.muted.contains(id);
+    final archived = state.archived.contains(id);
+    final acceptsActions = !state.requests.contains(id);
+
+    void reveal(SwipeRevealSide? side) {
+      if (side == null && openSwipeId != id) return;
+      setState(() {
+        openSwipeId = side == null ? null : id;
+        openSwipeSide = side;
+      });
+    }
+
+    final pinActions = [
+      if (!archived)
+        SadaMenuAction(
+          label: pinned ? context.l.dmUnpin : context.l.dmPin,
+          icon: pinned ? Icons.push_pin_outlined : Icons.push_pin,
+          onPressed: () => ref.read(chatProvider.notifier).togglePin(id),
+        ),
+    ];
+    final actions = [
+      SadaMenuAction(
+        label: muted ? context.l.unmute : context.l.mute,
+        icon: muted
+            ? Icons.notifications_active_outlined
+            : Icons.notifications_off_outlined,
+        onPressed: () => ref.read(chatProvider.notifier).toggleMute(id),
+      ),
+      SadaMenuAction(
+        label: archived ? context.l.dmUnarchive : context.l.dmArchive,
+        icon: archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+        onPressed: () => ref.read(chatProvider.notifier).toggleArchive(id),
+      ),
+    ];
+    return Padding(
+      key: ValueKey('preview-chat-row-$id'),
+      padding: const EdgeInsets.only(bottom: Space.xs),
+      child: SwipeActionReveal(
+        key: ValueKey('preview-chat-swipe-$id'),
+        enabled: acceptsActions,
+        side: openSwipeId == id ? openSwipeSide : null,
+        onSideChanged: reveal,
+        leadingActions: chatSwipeActions(pinActions),
+        actions: chatSwipeActions(actions),
+        child: ChatInboxRow(
+          name: person.name,
+          avatarUrl: demoAvatarFor(person.name),
+          preview: _previewFor(context, id, state.messages[id], draft),
+          unread: state.unread.contains(id),
+          unreadCount: state.unreadCountFor(id),
+          pinned: pinned,
+          request: filter == 2 && !showArchived,
+          muted: muted,
+          time: state.messages[id]?.lastOrNull?.createdAt,
+          menuItems: acceptsActions ? [...pinActions, ...actions] : const [],
+          onMenuOpen: () => reveal(null),
+          onTap: open,
         ),
       ),
     );

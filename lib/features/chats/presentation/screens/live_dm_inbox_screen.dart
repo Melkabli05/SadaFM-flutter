@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:sadafm_mobile/design_system/context_menu.dart';
+
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_row.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_controls.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_recipient_row.dart';
@@ -25,7 +27,7 @@ class LiveDmInboxScreen extends ConsumerStatefulWidget {
   ConsumerState<LiveDmInboxScreen> createState() => _InboxState();
 }
 
-enum _InboxAction { pin, mute, archive }
+enum _InboxAction { mute, archive }
 
 class _InboxState extends ConsumerState<LiveDmInboxScreen> {
   DmInboxTab _tab = DmInboxTab.primary;
@@ -140,6 +142,28 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
       );
     }
 
+    final pinActions = [
+      if (canPin)
+        SadaMenuAction(
+          label: pinLabel,
+          icon: pinned ? Icons.push_pin_outlined : Icons.push_pin,
+          onPressed: togglePin,
+        ),
+    ];
+    final conversationActions = [
+      SadaMenuAction(
+        label: muteLabel,
+        icon: chat.muted
+            ? Icons.notifications_active_outlined
+            : Icons.notifications_off_outlined,
+        onPressed: () => _updateConversation(chat, _InboxAction.mute),
+      ),
+      SadaMenuAction(
+        label: archiveLabel,
+        icon: chat.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
+        onPressed: () => _updateConversation(chat, _InboxAction.archive),
+      ),
+    ];
     final row = ChatInboxRow(
       name: peer?.name ?? context.l.dmUnknownPeer,
       avatarUrl: peer?.avatar,
@@ -155,25 +179,9 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
       muted: chat.muted,
       pinned: pinned,
       time: chat.lastMessageAt,
-      actions: PopupMenuButton<_InboxAction>(
-        tooltip: context.l.moreActions,
-        icon: const Icon(Icons.more_horiz),
-        enabled: !busy,
-        onOpened: () => reveal(null),
-        onSelected: (action) {
-          if (action == _InboxAction.pin) {
-            togglePin();
-          } else {
-            _updateConversation(chat, action);
-          }
-        },
-        itemBuilder: (_) => [
-          if (canPin)
-            PopupMenuItem(value: _InboxAction.pin, child: Text(pinLabel)),
-          PopupMenuItem(value: _InboxAction.mute, child: Text(muteLabel)),
-          PopupMenuItem(value: _InboxAction.archive, child: Text(archiveLabel)),
-        ],
-      ),
+      menuItems: [...pinActions, ...conversationActions],
+      menuEnabled: !busy,
+      onMenuOpen: () => reveal(null),
       onTap: () {
         if (revealed) {
           reveal(null);
@@ -189,32 +197,9 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
           ? SwipeActionReveal(
               side: revealed ? _revealed?.side : null,
               onSideChanged: reveal,
-              leadingActions: [
-                if (canPin)
-                  (
-                    label: pinLabel,
-                    icon: pinned ? Icons.push_pin : Icons.push_pin_outlined,
-                    onPressed: togglePin,
-                  ),
-              ],
+              leadingActions: chatSwipeActions(pinActions),
               enabled: !busy,
-              actions: [
-                (
-                  label: muteLabel,
-                  icon: chat.muted
-                      ? Icons.notifications_active_outlined
-                      : Icons.notifications_off_outlined,
-                  onPressed: () => _updateConversation(chat, _InboxAction.mute),
-                ),
-                (
-                  label: archiveLabel,
-                  icon: chat.archived
-                      ? Icons.unarchive_outlined
-                      : Icons.archive_outlined,
-                  onPressed: () =>
-                      _updateConversation(chat, _InboxAction.archive),
-                ),
-              ],
+              actions: chatSwipeActions(conversationActions),
               child: row,
             )
           : row,

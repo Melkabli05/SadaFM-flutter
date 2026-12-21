@@ -211,7 +211,14 @@ void main() {
       await pumpInbox();
       final initialRequests = requests;
       expect(position('chat'), lessThan(position('chat-2')));
-      await pin('chat-3', 'Pin chat');
+      await tester.longPress(
+        find.descendant(of: row('chat-3'), matching: find.text('Third')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(MenuItemButton, 'Pin chat'), findsOneWidget);
+      expect(requests, initialRequests);
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Pin chat'));
+      await tester.pumpAndSettle();
       expect(position('chat-3'), lessThan(position('chat')));
       await pin('chat-2', 'Pin chat');
       expect(position('chat-2'), lessThan(position('chat-3')));

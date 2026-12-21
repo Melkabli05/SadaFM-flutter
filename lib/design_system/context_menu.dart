@@ -10,6 +10,7 @@ class SadaContextMenu extends StatefulWidget {
     required this.items,
     this.icon = Icons.more_horiz,
     this.tooltip,
+    this.controller,
     this.enabled = true,
     this.onOpen,
     this.onClose,
@@ -19,6 +20,7 @@ class SadaContextMenu extends StatefulWidget {
   final List<SadaMenuAction> items;
   final IconData icon;
   final String? tooltip;
+  final MenuController? controller;
   final bool enabled;
   final VoidCallback? onOpen, onClose;
 
@@ -45,6 +47,7 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
     final common = widget.items.where((item) => !item.destructive).toList();
     final destructive = widget.items.where((item) => item.destructive);
     return MenuAnchor(
+      controller: widget.controller,
       childFocusNode: _buttonFocus,
       useRootOverlay: true,
       crossAxisUnconstrained: false,

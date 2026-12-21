@@ -1135,3 +1135,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Share one expressive recipient search across demo and signed-in entry points, with a focused Ocean outline, visible clear action and unchanged 50-character limit. Connect recent rows on a restrained Ocean surface while keeping people and search matches neutral. The signed-in sheet uses the shared shape and respects Reduce Motion.
 - Three focused widget tests passed, plus Flutter demo captures for recent and filtered states. Coverage includes clearing search, restoring the inbox query, using loaded peers, and Arabic with a landscape keyboard.
+
+## 2026-12-21 · Conversation long-press menu
+
+- Long-press a conversation row or tap its overflow to open the same shared expressive menu. Pin, mute and archive keep existing eligibility and use the same callbacks as swipe. Tapping a row still opens the conversation; opening the menu sends no request.
+- Nine focused widget tests passed, plus the actual Flutter demo capture. Covered long press and overflow, no write from opening, account-scoped pins, normal tap, swipe, reduced motion and narrow Arabic text.
