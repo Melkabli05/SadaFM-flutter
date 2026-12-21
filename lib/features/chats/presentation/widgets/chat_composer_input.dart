@@ -39,6 +39,17 @@ class ChatComposerInput extends StatelessWidget {
                 key: const ValueKey('dm-send'),
                 icon: sendIcon,
                 label: Text(retry ? context.l.tryAgain : sendLabel!),
+                style: ButtonStyle(
+                  animationDuration: SadaMotion.duration(
+                    context,
+                    SadaMotion.fast,
+                  ),
+                  shape: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.pressed)
+                        ? SadaShapes.medium
+                        : SadaShapes.pill,
+                  ),
+                ),
                 onPressed: onSend,
               )
             : IconButton.filled(

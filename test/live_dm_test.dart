@@ -100,6 +100,7 @@ Widget _app(
   Widget screen, {
   Locale locale = const Locale('en'),
   double scale = 1,
+  bool reduceMotion = false,
   LiveVoice? voice,
   _PinSession? session,
 }) => ProviderScope(
@@ -117,8 +118,10 @@ Widget _app(
     supportedLocales: AppLocalizations.supportedLocales,
     theme: ThemeData.dark(useMaterial3: true),
     builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(scale)),
+      data: MediaQuery.of(context).copyWith(
+        textScaler: TextScaler.linear(scale),
+        disableAnimations: reduceMotion,
+      ),
       child: child!,
     ),
     home: screen,
@@ -681,6 +684,12 @@ void main() {
       final send = find.byKey(const ValueKey('dm-send'));
       final start = find.byKey(const ValueKey('dm-starter-0'));
       expect(find.text('Say hi to Camille'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('dm-greeting-entry-motion')),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.translate), findsOneWidget);
+      expect(find.byIcon(Icons.mail_outline), findsOneWidget);
       expect(tester.testTextInput.isVisible, isFalse);
       expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
       expect(
@@ -731,6 +740,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Send request'), findsNothing);
+      expect(find.byIcon(Icons.mail_outline), findsNothing);
+      expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
       expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
       expect(voice.roomId, 'room-one');
       final container = ProviderScope.containerOf(tester.element(composer));
@@ -775,9 +786,14 @@ void main() {
           LiveDmThreadScreen('chat', greeting: DmGreetingEntry('peer', ['ar'])),
           locale: const Locale('ar'),
           scale: 2,
+          reduceMotion: true,
         ),
       );
       await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('dm-greeting-entry-motion')),
+        findsNothing,
+      );
       final composer = find.byKey(const ValueKey('dm-composer'));
       final l = AppLocalizations.of(tester.element(composer))!;
       expect(

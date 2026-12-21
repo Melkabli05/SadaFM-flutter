@@ -472,13 +472,16 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                         child: showWelcome
                             ? DmGreetingWelcome(
                                 name: peer!.name,
-                                starters: [
-                                  if (practiceLanguage != null)
-                                    context.l.dmGreetingLanguageStarter(
-                                      languageLabel(context, practiceLanguage),
-                                    ),
-                                  context.l.dmGreetingGeneralStarter,
-                                ],
+                                languageStarter: practiceLanguage == null
+                                    ? null
+                                    : context.l.dmGreetingLanguageStarter(
+                                        languageLabel(
+                                          context,
+                                          practiceLanguage,
+                                        ),
+                                      ),
+                                generalStarter:
+                                    context.l.dmGreetingGeneralStarter,
                                 onUseStarter: (text) =>
                                     _useStarter(thread, text),
                               )
@@ -574,39 +577,31 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                         padding: const EdgeInsets.all(Space.xs),
                         child: Text(context.l.dmTyping),
                       ),
-                    if (chat?.pending == true)
+                    if (outgoingRequest)
+                      DmOutgoingRequestStatus(sent: !firstRequest)
+                    else if (chat?.pending == true && chat!.incomingRequest)
                       Padding(
                         padding: const EdgeInsets.all(Space.md),
                         child: Column(
                           children: [
-                            Semantics(
-                              liveRegion: outgoingRequest,
-                              child: Text(
-                                chat!.incomingRequest
-                                    ? context.l.requestText
-                                    : firstRequest
-                                    ? context.l.dmGreetingFirstRequest
-                                    : context.l.dmGreetingRequestSent,
-                              ),
+                            Text(context.l.requestText),
+                            Wrap(
+                              spacing: Space.sm,
+                              children: [
+                                OutlinedButton(
+                                  onPressed: thread.busy
+                                      ? null
+                                      : () => thread.decision(false),
+                                  child: Text(context.l.decline),
+                                ),
+                                FilledButton(
+                                  onPressed: thread.busy
+                                      ? null
+                                      : () => thread.decision(true),
+                                  child: Text(context.l.accept),
+                                ),
+                              ],
                             ),
-                            if (chat.incomingRequest)
-                              Wrap(
-                                spacing: Space.sm,
-                                children: [
-                                  OutlinedButton(
-                                    onPressed: thread.busy
-                                        ? null
-                                        : () => thread.decision(false),
-                                    child: Text(context.l.decline),
-                                  ),
-                                  FilledButton(
-                                    onPressed: thread.busy
-                                        ? null
-                                        : () => thread.decision(true),
-                                    child: Text(context.l.accept),
-                                  ),
-                                ],
-                              ),
                           ],
                         ),
                       ),
