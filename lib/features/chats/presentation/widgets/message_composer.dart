@@ -7,7 +7,6 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/message.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_composer_input.dart';
-import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_reaction_overlay.dart';
 
 enum _ComposerMode { text, recording, preview }
 
@@ -54,7 +53,6 @@ class _MessageComposerState extends State<MessageComposer>
   Timer? _playTimer;
 
   bool _focused = false;
-  bool _sendPressed = false;
   _ComposerMode _mode = _ComposerMode.text;
   int _elapsedSec = 0;
   int _playSec = 0;
@@ -210,7 +208,9 @@ class _MessageComposerState extends State<MessageComposer>
         ? context.l.reply
         : null;
     final bannerPreview =
-        widget.editing?.text ?? widget.correcting?.text ?? widget.replying?.text;
+        widget.editing?.text ??
+        widget.correcting?.text ??
+        widget.replying?.text;
 
     return Material(
       color: colors.surface,
@@ -229,8 +229,7 @@ class _MessageComposerState extends State<MessageComposer>
                 title: bannerTitle,
                 preview: bannerPreview,
                 correction: widget.correcting != null,
-                onCancel:
-                    (widget.editing != null || widget.correcting != null)
+                onCancel: (widget.editing != null || widget.correcting != null)
                     ? widget.onCancelMode
                     : widget.onCancelReply,
               ),
@@ -238,7 +237,7 @@ class _MessageComposerState extends State<MessageComposer>
               duration: reduceMotion
                   ? Duration.zero
                   : SadaMotion.duration(context, SadaMotion.standard),
-              curve: chatDefaultSpatialCurve,
+              curve: SadaMotion.spatialCurve,
               decoration: ShapeDecoration(
                 color: accent.container,
                 shape: const StadiumBorder(),
@@ -259,10 +258,7 @@ class _MessageComposerState extends State<MessageComposer>
                     accent,
                     reduceMotion,
                   ),
-                  _ComposerMode.preview => _buildPreviewPill(
-                    context,
-                    accent,
-                  ),
+                  _ComposerMode.preview => _buildPreviewPill(context, accent),
                 },
               ),
             ),
@@ -288,134 +284,125 @@ class _MessageComposerState extends State<MessageComposer>
 
     return LayoutBuilder(
       key: const ValueKey('composer-text'),
-      builder: (context, constraints) => ValueListenableBuilder<TextEditingValue>(
-        valueListenable: widget.draft,
-        builder: (_, value, _) {
-          final hasText = value.text.trim().isNotEmpty;
-          final length = value.text.characters.length;
-          final showCounter = length > chatTextLimit * 0.8;
-          final fieldWidth = math.max(0.0, constraints.maxWidth - 54);
-          final dropGifBelow =
-              canShowGif &&
-              _draftWrapsOnNarrow(
-                value.text,
-                fieldWidth,
-                context.text.bodyLarge,
+      builder: (context, constraints) =>
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: widget.draft,
+            builder: (_, value, _) {
+              final hasText = value.text.trim().isNotEmpty;
+              final length = value.text.characters.length;
+              final showCounter = length > chatTextLimit * 0.8;
+              final fieldWidth = math.max(0.0, constraints.maxWidth - 54);
+              final dropGifBelow =
+                  canShowGif &&
+                  _draftWrapsOnNarrow(
+                    value.text,
+                    fieldWidth,
+                    context.text.bodyLarge,
+                  );
+
+              final gifButton = TextButton(
+                onPressed: widget.onAttach,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+                  foregroundColor: accent.ink,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: Text(
+                  context.l.gif,
+                  style: context.text.labelLarge?.copyWith(
+                    color: accent.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               );
 
-          final gifButton = TextButton(
-            onPressed: widget.onAttach,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-              foregroundColor: accent.ink,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(
-              context.l.gif,
-              style: context.text.labelLarge?.copyWith(
-                color: accent.ink,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          );
-
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                spacing: 6,
+              return Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(24),
-                        border: Border.all(
-                          color: _focused
-                              ? accent.ink
-                              : colors.outlineVariant.withValues(alpha: 0.45),
-                          width: _focused ? 1.5 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    spacing: 6,
+                    children: [
+                      Expanded(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainerLowest,
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(
+                              color: _focused
+                                  ? accent.ink
+                                  : colors.outlineVariant.withValues(
+                                      alpha: 0.45,
+                                    ),
+                              width: _focused ? 1.5 : 1,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(
-                                child: TextField(
-                                  key: const ValueKey('dm-composer'),
-                                  controller: widget.draft,
-                                  focusNode: _focusNode,
-                                  minLines: 1,
-                                  maxLines: 5,
-                                  maxLength: chatTextLimit,
-                                  textCapitalization:
-                                      TextCapitalization.sentences,
-                                  textInputAction: TextInputAction.newline,
-                                  decoration: InputDecoration(
-                                    hintText: widget.correcting != null
-                                        ? context.l.dmCorrection
-                                        : widget.editing != null
-                                        ? context.l.dmEdit
-                                        : context.l.write,
-                                    counterText: '',
-                                    isDense: true,
-                                    filled: false,
-                                    border: InputBorder.none,
-                                    enabledBorder: InputBorder.none,
-                                    focusedBorder: InputBorder.none,
-                                    contentPadding: EdgeInsets.fromLTRB(
-                                      Space.md,
-                                      12,
-                                      dropGifBelow ? Space.md : Space.xs,
-                                      dropGifBelow ? 4 : 12,
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      key: const ValueKey('dm-composer'),
+                                      controller: widget.draft,
+                                      focusNode: _focusNode,
+                                      minLines: 1,
+                                      maxLines: 5,
+                                      maxLength: chatTextLimit,
+                                      textCapitalization:
+                                          TextCapitalization.sentences,
+                                      textInputAction: TextInputAction.newline,
+                                      decoration: InputDecoration(
+                                        hintText: widget.correcting != null
+                                            ? context.l.dmCorrection
+                                            : widget.editing != null
+                                            ? context.l.dmEdit
+                                            : context.l.write,
+                                        counterText: '',
+                                        isDense: true,
+                                        filled: false,
+                                        border: InputBorder.none,
+                                        enabledBorder: InputBorder.none,
+                                        focusedBorder: InputBorder.none,
+                                        contentPadding: EdgeInsets.fromLTRB(
+                                          Space.md,
+                                          12,
+                                          dropGifBelow ? Space.md : Space.xs,
+                                          dropGifBelow ? 4 : 12,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  if (canShowGif && !dropGifBelow) gifButton,
+                                ],
                               ),
-                              if (canShowGif && !dropGifBelow) gifButton,
+                              if (canShowGif && dropGifBelow)
+                                Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: gifButton,
+                                ),
                             ],
                           ),
-                          if (canShowGif && dropGifBelow)
-                            Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: gifButton,
-                            ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                  // Single round 48×48 action button that never moves.
-                  Listener(
-                    onPointerDown: (_) => setState(() => _sendPressed = true),
-                    onPointerUp: (_) {
-                      if (_sendPressed) setState(() => _sendPressed = false);
-                    },
-                    onPointerCancel: (_) {
-                      if (_sendPressed) setState(() => _sendPressed = false);
-                    },
-                    child: AnimatedScale(
-                      scale: _sendPressed && !reduceMotion ? 0.92 : 1,
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 140),
-                      curve: chatFastSpatialCurve,
-                      child: IconButton.filled(
+                      IconButton.filled(
                         key: const ValueKey('dm-send'),
                         tooltip: hasText
                             ? context.l.send
                             : context.l.dmVoiceNote,
                         style: IconButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                          shape: const CircleBorder(),
+                          minimumSize: const Size.square(Space.xxxxl),
                           backgroundColor: accent.ink,
                           foregroundColor: onInk,
-                        ),
+                          animationDuration: SadaMotion.duration(
+                            context,
+                            SadaMotion.fast,
+                          ),
+                        ).copyWith(shape: SadaShapes.press(context)),
                         icon: Icon(
                           hasText
                               ? (widget.editing != null
@@ -433,29 +420,27 @@ class _MessageComposerState extends State<MessageComposer>
                           }
                         },
                       ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
-              if (showCounter)
-                Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: Space.md, top: 2),
-                    child: Text(
-                      '$length / $chatTextLimit',
-                      style: context.text.labelSmall?.copyWith(
-                        color: length >= chatTextLimit
-                            ? colors.error
-                            : accent.onContainer,
+                  if (showCounter)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: Space.md, top: 2),
+                        child: Text(
+                          '$length / $chatTextLimit',
+                          style: context.text.labelSmall?.copyWith(
+                            color: length >= chatTextLimit
+                                ? colors.error
+                                : accent.onContainer,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
+                ],
+              );
+            },
+          ),
     );
   }
 
@@ -515,7 +500,10 @@ class _MessageComposerState extends State<MessageComposer>
                             0.45 +
                             0.55 *
                                 (0.5 +
-                                    0.5 * math.sin(_waveCtrl.value * 2 * math.pi)),
+                                    0.5 *
+                                        math.sin(
+                                          _waveCtrl.value * 2 * math.pi,
+                                        )),
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             color: accent.ink,

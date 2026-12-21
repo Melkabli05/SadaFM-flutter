@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
@@ -42,6 +44,7 @@ Map<String, dynamic> _snapshot({
   required List<Map<String, dynamic>> comments,
   required List<String> mutedUsers,
   String? topic,
+  List<Map<String, dynamic>> reactions = const [],
 }) => {
   'role': role,
   'isModerator': role == 'SPEAKER',
@@ -70,7 +73,7 @@ Map<String, dynamic> _snapshot({
       'topic': topic,
       'muted': false,
       'mutedUsers': mutedUsers,
-      'reactions': [],
+      'reactions': reactions,
     },
     'engagement': {},
   },
@@ -112,6 +115,85 @@ void main() {
       isTrue,
     );
     expect(jsonDecode(requests[3].body), {'text': 'Travel'});
+  });
+
+  testWidgets('room comment reaction waits for the server snapshot', (
+    tester,
+  ) async {
+    final writes = <http.Request>[];
+    final confirmation = Completer<http.Response>();
+    var mine = false;
+    final voice = _ConnectedVoice(
+      RoomApi(
+        ApiClient(
+          origin: Uri.https('rooms.test'),
+          accessToken: () async => 'token',
+          client: MockClient((request) async {
+            if (request.method == 'GET') {
+              return http.Response(
+                jsonEncode(
+                  _snapshot(
+                    comments: [
+                      {
+                        'id': 'comment',
+                        'authorId': 'bob',
+                        'type': 'TEXT',
+                        'content': 'Good morning',
+                      },
+                    ],
+                    mutedUsers: [],
+                    reactions: [
+                      {
+                        'commentId': 'comment',
+                        'counts': {'CLAP': mine ? 2 : 1},
+                        'mine': mine ? 'CLAP' : null,
+                      },
+                    ],
+                  ),
+                ),
+                200,
+              );
+            }
+            writes.add(request);
+            return confirmation.future;
+          }),
+        ),
+      ),
+    )..roomId = 'room';
+    addTearDown(voice.dispose);
+    await voice.refresh();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: voice,
+            builder: (_, _) => SingleChildScrollView(
+              child: LiveConversation(
+                voice: voice,
+                room: voice.joined!,
+                myId: 'host',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final chip = find.byType(SadaReactionChip);
+    expect(tester.widget<SadaReactionChip>(chip).selected, isFalse);
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    expect(writes.single.method, 'PUT');
+    expect(jsonDecode(writes.single.body), {'reaction': 'CLAP'});
+    expect(tester.widget<SadaReactionChip>(chip).selected, isFalse);
+
+    mine = true;
+    confirmation.complete(http.Response('', 204));
+    await tester.pumpAndSettle();
+    expect(tester.widget<SadaReactionChip>(chip).selected, isTrue);
+    expect(tester.widget<SadaReactionChip>(chip).count, 2);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('host manages pinned chat state with server reconciliation', (

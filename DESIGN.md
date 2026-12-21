@@ -141,7 +141,9 @@ Use one floating Material capsule for participation, reactions, activities and M
 
 ## Motion
 
-The official Expressive button variants supply their Material interaction feedback. `SadaMotion` defines one shared timing scale: instant (0 ms), fast (100 ms), standard (200 ms), emphasized (300 ms) and extended (450 ms). Local transitions use `spatialCurve` for position and size changes or `effectsCurve` for color and icon changes. Each duration passes through `SadaMotion.duration`, which respects Android's remove-animations and iOS Reduce Motion settings. Navigation, sheets and dialogs keep Flutter's native platform transitions. Material's new spring-token system is currently marked unavailable for Flutter, so the app does not copy Compose values or guess custom spring parameters. Do not animate audio, progress or game outcomes from guesses; render authoritative server state.
+The official Expressive button variants supply their Material interaction feedback. `SadaMotion` defines one shared timing scale: instant (0 ms), fast (100 ms), standard (200 ms), emphasized (300 ms) and extended (450 ms). Local transitions use `spatialCurve` for position and size changes or `effectsCurve` for color and icon changes. Each duration passes through `SadaMotion.duration`, which respects Android's remove-animations and iOS Reduce Motion settings. Navigation, sheets and dialogs keep Flutter's native platform transitions. Use the locked package’s official Expressive fast spatial spring for the selected reaction glyph, not a copied CSS overshoot. Keep route geometry on bounded curves and use zero-duration transitions when the system requests reduced motion. Do not animate audio, progress or game outcomes from guesses; render authoritative server state.
+
+Direct-message and room-comment reactions share a compact count pill. Only a change to your selected reaction animates the emoji once; history, count refreshes and removals stay still. Demo reactions remain local; signed-in reactions wait for conversation state. The demo’s anchored action menu follows logical alignment, and short/large-text windows use one scrolling surface above the keyboard. Create Room and session sheets keep the native slide with a shorter dismissal, or open and close instantly in reduced motion.
 
 Use the LiveKit participant speaking state for stage avatar rings. Fade the ring in and out at speech boundaries without shifting the avatar or running an idle loop. Mute wins over a stale speaking state. Keep the localized speaking label available on focus and use the same static ring immediately in reduced motion. The offline demo does not invent speaking activity.
 
@@ -157,7 +159,7 @@ The project uses Flutter 3.50.3 and Flutter team's `material_ui` 1.14.0, already
 | Expressive `OutlinedButton`, `ElevatedButton`, `TextButton`, `IconButton` and `FloatingActionButton` variants | Enabled in the app theme |
 | Expressive selectable icon-button states | Use native `isSelected`/`selectedIcon` where that interaction is genuinely a toggle |
 | Material shape catalog and morphable `MaterialShapeBorder` | Used for the voice mark and achievements; otherwise prefer standard shapes |
-| Material Expressive physics-based spring system | Official `Springs` tokens are available from 1.11; existing bounded transitions remain until targeted reduced-motion/device verification |
+| Material Expressive physics-based spring system | Official `Springs` tokens are used for one-shot reaction feedback; route and layout transitions remain bounded |
 | Material Expressive emphasized type | Official `Typography.material2025` enabled; existing compact semantic text roles preserved |
 | Material Expressive loading | Official `LoadingIndicator` available from 1.14; targeted adoption requires reduced-motion and layout checks |
 | Search, segmented selection, navigation, sheets, dialogs, chips, progress and forms | Use native `material_ui` widgets and standard component theming |

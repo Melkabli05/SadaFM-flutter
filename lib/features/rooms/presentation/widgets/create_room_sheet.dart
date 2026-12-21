@@ -53,6 +53,7 @@ Future<String?> showCreateRoomSheet(
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: !fullScreen,
+    sheetAnimationStyle: SadaMotion.controlSheet(context),
     backgroundColor: context.colors.surface,
     shape: fullScreen ? const RoundedRectangleBorder() : SadaShapes.sheet,
     constraints: BoxConstraints(

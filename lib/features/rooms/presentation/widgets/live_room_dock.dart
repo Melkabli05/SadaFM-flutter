@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_reaction_overlay.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 
 /// Single Ocean-toned capsule dock for mobile live voice rooms (< 768px):
@@ -127,10 +126,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
             HapticFeedback.selectionClick();
             widget.onToggleMic();
           },
-          icon: Icon(
-            isLive ? Icons.mic : Icons.mic_off_outlined,
-            size: 22,
-          ),
+          icon: Icon(isLive ? Icons.mic : Icons.mic_off_outlined, size: 22),
           style: IconButton.styleFrom(
             minimumSize: const Size(48, 48),
             shape: const CircleBorder(),
@@ -178,11 +174,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
             widget.onToggleHand();
           },
           icon: Icon(handIcon, size: 18),
-          label: Text(
-            handLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          label: Text(handLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
           style: TextButton.styleFrom(
             minimumSize: const Size(48, 48),
             padding: const EdgeInsets.symmetric(horizontal: Space.sm),
@@ -267,14 +259,18 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
               endAction = IconButton.filled(
                 key: const ValueKey('room-send-comment'),
                 tooltip: context.l.roomSendComment,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  backgroundColor: ocean.ink,
-                  foregroundColor: colors.onPrimary,
-                ),
+                style:
+                    IconButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      animationDuration: SadaMotion.duration(
+                        context,
+                        SadaMotion.fast,
+                      ),
+                      backgroundColor: ocean.ink,
+                      foregroundColor: colors.onPrimary,
+                    ).copyWith(
+                      shape: SadaShapes.press(context, rest: SadaShapes.large),
+                    ),
                 icon: const Icon(Icons.arrow_upward_rounded, size: 22),
                 onPressed: () {
                   HapticFeedback.lightImpact();
@@ -386,7 +382,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                     duration: reduceMotion
                         ? Duration.zero
                         : const Duration(milliseconds: 160),
-                    switchInCurve: chatFastSpatialCurve,
+                    switchInCurve: SadaMotion.spatialCurve,
                     child: KeyedSubtree(
                       key: ValueKey(hasText && !chatMuted ? 'send' : 'games'),
                       child: endAction,

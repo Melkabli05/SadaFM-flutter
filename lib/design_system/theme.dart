@@ -117,6 +117,19 @@ abstract final class SadaShapes {
       top: Radius.circular(SadaRadii.extraExtraLarge),
     ),
   );
+  static WidgetStateProperty<OutlinedBorder> press(
+    BuildContext context, {
+    OutlinedBorder rest = pill,
+    OutlinedBorder pressed = medium,
+  }) {
+    final reduceMotion = SadaMotion.shouldReduceMotion(context);
+    return WidgetStateProperty.resolveWith(
+      (states) => !reduceMotion && states.contains(WidgetState.pressed)
+          ? pressed
+          : rest,
+    );
+  }
+
   static final badge = MaterialShapeBorder(shape: MaterialShapes.gem);
   static final voiceGlyph = MaterialShapeBorder(shape: MaterialShapes.fan);
 }
@@ -134,6 +147,16 @@ abstract final class SadaMotion {
 
   static Duration duration(BuildContext context, Duration duration) =>
       shouldReduceMotion(context) ? Duration.zero : duration;
+
+  static AnimationStyle controlSheet(BuildContext context) =>
+      shouldReduceMotion(context)
+      ? AnimationStyle.noAnimation
+      : const AnimationStyle(
+          duration: emphasized,
+          reverseDuration: standard,
+          curve: spatialCurve,
+          reverseCurve: Curves.easeInCubic,
+        );
 
   static const spatialCurve = Curves.easeOutCubic;
   static const effectsCurve = Curves.easeInOutCubic;

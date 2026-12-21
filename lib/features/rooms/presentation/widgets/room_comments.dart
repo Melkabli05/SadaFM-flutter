@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
@@ -144,6 +145,7 @@ class _RoomCommentsState extends State<RoomComments> {
         content: message.content,
         actions: _availableActions(message),
         canReact: voice.fresh && !voice.busy && !room.chatMuted,
+        selectedReaction: _reactionFor(message.id)?['mine'] as String?,
       ),
     );
     if (!mounted) return;
@@ -880,37 +882,36 @@ class _CommentItemState extends State<_CommentItem> {
                                 ),
                                 child: Text(widget.translatedText!),
                               ),
-                            if (counts.isNotEmpty)
-                              Wrap(
+                            SadaReactionFeedback(
+                              selected: mine,
+                              builder: (context, scale) => Wrap(
                                 spacing: Space.xs,
                                 children: [
                                   for (final entry in counts.entries)
                                     if (entry.value is int &&
                                         (entry.value as int) > 0)
-                                      Semantics(
-                                        label: context.l.reactionCount(
-                                          _commentReactions[entry.key]?.$1 ??
-                                              '✨',
-                                          entry.value as int,
-                                        ),
+                                      SadaReactionChip(
+                                        key: ValueKey(entry.key),
+                                        emoji:
+                                            _commentReactions[entry.key]?.$1 ??
+                                            '✨',
+                                        count: entry.value as int,
                                         selected: mine == entry.key,
-                                        child: InputChip(
-                                          materialTapTargetSize:
-                                              MaterialTapTargetSize.padded,
-                                          selected: mine == entry.key,
-                                          label: Text(
-                                            '${_commentReactions[entry.key]?.$1 ?? '✨'} ${entry.value}',
-                                          ),
-                                          onPressed: widget.canReact
-                                              ? () =>
-                                                    widget.onReaction(entry.key)
-                                              : null,
-                                        ),
+                                        scale: scale,
+                                        onPressed: widget.canReact
+                                            ? () => widget.onReaction(entry.key)
+                                            : null,
                                       ),
+                                  if (mine != null && !counts.containsKey(mine))
+                                    ScaleTransition(
+                                      scale: scale,
+                                      child: Text(
+                                        _commentReactions[mine]?.$1 ?? '✨',
+                                      ),
+                                    ),
                                 ],
                               ),
-                            if (mine != null && !counts.containsKey(mine))
-                              Text(_commentReactions[mine]?.$1 ?? '✨'),
+                            ),
                           ],
                         ),
                       ),
@@ -1185,12 +1186,14 @@ class _CommentActionsSheet extends StatelessWidget {
     required this.content,
     required this.actions,
     required this.canReact,
+    required this.selectedReaction,
   });
 
   final String author;
   final String content;
   final List<_CommentAction> actions;
   final bool canReact;
+  final String? selectedReaction;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -1233,6 +1236,16 @@ class _CommentActionsSheet extends StatelessWidget {
                         height: 48,
                       ),
                       tooltip: _reactionLabel(context, entry.value.$2),
+                      isSelected: entry.key == selectedReaction,
+                      style: IconButton.styleFrom(
+                        animationDuration: SadaMotion.duration(
+                          context,
+                          SadaMotion.fast,
+                        ),
+                        backgroundColor: entry.key == selectedReaction
+                            ? context.colors.primaryContainer
+                            : null,
+                      ).copyWith(shape: SadaShapes.press(context)),
                       onPressed: canReact
                           ? () => Navigator.pop(
                               context,

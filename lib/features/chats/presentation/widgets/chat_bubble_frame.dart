@@ -128,7 +128,6 @@ class ChatBubbleFrame extends StatelessWidget {
                     padding: EdgeInsetsDirectional.only(
                       start: !own && action != null ? Space.xs : 0,
                       end: own && action != null ? Space.xs : 0,
-                      top: Space.xs,
                     ),
                     child: content,
                   ),

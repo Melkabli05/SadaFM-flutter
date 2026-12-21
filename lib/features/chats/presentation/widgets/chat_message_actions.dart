@@ -77,11 +77,15 @@ class _ChatMessageActionsState<T> extends State<ChatMessageActions<T>> {
                       isSelected: emoji == widget.selectedReaction,
                       autofocus: emoji == _emojis.first,
                       style: IconButton.styleFrom(
+                        animationDuration: SadaMotion.duration(
+                          context,
+                          SadaMotion.fast,
+                        ),
                         minimumSize: const Size(48, 48),
                         backgroundColor: emoji == widget.selectedReaction
                             ? context.colors.primaryContainer
                             : Colors.transparent,
-                      ),
+                      ).copyWith(shape: SadaShapes.press(context)),
                       icon: Text(emoji, style: context.text.titleLarge),
                       onPressed: () {
                         widget.controller.close();

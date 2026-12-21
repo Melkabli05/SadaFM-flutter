@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_bubble_fr
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_correction_card.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_message_actions.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
@@ -159,18 +160,40 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
               ],
             )
           : null,
-      footer: !message.deleted && message.reactions.isNotEmpty
-          ? Wrap(
-              spacing: Space.xs,
-              children: [
-                for (final emoji
-                    in message.reactions.map((r) => r.emoji).toSet())
-                  Chip(
-                    label: Text(
-                      '$emoji ${message.reactions.where((r) => r.emoji == emoji).length}',
-                    ),
+      footer: !message.deleted
+          ? SadaReactionFeedback(
+              selected: widget.selectedReaction,
+              builder: (context, scale) {
+                final counts = <String, int>{};
+                for (final entry in message.reactions) {
+                  counts.update(
+                    entry.emoji,
+                    (count) => count + 1,
+                    ifAbsent: () => 1,
+                  );
+                }
+                if (counts.isEmpty) return const SizedBox.shrink();
+                final react = active ? widget.onReaction : null;
+                return Padding(
+                  padding: const EdgeInsets.only(top: Space.xs),
+                  child: Wrap(
+                    spacing: Space.xs,
+                    children: [
+                      for (final entry in counts.entries)
+                        SadaReactionChip(
+                          key: ValueKey(entry.key),
+                          emoji: entry.key,
+                          count: entry.value,
+                          selected: entry.key == widget.selectedReaction,
+                          scale: scale,
+                          onPressed: react == null
+                              ? null
+                              : () => react(entry.key),
+                        ),
+                    ],
                   ),
-              ],
+                );
+              },
             )
           : null,
       child: Column(

@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show Bidi, DateFormat;
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/message.dart';
@@ -51,7 +52,8 @@ class MessageBubble extends StatelessWidget {
   Future<void> _openReactionOverlay(BuildContext context) async {
     final renderObject = context.findRenderObject();
     if (renderObject is! RenderBox) return;
-    final bubbleRect = renderObject.localToGlobal(Offset.zero) & renderObject.size;
+    final bubbleRect =
+        renderObject.localToGlobal(Offset.zero) & renderObject.size;
     final isInvite = m.roomShare != null && !m.deleted;
     HapticFeedback.mediumImpact();
 
@@ -241,42 +243,29 @@ class _BubbleContent extends StatelessWidget {
       onDoubleTap: onDoubleTap,
       onSwipeReply: onSwipeReply,
       customSemanticsActions: customSemanticsActions,
-      footer: message.reaction == null
-          ? null
-          : Semantics(
-              button: onReact != null,
-              label: '${context.l.dmReact}: ${message.reaction}',
-              child: InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: onReact == null
-                    ? null
-                    : () {
-                        HapticFeedback.selectionClick();
-                        onReact!(message.reaction!);
-                      },
-                child: AnimatedScale(
-                  scale: 1,
-                  duration: const Duration(milliseconds: 220),
-                  curve: chatFastSpatialCurve,
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: context.colors.primaryContainer,
-                      shape: const StadiumBorder(),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Space.sm,
-                        vertical: 2,
-                      ),
-                      child: Text(
-                        message.reaction!,
-                        style: context.text.bodyMedium,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+      footer: SadaReactionFeedback(
+        selected: message.reaction,
+        builder: (context, scale) {
+          final emoji = message.reaction;
+          if (emoji == null) return const SizedBox.shrink();
+          final react = onReact;
+          return Padding(
+            padding: const EdgeInsets.only(top: Space.xs),
+            child: SadaReactionChip(
+              emoji: emoji,
+              count: 1,
+              selected: true,
+              scale: scale,
+              onPressed: react == null
+                  ? null
+                  : () {
+                      HapticFeedback.selectionClick();
+                      react(emoji);
+                    },
             ),
+          );
+        },
+      ),
       child: message.deleted
           ? Row(
               mainAxisSize: MainAxisSize.min,

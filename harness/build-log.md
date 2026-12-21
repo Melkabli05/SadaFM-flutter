@@ -973,3 +973,10 @@ Matched both owner-profile references: identity with saved country and language 
 - Stage avatar rings now fade using LiveKit speaking state, without resizing or looping. Muted participants do not show as speaking. Reduce Motion applies final tab geometry and a static speaking ring immediately; the demo does not simulate speaking.
 - Flutter 3.50.3: analyzer, changed-file Dart format, source boundaries, and diff checks passed. Navigation, stage, scroll-tuck, restoration and preview tests: 27 passed. Full suite: 403 passed; five unrelated failures were reproduced on the unchanged parent. The combined verification script stops on 14 untouched files with existing formatter differences.
 - Captured the actual offline demo dock mid-transition, settled and pressed, plus the real stage widget with a fixture speaking event. No physical device or live audio session was used.
+
+## 2026-12-21 · Tactile conversation actions and room sheets
+
+- Share a compact reaction chip across demo chat, signed-in DMs and room comments. Newly selected glyphs get one official Expressive fast-spring response after state changes; history, count-only changes, removals and reduced-motion states do not animate. Room comment selection follows the service snapshot; demo stays offline.
+- Align the demo action overlay logically in RTL and use one scroll surface when text or keyboard leaves too little room to anchor it. Maintain 48 dp reaction and action targets; use a fixed-size press shape for Send. Keep native Create Room/session sheets with bounded timings and an instant Reduce Motion path.
+- Flutter 3.50.3: analyzer, scoped formatting, structure and diff checks passed. Focused chat/actions, room moderation/composer/creation and demo suites include the new Arabic keyboard, no-replay, reduced-motion and acknowledged-state regressions. The combined verification script stops on ten existing format failures in untouched files.
+- Captures are from the offline demo route and show the long-press palette, the applied reaction and Create Room mid-transition. No physical device or live service was used.

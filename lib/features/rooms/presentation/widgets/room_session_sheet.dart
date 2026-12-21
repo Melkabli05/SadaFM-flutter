@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 /// Dismiss only this room's sheet if its session is released. Reconnecting
@@ -47,6 +48,7 @@ Future<T?> showRoomSessionSheet<T>({
       isScrollControlled: isScrollControlled,
       showDragHandle: showDragHandle,
       barrierColor: barrierColor,
+      sheetAnimationStyle: SadaMotion.controlSheet(context),
       builder: buildRoute,
     );
   } finally {
