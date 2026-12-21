@@ -103,10 +103,10 @@ void main() {
     expect(find.text('Host'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Leave room'));
+    await tester.tap(find.byKey(const ValueKey('preview-host-menu')));
     await tester.pumpAndSettle();
     expect(find.text('End room for everyone'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Join the stage'));
     await tester.pumpAndSettle();

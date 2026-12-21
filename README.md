@@ -97,6 +97,21 @@ The local HTTP exception is limited to Android debug builds and the loopback pro
 
 For a separate local preview with sample rooms, messages and achievements, run `flutter run -t lib/main_preview.dart`. The preview uses in-memory data. The signed-in app also uses the audited DM contract; preview chats never contact it.
 
+In the offline preview, open **Micro-Mic practice** to try an invitation and a
+30-second turn, **Travel stories — full stage** to switch between the poll and
+quiz, or **Solo warm-up** to try host actions. These scenarios never send room
+commands or use a real microphone.
+
+The **Android offline preview** workflow builds the demo from `main` and
+uploads a debug APK named for the source commit. It installs alongside the
+signed-in app as **SadaFM Preview**. Use the same entry point and identifier
+locally with:
+
+```bash
+flutter build apk --debug --target lib/main_preview.dart --dart-define=SADAFM_ANDROID_PREVIEW=true
+./scripts/check-android-debug-apk.sh build/app/outputs/flutter-apk/app-debug.apk com.sadafm.mobile.preview
+```
+
 ## Verification
 
 For an Android debug APK, use a full JDK (CI uses JDK 17; check

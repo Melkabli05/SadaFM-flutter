@@ -162,7 +162,79 @@ class _InviteCardState extends State<_InviteCard> {
         .where((speaker) => speaker.id == invite.inviterId)
         .firstOrNull
         ?.name;
+    return MicroMicInvitationCard(
+      seconds: _seconds,
+      inviter: inviter,
+      note: invite.note,
+      joining: _responding == true,
+      onAccept: enabled ? () => _respond(true) : null,
+      onPass: enabled ? () => _respond(false) : null,
+    );
+  }
+}
+
+/// Shared visuals; the live prompt and preview supply their own authority.
+class MicroMicInvitationCard extends StatelessWidget {
+  const MicroMicInvitationCard({
+    required this.seconds,
+    required this.onAccept,
+    required this.onPass,
+    this.inviter,
+    this.note,
+    this.joining = false,
+    this.compact = false,
+    super.key,
+  });
+
+  final int seconds;
+  final String? inviter, note;
+  final bool joining, compact;
+  final VoidCallback? onAccept, onPass;
+
+  @override
+  Widget build(BuildContext context) {
     final tone = SadaAccent.coral.colors(context.colors);
+    final countdown = seconds == 0
+        ? context.l.microMicInvitationExpired
+        : context.l.microMicInviteExpiresIn(seconds);
+    if (compact) {
+      return Material(
+        color: tone.container,
+        shape: SadaShapes.large,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: Space.sm,
+            end: Space.xxs,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  countdown,
+                  style: context.text.labelMedium?.copyWith(
+                    color: tone.onContainer,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              IconButton(
+                tooltip: context.l.microMicPassAction,
+                onPressed: onPass,
+                icon: const Icon(Icons.close),
+                style: IconButton.styleFrom(minimumSize: const Size.square(48)),
+              ),
+              IconButton.filled(
+                tooltip: context.l.microMicAcceptAction,
+                onPressed: onAccept,
+                icon: const Icon(Icons.mic_none_outlined),
+                style: IconButton.styleFrom(minimumSize: const Size.square(48)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Material(
       color: tone.container,
       borderRadius: BorderRadius.circular(SadaRadii.surface),
@@ -180,25 +252,23 @@ class _InviteCardState extends State<_InviteCard> {
                 ),
               ),
             ),
-            if (inviter != null)
+            if (inviter case final name?)
               Text(
-                context.l.microMicInviteFrom(inviter),
+                context.l.microMicInviteFrom(name),
                 style: context.text.bodySmall?.copyWith(
                   color: tone.onContainer,
                 ),
               ),
             Text(
-              _seconds == 0
-                  ? context.l.microMicInvitationExpired
-                  : context.l.microMicInviteExpiresIn(_seconds),
+              countdown,
               style: context.text.labelMedium?.copyWith(
                 color: tone.onContainer,
               ),
             ),
-            if (invite.note case final note?) ...[
+            if (note case final text?) ...[
               const SizedBox(height: Space.xs),
               Text(
-                note,
+                text,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: context.text.bodySmall?.copyWith(
@@ -213,7 +283,7 @@ class _InviteCardState extends State<_InviteCard> {
               runSpacing: 8,
               children: [
                 TextButton(
-                  onPressed: enabled ? () => _respond(false) : null,
+                  onPressed: onPass,
                   child: Text(context.l.passMicroMicInvite),
                 ),
                 FilledButton.tonal(
@@ -222,9 +292,9 @@ class _InviteCardState extends State<_InviteCard> {
                     backgroundColor: context.colors.primary,
                     foregroundColor: context.colors.onPrimary,
                   ).copyWith(shape: SadaShapes.press(context)),
-                  onPressed: enabled ? () => _respond(true) : null,
+                  onPressed: onAccept,
                   child: Text(
-                    _responding == true
+                    joining
                         ? context.l.joining
                         : context.l.acceptMicroMicInvite,
                   ),

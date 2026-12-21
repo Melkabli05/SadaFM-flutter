@@ -54,7 +54,8 @@ class DemoRoom {
     this.audience = const [],
     this.seedComments = const [],
     this.previewSpeaker,
-    this.initialActivity,
+    this.initialActivities = const [],
+    this.microMicPreview = false,
   });
   final String id, title, language, host;
   final int count, maxStageSeats;
@@ -71,7 +72,27 @@ class DemoRoom {
 
   /// Scripted audio activity in the offline demo, never a microphone reading.
   final String? previewSpeaker;
-  final DemoActivity? initialActivity;
+  final List<DemoActivity> initialActivities;
+  final bool microMicPreview;
+
+  DemoRoom withSettings(String title, String topic, int seats) => DemoRoom(
+    id,
+    title,
+    language,
+    host,
+    count,
+    owned: owned,
+    entry: entry,
+    stageOccupancy: stageOccupancy,
+    topic: topic,
+    nativeLanguage: nativeLanguage,
+    maxStageSeats: seats,
+    audience: audience,
+    seedComments: seedComments,
+    previewSpeaker: previewSpeaker,
+    initialActivities: initialActivities,
+    microMicPreview: microMicPreview,
+  );
 
   static const _speakerPool = [
     'Jilali',

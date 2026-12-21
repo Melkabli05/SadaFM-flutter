@@ -217,7 +217,7 @@ class StageActions extends StatelessWidget {
       if (managerAtCapacity && !invited && !microphoneOn)
         Text(context.l.stageAtCapacity, style: context.text.bodySmall),
       if (isMicroMicSeat && !isListener)
-        _MicroMicTurnStatus(
+        MicroMicTurnStatus(
           seconds: microMicSecondsRemaining,
           canExtend: canAct,
           compact: compact,
@@ -389,8 +389,9 @@ class StageActions extends StatelessWidget {
 }
 
 /// The timer is advisory: only the confirmed server snapshot changes the seat.
-class _MicroMicTurnStatus extends StatelessWidget {
-  const _MicroMicTurnStatus({
+class MicroMicTurnStatus extends StatelessWidget {
+  const MicroMicTurnStatus({
+    super.key,
     required this.seconds,
     required this.canExtend,
     required this.compact,

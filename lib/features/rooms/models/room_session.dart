@@ -2,18 +2,20 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 
+typedef DemoActivityResponse = ({int? choice, String answer, String draft});
+
 class RoomSession {
   const RoomSession({
     this.room,
     this.muted = true,
     this.comments = const [],
-    this.activity,
-    this.activityChoice,
-    this.activityAnswer = '',
-    this.activityDraft = '',
+    this.activities = const [],
+    this.activityResponses = const {},
     this.handRaised = false,
     this.invited = false,
     this.onStage = true,
+    this.microMicInviteSeconds,
+    this.microMicTurnSeconds,
     this.draft = '',
     this.draftMentions = const [],
     this.deletedComments = const {},
@@ -21,6 +23,7 @@ class RoomSession {
   });
   final DemoRoom? room;
   final bool muted, handRaised, onStage, invited;
+  final int? microMicInviteSeconds, microMicTurnSeconds;
 
   List<String> get speakers {
     final active = room;
@@ -56,18 +59,25 @@ class RoomSession {
 
   final String draft;
   final List<RoomCommentMention> draftMentions;
-  final DemoActivity? activity;
-  final int? activityChoice;
-  final String activityAnswer, activityDraft;
+  final List<DemoActivity> activities;
+  final Map<DemoActivity, DemoActivityResponse> activityResponses;
+
+  DemoActivity? get activity => activities.firstOrNull;
+  int? get activityChoice => activityResponses[activity]?.choice;
+  String get activityAnswer => activityResponses[activity]?.answer ?? '';
+
+  DemoActivityResponse responseFor(DemoActivity activity) =>
+      activityResponses[activity] ?? (choice: null, answer: '', draft: '');
+
   RoomSession copyWith({
+    DemoRoom? room,
+    int? microMicInviteSeconds,
+    int? microMicTurnSeconds,
+    bool clearMicroMic = false,
     bool? muted,
     List<DemoRoomComment>? comments,
-    DemoActivity? activity,
-    bool clearActivity = false,
-    bool resetActivityResponse = false,
-    int? activityChoice,
-    String? activityAnswer,
-    String? activityDraft,
+    List<DemoActivity>? activities,
+    Map<DemoActivity, DemoActivityResponse>? activityResponses,
     bool? handRaised,
     bool? invited,
     bool? onStage,
@@ -76,23 +86,21 @@ class RoomSession {
     Set<String>? deletedComments,
     Map<String, String>? myReactions,
   }) => RoomSession(
-    room: room,
+    room: room ?? this.room,
+    microMicInviteSeconds: clearMicroMic
+        ? null
+        : microMicInviteSeconds ?? this.microMicInviteSeconds,
+    microMicTurnSeconds:
+        microMicTurnSeconds ??
+        (clearMicroMic ? null : this.microMicTurnSeconds),
     draft: draft ?? this.draft,
     draftMentions: draftMentions ?? this.draftMentions,
     deletedComments: deletedComments ?? this.deletedComments,
     myReactions: myReactions ?? this.myReactions,
     muted: muted ?? this.muted,
     comments: comments ?? this.comments,
-    activity: clearActivity ? null : activity ?? this.activity,
-    activityChoice: clearActivity || resetActivityResponse
-        ? null
-        : activityChoice ?? this.activityChoice,
-    activityAnswer: clearActivity || resetActivityResponse
-        ? ''
-        : activityAnswer ?? this.activityAnswer,
-    activityDraft: clearActivity || resetActivityResponse
-        ? ''
-        : activityDraft ?? this.activityDraft,
+    activities: activities ?? this.activities,
+    activityResponses: activityResponses ?? this.activityResponses,
     handRaised: handRaised ?? this.handRaised,
     invited: invited ?? this.invited,
     onStage: onStage ?? this.onStage,

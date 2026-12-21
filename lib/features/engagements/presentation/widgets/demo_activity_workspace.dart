@@ -73,7 +73,7 @@ Future<void> showDemoActivityWorkspace(
   builder: (_) => DemoActivityWorkspace(roomId: roomId, activity: activity),
 );
 
-class DemoActivityWorkspace extends ConsumerWidget {
+class DemoActivityWorkspace extends ConsumerStatefulWidget {
   const DemoActivityWorkspace({
     required this.roomId,
     required this.activity,
@@ -83,14 +83,29 @@ class DemoActivityWorkspace extends ConsumerWidget {
   final DemoActivity activity;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DemoActivityWorkspace> createState() =>
+      _DemoActivityWorkspaceState();
+}
+
+class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
+  late DemoActivity _selection = widget.activity;
+
+  @override
+  Widget build(BuildContext context) {
     final session = ref.watch(roomSessionProvider);
-    if (session.room?.id != roomId || session.activity != activity) {
+    if (session.room?.id != widget.roomId || session.activities.isEmpty) {
       return const SizedBox.shrink();
     }
+    final activity = session.activities.contains(_selection)
+        ? _selection
+        : session.activities.first;
+    final alternate = session.activities
+        .where((candidate) => candidate != activity)
+        .firstOrNull;
+    final response = session.responseFor(activity);
     final controller = ref.read(roomSessionProvider.notifier);
     final options = activity.options(context);
-    final choice = session.activityChoice;
+    final choice = response.choice;
     final correct = activity.correctChoice;
     final isPoll = activity == DemoActivity.poll;
     final tone = activityAccent(activity.code).colors(context.colors);
@@ -129,6 +144,19 @@ class DemoActivityWorkspace extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (alternate != null)
+                    IconButton.filledTonal(
+                      key: const ValueKey('demo-room-switch-activity'),
+                      tooltip: alternate.label(context),
+                      icon: Icon(activityIcon(alternate.code)),
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size.square(48),
+                      ),
+                      onPressed: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        setState(() => _selection = alternate);
+                      },
+                    ),
                 ],
               ),
               Material(
@@ -198,10 +226,10 @@ class DemoActivityWorkspace extends ConsumerWidget {
                       correct: correct == index,
                       chosenWrong: choice == index && correct != index,
                     )
-              else if (session.activityAnswer.isEmpty) ...[
+              else if (response.answer.isEmpty) ...[
                 TextFormField(
                   key: ValueKey('demo-activity-draft-${activity.name}'),
-                  initialValue: session.activityDraft,
+                  initialValue: response.draft,
                   maxLength: 200,
                   minLines: 1,
                   maxLines: 3,
@@ -216,7 +244,7 @@ class DemoActivityWorkspace extends ConsumerWidget {
                       controller.saveActivityDraft(activity, value),
                 ),
                 FilledButton(
-                  onPressed: session.activityDraft.trim().isEmpty
+                  onPressed: response.draft.trim().isEmpty
                       ? null
                       : () {
                           controller.submitActivityAnswer(activity);
@@ -226,13 +254,13 @@ class DemoActivityWorkspace extends ConsumerWidget {
                 ),
               ] else ...[
                 ActivityRevealedAnswer(
-                  text: session.activityAnswer,
+                  text: response.answer,
                   correct:
                       activity == DemoActivity.wordClue &&
-                      session.activityAnswer.toLowerCase() == 'banana',
+                      response.answer.toLowerCase() == 'banana',
                   chosenWrong:
                       activity == DemoActivity.wordClue &&
-                      session.activityAnswer.toLowerCase() != 'banana',
+                      response.answer.toLowerCase() != 'banana',
                 ),
                 if (activity == DemoActivity.wordClue)
                   Text(
@@ -251,7 +279,7 @@ class DemoActivityWorkspace extends ConsumerWidget {
                   child: TextButton.icon(
                     onPressed: () {
                       Navigator.pop(context);
-                      controller.endPreview();
+                      controller.endPreview(activity);
                     },
                     icon: const Icon(Icons.stop_circle_outlined),
                     label: Text(context.l.endPreview),

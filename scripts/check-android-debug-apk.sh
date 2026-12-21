@@ -3,6 +3,7 @@
 set -euo pipefail
 
 apk=${1:-build/app/outputs/flutter-apk/app-debug.apk}
+application_id=${2:-com.sadafm.mobile}
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
 build_tools=36.0.0
 
@@ -15,8 +16,10 @@ tools="$sdk/build-tools/$build_tools"
 [[ -s "$apk" ]] || fail "No APK found at $apk."
 
 badging=$("$tools/aapt" dump badging "$apk")
-grep -q "^package: name='com\.sadafm\.mobile'" <<< "$badging" ||
-  fail 'The APK application ID is not com.sadafm.mobile.'
+case "$badging" in
+  "package: name='$application_id' "*) ;;
+  *) fail "The APK application ID is not $application_id." ;;
+esac
 grep -qx 'application-debuggable' <<< "$badging" ||
   fail 'The APK is not a debug build.'
 grep -q "^native-code:.*'arm64-v8a'" <<< "$badging" ||

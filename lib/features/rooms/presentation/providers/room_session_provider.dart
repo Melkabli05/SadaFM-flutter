@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/widgets.dart' show StringCharacters;
@@ -11,17 +13,89 @@ final roomSessionProvider = NotifierProvider<RoomController, RoomSession>(
 );
 
 class RoomController extends Notifier<RoomSession> {
+  Timer? _microMicTimer;
+
   @override
-  RoomSession build() => const RoomSession();
+  RoomSession build() {
+    ref.onDispose(() => _microMicTimer?.cancel());
+    return const RoomSession();
+  }
+
   void join(DemoRoom room) {
     if (state.room?.id == room.id) return;
+    _microMicTimer?.cancel();
     state = RoomSession(
       room: room,
       onStage: room.startsOnStage,
-      activity: room.initialActivity,
+      activities: room.initialActivities,
       handRaised: room.entry == DemoRoomEntry.handRaised,
       invited: room.entry == DemoRoomEntry.invited,
+      microMicInviteSeconds: room.microMicPreview ? 45 : null,
     );
+    if (room.microMicPreview) _countDownMicroMic(invitation: true, seconds: 45);
+  }
+
+  void _countDownMicroMic({required bool invitation, required int seconds}) {
+    _microMicTimer?.cancel();
+    _microMicTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final left = (seconds - timer.tick).clamp(0, seconds);
+      if (invitation) {
+        state = state.copyWith(microMicInviteSeconds: left);
+      } else {
+        // Soft expiry never changes the preview seat or microphone state.
+        state = state.copyWith(microMicTurnSeconds: left);
+      }
+      if (left <= 0) {
+        timer.cancel();
+        if (invitation) {
+          _microMicTimer = Timer(const Duration(seconds: 5), () {
+            state = state.copyWith(clearMicroMic: true);
+          });
+        }
+      }
+    });
+  }
+
+  void respondToPreviewMicroMic(bool accept) {
+    final remaining = state.microMicInviteSeconds;
+    if (remaining == null || remaining == 0 || state.onStage) return;
+    if (accept && !state.hasSeat) return;
+    _microMicTimer?.cancel();
+    state = state.copyWith(
+      onStage: accept,
+      muted: true,
+      handRaised: false,
+      clearMicroMic: true,
+      microMicTurnSeconds: accept ? 30 : null,
+    );
+    if (!accept) return;
+    _countDownMicroMic(invitation: false, seconds: 30);
+  }
+
+  void extendPreviewMicroMic() {
+    final remaining = state.microMicTurnSeconds;
+    if (remaining == null || remaining > 5 || !state.onStage) return;
+    final seconds = remaining + 30;
+    state = state.copyWith(microMicTurnSeconds: seconds);
+    _countDownMicroMic(invitation: false, seconds: seconds);
+  }
+
+  void savePreviewRoomSettings(
+    String id,
+    String title,
+    String topic,
+    int seats,
+  ) {
+    final room = state.room;
+    if (room == null ||
+        room.id != id ||
+        !room.owned ||
+        (seats != room.maxStageSeats && !const {8, 10, 12}.contains(seats)) ||
+        seats < state.speakers.length ||
+        title.trim().isEmpty) {
+      throw StateError('Invalid preview room settings');
+    }
+    state = state.copyWith(room: room.withSettings(title, topic, seats));
   }
 
   void saveDraft(String value, {List<RoomCommentMention> mentions = const []}) {
@@ -39,7 +113,13 @@ class RoomController extends Notifier<RoomSession> {
 
   void leaveStage() {
     if (state.room?.owned == false && state.onStage) {
-      state = state.copyWith(onStage: false, muted: true, handRaised: false);
+      _microMicTimer?.cancel();
+      state = state.copyWith(
+        onStage: false,
+        muted: true,
+        handRaised: false,
+        clearMicroMic: true,
+      );
     }
   }
 
@@ -161,48 +241,84 @@ class RoomController extends Notifier<RoomSession> {
   }
 
   void preview(DemoActivity activity) {
-    if (state.room?.owned == true) {
-      state = state.copyWith(activity: activity, resetActivityResponse: true);
-    }
+    if (state.room?.owned != true) return;
+    final isPoll = activity == DemoActivity.poll;
+    final others = [
+      for (final active in state.activities)
+        if ((active == DemoActivity.poll) != isPoll) active,
+    ];
+    state = state.copyWith(
+      activities: [activity, ...others],
+      activityResponses: {
+        for (final other in others) other: ?state.activityResponses[other],
+      },
+    );
   }
 
   // These responses are local preview state only, not service submissions.
   void chooseActivityAnswer(DemoActivity activity, int choice) {
-    if (state.activity != activity ||
+    if (!state.activities.contains(activity) ||
         choice < 0 ||
-        choice >= (activity == DemoActivity.poll ? 2 : 3))
+        choice >= (activity == DemoActivity.poll ? 2 : 3)) {
       return;
+    }
     if (activity != DemoActivity.poll &&
         activity != DemoActivity.quiz &&
-        activity != DemoActivity.twoTruths)
+        activity != DemoActivity.twoTruths) {
       return;
-    if (activity != DemoActivity.poll && state.activityChoice != null) return;
-    state = state.copyWith(activityChoice: choice);
+    }
+    if (activity != DemoActivity.poll &&
+        state.responseFor(activity).choice != null) {
+      return;
+    }
+    _saveActivityResponse(activity, (choice: choice, answer: '', draft: ''));
   }
 
   void saveActivityDraft(DemoActivity activity, String draft) {
-    if (state.activity == activity && state.activityAnswer.isEmpty) {
-      state = state.copyWith(activityDraft: draft);
+    if (state.activities.contains(activity) &&
+        state.responseFor(activity).answer.isEmpty) {
+      _saveActivityResponse(activity, (choice: null, answer: '', draft: draft));
     }
   }
 
   void submitActivityAnswer(DemoActivity activity) {
-    final answer = state.activityDraft.trim();
-    if (state.activity != activity ||
-        state.activityAnswer.isNotEmpty ||
+    final response = state.responseFor(activity);
+    final answer = response.draft.trim();
+    if (!state.activities.contains(activity) ||
+        response.answer.isNotEmpty ||
         answer.isEmpty ||
-        answer.characters.length > 200)
+        answer.characters.length > 200) {
       return;
+    }
     if (activity != DemoActivity.hotSeat &&
         activity != DemoActivity.storyChain &&
-        activity != DemoActivity.wordClue)
+        activity != DemoActivity.wordClue) {
       return;
-    state = state.copyWith(activityAnswer: answer, activityDraft: '');
+    }
+    _saveActivityResponse(activity, (choice: null, answer: answer, draft: ''));
   }
 
-  void endPreview() {
-    if (state.room?.owned == true) state = state.copyWith(clearActivity: true);
+  void _saveActivityResponse(
+    DemoActivity activity,
+    DemoActivityResponse response,
+  ) => state = state.copyWith(
+    activityResponses: {...state.activityResponses, activity: response},
+  );
+
+  void endPreview(DemoActivity activity) {
+    if (state.room?.owned != true || !state.activities.contains(activity)) {
+      return;
+    }
+    state = state.copyWith(
+      activities: state.activities
+          .where((active) => active != activity)
+          .toList(),
+      activityResponses: {...state.activityResponses}..remove(activity),
+    );
   }
 
-  void leave() => state = const RoomSession();
+  void leave() {
+    _microMicTimer?.cancel();
+    state = const RoomSession();
+  }
 }

@@ -153,7 +153,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       voice: voice,
       isScrollControlled: true,
       builder: (context) => RoomHostSettingsSheet(
-        room: joined,
+        title: joined.room.title,
+        topic: joined.room.topic,
+        maxStageSeats: joined.maxStageSeats,
         onSave: (title, topic, seats) async {
           await voice.updateRoomSettings(
             title: title,

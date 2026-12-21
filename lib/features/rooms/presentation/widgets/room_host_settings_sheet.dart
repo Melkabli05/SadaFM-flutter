@@ -1,16 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 
 class RoomHostSettingsSheet extends StatefulWidget {
   const RoomHostSettingsSheet({
     super.key,
-    required this.room,
+    required this.title,
+    required this.topic,
+    required this.maxStageSeats,
+    this.seatChoices = const [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
     required this.onSave,
   });
 
-  final JoinedRoom room;
+  final String title;
+  final String? topic;
+  final int maxStageSeats;
+  final List<int> seatChoices;
   final Future<void> Function(String title, String topic, int maxStageSeats)
   onSave;
 
@@ -29,9 +34,9 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
   @override
   void initState() {
     super.initState();
-    _title = TextEditingController(text: widget.room.room.title);
-    _topic = TextEditingController(text: widget.room.room.topic);
-    _maxStageSeats = widget.room.maxStageSeats;
+    _title = TextEditingController(text: widget.title);
+    _topic = TextEditingController(text: widget.topic);
+    _maxStageSeats = widget.maxStageSeats;
   }
 
   @override
@@ -120,7 +125,7 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
                   border: const OutlineInputBorder(),
                 ),
                 items: [
-                  for (var seats = 2; seats <= 12; seats++)
+                  for (final seats in widget.seatChoices)
                     DropdownMenuItem(value: seats, child: Text('$seats')),
                 ],
                 onChanged: _busy

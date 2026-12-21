@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_settings_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_bar.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
@@ -282,60 +285,59 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     }
   }
 
+  Future<void> _openHostSettings() async {
+    final session = ref.read(roomSessionProvider);
+    final room = session.room;
+    if (room == null || room.id != widget.id || !room.owned) return;
+    await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: SadaShapes.sheet,
+      sheetAnimationStyle: SadaMotion.controlSheet(context),
+      builder: (_) => RoomHostSettingsSheet(
+        title: room.title,
+        topic: room.topic,
+        maxStageSeats: room.maxStageSeats,
+        seatChoices: [
+          for (final seats in const [8, 10, 12])
+            if (seats >= session.speakers.length || seats == room.maxStageSeats)
+              seats,
+          if (!const [8, 10, 12].contains(room.maxStageSeats))
+            room.maxStageSeats,
+        ],
+        onSave: (title, topic, seats) async => ref
+            .read(roomSessionProvider.notifier)
+            .savePreviewRoomSettings(room.id, title, topic, seats),
+      ),
+    );
+  }
+
+  Future<void> _endPreviewRoom() async {
+    final confirmed = await confirmAction(
+      context,
+      context.l.endRoomConfirmationTitle,
+      description: context.l.demo,
+      action: context.l.endRoom,
+      isDestructive: true,
+      icon: Icons.power_settings_new,
+    );
+    if (!confirmed || !mounted) return;
+    final room = ref.read(roomSessionProvider).room;
+    if (room?.id != widget.id || room?.owned != true) return;
+    await _leavePreviewRoom();
+  }
+
+  Future<void> _leavePreviewRoom() async {
+    if (!await _confirmDiscardDraftIfNeeded() || !mounted) return;
+    if (ref.read(roomSessionProvider).room?.id == widget.id) _exitRoom();
+  }
+
   Future<void> _handleLeaveTap({
-    required bool canHost,
     required bool onStage,
     required VoidCallback onLeaveStage,
   }) async {
-    // Hosting: clearly label destructive room termination and confirm it.
-    if (canHost) {
-      final choice = await showModalBottomSheet<String>(
-        context: context,
-        showDragHandle: true,
-        builder: (sheetContext) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.md),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: Space.xs,
-              children: [
-                ListTile(
-                  shape: SadaShapes.large,
-                  leading: Icon(
-                    Icons.call_end_outlined,
-                    color: context.colors.error,
-                  ),
-                  title: Text(
-                    'End room for everyone',
-                    style: TextStyle(color: context.colors.error),
-                  ),
-                  onTap: () => Navigator.pop(sheetContext, 'end'),
-                ),
-                ListTile(
-                  shape: SadaShapes.large,
-                  leading: const Icon(Icons.close),
-                  title: Text(context.l.cancel),
-                  onTap: () => Navigator.pop(sheetContext),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-      if (choice != 'end' || !mounted) return;
-      final confirmed = await confirmAction(
-        context,
-        'This will disconnect everyone in the room.',
-        action: 'End room for everyone',
-        isDestructive: true,
-      );
-      if (!confirmed || !mounted) return;
-      if (!await _confirmDiscardDraftIfNeeded() || !mounted) return;
-      if (ref.read(roomSessionProvider).room?.id == widget.id) _exitRoom();
-      return;
-    }
-
     // On stage (speaker): safer "Leave stage · Keep listening" first.
     if (onStage) {
       final choice = await showModalBottomSheet<String>(
@@ -373,15 +375,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       if (choice == 'stage') {
         onLeaveStage();
       } else if (choice == 'room') {
-        if (!await _confirmDiscardDraftIfNeeded() || !mounted) return;
-        _exitRoom();
+        await _leavePreviewRoom();
       }
       return;
     }
 
     // Listening: ask only if there is an unsent draft; otherwise leave directly.
-    if (!await _confirmDiscardDraftIfNeeded() || !mounted) return;
-    if (ref.read(roomSessionProvider).room?.id == widget.id) _exitRoom();
+    await _leavePreviewRoom();
   }
 
   Widget _buildActivityPeek(DemoActivity activity, RoomSession session) =>
@@ -486,6 +486,47 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             ],
           )
         : null;
+    final inviteSeconds = session.microMicInviteSeconds;
+    final turnSeconds = session.microMicTurnSeconds;
+    final compactMicroMic =
+        keyboard ||
+        MediaQuery.sizeOf(context).height < 700 ||
+        SadaLayout.stacksForLargeText(context);
+    final microMic = switch ((inviteSeconds, turnSeconds)) {
+      (0, _) => Semantics(
+        liveRegion: true,
+        child: Text(
+          context.l.microMicInvitationExpired,
+          style: context.text.bodySmall,
+          maxLines: keyboard ? 1 : 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      (final seconds?, _) => MicroMicInvitationCard(
+        seconds: seconds,
+        inviter: room.host,
+        compact: compactMicroMic,
+        onAccept: session.hasSeat
+            ? () => controller.respondToPreviewMicroMic(true)
+            : null,
+        onPass: () => controller.respondToPreviewMicroMic(false),
+      ),
+      (_, final seconds?) => MicroMicTurnStatus(
+        seconds: seconds,
+        canExtend: true,
+        compact: keyboard,
+        onExtend: controller.extendPreviewMicroMic,
+      ),
+      _ => null,
+    };
+    void leave() => canHost
+        ? unawaited(_leavePreviewRoom())
+        : unawaited(
+            _handleLeaveTap(
+              onStage: session.onStage,
+              onLeaveStage: controller.leaveStage,
+            ),
+          );
     final returnToAudience = session.onStage && !canHost
         ? controller.leaveStage
         : null;
@@ -632,6 +673,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 if (_reactionsOpen) _reactionStrip(),
                 replyBanner,
                 mentionBar,
+                ?microMic,
                 LiveRoomDock(
                   focusNode: commentFocus,
                   fieldKey: ValueKey('preview-room-comment-${room.id}'),
@@ -643,7 +685,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   onToggleMic: controller.toggleMic,
                   onToggleHand: controller.raiseHand,
                   onReturnToAudience: returnToAudience,
-                  showStartAction: true,
+                  showStartAction: inviteSeconds == null || inviteSeconds == 0,
                   handOnly: keyboard,
                   keyboardOpen: keyboard,
                   contextBanner: stageBanner,
@@ -697,16 +739,26 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                                 activity,
                               ),
                             ),
-                          if (tightKeyboard)
+                          if (tightKeyboard) ...[
+                            if (canHost)
+                              SadaMenuAction(
+                                label: context.l.roomSettings,
+                                icon: Icons.tune,
+                                onPressed: _openHostSettings,
+                              ),
                             SadaMenuAction(
                               label: context.l.roomLeave,
                               icon: Icons.logout_rounded,
-                              onPressed: () => _handleLeaveTap(
-                                canHost: canHost,
-                                onStage: session.onStage,
-                                onLeaveStage: controller.leaveStage,
-                              ),
+                              onPressed: leave,
                             ),
+                            if (canHost)
+                              SadaMenuAction(
+                                label: context.l.endRoomForEveryone,
+                                icon: Icons.power_settings_new,
+                                destructive: true,
+                                onPressed: _endPreviewRoom,
+                              ),
+                          ],
                         ]
                       : const [],
                 ),
@@ -728,15 +780,19 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       ),
       onMinimize: () => context.canPop() ? context.pop() : context.go('/rooms'),
       actions: [
-        RoomHeaderButton(
-          key: const ValueKey('room-leave-dock-button'),
-          kind: RoomHeaderAction.leave,
-          onPressed: () => _handleLeaveTap(
-            canHost: canHost,
-            onStage: session.onStage,
-            onLeaveStage: controller.leaveStage,
+        if (canHost)
+          RoomHostMenu(
+            key: const ValueKey('preview-host-menu'),
+            onSettings: _openHostSettings,
+            onLeave: leave,
+            onEnd: _endPreviewRoom,
+          )
+        else
+          RoomHeaderButton(
+            key: const ValueKey('room-leave-dock-button'),
+            kind: RoomHeaderAction.leave,
+            onPressed: leave,
           ),
-        ),
       ],
     );
 

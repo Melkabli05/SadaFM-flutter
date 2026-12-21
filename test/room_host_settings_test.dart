@@ -297,7 +297,10 @@ void main() {
                   useSafeArea: true,
                   isScrollControlled: true,
                   builder: (_) => RoomHostSettingsSheet(
-                    room: JoinedRoom.fromJson(_snapshot()),
+                    title: JoinedRoom.fromJson(_snapshot()).room.title,
+                    topic: JoinedRoom.fromJson(_snapshot()).room.topic,
+                    maxStageSeats: JoinedRoom.fromJson(_snapshot())
+                        .maxStageSeats,
                     onSave: (title, topic, seats) async {
                       savedTitle = title;
                       savedTopic = topic;
@@ -359,7 +362,10 @@ void main() {
                   useSafeArea: true,
                   isScrollControlled: true,
                   builder: (_) => RoomHostSettingsSheet(
-                    room: JoinedRoom.fromJson(_snapshot()),
+                    title: JoinedRoom.fromJson(_snapshot()).room.title,
+                    topic: JoinedRoom.fromJson(_snapshot()).room.topic,
+                    maxStageSeats: JoinedRoom.fromJson(_snapshot())
+                        .maxStageSeats,
                     onSave: (_, _, _) async {
                       attempts++;
                       if (attempts == 1) throw const ApiFailure(503);

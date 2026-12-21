@@ -214,7 +214,7 @@ const demoRooms = [
     nativeLanguage: 'fr',
     entry: DemoRoomEntry.listener,
     previewSpeaker: 'Karim',
-    initialActivity: DemoActivity.poll,
+    initialActivities: [DemoActivity.poll, DemoActivity.quiz],
     maxStageSeats: 12,
     audience: [
       'Rania',
@@ -298,7 +298,7 @@ const demoRooms = [
     nativeLanguage: 'fr',
     entry: DemoRoomEntry.moderator,
     previewSpeaker: 'Youssef',
-    initialActivity: DemoActivity.quiz,
+    initialActivities: [DemoActivity.quiz],
     maxStageSeats: 10,
     audience: ['Rania', 'Hamza', 'Amina', 'Tarek', 'Zineb', 'Mehdi'],
     seedComments: [
@@ -405,6 +405,24 @@ const demoRooms = [
         'Chadia',
         '¡Gracias! Voy a probar la receta este fin de semana.',
       ),
+    ],
+  ),
+  DemoRoom(
+    'micro-mic',
+    'Micro-Mic practice',
+    'en',
+    'Chadia',
+    14,
+    entry: DemoRoomEntry.listener,
+    stageOccupancy: 6,
+    microMicPreview: true,
+    previewSpeaker: 'Chadia',
+    seedComments: [
+      DemoRoomComment(
+        'Chadia',
+        'Take a short turn and tell us about your day.',
+      ),
+      DemoRoomComment('Omar', 'I finally tried making bread from scratch.'),
     ],
   ),
   DemoRoom(
