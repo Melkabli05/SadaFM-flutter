@@ -1016,5 +1016,9 @@
   "dmGreetingGeneralStarter": "Salut ! De quoi aimes-tu parler ?",
   "dmGreetingFirstRequest": "Ton premier message sera une demande.",
   "dmGreetingSendRequest": "Envoyer la demande",
-  "dmGreetingRequestSent": "Demande envoyée. La personne pourra l’accepter quand elle le souhaite."
+  "dmGreetingRequestSent": "Demande envoyée. La personne pourra l’accepter quand elle le souhaite.",
+  "demoProfileShareUnavailable": "Les profils de démonstration n’ont pas de lien public à partager.",
+  "demoFirstRequest": "Demande de démo · reste sur cet appareil.",
+  "demoSendRequest": "Envoyer la demande de démo",
+  "demoRequestSaved": "Enregistré dans la démo. Rien n’a été envoyé."
 }

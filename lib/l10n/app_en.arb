@@ -1256,5 +1256,9 @@
   "dmGreetingGeneralStarter": "Hi! What do you like talking about?",
   "dmGreetingFirstRequest": "Your first message will be a request.",
   "dmGreetingSendRequest": "Send request",
-  "dmGreetingRequestSent": "Request sent. They can accept when ready."
+  "dmGreetingRequestSent": "Request sent. They can accept when ready.",
+  "demoProfileShareUnavailable": "Demo profiles don’t have public links to share.",
+  "demoFirstRequest": "Demo request · stays on this device.",
+  "demoSendRequest": "Send demo request",
+  "demoRequestSaved": "Saved in demo. Nothing was sent."
 }

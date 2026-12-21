@@ -1,95 +1,19 @@
+import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
+import 'package:sadafm_mobile/features/chats/presentation/providers/chat_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
-import 'package:sadafm_mobile/features/connections/presentation/widgets/follow_button.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/join_demo_room.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/people_identity_row.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/people_browse_header.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
 import 'package:sadafm_mobile/features/people/data/demo_people.dart';
 import 'package:sadafm_mobile/features/people/models/person.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
-import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
-
-typedef _PersonMeta = ({
-  String learning,
-  String bio,
-  bool online,
-  String? liveRoomId,
-  String? liveRoomRole,
-});
-
-const _demoMeta = <String, _PersonMeta>{
-  'chadia': (
-    learning: 'en',
-    bio: 'Everyday conversation & travel idioms',
-    online: true,
-    liveRoomId: 'english',
-    liveRoomRole: 'Host',
-  ),
-  'negan': (
-    learning: 'fr',
-    bio: 'Books · happy to swap Arabic & French tips',
-    online: true,
-    liveRoomId: null,
-    liveRoomRole: null,
-  ),
-  'imane': (
-    learning: 'en',
-    bio: 'Pronunciation & slow shadowing partner',
-    online: true,
-    liveRoomId: null,
-    liveRoomRole: null,
-  ),
-  'adam': (
-    learning: 'fr',
-    bio: 'Coffee, cinema, and casual evening chats',
-    online: false,
-    liveRoomId: null,
-    liveRoomRole: null,
-  ),
-  'nora': (
-    learning: 'ar',
-    bio: 'Teaching French · learning Moroccan Darija',
-    online: true,
-    liveRoomId: null,
-    liveRoomRole: null,
-  ),
-  'omar': (
-    learning: 'es',
-    bio: 'Travel stories & food swaps every week',
-    online: true,
-    liveRoomId: 'full-stage',
-    liveRoomRole: 'Host',
-  ),
-  'sarah': (
-    learning: 'ar',
-    bio: 'Short stories, music, and friendly corrections',
-    online: false,
-    liveRoomId: null,
-    liveRoomRole: null,
-  ),
-  'lina': (
-    learning: 'en',
-    bio: 'Charlas relajadas sobre comida y cultura',
-    online: false,
-    liveRoomId: null,
-    liveRoomRole: null,
-  ),
-};
-
-DemoRoom? _findLiveRoom(String? roomId) {
-  if (roomId == null) return null;
-  for (final r in demoRooms) {
-    if (r.id == roomId) return r;
-  }
-  return null;
-}
 
 class PeopleScreen extends ConsumerStatefulWidget {
   const PeopleScreen({super.key});
@@ -154,134 +78,18 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     });
   }
 
-  String _quickHiGreeting(Person p) => switch (baseLanguageCode(p.language)) {
-    'ar' => 'Salam ${p.name}! 👋',
-    'fr' => 'Salut ${p.name} ! 👋',
-    'es' => '¡Hola ${p.name}! 👋',
-    _ => 'Hi ${p.name}! 👋',
-  };
-
-  void _sendQuickHi(Person p) {
-    context.push(
-      Uri(
-        path: '/chat/${p.id}',
-        queryParameters: {'draft': _quickHiGreeting(p)},
-      ).toString(),
-    );
-  }
-
-  Future<void> _openProfile(Person p) {
-    final meta = _demoMeta[p.id];
-    final liveRoom = _findLiveRoom(meta?.liveRoomId);
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: context.colors.surface,
-      shape: SadaShapes.sheet,
-      builder: (c) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            Space.xl,
-            Space.xs,
-            Space.xl,
-            Space.xl,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _PresenceAvatar(
-                name: p.name,
-                radius: 42,
-                online: meta?.online ?? false,
-                inRoom: liveRoom != null,
-              ),
-              const SizedBox(height: Space.md),
-              Text(
-                p.name,
-                style: Theme.of(c).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: Space.sm),
-              PeopleLanguages(
-                spoken: [p.language],
-                learning: [?meta?.learning],
-              ),
-              if (meta?.bio case final bio?) ...[
-                const SizedBox(height: Space.md),
-                Text(
-                  bio,
-                  textAlign: TextAlign.center,
-                  style: c.text.bodyMedium?.copyWith(
-                    color: c.colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-              if (liveRoom != null) ...[
-                const SizedBox(height: Space.md),
-                _LiveRoomPeekButton(
-                  roomTitle: liveRoom.title,
-                  role: meta?.liveRoomRole,
-                  onTap: () {
-                    Navigator.pop(c);
-                    joinDemoRoom(context, ref, liveRoom);
-                  },
-                ),
-              ],
-              const SizedBox(height: Space.lg),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: Space.sm,
-                runSpacing: Space.sm,
-                children: [
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      shape: SadaShapes.pill,
-                    ),
-                    onPressed: () {
-                      Navigator.pop(c);
-                      context.push('/chat/${p.id}');
-                    },
-                    icon: const Icon(Icons.chat_bubble_outline),
-                    label: Text(c.l.message),
-                  ),
-                  FollowButton(userId: p.id),
-                ],
-              ),
-              const SizedBox(height: Space.sm),
-              TextButton.icon(
-                onPressed: () async {
-                  if (await confirmAction(
-                        c,
-                        c.l.blockConfirm,
-                        action: c.l.block,
-                        isDestructive: true,
-                      ) &&
-                      c.mounted) {
-                    ref.read(blocksProvider.notifier).block(p.id);
-                    Navigator.pop(c);
-                  }
-                },
-                icon: const Icon(Icons.block),
-                label: Text(c.l.block),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final blocks = ref.watch(blocksProvider);
+    final chats = ref.watch(chatProvider.select((state) => state.messages));
     final spokenOptions = [
       for (final code in {for (final p in demoPeople) p.language})
         (code: code, label: languageLabel(context, code)),
     ];
     final learningOptions = [
-      for (final code in {for (final meta in _demoMeta.values) meta.learning})
+      for (final code in {
+        for (final meta in demoPersonMeta.values) meta.learning,
+      })
         (code: code, label: languageLabel(context, code)),
     ];
     final query = _searchController.text.trim().toLowerCase();
@@ -296,7 +104,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       }
       return (_spokenFilter == null || p.language == _spokenFilter) &&
           (_learningFilter == null ||
-              _demoMeta[p.id]?.learning == _learningFilter);
+              demoPersonMeta[p.id]?.learning == _learningFilter);
     }).toList();
 
     return Scaffold(
@@ -349,7 +157,12 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             )
           else
             for (final (index, person) in visible.indexed)
-              _personCard(person, index: index, count: visible.length),
+              _personCard(
+                person,
+                index: index,
+                count: visible.length,
+                hasChat: chats[person.id]?.isNotEmpty == true,
+              ),
         ],
       ),
     );
@@ -362,112 +175,37 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     _learningFilter = null;
   });
 
-  Widget _personCard(Person person, {required int index, required int count}) =>
-      Padding(
-        key: ValueKey(person.id),
-        padding: const EdgeInsets.only(bottom: Space.xxs),
-        child: _PartnerCard(
-          person: person,
-          meta: _demoMeta[person.id],
-          liveRoom: _findLiveRoom(_demoMeta[person.id]?.liveRoomId),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(
-                index == 0 ? SadaRadii.surface : SadaRadii.extraSmall,
-              ),
-              bottom: Radius.circular(
-                index == count - 1 ? SadaRadii.surface : SadaRadii.extraSmall,
-              ),
-            ),
+  Widget _personCard(
+    Person person, {
+    required int index,
+    required int count,
+    required bool hasChat,
+  }) => Padding(
+    key: ValueKey(person.id),
+    padding: const EdgeInsets.only(bottom: Space.xxs),
+    child: _PartnerCard(
+      person: person,
+      meta: demoPersonMeta[person.id],
+      liveRoom: demoPersonLiveRoom(demoPersonMeta[person.id]?.liveRoomId),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(
+            index == 0 ? SadaRadii.surface : SadaRadii.extraSmall,
           ),
-          onQuickHi: () => _sendQuickHi(person),
-          onOpenProfile: () => _openProfile(person),
-        ),
-      );
-}
-
-class _PresenceAvatar extends StatelessWidget {
-  const _PresenceAvatar({
-    required this.name,
-    required this.radius,
-    required this.online,
-    required this.inRoom,
-  });
-
-  final String name;
-  final double radius;
-  final bool online;
-  final bool inRoom;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final ocean = SadaAccent.ocean.colors(colors);
-    final positive = SadaAccent.positive.colors(colors);
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: inRoom ? Border.all(color: ocean.ink, width: 2) : null,
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(inRoom ? 2 : 0),
-            child: PersonAvatar(
-              name,
-              radius: inRoom ? radius - 2 : radius,
-              imageUrl: demoAvatarFor(name),
-            ),
+          bottom: Radius.circular(
+            index == count - 1 ? SadaRadii.surface : SadaRadii.extraSmall,
           ),
         ),
-        if (online)
-          PositionedDirectional(
-            end: 0,
-            bottom: 0,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: inRoom ? ocean.ink : positive.ink,
-                shape: BoxShape.circle,
-                border: Border.all(color: colors.surfaceContainer, width: 2),
-              ),
-              child: SizedBox.square(
-                dimension: radius >= 36 ? 16 : 13,
-                child: inRoom
-                    ? Icon(
-                        Icons.graphic_eq,
-                        size: radius >= 36 ? 10 : 8,
-                        color: colors.onPrimary,
-                      )
-                    : null,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _LiveRoomPeekButton extends StatelessWidget {
-  const _LiveRoomPeekButton({
-    required this.roomTitle,
-    required this.role,
-    required this.onTap,
-  });
-
-  final String roomTitle;
-  final String? role;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final label = role == null ? roomTitle : '${context.l.host} · $roomTitle';
-    return FilledButton.tonalIcon(
-      onPressed: onTap,
-      icon: const Icon(Icons.headphones_outlined),
-      label: Text('${context.l.join} · $label'),
-    );
-  }
+      ),
+      hasChat: hasChat,
+      onQuickHi: () => context.push(
+        '/chat/${Uri.encodeComponent(person.id)}',
+        extra: hasChat ? null : DmGreetingEntry(person.id, [person.language]),
+      ),
+      onOpenProfile: () =>
+          context.push('/people/${Uri.encodeComponent(person.id)}'),
+    ),
+  );
 }
 
 class _PartnerCard extends StatelessWidget {
@@ -476,14 +214,16 @@ class _PartnerCard extends StatelessWidget {
     required this.meta,
     required this.liveRoom,
     required this.shape,
+    required this.hasChat,
     required this.onQuickHi,
     required this.onOpenProfile,
   });
 
   final Person person;
-  final _PersonMeta? meta;
+  final DemoPersonMeta? meta;
   final DemoRoom? liveRoom;
   final ShapeBorder shape;
+  final bool hasChat;
   final VoidCallback onQuickHi;
   final VoidCallback onOpenProfile;
 
@@ -515,11 +255,13 @@ class _PartnerCard extends StatelessWidget {
           ],
         ),
         actions: Tooltip(
-          message: context.l.peopleQuickHiTo(person.name),
+          message: hasChat
+              ? context.l.peopleMessagePerson(person.name)
+              : context.l.peopleQuickHiTo(person.name),
           child: FilledButton.tonal(
             style: context.tonalActionStyle,
             onPressed: onQuickHi,
-            child: Text(context.l.peopleQuickHi),
+            child: Text(hasChat ? context.l.message : context.l.peopleQuickHi),
           ),
         ),
       ),

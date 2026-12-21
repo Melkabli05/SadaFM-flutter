@@ -151,9 +151,13 @@ class DmGreetingWelcome extends StatelessWidget {
 
 /// A pending request looks different once a server-acknowledged message exists.
 class DmOutgoingRequestStatus extends StatelessWidget {
-  const DmOutgoingRequestStatus({required this.sent, super.key});
+  const DmOutgoingRequestStatus({
+    required this.sent,
+    this.demo = false,
+    super.key,
+  });
 
-  final bool sent;
+  final bool sent, demo;
 
   @override
   Widget build(BuildContext context) {
@@ -191,7 +195,11 @@ class DmOutgoingRequestStatus extends StatelessWidget {
                 ),
                 Flexible(
                   child: Text(
-                    sent
+                    demo
+                        ? (sent
+                              ? context.l.demoRequestSaved
+                              : context.l.demoFirstRequest)
+                        : sent
                         ? context.l.dmGreetingRequestSent
                         : context.l.dmGreetingFirstRequest,
                     style: context.text.bodySmall?.copyWith(

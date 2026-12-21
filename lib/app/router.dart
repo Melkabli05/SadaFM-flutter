@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
+import 'package:sadafm_mobile/features/profile/presentation/screens/demo_member_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -49,10 +51,19 @@ final routerProvider = Provider<GoRouter>((ref) {
             RoomScreen(id: state.pathParameters['id']!),
       ),
       GoRoute(
+        path: '/people/:id',
+        builder: (_, state) => _PreviewDetailFrame(
+          child: DemoMemberScreen(state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
         path: '/chat/:id',
         builder: (context, state) => ConversationScreen(
           id: state.pathParameters['id']!,
           initialDraft: state.uri.queryParameters['draft'],
+          greeting: state.extra is DmGreetingEntry
+              ? state.extra as DmGreetingEntry
+              : null,
         ),
       ),
       for (final (path, screen) in <(String, Widget)>[

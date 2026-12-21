@@ -119,7 +119,12 @@ class ChatController extends Notifier<ChatState> {
   void open(String id) =>
       state = state.copyWith(unread: {...state.unread}..remove(id));
 
-  bool send(String id, String text, {ChatMessage? reply}) {
+  bool send(
+    String id,
+    String text, {
+    ChatMessage? reply,
+    bool demoRequest = false,
+  }) {
     final value = text.trim();
     if (value.isEmpty ||
         value.characters.length > chatTextLimit ||
@@ -128,6 +133,10 @@ class ChatController extends Notifier<ChatState> {
     }
     state = state.copyWith(
       archived: {...state.archived}..remove(id),
+      demoOutgoingRequests:
+          demoRequest && state.messages[id]?.isNotEmpty != true
+          ? {...state.demoOutgoingRequests, id}
+          : state.demoOutgoingRequests,
       messages: {
         ...state.messages,
         id: [
@@ -229,11 +238,7 @@ class ChatController extends Notifier<ChatState> {
     state = state.copyWith(messages: {...state.messages, chatId: updated});
   }
 
-  void resolveCorrection(
-    String chatId,
-    ChatMessage target,
-    String status,
-  ) {
+  void resolveCorrection(String chatId, ChatMessage target, String status) {
     final list = state.messages[chatId];
     if (list == null) return;
     final updated = [
@@ -268,6 +273,7 @@ class ChatController extends Notifier<ChatState> {
     if (!state.messages.containsKey(chatId)) return;
     state = state.copyWith(
       messages: {...state.messages, chatId: const []},
+      demoOutgoingRequests: {...state.demoOutgoingRequests}..remove(chatId),
       unread: {...state.unread}..remove(chatId),
     );
   }

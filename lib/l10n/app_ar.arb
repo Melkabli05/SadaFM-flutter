@@ -1016,5 +1016,9 @@
   "dmGreetingGeneralStarter": "مرحبًا! ما المواضيع التي تحب التحدث عنها؟",
   "dmGreetingFirstRequest": "ستُرسل رسالتك الأولى كطلب محادثة.",
   "dmGreetingSendRequest": "إرسال الطلب",
-  "dmGreetingRequestSent": "أُرسل الطلب. يمكن للطرف الآخر قبوله عندما يكون مستعدًا."
+  "dmGreetingRequestSent": "أُرسل الطلب. يمكن للطرف الآخر قبوله عندما يكون مستعدًا.",
+  "demoProfileShareUnavailable": "لا توجد روابط عامة لمشاركة ملفات العرض التجريبي.",
+  "demoFirstRequest": "طلب تجريبي · يبقى على هذا الجهاز.",
+  "demoSendRequest": "إرسال طلب تجريبي",
+  "demoRequestSaved": "حُفظ في العرض التجريبي. لم يُرسل شيء."
 }

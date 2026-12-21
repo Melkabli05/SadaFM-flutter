@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
+import 'package:sadafm_mobile/features/profile/presentation/screens/demo_member_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -186,13 +188,14 @@ void main() {
   });
 
   testWidgets(
-    'preview People wraps RTL at 200% and opens Quick Hi as a draft',
+    'preview People wraps RTL at 200% and opens the offline greeting',
     (tester) async {
       tester.view.physicalSize = const Size(320, 680);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
       Uri? opened;
+      DmGreetingEntry? greeting;
       final router = GoRouter(
         routes: [
           GoRoute(path: '/', builder: (_, _) => const PeopleScreen()),
@@ -200,6 +203,7 @@ void main() {
             path: '/chat/:id',
             builder: (_, state) {
               opened = state.uri;
+              greeting = state.extra as DmGreetingEntry?;
               return const Scaffold();
             },
           ),
@@ -234,7 +238,7 @@ void main() {
         labels.peopleSearchShort,
       );
       expect(find.byKey(const ValueKey('people-mode-2')), findsNothing);
-      final hi = find.byTooltip(labels.peopleQuickHiTo('Chadia'));
+      final hi = find.byTooltip(labels.peopleQuickHiTo('Imane'));
       await tester.scrollUntilVisible(
         hi,
         120,
@@ -248,8 +252,10 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.tap(hi);
       await tester.pumpAndSettle();
-      expect(opened?.path, '/chat/chadia');
-      expect(opened?.queryParameters['draft'], 'Salut Chadia ! 👋');
+      expect(opened?.path, '/chat/imane');
+      expect(opened?.queryParameters['draft'], isNull);
+      expect(greeting?.peerId, 'imane');
+      expect(greeting?.spokenLanguages, ['ar']);
     },
   );
 
@@ -261,7 +267,14 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       addTearDown(tester.view.resetPhysicalSize);
       final router = GoRouter(
-        routes: [GoRoute(path: '/', builder: (_, _) => const PeopleScreen())],
+        routes: [
+          GoRoute(path: '/', builder: (_, _) => const PeopleScreen()),
+          GoRoute(
+            path: '/people/:id',
+            builder: (_, state) =>
+                DemoMemberScreen(state.pathParameters['id']!),
+          ),
+        ],
       );
       addTearDown(router.dispose);
       final semantics = tester.ensureSemantics();
@@ -330,7 +343,8 @@ void main() {
       await tester.ensureVisible(find.text('Chadia'));
       await tester.tap(find.text('Chadia'));
       await tester.pumpAndSettle();
-      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(DemoMemberScreen), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(

@@ -31,3 +31,14 @@ class Follows extends Notifier<Set<String>> {
 
   void remove(String id) => state = {...state}..remove(id);
 }
+
+final demoMutedLiveAlertsProvider =
+    NotifierProvider<DemoMutedLiveAlerts, Set<String>>(DemoMutedLiveAlerts.new);
+
+class DemoMutedLiveAlerts extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void toggle(String id) =>
+      state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
+}

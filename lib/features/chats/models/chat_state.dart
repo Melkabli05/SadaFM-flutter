@@ -10,6 +10,7 @@ class ChatState {
     this.pinned = const {},
     this.archived = const {},
     this.typing = const {},
+    this.demoOutgoingRequests = const {},
   });
 
   final Map<String, List<ChatMessage>> messages;
@@ -20,6 +21,7 @@ class ChatState {
   final Set<String> pinned;
   final Set<String> archived;
   final Set<String> typing;
+  final Set<String> demoOutgoingRequests;
 
   int unreadCountFor(String id) {
     if (!unread.contains(id)) return 0;
@@ -41,6 +43,7 @@ class ChatState {
     Set<String>? pinned,
     Set<String>? archived,
     Set<String>? typing,
+    Set<String>? demoOutgoingRequests,
   }) => ChatState(
     messages: messages ?? this.messages,
     unread: unread ?? this.unread,
@@ -50,5 +53,6 @@ class ChatState {
     pinned: pinned ?? this.pinned,
     archived: archived ?? this.archived,
     typing: typing ?? this.typing,
+    demoOutgoingRequests: demoOutgoingRequests ?? this.demoOutgoingRequests,
   );
 }

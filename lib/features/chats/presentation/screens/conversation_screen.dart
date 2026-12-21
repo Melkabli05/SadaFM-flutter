@@ -1,3 +1,8 @@
+import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
+import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_composer_input.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_greeting_welcome.dart';
+import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 import 'package:flutter/services.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/message_bubble.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/message_composer.dart';
@@ -29,15 +34,24 @@ bool _connectMessages(ChatMessage first, ChatMessage other) =>
 enum _ChatMenuAction { mute, pin, shareRoom, clear }
 
 class ConversationScreen extends ConsumerStatefulWidget {
-  const ConversationScreen({super.key, required this.id, this.initialDraft});
+  const ConversationScreen({
+    super.key,
+    required this.id,
+    this.initialDraft,
+    this.greeting,
+  });
   final String id;
   final String? initialDraft;
+  final DmGreetingEntry? greeting;
   @override
   ConsumerState<ConversationScreen> createState() => _ConversationScreenState();
 }
 
 class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   final draft = TextEditingController();
+  final _starterFocus = FocusNode(debugLabel: 'Demo greeting composer');
+  late final bool _demoGreeting;
+
   final scroll = ScrollController();
   ChatMessage? replying;
   ChatMessage? editing;
@@ -48,6 +62,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   @override
   void initState() {
     super.initState();
+    _demoGreeting =
+        widget.greeting?.peerId == widget.id &&
+        ref.read(chatProvider).messages[widget.id]?.isNotEmpty != true;
     final saved = ref.read(chatDraftProvider)[widget.id];
     final savedText = saved?.text ?? '';
     final prefill = widget.initialDraft?.trim() ?? '';
@@ -120,6 +137,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   void dispose() {
     draft.removeListener(saveDraft);
     draft.dispose();
+    _starterFocus.dispose();
     scroll.removeListener(_handleScroll);
     scroll.dispose();
     super.dispose();
@@ -164,12 +182,34 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       cancelMode();
       return;
     }
-    if (!notifier.send(widget.id, draft.text, reply: replying)) return;
+    if (!notifier.send(
+      widget.id,
+      draft.text,
+      reply: replying,
+      demoRequest: _demoGreeting,
+    )) {
+      return;
+    }
     setState(() => replying = null);
     draft.clear();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _scrollToBottom();
     });
+  }
+
+  void _useDemoStarter(String text) {
+    if (!_demoGreeting ||
+        ref.read(chatProvider).messages[widget.id]?.isNotEmpty == true ||
+        draft.text.trim().isNotEmpty ||
+        ref.read(blocksProvider).contains(widget.id)) {
+      return;
+    }
+    draft.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    setState(() {});
+    _starterFocus.requestFocus();
   }
 
   Future<void> _showAttachSheet() async {
@@ -180,12 +220,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.md,
-            0,
-            Space.md,
-            Space.lg,
-          ),
+          padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.lg),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -292,6 +327,20 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final canCompose =
         !blocked && !s.requests.contains(p.id) && !s.declined.contains(p.id);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final savedDemoRequest = s.demoOutgoingRequests.contains(p.id);
+    final firstDemoRequest = _demoGreeting && !savedDemoRequest && ms.isEmpty;
+    final viewerLearning = firstDemoRequest
+        ? ref.watch(profileProvider.select((profile) => profile.learning.keys))
+        : const <String>[];
+    final publicLanguages = widget.greeting?.spokenLanguages
+        .map(baseLanguageCode)
+        .toSet();
+    final practiceLanguage = viewerLearning
+        .map(baseLanguageCode)
+        .where(
+          (code) => code.isNotEmpty && publicLanguages?.contains(code) == true,
+        )
+        .firstOrNull;
     final isMuted = s.muted.contains(p.id);
     final isRequest = s.requests.contains(p.id);
     final isArchived = s.archived.contains(p.id);
@@ -313,7 +362,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
         ),
         title: Row(
           children: [
-            PersonAvatar(p.name, radius: 19),
+            PersonAvatar(p.name, radius: 19, imageUrl: demoAvatarFor(p.name)),
             const SizedBox(width: Space.sm),
             Expanded(
               child: Column(
@@ -405,9 +454,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
               PopupMenuItem(
                 value: _ChatMenuAction.pin,
                 child: Text(
-                  s.pinned.contains(p.id)
-                      ? context.l.dmUnpin
-                      : context.l.dmPin,
+                  s.pinned.contains(p.id) ? context.l.dmUnpin : context.l.dmPin,
                 ),
               ),
               PopupMenuItem(
@@ -437,119 +484,134 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             Expanded(
               child: Stack(
                 children: [
-                  ms.isEmpty
-                      ? Center(child: Text(context.l.startChat))
-                      : ListView.builder(
-                          controller: scroll,
-                          reverse: true,
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: const EdgeInsets.all(Space.md),
-                          itemCount: ms.length,
-                          itemBuilder: (context, index) {
-                            final position = ms.length - index - 1;
-                            final message = ms[position];
-                            final prev = position > 0 ? ms[position - 1] : null;
-                            final showDateHeader =
-                                message.createdAt != null &&
-                                (prev?.createdAt == null ||
-                                    !DateUtils.isSameDay(
-                                      prev!.createdAt!.toLocal(),
-                                      message.createdAt!.toLocal(),
-                                    ));
-                            return Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (showDateHeader)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: Space.md,
-                                    ),
-                                    child: Text(
-                                      _dayLabel(context, message.createdAt!),
-                                      style: context.text.labelMedium?.copyWith(
-                                        color: context.colors.onSurfaceVariant,
-                                        fontWeight: FontWeight.w600,
-                                        letterSpacing: 0.25,
-                                      ),
-                                    ),
-                                  ),
-                                MessageBubble(
-                                  key: ObjectKey(message),
-                                  m: message,
-                                  highlighted:
-                                      message.id != null &&
-                                      message.id == highlightedId,
-                                  connectedBefore:
-                                      !showDateHeader &&
-                                      prev != null &&
-                                      _connectMessages(message, prev),
-                                  connectedAfter:
-                                      position + 1 < ms.length &&
-                                      _connectMessages(
-                                        message,
-                                        ms[position + 1],
-                                      ),
-                                  onReply: canCompose
-                                      ? () => setReply(message)
-                                      : null,
-                                  onReact: canCompose
-                                      ? (emoji) => ref
-                                            .read(chatProvider.notifier)
-                                            .react(p.id, message, emoji)
-                                      : null,
-                                  onCorrect: canCompose
-                                      ? () => startCorrect(message)
-                                      : null,
-                                  onEdit: canCompose
-                                      ? () => startEdit(message)
-                                      : null,
-                                  onDelete: canCompose
-                                      ? () => ref
-                                            .read(chatProvider.notifier)
-                                            .deleteMessage(p.id, message)
-                                      : null,
-                                  onDeleteForMe: canCompose
-                                      ? () => ref
-                                            .read(chatProvider.notifier)
-                                            .deleteMessage(p.id, message)
-                                      : null,
-                                  onReport: canCompose
-                                      ? () => ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  context.l.dmReportSent,
-                                                ),
-                                              ),
-                                            )
-                                      : null,
-                                  onJoinRoom: _joinSharedRoom,
-                                  onReplyTap: () =>
-                                      _highlightReply(message.replyId),
-                                  onAcceptCorrection: canCompose
-                                      ? () => ref
-                                            .read(chatProvider.notifier)
-                                            .resolveCorrection(
-                                              p.id,
-                                              message,
-                                              'accepted',
-                                            )
-                                      : null,
-                                  onDismissCorrection: canCompose
-                                      ? () => ref
-                                            .read(chatProvider.notifier)
-                                            .resolveCorrection(
-                                              p.id,
-                                              message,
-                                              'dismissed',
-                                            )
-                                      : null,
+                  if (firstDemoRequest &&
+                      canCompose &&
+                      !keyboard &&
+                      draft.text.trim().isEmpty)
+                    DmGreetingWelcome(
+                      name: p.name,
+                      languageStarter: practiceLanguage == null
+                          ? null
+                          : context.l.dmGreetingLanguageStarter(
+                              languageLabel(context, practiceLanguage),
+                            ),
+                      generalStarter: context.l.dmGreetingGeneralStarter,
+                      onUseStarter: _useDemoStarter,
+                    )
+                  else if (ms.isEmpty)
+                    if (firstDemoRequest)
+                      const SizedBox.expand()
+                    else
+                      Center(child: Text(context.l.startChat))
+                  else
+                    ListView.builder(
+                      controller: scroll,
+                      reverse: true,
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.all(Space.md),
+                      itemCount: ms.length,
+                      itemBuilder: (context, index) {
+                        final position = ms.length - index - 1;
+                        final message = ms[position];
+                        final prev = position > 0 ? ms[position - 1] : null;
+                        final showDateHeader =
+                            message.createdAt != null &&
+                            (prev?.createdAt == null ||
+                                !DateUtils.isSameDay(
+                                  prev!.createdAt!.toLocal(),
+                                  message.createdAt!.toLocal(),
+                                ));
+                        return Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (showDateHeader)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: Space.md,
                                 ),
-                              ],
-                            );
-                          },
-                        ),
+                                child: Text(
+                                  _dayLabel(context, message.createdAt!),
+                                  style: context.text.labelMedium?.copyWith(
+                                    color: context.colors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.25,
+                                  ),
+                                ),
+                              ),
+                            MessageBubble(
+                              key: ObjectKey(message),
+                              m: message,
+                              highlighted:
+                                  message.id != null &&
+                                  message.id == highlightedId,
+                              connectedBefore:
+                                  !showDateHeader &&
+                                  prev != null &&
+                                  _connectMessages(message, prev),
+                              connectedAfter:
+                                  position + 1 < ms.length &&
+                                  _connectMessages(message, ms[position + 1]),
+                              onReply: canCompose
+                                  ? () => setReply(message)
+                                  : null,
+                              onReact: canCompose
+                                  ? (emoji) => ref
+                                        .read(chatProvider.notifier)
+                                        .react(p.id, message, emoji)
+                                  : null,
+                              onCorrect: canCompose
+                                  ? () => startCorrect(message)
+                                  : null,
+                              onEdit: canCompose
+                                  ? () => startEdit(message)
+                                  : null,
+                              onDelete: canCompose
+                                  ? () => ref
+                                        .read(chatProvider.notifier)
+                                        .deleteMessage(p.id, message)
+                                  : null,
+                              onDeleteForMe: canCompose
+                                  ? () => ref
+                                        .read(chatProvider.notifier)
+                                        .deleteMessage(p.id, message)
+                                  : null,
+                              onReport: canCompose
+                                  ? () => ScaffoldMessenger.of(context)
+                                        .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              context.l.dmReportSent,
+                                            ),
+                                          ),
+                                        )
+                                  : null,
+                              onJoinRoom: _joinSharedRoom,
+                              onReplyTap: () =>
+                                  _highlightReply(message.replyId),
+                              onAcceptCorrection: canCompose
+                                  ? () => ref
+                                        .read(chatProvider.notifier)
+                                        .resolveCorrection(
+                                          p.id,
+                                          message,
+                                          'accepted',
+                                        )
+                                  : null,
+                              onDismissCorrection: canCompose
+                                  ? () => ref
+                                        .read(chatProvider.notifier)
+                                        .resolveCorrection(
+                                          p.id,
+                                          message,
+                                          'dismissed',
+                                        )
+                                  : null,
+                            ),
+                          ],
+                        );
+                      },
+                    ),
                   if (showScrollToBottom)
                     PositionedDirectional(
                       end: Space.md,
@@ -603,7 +665,26 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                   ],
                 ),
               )
-            else
+            else if (firstDemoRequest || savedDemoRequest) ...[
+              DmOutgoingRequestStatus(sent: savedDemoRequest, demo: true),
+              Material(
+                color: context.colors.surfaceContainerLow,
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.sm),
+                  child: ChatComposerInput(
+                    controller: draft,
+                    focusNode: _starterFocus,
+                    hint: context.l.write,
+                    maxLength: chatTextLimit,
+                    sendLabel: firstDemoRequest
+                        ? context.l.demoSendRequest
+                        : null,
+                    onChanged: (_) => setState(() {}),
+                    onSend: draft.text.trim().isEmpty ? null : send,
+                  ),
+                ),
+              ),
+            ] else
               MessageComposer(
                 draft: draft,
                 replying: replying,
