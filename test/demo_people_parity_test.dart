@@ -118,7 +118,17 @@ void main() {
       await tester.tap(sayHi);
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(composer).controller!.text, selected);
-      await tester.tap(find.text('Send demo request'));
+      final send = find.byTooltip('Send demo request');
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('dm-request-dock')),
+          matching: composer,
+        ),
+        findsOneWidget,
+      );
+      expect(tester.getSize(composer).width, greaterThan(270));
+      expect(tester.getSize(send).width, greaterThanOrEqualTo(48));
+      await tester.tap(send);
       await tester.pumpAndSettle();
       expect(find.text('Saved in demo. Nothing was sent.'), findsOneWidget);
       expect(scope.read(chatProvider).messages['omar']!.single.text, selected);

@@ -666,9 +666,8 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 ),
               )
             else if (firstDemoRequest || savedDemoRequest) ...[
-              DmOutgoingRequestStatus(sent: savedDemoRequest, demo: true),
               Material(
-                color: context.colors.surfaceContainerLow,
+                color: context.colors.surface,
                 child: Padding(
                   padding: const EdgeInsets.all(Space.sm),
                   child: ChatComposerInput(
@@ -676,6 +675,10 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     focusNode: _starterFocus,
                     hint: context.l.write,
                     maxLength: chatTextLimit,
+                    requestStatus: DmOutgoingRequestStatus(
+                      sent: savedDemoRequest,
+                      demo: true,
+                    ),
                     sendLabel: firstDemoRequest
                         ? context.l.demoSendRequest
                         : null,

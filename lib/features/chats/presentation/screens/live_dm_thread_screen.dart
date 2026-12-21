@@ -577,9 +577,7 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                         padding: const EdgeInsets.all(Space.xs),
                         child: Text(context.l.dmTyping),
                       ),
-                    if (outgoingRequest)
-                      DmOutgoingRequestStatus(sent: !firstRequest)
-                    else if (chat?.pending == true && chat!.incomingRequest)
+                    if (chat?.pending == true && chat!.incomingRequest)
                       Padding(
                         padding: const EdgeInsets.all(Space.md),
                         child: Column(
@@ -607,7 +605,9 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                       ),
                     if (chat?.canCompose == true)
                       Material(
-                        color: context.colors.surfaceContainerLow,
+                        color: outgoingRequest
+                            ? context.colors.surface
+                            : context.colors.surfaceContainerLow,
                         child: Padding(
                           padding: const EdgeInsets.all(Space.sm),
                           child: Column(
@@ -743,6 +743,11 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                     : null,
                                 controller: _text,
                                 focusNode: _composerFocus,
+                                requestStatus: outgoingRequest
+                                    ? DmOutgoingRequestStatus(
+                                        sent: !firstRequest,
+                                      )
+                                    : null,
                                 sendLabel: firstRequest
                                     ? context.l.dmGreetingSendRequest
                                     : null,

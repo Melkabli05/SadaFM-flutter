@@ -12,6 +12,7 @@ class ChatComposerInput extends StatelessWidget {
     this.onChanged,
     this.focusNode,
     this.sendLabel,
+    this.requestStatus,
     this.enabled = true,
     this.retry = false,
     this.attachment,
@@ -22,6 +23,7 @@ class ChatComposerInput extends StatelessWidget {
   final TextEditingController controller;
   final String hint;
   final String? sendLabel;
+  final DmOutgoingRequestStatus? requestStatus;
   final FocusNode? focusNode;
   final int maxLength;
   final bool enabled, retry;
@@ -31,77 +33,145 @@ class ChatComposerInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sendIcon = Icon(retry ? Icons.refresh : Icons.arrow_upward);
-    final action =
+    final status = requestStatus;
+    final colors = context.colors;
+    const insetShape = BorderRadius.all(Radius.circular(SadaRadii.large));
+    const insetBorder = OutlineInputBorder(
+      borderRadius: insetShape,
+      borderSide: BorderSide.none,
+    );
+    final tray = Row(
+      crossAxisAlignment: status == null
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.end,
+      spacing: Space.xs,
+      children: [
+        Expanded(
+          child: TextField(
+            key: const ValueKey('dm-composer'),
+            controller: controller,
+            focusNode: focusNode,
+            enabled: enabled,
+            minLines: 1,
+            maxLines: 4,
+            maxLength: maxLength,
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.newline,
+            decoration: InputDecoration(
+              hintText: hint,
+              counterText: '',
+              isDense: true,
+              suffixIcon: attachment,
+              constraints: const BoxConstraints(minHeight: 48),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: Space.md,
+                vertical: Space.sm,
+              ),
+              filled: status == null ? null : true,
+              fillColor: status == null ? null : colors.surfaceContainerLowest,
+              border: status == null ? null : insetBorder,
+              enabledBorder: status == null ? null : insetBorder,
+              disabledBorder: status == null ? null : insetBorder,
+              focusedBorder: status == null
+                  ? null
+                  : OutlineInputBorder(
+                      borderRadius: insetShape,
+                      borderSide: BorderSide(color: colors.primary),
+                    ),
+            ),
+            onChanged: onChanged,
+          ),
+        ),
         idleAction ??
-        (sendLabel != null
-            ? FilledButton.icon(
-                key: const ValueKey('dm-send'),
-                icon: sendIcon,
-                label: Text(retry ? context.l.tryAgain : sendLabel!),
-                style: ButtonStyle(
-                  animationDuration: SadaMotion.duration(
-                    context,
-                    SadaMotion.fast,
-                  ),
-                  shape: WidgetStateProperty.resolveWith(
-                    (states) => states.contains(WidgetState.pressed)
-                        ? SadaShapes.medium
-                        : SadaShapes.pill,
-                  ),
-                ),
-                onPressed: onSend,
-              )
-            : IconButton.filled(
-                key: const ValueKey('dm-send'),
-                tooltip: retry ? context.l.tryAgain : context.l.send,
-                icon: sendIcon,
-                onPressed: onSend,
-              ));
-    return LayoutBuilder(
-      builder: (context, bounds) {
-        final stack =
-            sendLabel != null &&
-            (bounds.maxWidth < SadaBreakpoints.extraCompact - 2 * Space.sm ||
-                SadaLayout.stacksForLargeText(context, at: 14));
-        return Flex(
-          direction: stack ? Axis.vertical : Axis.horizontal,
-          mainAxisSize: stack ? MainAxisSize.min : MainAxisSize.max,
-          crossAxisAlignment: stack
-              ? CrossAxisAlignment.stretch
-              : CrossAxisAlignment.center,
+            IconButton.filled(
+              key: const ValueKey('dm-send'),
+              tooltip: retry
+                  ? context.l.tryAgain
+                  : (sendLabel ?? context.l.send),
+              icon: Icon(retry ? Icons.refresh : Icons.arrow_upward),
+              style: status == null
+                  ? null
+                  : ButtonStyle(
+                      minimumSize: const WidgetStatePropertyAll(
+                        Size.square(Space.xxxxl),
+                      ),
+                      animationDuration: SadaMotion.duration(
+                        context,
+                        SadaMotion.fast,
+                      ),
+                      shape: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.pressed)
+                            ? SadaShapes.medium
+                            : SadaShapes.pill,
+                      ),
+                    ),
+              onPressed: onSend,
+            ),
+      ],
+    );
+    if (status == null) return tray;
+    return Material(
+      key: const ValueKey('dm-request-dock'),
+      color: status.sent ? colors.surfaceContainer : colors.primaryContainer,
+      shape: SadaShapes.expressiveSurface,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.xs),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.xs,
+          children: [status, tray],
+        ),
+      ),
+    );
+  }
+}
+
+/// Keep request state in the writing dock, not in a second floating surface.
+class DmOutgoingRequestStatus extends StatelessWidget {
+  const DmOutgoingRequestStatus({
+    required this.sent,
+    this.demo = false,
+    super.key,
+  });
+  final bool sent, demo;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final positive = SadaAccent.positive.colors(colors);
+    final ink = sent ? positive.ink : colors.onPrimaryContainer;
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(Space.xs, 0, Space.xs, 0),
+      child: Semantics(
+        liveRegion: true,
+        child: Row(
+          spacing: Space.xs,
           children: [
-            Flexible(
-              flex: stack ? 0 : 1,
-              child: TextField(
-                key: const ValueKey('dm-composer'),
-                controller: controller,
-                focusNode: focusNode,
-                enabled: enabled,
-                minLines: 1,
-                maxLines: 4,
-                maxLength: maxLength,
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.newline,
-                decoration: InputDecoration(
-                  hintText: hint,
-                  counterText: '',
-                  isDense: true,
-                  suffixIcon: attachment,
-                  constraints: const BoxConstraints(minHeight: 48),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: Space.md,
-                    vertical: Space.sm,
-                  ),
-                ),
-                onChanged: onChanged,
+            ExcludeSemantics(
+              child: Icon(
+                sent ? Icons.check_circle_outline : Icons.mail_outline,
+                size: 18,
+                color: ink,
               ),
             ),
-            const SizedBox(width: Space.xs, height: Space.xs),
-            action,
+            Expanded(
+              child: Text(
+                demo
+                    ? (sent
+                          ? context.l.demoRequestSaved
+                          : context.l.demoFirstRequest)
+                    : sent
+                    ? context.l.dmGreetingRequestSent
+                    : context.l.dmGreetingFirstRequest,
+                style: context.text.bodySmall?.copyWith(
+                  color: sent ? colors.onSurface : ink,
+                ),
+              ),
+            ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }

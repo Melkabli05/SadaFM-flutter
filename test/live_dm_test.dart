@@ -697,8 +697,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Request sent'), findsNothing);
-      expect(find.text('Send request'), findsOneWidget);
-      expect(tester.widget<FilledButton>(send).onPressed, isNull);
+      expect(find.byTooltip('Send request'), findsOneWidget);
+      expect(tester.widget<IconButton>(send).onPressed, isNull);
       expect(opens, hasLength(1));
       expect(writes, isEmpty);
 
@@ -739,7 +739,7 @@ void main() {
         find.text('Request sent. They can accept when ready.'),
         findsOneWidget,
       );
-      expect(find.text('Send request'), findsNothing);
+      expect(find.byTooltip('Send request'), findsNothing);
       expect(find.byIcon(Icons.mail_outline), findsNothing);
       expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);
       expect(tester.widget<TextField>(composer).controller!.text, isEmpty);
@@ -755,6 +755,8 @@ void main() {
     testWidgets('Arabic Say hi handles request history: $hasHistory', (
       tester,
     ) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
       await tester.binding.setSurfaceSize(const Size(320, 680));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final client = MockClient((request) async {
@@ -821,10 +823,24 @@ void main() {
           l.dmGreetingGeneralStarter,
         );
         final send = find.byKey(const ValueKey('dm-send'));
+        final dock = find.byKey(const ValueKey('dm-request-dock'));
+        expect(find.descendant(of: dock, matching: send), findsOneWidget);
+        expect(tester.getSize(send).width, greaterThanOrEqualTo(48));
+        expect(tester.getSize(composer).width, greaterThan(220));
+        // Logical trailing is on the left in RTL; Send stays beside the draft.
         expect(
-          tester.getTopLeft(send).dy,
-          greaterThan(tester.getTopLeft(composer).dy),
+          tester.getRect(send).right,
+          lessThan(tester.getRect(composer).left),
         );
+        expect(
+          tester.getRect(send).bottom,
+          closeTo(tester.getRect(composer).bottom, 1),
+        );
+        tester.view.viewInsets = const FakeViewPadding(bottom: 230);
+        addTearDown(tester.view.resetViewInsets);
+        await tester.pumpAndSettle();
+        expect(send.hitTestable(), findsOneWidget);
+        expect(tester.getRect(send).bottom, lessThanOrEqualTo(450));
       }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
