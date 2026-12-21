@@ -11,6 +11,8 @@ class RoomReturnBar extends StatelessWidget {
     required this.status,
     required this.onReturn,
     this.hostAction,
+    this.speakerActivity,
+    this.isSomeoneSpeaking,
     this.actions = const [],
     this.compact = false,
     this.includeBottomInset = true,
@@ -22,6 +24,8 @@ class RoomReturnBar extends StatelessWidget {
   final Widget status;
   final VoidCallback onReturn;
   final Widget? hostAction;
+  final Listenable? speakerActivity;
+  final bool Function()? isSomeoneSpeaking;
   final List<Widget> actions;
   final bool compact, includeBottomInset;
 
@@ -84,7 +88,21 @@ class RoomReturnBar extends StatelessWidget {
                   return Row(
                     children: [
                       if (showWave) ...[
-                        _RoomWaveform(icon: icon, compact: compact),
+                        if (speakerActivity case final activity?)
+                          ListenableBuilder(
+                            listenable: activity,
+                            builder: (context, _) => _RoomWaveform(
+                              icon: icon,
+                              compact: compact,
+                              speaking: isSomeoneSpeaking?.call() == true,
+                            ),
+                          )
+                        else
+                          _RoomWaveform(
+                            icon: icon,
+                            compact: compact,
+                            speaking: false,
+                          ),
                         const SizedBox(width: Space.xs),
                       ],
                       if (showHost) ...[
@@ -155,10 +173,14 @@ class RoomReturnBar extends StatelessWidget {
 }
 
 class _RoomWaveform extends StatelessWidget {
-  const _RoomWaveform({required this.icon, required this.compact});
+  const _RoomWaveform({
+    required this.icon,
+    required this.compact,
+    required this.speaking,
+  });
 
   final IconData icon;
-  final bool compact;
+  final bool compact, speaking;
 
   @override
   Widget build(BuildContext context) {
@@ -173,12 +195,15 @@ class _RoomWaveform extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: SadaShapes.medium.borderRadius,
           color: compact ? colors.surfaceContainerLow : colors.primaryContainer,
-          gradient: compact ? null : SadaAccent.ocean.wash(context),
         ),
         child: Icon(
           icon,
           size: Space.page,
-          color: compact ? colors.primary : colors.onPrimaryContainer,
+          color: speaking
+              ? SadaEnergy.speaking(context)
+              : compact
+              ? colors.primary
+              : colors.onPrimaryContainer,
         ),
       ),
     );

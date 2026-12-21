@@ -7,10 +7,12 @@ class RoomCorrectionCard extends StatelessWidget {
   const RoomCorrectionCard({
     required this.original,
     required this.corrected,
+    this.eventAt,
     super.key,
   });
 
   final String original, corrected;
+  final DateTime? eventAt;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -25,7 +27,15 @@ class RoomCorrectionCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            Icon(Icons.translate, size: 16, color: context.colors.tertiary),
+            SadaEnergyMark(
+              eventAt: eventAt,
+              accent: SadaEnergy.lilac,
+              child: Icon(
+                Icons.translate,
+                size: 16,
+                color: context.colors.onTertiaryContainer,
+              ),
+            ),
             const SizedBox(width: Space.xs),
             Flexible(
               child: Text(

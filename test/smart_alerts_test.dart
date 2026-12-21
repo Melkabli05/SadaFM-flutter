@@ -905,10 +905,10 @@ void main() {
         tester.widget<Material>(hostSurface).color,
         colors.surfaceContainerLow,
       );
-      final oceanMarks = find.byWidgetPredicate(
+      final liveMarks = find.byWidgetPredicate(
         (widget) =>
             widget is SadaAccentIcon &&
-            widget.accent == SadaAccent.ocean &&
+            widget.accent == SadaAccent.coral &&
             widget.icon == Icons.graphic_eq,
       );
       final coralMarks = find.byWidgetPredicate(
@@ -917,7 +917,7 @@ void main() {
             widget.accent == SadaAccent.coral &&
             widget.icon == Icons.person_add_alt_outlined,
       );
-      expect(oceanMarks, findsOneWidget);
+      expect(liveMarks, findsOneWidget);
       expect(coralMarks, findsOneWidget);
       await tester.tap(find.text('Follow back'));
       expect(followCount, 1);
@@ -937,7 +937,7 @@ void main() {
         tester.getTopLeft(find.text('Join room')).dx,
         lessThan(tester.getCenter(hostSurface).dx),
       );
-      expect(oceanMarks, findsOneWidget);
+      expect(liveMarks, findsOneWidget);
       expect(coralMarks, findsOneWidget);
       rebuild(() => roomStatus = AlertRoomStatus.ended);
       await tester.pumpAndSettle();

@@ -215,8 +215,8 @@ enum SadaAccent {
         onContainer: scheme.onPrimaryContainer,
       ),
       dailyBlue => (
-        ink: Color(dark ? 0xff92ccf8 : 0xff2568a1),
-        container: Color(dark ? 0xff173a56 : 0xffcee7ff),
+        ink: Color(dark ? 0xff8cceff : 0xff2568a1),
+        container: Color(dark ? 0xff173a56 : 0xffd9f2fb),
         onContainer: Color(dark ? 0xffd5edff : 0xff143955),
       ),
       coral => (
@@ -250,10 +250,9 @@ enum SadaAccent {
         onContainer: Color(dark ? 0xffffe1a5 : 0xff3a2a00),
       ),
       featuredRoom => (
-        // Slightly deeper light ink for contrast on compact native surfaces.
-        ink: Color(dark ? 0xffffb784 : 0xff984411),
-        container: Color(dark ? 0xff62351e : 0xffffd5b3),
-        onContainer: Color(dark ? 0xffffdbc4 : 0xff562607),
+        ink: scheme.secondary,
+        container: scheme.secondaryContainer,
+        onContainer: scheme.onSecondaryContainer,
       ),
     };
   }
@@ -272,19 +271,15 @@ enum SadaAccent {
         colors: [
           Color.lerp(tone.container, scheme.surface, dark ? .18 : .28)!,
           Color.lerp(tone.container, tone.ink, dark ? .16 : .22)!,
-          Color.lerp(
-            tone.container,
-            const Color(0xff90d8ff),
-            dark ? .18 : .50,
-          )!,
+          Color.lerp(tone.container, SadaEnergy.sky, dark ? .18 : .50)!,
         ],
       );
     }
     final neighbor = switch (this) {
-      ocean => const Color(0xff7ad9f1),
-      coral => const Color(0xfff6a5b1),
-      lavender => const Color(0xffb4b9fa),
-      featuredRoom => const Color(0xffffd17d),
+      ocean => SadaEnergy.sky,
+      coral => SadaEnergy.rose,
+      lavender => SadaEnergy.periwinkle,
+      featuredRoom => SadaEnergy.rose,
       _ => null,
     };
     if (neighbor == null) return null;
@@ -294,6 +289,26 @@ enum SadaAccent {
       end: AlignmentDirectional.bottomEnd,
       colors: [container, Color.lerp(container, neighbor, 0.20)!],
     );
+  }
+}
+
+/// Brighter neighbors and hand-picked overlap hues. Use the overlap only
+/// for a specific state: not as a text color or a general Material role.
+abstract final class SadaEnergy {
+  static const sky = Color(0xff8cceff);
+  static const rose = Color(0xffffb7cf);
+  static const periwinkle = Color(0xffc3cbff);
+  static const electricAqua = Color(0xff3de6ee);
+  static const guava = Color(0xffff7898);
+  static const lilac = Color(0xffa38aff);
+
+  static Color speaking(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (MediaQuery.highContrastOf(context)) return scheme.primary;
+    // A raw bright cyan would disappear against a light stage surface.
+    return scheme.brightness == Brightness.dark
+        ? electricAqua
+        : Color.lerp(scheme.primary, electricAqua, .22)!;
   }
 }
 
@@ -332,39 +347,39 @@ abstract final class SadaTheme {
       dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
       contrastLevel: level,
     );
-    final generatedScheme = fromSeed(const Color(0xff006a70));
-    // Keep the approved web palette at standard contrast. At elevated contrast,
+    final generatedScheme = fromSeed(const Color(0xff005c66));
+    // Keep the shared SadaFM palette at standard contrast. At elevated contrast,
     // derive paired roles from each brand seed rather than changing ink alone.
     final scheme = generatedScheme.copyWith(
-      primary: Color(dark ? 0xff78d5da : 0xff006a70),
-      onPrimary: Color(dark ? 0xff00363a : 0xffffffff),
-      primaryContainer: Color(dark ? 0xff004f55 : 0xffb9eff0),
-      onPrimaryContainer: Color(dark ? 0xffb9eff0 : 0xff00363a),
-      secondary: Color(dark ? 0xffffb4a3 : 0xffa14c38),
-      onSecondary: Color(dark ? 0xff5b2117 : 0xffffffff),
-      secondaryContainer: Color(dark ? 0xff76382a : 0xffffdbd1),
-      onSecondaryContainer: Color(dark ? 0xffffdbd1 : 0xff612719),
-      tertiary: Color(dark ? 0xffcdbdfa : 0xff65558f),
-      onTertiary: Color(dark ? 0xff34255c : 0xffffffff),
-      tertiaryContainer: Color(dark ? 0xff4d3d74 : 0xffe8ddff),
-      onTertiaryContainer: Color(dark ? 0xffe8ddff : 0xff34255c),
-      surfaceTint: Color(dark ? 0xff78d5da : 0xff006a70),
-      inversePrimary: Color(dark ? 0xff006a70 : 0xff78d5da),
-      primaryFixed: const Color(0xffb9eff0),
-      primaryFixedDim: const Color(0xff78d5da),
-      onPrimaryFixed: const Color(0xff00363a),
-      onPrimaryFixedVariant: const Color(0xff004f55),
-      secondaryFixed: const Color(0xffffdbd1),
-      secondaryFixedDim: const Color(0xffffb4a3),
-      onSecondaryFixed: const Color(0xff612719),
-      onSecondaryFixedVariant: const Color(0xff76382a),
-      tertiaryFixed: const Color(0xffe8ddff),
-      tertiaryFixedDim: const Color(0xffcdbdfa),
-      onTertiaryFixed: const Color(0xff34255c),
-      onTertiaryFixedVariant: const Color(0xff4d3d74),
+      primary: Color(dark ? 0xff9aeaf5 : 0xff005c66),
+      onPrimary: Color(dark ? 0xff00363e : 0xffffffff),
+      primaryContainer: Color(dark ? 0xff16434b : 0xffd3f4f6),
+      onPrimaryContainer: Color(dark ? 0xffc0f1f6 : 0xff004850),
+      secondary: Color(dark ? 0xffffb49f : 0xffb54e3e),
+      onSecondary: Color(dark ? 0xff511e16 : 0xffffffff),
+      secondaryContainer: Color(dark ? 0xff66382e : 0xffffe1d9),
+      onSecondaryContainer: Color(dark ? 0xffffd9ce : 0xff84342b),
+      tertiary: Color(dark ? 0xffd1bfff : 0xff65549b),
+      onTertiary: Color(dark ? 0xff372054 : 0xffffffff),
+      tertiaryContainer: Color(dark ? 0xff413563 : 0xffeeeaff),
+      onTertiaryContainer: Color(dark ? 0xfff1e8ff : 0xff4f387c),
+      surfaceTint: Color(dark ? 0xff9aeaf5 : 0xff005c66),
+      inversePrimary: Color(dark ? 0xff005c66 : 0xff9aeaf5),
+      primaryFixed: const Color(0xffd3f4f6),
+      primaryFixedDim: const Color(0xff9aeaf5),
+      onPrimaryFixed: const Color(0xff00363e),
+      onPrimaryFixedVariant: const Color(0xff16434b),
+      secondaryFixed: const Color(0xffffe1d9),
+      secondaryFixedDim: const Color(0xffffb49f),
+      onSecondaryFixed: const Color(0xff84342b),
+      onSecondaryFixedVariant: const Color(0xff66382e),
+      tertiaryFixed: const Color(0xffeeeaff),
+      tertiaryFixedDim: const Color(0xffd1bfff),
+      onTertiaryFixed: const Color(0xff372054),
+      onTertiaryFixedVariant: const Color(0xff413563),
     );
-    final coral = level > 0 ? fromSeed(const Color(0xffa14c38)) : null;
-    final lavender = level > 0 ? fromSeed(const Color(0xff65558f)) : null;
+    final coral = level > 0 ? fromSeed(const Color(0xffb54e3e)) : null;
+    final lavender = level > 0 ? fromSeed(const Color(0xff65549b)) : null;
     final effectiveScheme = level > 0
         ? generatedScheme.copyWith(
             // Distinguish selected surfaces from filled actions even in the
@@ -391,31 +406,31 @@ abstract final class SadaTheme {
             onTertiaryFixedVariant: lavender.onPrimaryFixedVariant,
           )
         : scheme.copyWith(
-            surface: Color(dark ? 0xff101819 : 0xfff5fafa),
-            onSurface: Color(dark ? 0xffe1ebea : 0xff192324),
-            surfaceDim: Color(dark ? 0xff101819 : 0xffdde7e7),
-            surfaceBright: Color(dark ? 0xff3a4546 : 0xffffffff),
-            surfaceContainerLowest: Color(dark ? 0xff0b1314 : 0xffffffff),
-            surfaceContainerLow: Color(dark ? 0xff162122 : 0xffeff5f5),
-            surfaceContainer: Color(dark ? 0xff202c2d : 0xffe7f0f0),
-            surfaceContainerHigh: Color(dark ? 0xff293637 : 0xffdee8e9),
-            surfaceContainerHighest: Color(dark ? 0xff344243 : 0xffd5e1e2),
-            onSurfaceVariant: Color(dark ? 0xffbacbcd : 0xff465a5c),
-            outline: Color(dark ? 0xff8b9d9f : 0xff758688),
-            outlineVariant: Color(dark ? 0xff405254 : 0xffbccbcc),
+            surface: Color(dark ? 0xff10191c : 0xfff7fafa),
+            onSurface: Color(dark ? 0xffe1eef0 : 0xff142324),
+            surfaceDim: Color(dark ? 0xff10191c : 0xffe0e9ea),
+            surfaceBright: Color(dark ? 0xff3d484d : 0xffffffff),
+            surfaceContainerLowest: Color(dark ? 0xff0b1317 : 0xffffffff),
+            surfaceContainerLow: Color(dark ? 0xff172329 : 0xfff2f6f7),
+            surfaceContainer: Color(dark ? 0xff202d32 : 0xffeff4f4),
+            surfaceContainerHigh: Color(dark ? 0xff29383e : 0xffe5edef),
+            surfaceContainerHighest: Color(dark ? 0xff34454b : 0xffd5e3e6),
+            onSurfaceVariant: Color(dark ? 0xffadc3c8 : 0xff42585c),
+            outline: Color(dark ? 0xff8fa2a7 : 0xff718588),
+            outlineVariant: Color(dark ? 0xff415159 : 0xffbdcccc),
             error: Color(dark ? 0xffffb4ab : 0xffba1a1a),
             onError: Color(dark ? 0xff690005 : 0xffffffff),
             errorContainer: Color(dark ? 0xff93000a : 0xffffdad6),
             onErrorContainer: Color(dark ? 0xffffdad6 : 0xff410002),
-            inverseSurface: Color(dark ? 0xffe1ebea : 0xff293637),
-            onInverseSurface: Color(dark ? 0xff263233 : 0xffecf3f3),
+            inverseSurface: Color(dark ? 0xffe1eef0 : 0xff29383e),
+            onInverseSurface: Color(dark ? 0xff26353a : 0xffecf3f4),
             // Keep the deprecated compatibility roles coherent as well.
             // ignore: deprecated_member_use
-            background: Color(dark ? 0xff101819 : 0xfff5fafa),
+            background: Color(dark ? 0xff10191c : 0xfff7fafa),
             // ignore: deprecated_member_use
-            onBackground: Color(dark ? 0xffe1ebea : 0xff192324),
+            onBackground: Color(dark ? 0xffe1eef0 : 0xff142324),
             // ignore: deprecated_member_use
-            surfaceVariant: Color(dark ? 0xff344243 : 0xffdee8e9),
+            surfaceVariant: Color(dark ? 0xff34454b : 0xffe5edef),
           );
     final base = ThemeData(
       useMaterial3: true,

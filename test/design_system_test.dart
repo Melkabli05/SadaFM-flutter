@@ -6,6 +6,85 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
 void main() {
+  testWidgets('speaking cues stay visible on both stage surfaces', (
+    tester,
+  ) async {
+    for (final theme in [SadaTheme.light, SadaTheme.dark]) {
+      for (final contrast in [false, true]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            themeAnimationDuration: Duration.zero,
+            home: MediaQuery(
+              data: MediaQueryData(highContrast: contrast),
+              child: Builder(
+                builder: (context) {
+                  final ink = SadaEnergy.speaking(context);
+                  final colors = theme.colorScheme;
+                  expect(
+                    _contrast(ink, colors.surface),
+                    greaterThanOrEqualTo(3),
+                  );
+                  expect(
+                    _contrast(ink, colors.primaryContainer),
+                    greaterThanOrEqualTo(3),
+                  );
+                  if (contrast) expect(ink, colors.primary);
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+        );
+      }
+    }
+  });
+
+  testWidgets('event highlights fade once and honor accessibility settings', (
+    tester,
+  ) async {
+    const label = ValueKey('energy-child');
+    Future<void> show(
+      DateTime eventAt, {
+      bool reduced = false,
+      bool highContrast = false,
+    }) => tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(
+            disableAnimations: reduced,
+            highContrast: highContrast,
+          ),
+          child: SadaEnergyMark(
+            eventAt: eventAt,
+            accent: SadaEnergy.guava,
+            child: const SizedBox.square(key: label, dimension: 24),
+          ),
+        ),
+      ),
+    );
+    final mark = find.ancestor(
+      of: find.byKey(label),
+      matching: find.byType(DecoratedBox),
+    );
+    double opacity() =>
+        ((tester.widget<DecoratedBox>(mark).decoration as BoxDecoration)
+                .gradient!)
+            .colors
+            .first
+            .a;
+    await show(DateTime.now());
+    expect(opacity(), greaterThan(0));
+    await tester.pump(SadaMotion.extended);
+    expect(opacity(), 0);
+    await show(DateTime.now().subtract(const Duration(seconds: 15)));
+    expect(mark, findsNothing);
+    await show(DateTime.now(), reduced: true);
+    expect(mark, findsNothing);
+    await show(DateTime.now(), highContrast: true);
+    expect(mark, findsNothing);
+  });
+
   test('motion tokens define a shared expressive timing scale', () {
     expect(SadaMotion.instant, Duration.zero);
     expect(SadaMotion.fast, const Duration(milliseconds: 100));
@@ -198,98 +277,95 @@ void main() {
     }
   });
 
-  test(
-    'Ocean and Coral brand roles match the approved light and dark palette',
-    () {
-      final light = SadaTheme.light.colorScheme;
-      final dark = SadaTheme.dark.colorScheme;
+  test('Ocean, Coral and Iris match the shared light and dark palette', () {
+    final light = SadaTheme.light.colorScheme;
+    final dark = SadaTheme.dark.colorScheme;
 
-      expect(light.primary, const Color(0xff006a70));
-      expect(light.onPrimary, const Color(0xffffffff));
-      expect(light.primaryContainer, const Color(0xffb9eff0));
-      expect(light.onPrimaryContainer, const Color(0xff00363a));
-      expect(light.secondary, const Color(0xffa14c38));
-      expect(light.onSecondary, const Color(0xffffffff));
-      expect(light.secondaryContainer, const Color(0xffffdbd1));
-      expect(light.onSecondaryContainer, const Color(0xff612719));
-      expect(light.tertiary, const Color(0xff65558f));
-      expect(light.onTertiary, const Color(0xffffffff));
-      expect(light.tertiaryContainer, const Color(0xffe8ddff));
-      expect(light.onTertiaryContainer, const Color(0xff34255c));
-      expect(light.surface, const Color(0xfff5fafa));
-      expect(light.surfaceContainer, const Color(0xffe7f0f0));
-      expect(light.onSurface, const Color(0xff192324));
-      expect(light.onSurfaceVariant, const Color(0xff465a5c));
-      expect(light.inversePrimary, const Color(0xff78d5da));
+    expect(light.primary, const Color(0xff005c66));
+    expect(light.onPrimary, const Color(0xffffffff));
+    expect(light.primaryContainer, const Color(0xffd3f4f6));
+    expect(light.onPrimaryContainer, const Color(0xff004850));
+    expect(light.secondary, const Color(0xffb54e3e));
+    expect(light.onSecondary, const Color(0xffffffff));
+    expect(light.secondaryContainer, const Color(0xffffe1d9));
+    expect(light.onSecondaryContainer, const Color(0xff84342b));
+    expect(light.tertiary, const Color(0xff65549b));
+    expect(light.onTertiary, const Color(0xffffffff));
+    expect(light.tertiaryContainer, const Color(0xffeeeaff));
+    expect(light.onTertiaryContainer, const Color(0xff4f387c));
+    expect(light.surface, const Color(0xfff7fafa));
+    expect(light.surfaceContainer, const Color(0xffeff4f4));
+    expect(light.onSurface, const Color(0xff142324));
+    expect(light.onSurfaceVariant, const Color(0xff42585c));
+    expect(light.inversePrimary, const Color(0xff9aeaf5));
 
-      expect(dark.primary, const Color(0xff78d5da));
-      expect(dark.onPrimary, const Color(0xff00363a));
-      expect(dark.primaryContainer, const Color(0xff004f55));
-      expect(dark.onPrimaryContainer, const Color(0xffb9eff0));
-      expect(dark.secondary, const Color(0xffffb4a3));
-      expect(dark.onSecondary, const Color(0xff5b2117));
-      expect(dark.secondaryContainer, const Color(0xff76382a));
-      expect(dark.onSecondaryContainer, const Color(0xffffdbd1));
-      expect(dark.tertiary, const Color(0xffcdbdfa));
-      expect(dark.onTertiary, const Color(0xff34255c));
-      expect(dark.tertiaryContainer, const Color(0xff4d3d74));
-      expect(dark.onTertiaryContainer, const Color(0xffe8ddff));
-      expect(dark.surface, const Color(0xff101819));
-      expect(dark.surfaceContainer, const Color(0xff202c2d));
-      expect(dark.onSurface, const Color(0xffe1ebea));
-      expect(dark.onSurfaceVariant, const Color(0xffbacbcd));
-      expect(dark.inversePrimary, const Color(0xff006a70));
+    expect(dark.primary, const Color(0xff9aeaf5));
+    expect(dark.onPrimary, const Color(0xff00363e));
+    expect(dark.primaryContainer, const Color(0xff16434b));
+    expect(dark.onPrimaryContainer, const Color(0xffc0f1f6));
+    expect(dark.secondary, const Color(0xffffb49f));
+    expect(dark.onSecondary, const Color(0xff511e16));
+    expect(dark.secondaryContainer, const Color(0xff66382e));
+    expect(dark.onSecondaryContainer, const Color(0xffffd9ce));
+    expect(dark.tertiary, const Color(0xffd1bfff));
+    expect(dark.onTertiary, const Color(0xff372054));
+    expect(dark.tertiaryContainer, const Color(0xff413563));
+    expect(dark.onTertiaryContainer, const Color(0xfff1e8ff));
+    expect(dark.surface, const Color(0xff10191c));
+    expect(dark.surfaceContainer, const Color(0xff202d32));
+    expect(dark.onSurface, const Color(0xffe1eef0));
+    expect(dark.onSurfaceVariant, const Color(0xffadc3c8));
+    expect(dark.inversePrimary, const Color(0xff005c66));
 
-      for (final scheme in [light, dark]) {
-        expect(scheme.primaryFixed, const Color(0xffb9eff0));
-        expect(scheme.primaryFixedDim, const Color(0xff78d5da));
-        expect(scheme.onPrimaryFixed, const Color(0xff00363a));
-        expect(scheme.onPrimaryFixedVariant, const Color(0xff004f55));
-        expect(scheme.secondaryFixed, const Color(0xffffdbd1));
-        expect(scheme.secondaryFixedDim, const Color(0xffffb4a3));
-        expect(scheme.onSecondaryFixed, const Color(0xff612719));
-        expect(scheme.onSecondaryFixedVariant, const Color(0xff76382a));
-        expect(scheme.tertiaryFixed, const Color(0xffe8ddff));
-        expect(scheme.tertiaryFixedDim, const Color(0xffcdbdfa));
-        expect(scheme.onTertiaryFixed, const Color(0xff34255c));
-        expect(scheme.onTertiaryFixedVariant, const Color(0xff4d3d74));
-        expect(scheme.surfaceTint, scheme.primary);
-      }
-      expect(
-        SadaTheme.light.navigationBarTheme.indicatorColor,
-        light.primaryContainer,
-      );
-      expect(
-        SadaTheme.dark.navigationBarTheme.indicatorColor,
-        dark.primaryContainer,
-      );
-      expect(SadaTheme.light.chipTheme.selectedColor, light.primaryContainer);
-      expect(SadaTheme.dark.chipTheme.selectedColor, dark.primaryContainer);
-    },
-  );
+    for (final scheme in [light, dark]) {
+      expect(scheme.primaryFixed, const Color(0xffd3f4f6));
+      expect(scheme.primaryFixedDim, const Color(0xff9aeaf5));
+      expect(scheme.onPrimaryFixed, const Color(0xff00363e));
+      expect(scheme.onPrimaryFixedVariant, const Color(0xff16434b));
+      expect(scheme.secondaryFixed, const Color(0xffffe1d9));
+      expect(scheme.secondaryFixedDim, const Color(0xffffb49f));
+      expect(scheme.onSecondaryFixed, const Color(0xff84342b));
+      expect(scheme.onSecondaryFixedVariant, const Color(0xff66382e));
+      expect(scheme.tertiaryFixed, const Color(0xffeeeaff));
+      expect(scheme.tertiaryFixedDim, const Color(0xffd1bfff));
+      expect(scheme.onTertiaryFixed, const Color(0xff372054));
+      expect(scheme.onTertiaryFixedVariant, const Color(0xff413563));
+      expect(scheme.surfaceTint, scheme.primary);
+    }
+    expect(
+      SadaTheme.light.navigationBarTheme.indicatorColor,
+      light.primaryContainer,
+    );
+    expect(
+      SadaTheme.dark.navigationBarTheme.indicatorColor,
+      dark.primaryContainer,
+    );
+    expect(SadaTheme.light.chipTheme.selectedColor, light.primaryContainer);
+    expect(SadaTheme.dark.chipTheme.selectedColor, dark.primaryContainer);
+  });
 
-  test('neutral surfaces and error roles match the web redesign', () {
+  test('neutral surfaces and error roles match the shared theme', () {
     final light = SadaTheme.light.colorScheme;
     final dark = SadaTheme.dark.colorScheme;
     for (final (actual, expected) in [
-      (light.surfaceDim, 0xffdde7e7),
-      (dark.surfaceDim, 0xff101819),
+      (light.surfaceDim, 0xffe0e9ea),
+      (dark.surfaceDim, 0xff10191c),
       (light.surfaceBright, 0xffffffff),
-      (dark.surfaceBright, 0xff3a4546),
+      (dark.surfaceBright, 0xff3d484d),
       (light.surfaceContainerLowest, 0xffffffff),
-      (dark.surfaceContainerLowest, 0xff0b1314),
-      (light.surfaceContainerLow, 0xffeff5f5),
-      (dark.surfaceContainerLow, 0xff162122),
-      (light.surfaceContainerHigh, 0xffdee8e9),
-      (dark.surfaceContainerHigh, 0xff293637),
-      (light.surfaceContainerHighest, 0xffd5e1e2),
-      (dark.surfaceContainerHighest, 0xff344243),
-      (_surfaceVariant(light), 0xffdee8e9),
-      (_surfaceVariant(dark), 0xff344243),
-      (light.outline, 0xff758688),
-      (dark.outline, 0xff8b9d9f),
-      (light.outlineVariant, 0xffbccbcc),
-      (dark.outlineVariant, 0xff405254),
+      (dark.surfaceContainerLowest, 0xff0b1317),
+      (light.surfaceContainerLow, 0xfff2f6f7),
+      (dark.surfaceContainerLow, 0xff172329),
+      (light.surfaceContainerHigh, 0xffe5edef),
+      (dark.surfaceContainerHigh, 0xff29383e),
+      (light.surfaceContainerHighest, 0xffd5e3e6),
+      (dark.surfaceContainerHighest, 0xff34454b),
+      (_surfaceVariant(light), 0xffe5edef),
+      (_surfaceVariant(dark), 0xff34454b),
+      (light.outline, 0xff718588),
+      (dark.outline, 0xff8fa2a7),
+      (light.outlineVariant, 0xffbdcccc),
+      (dark.outlineVariant, 0xff415159),
       (light.error, 0xffba1a1a),
       (dark.error, 0xffffb4ab),
       (light.onError, 0xffffffff),
@@ -298,10 +374,10 @@ void main() {
       (dark.errorContainer, 0xff93000a),
       (light.onErrorContainer, 0xff410002),
       (dark.onErrorContainer, 0xffffdad6),
-      (light.inverseSurface, 0xff293637),
-      (dark.inverseSurface, 0xffe1ebea),
-      (light.onInverseSurface, 0xffecf3f3),
-      (dark.onInverseSurface, 0xff263233),
+      (light.inverseSurface, 0xff29383e),
+      (dark.inverseSurface, 0xffe1eef0),
+      (light.onInverseSurface, 0xffecf3f4),
+      (dark.onInverseSurface, 0xff26353a),
     ]) {
       expect(actual, Color(expected));
     }
@@ -322,7 +398,7 @@ void main() {
     ]) {
       final scheme = theme.colorScheme;
       final generated = ColorScheme.fromSeed(
-        seedColor: const Color(0xff006a70),
+        seedColor: const Color(0xff005c66),
         brightness: theme.brightness,
         dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
         contrastLevel: contrastLevel,

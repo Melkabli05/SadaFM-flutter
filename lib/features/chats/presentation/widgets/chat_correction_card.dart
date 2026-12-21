@@ -14,6 +14,7 @@ class ChatCorrectionCard extends StatelessWidget {
     required this.original,
     required this.corrected,
     this.tip,
+    this.eventAt,
     this.status = CorrectionStatus.pending,
     this.onAccept,
     this.onDismiss,
@@ -23,6 +24,7 @@ class ChatCorrectionCard extends StatelessWidget {
   final String original;
   final String corrected;
   final String? tip;
+  final DateTime? eventAt;
   final CorrectionStatus status;
   final VoidCallback? onAccept;
   final VoidCallback? onDismiss;
@@ -33,7 +35,9 @@ class ChatCorrectionCard extends StatelessWidget {
     final colors = context.colors;
     final positive = SadaAccent.positive.colors(colors);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final removedBg = colors.errorContainer.withValues(alpha: dark ? 0.55 : 0.72);
+    final removedBg = colors.errorContainer.withValues(
+      alpha: dark ? 0.55 : 0.72,
+    );
     final removedFg = colors.onErrorContainer;
     final addedBg = positive.container;
     final addedFg = positive.onContainer;
@@ -49,7 +53,9 @@ class ChatCorrectionCard extends StatelessWidget {
 
     return DecoratedBox(
       decoration: ShapeDecoration(
-        color: colors.surfaceContainerLowest.withValues(alpha: dark ? 0.45 : 0.85),
+        color: colors.surfaceContainerLowest.withValues(
+          alpha: dark ? 0.45 : 0.85,
+        ),
         shape: SadaShapes.medium,
         shadows: [
           BoxShadow(
@@ -70,11 +76,19 @@ class ChatCorrectionCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               spacing: Space.xs,
               children: [
-                Icon(Icons.edit_note, size: 18, color: colors.primary),
+                SadaEnergyMark(
+                  eventAt: eventAt,
+                  accent: SadaEnergy.lilac,
+                  child: Icon(
+                    Icons.edit_note,
+                    size: 18,
+                    color: colors.tertiary,
+                  ),
+                ),
                 Text(
                   context.l.dmCorrection,
                   style: context.text.labelMedium?.copyWith(
-                    color: colors.primary,
+                    color: colors.tertiary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

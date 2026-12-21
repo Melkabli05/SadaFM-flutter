@@ -591,11 +591,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   test('Ocean and Coral theme uses designated semantic colors', () {
-    expect(SadaTheme.light.colorScheme.primary, const Color(0xff006a70));
-    expect(SadaTheme.dark.colorScheme.primary, const Color(0xff78d5da));
+    expect(SadaTheme.light.colorScheme.primary, const Color(0xff005c66));
+    expect(SadaTheme.dark.colorScheme.primary, const Color(0xff9aeaf5));
     expect(
       SadaTheme.light.colorScheme.secondaryContainer,
-      const Color(0xffffdbd1),
+      const Color(0xffffe1d9),
     );
   });
 }

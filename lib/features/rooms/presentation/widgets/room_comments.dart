@@ -826,6 +826,7 @@ class _CommentItemState extends State<_CommentItem> {
                                       child: correction
                                           ? RoomCorrectionCard(
                                               original: message.content,
+                                              eventAt: message.createdAt,
                                               corrected:
                                                   message.correctedContent ??
                                                   '',

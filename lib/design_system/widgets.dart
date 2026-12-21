@@ -89,6 +89,57 @@ class SadaAccentIcon extends StatelessWidget {
   }
 }
 
+/// One localized color cue tied to the time of a confirmed event. Rebuilding
+/// or scrolling back never restarts its countdown.
+class SadaEnergyMark extends StatelessWidget {
+  const SadaEnergyMark({
+    required this.eventAt,
+    required this.accent,
+    required this.child,
+    super.key,
+  });
+
+  final DateTime? eventAt;
+  final Color accent;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    const lifetime = SadaMotion.extended;
+    final created = eventAt;
+    if (created == null ||
+        MediaQuery.highContrastOf(context) ||
+        SadaMotion.shouldReduceMotion(context)) {
+      return child;
+    }
+    final age = DateTime.now().difference(created);
+    if (age.isNegative || age >= lifetime) return child;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(created),
+      tween: Tween(
+        begin: 1 - age.inMicroseconds / lifetime.inMicroseconds,
+        end: 0,
+      ),
+      duration: lifetime - age,
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (context, strength, content) => DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            center: AlignmentDirectional.centerStart,
+            colors: [
+              accent.withValues(alpha: .24 * strength),
+              accent.withValues(alpha: 0),
+            ],
+          ),
+        ),
+        child: content,
+      ),
+    );
+  }
+}
+
 class PersonAvatar extends StatelessWidget {
   const PersonAvatar(
     this.name, {

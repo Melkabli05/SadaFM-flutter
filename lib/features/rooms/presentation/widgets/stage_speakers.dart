@@ -501,7 +501,7 @@ class _SpeakingRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = SadaAccent.positive.colors(context.colors);
+    final ink = SadaEnergy.speaking(context);
     return AnimatedContainer(
       duration: SadaMotion.duration(
         context,
@@ -511,7 +511,7 @@ class _SpeakingRing extends StatelessWidget {
       foregroundDecoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: speaking ? accent.ink : accent.ink.withValues(alpha: 0),
+          color: speaking ? ink : ink.withValues(alpha: 0),
           width: Space.xxs,
         ),
       ),

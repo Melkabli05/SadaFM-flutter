@@ -122,7 +122,9 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
     };
     final tones = context.colors;
     final accent = switch (item.type) {
-      'NEW_FOLLOWER' || 'ROOM_DIRECT_INVITE' => SadaAccent.coral,
+      'NEW_FOLLOWER' ||
+      'ROOM_DIRECT_INVITE' ||
+      'HOST_WENT_LIVE' => SadaAccent.coral,
       'COMMENT_MENTION' || 'COMMENT_REPLY' => SadaAccent.lavender,
       _ => SadaAccent.ocean,
     };
@@ -257,20 +259,27 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                                       ),
                                     ),
                                   if (status.isNotEmpty)
-                                    SadaStatusCue(
-                                      icon:
-                                          widget.roomStatus ==
-                                              AlertRoomStatus.live
-                                          ? Icons.sensors
-                                          : Icons.info_outline,
-                                      label: status,
-                                      color:
-                                          widget.roomStatus ==
-                                              AlertRoomStatus.live
-                                          ? SadaAccent.positive
-                                                .colors(tones)
-                                                .ink
-                                          : tones.onSurfaceVariant,
+                                    SadaEnergyMark(
+                                      eventAt:
+                                          item.type == 'HOST_WENT_LIVE' &&
+                                              widget.roomStatus ==
+                                                  AlertRoomStatus.live
+                                          ? createdAt
+                                          : null,
+                                      accent: SadaEnergy.guava,
+                                      child: SadaStatusCue(
+                                        icon:
+                                            widget.roomStatus ==
+                                                AlertRoomStatus.live
+                                            ? Icons.sensors
+                                            : Icons.info_outline,
+                                        label: status,
+                                        color:
+                                            widget.roomStatus ==
+                                                AlertRoomStatus.live
+                                            ? tones.secondary
+                                            : tones.onSurfaceVariant,
+                                      ),
                                     ),
                                 ],
                               ),

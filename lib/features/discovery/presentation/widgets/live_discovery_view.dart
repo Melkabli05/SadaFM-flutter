@@ -601,10 +601,7 @@ class _FeaturedRoomBanner extends StatelessWidget {
       child: AnimatedContainer(
         duration: SadaMotion.duration(context, SadaMotion.standard),
         curve: SadaMotion.effectsCurve,
-        decoration: BoxDecoration(
-          color: tone.container,
-          gradient: accent.wash(context),
-        ),
+        decoration: BoxDecoration(color: tone.container),
         padding: const EdgeInsets.all(Space.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -613,7 +610,7 @@ class _FeaturedRoomBanner extends StatelessWidget {
               children: [
                 SadaAccentIcon(
                   icon: joining ? Icons.sync : Icons.sensors,
-                  accent: joining ? SadaAccent.ocean : SadaAccent.positive,
+                  accent: joining ? SadaAccent.ocean : SadaAccent.featuredRoom,
                   extent: Space.xxl,
                 ),
                 const SizedBox(width: Space.sm),

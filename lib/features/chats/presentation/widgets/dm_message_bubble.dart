@@ -245,6 +245,7 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
             ChatCorrectionCard(
               original: message.body!,
               corrected: message.correctedBody!,
+              eventAt: message.createdAt,
             )
           else if (message.kind == 'CORRECTION') ...[
             Text(context.l.dmCorrection, style: context.text.labelMedium),

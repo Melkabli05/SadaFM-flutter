@@ -146,6 +146,22 @@ class LiveInRoomBanner extends ConsumerWidget {
           compact: compact,
           title: joined?.room.title ?? context.l.returnRoom,
           icon: voice.connected ? Icons.graphic_eq : Icons.headset_off,
+          speakerActivity: voice.connected && joined != null
+              ? Listenable.merge(
+                  joined.speakers.map(
+                    (speaker) => voice.participantListenable(speaker.id),
+                  ),
+                )
+              : null,
+          isSomeoneSpeaking: () =>
+              voice.connected &&
+              joined?.speakers.any(
+                    (speaker) =>
+                        voice.participantIsSpeaking(speaker.id) == true &&
+                        voice.participantIsMuted(speaker.id) != true &&
+                        !joined.hostMuted(speaker.id),
+                  ) ==
+                  true,
           onReturn: () {
             if (voice.roomId == roomId) {
               context.push('/room/${Uri.encodeComponent(roomId)}');

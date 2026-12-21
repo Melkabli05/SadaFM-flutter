@@ -1217,3 +1217,9 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - The rounded displaced row exposes full-height icon pills separated by 2 dp, with a solid stronger outer action. Overflow alternatives, RTL, reduced motion and alert confirmation behavior remain in place.
 - 23 focused widget tests passed, including pill dimensions, shape, spacing and color hierarchy. Captured the four revealed states from the Flutter demo.
+
+## 2026-12-21 · Global Flutter color palette
+
+- Preview and signed-in Flutter share Deep Ocean, Warm Coral, Soft Iris and quieter light/dark neutrals. Android and iOS launch surfaces match. The logo, swipe geometry, error roles and web theme stay unchanged.
+- Verified live-room alerts and newly timestamped corrections can briefly tint only their indicator; the active speaker ring and connected mini-player use media speaking state. High contrast and Reduce Motion retain readable static cues.
+- Scoped theme, contrast, action, stage, profile, discovery and Alerts checks plus a four-screen Flutter demo capture. No physical device or store build was verified.

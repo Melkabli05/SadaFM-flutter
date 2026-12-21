@@ -134,40 +134,37 @@ class ProfileLanguageTile extends StatelessWidget {
           ? (learning ? SadaShapes.connectedBottom : SadaShapes.connectedTop)
           : SadaShapes.large,
       clipBehavior: Clip.antiAlias,
-      child: Ink(
-        decoration: BoxDecoration(gradient: accent.wash(context)),
-        child: InkWell(
-          onTap: busy ? null : onManage,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.sm),
-            child: LayoutBuilder(
-              builder: (context, bounds) =>
-                  largeText || bounds.maxWidth < (learning ? 320 : 248)
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        identity,
-                        const SizedBox(height: Space.xs),
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: proficiency,
+      child: InkWell(
+        onTap: busy ? null : onManage,
+        child: Padding(
+          padding: const EdgeInsets.all(Space.sm),
+          child: LayoutBuilder(
+            builder: (context, bounds) =>
+                largeText || bounds.maxWidth < (learning ? 320 : 248)
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      identity,
+                      const SizedBox(height: Space.xs),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: proficiency,
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: identity),
+                      const SizedBox(width: Space.sm),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: bounds.maxWidth * .44,
                         ),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(child: identity),
-                        const SizedBox(width: Space.sm),
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth: bounds.maxWidth * .44,
-                          ),
-                          child: proficiency,
-                        ),
-                      ],
-                    ),
-            ),
+                        child: proficiency,
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),
