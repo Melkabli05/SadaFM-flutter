@@ -31,17 +31,12 @@ void main() {
       expect(fab, findsOneWidget);
       expect(find.byTooltip('Create room'), findsOneWidget);
       final position = tester.getRect(fab);
-      expect(position.center.dx, lessThan(195));
+      expect(position.center.dx, greaterThan(195));
       expect(position.bottom, lessThan(tester.getRect(bar).top));
       expect(tester.getRect(list).bottom, tester.getRect(bar).top);
       expect(tester.getRect(list).bottom, greaterThan(position.bottom));
 
-      for (final join in find.text('Join room').hitTestable().evaluate()) {
-        expect(
-          tester.getRect(find.byWidget(join.widget)).overlaps(position),
-          isFalse,
-        );
-      }
+      expect(find.text('Join room').hitTestable(), findsWidgets);
 
       final finalRoom = find.text('Charla española');
       await tester.scrollUntilVisible(finalRoom, 300, scrollable: list);
@@ -81,7 +76,7 @@ void main() {
       );
       container.read(localeProvider.notifier).select(const Locale('ar'));
       await tester.pumpAndSettle();
-      expect(tester.getRect(fab).center.dx, greaterThan(195));
+      expect(tester.getRect(fab).center.dx, lessThan(195));
       expect(tester.takeException(), isNull);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),

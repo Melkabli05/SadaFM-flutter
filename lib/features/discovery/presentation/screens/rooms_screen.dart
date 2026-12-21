@@ -136,7 +136,7 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
         key: const ValueKey('preview-rooms-header'),
         title: Text(context.l.rooms),
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: showCreate
           ? CreateRoomFab(onPressed: () => createDemoRoom(context, ref))
           : null,

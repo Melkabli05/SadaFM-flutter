@@ -113,7 +113,7 @@ class LiveDiscoveryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+    floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     floatingActionButton: CreateRoomFab.visible(context)
         ? CreateRoomFab(onPressed: onCreateRoom)
         : null,

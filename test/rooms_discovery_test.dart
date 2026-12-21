@@ -164,6 +164,7 @@ void main() {
     final fab = find.byType(FloatingActionButton);
     final list = find.byType(CustomScrollView);
     expect(fab, findsOneWidget);
+    expect(tester.getRect(fab).center.dx, greaterThan(195));
     expect(
       tester.getRect(list).bottom,
       greaterThan(tester.getRect(fab).bottom),
