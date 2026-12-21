@@ -37,11 +37,50 @@ class ChatController extends Notifier<ChatState> {
   @override
   ChatState build() {
     final now = DateTime.now();
+    final threeDaysAgo = now.subtract(const Duration(days: 3, hours: 4));
     final yesterday = now.subtract(const Duration(days: 1, hours: 2));
     final englishRoom = demoRooms.first;
+    final frenchRoom = demoRooms.firstWhere(
+      (r) => r.language == 'fr',
+      orElse: () => demoRooms.first,
+    );
     return ChatState(
       messages: {
         'chadia': [
+          ChatMessage(
+            'Bonjour Mohammed ! Nice meeting you in the evening room.',
+            id: 'c0a',
+            mine: false,
+            createdAt: threeDaysAgo,
+            reaction: '👋',
+          ),
+          ChatMessage(
+            'Bonjour Chadia ! Thanks for inviting me on stage.',
+            id: 'c0b',
+            mine: true,
+            createdAt: threeDaysAgo.add(const Duration(minutes: 3)),
+            seen: true,
+          ),
+          ChatMessage(
+            'You explained your favorite movie really well!',
+            id: 'c0c',
+            mine: false,
+            createdAt: threeDaysAgo.add(const Duration(minutes: 7)),
+            correctionOriginal: 'Since five years I am learning French.',
+            correction: 'I have been learning French for five years.',
+            correctionTip: 'Use "for" with a duration and present perfect.',
+            correctionStatus: 'accepted',
+          ),
+          ChatMessage(
+            'Oh that makes so much sense, merci !',
+            id: 'c0d',
+            mine: true,
+            reply: 'I have been learning French for five years.',
+            replyId: 'c0c',
+            createdAt: threeDaysAgo.add(const Duration(minutes: 9)),
+            seen: true,
+            reaction: '🙌',
+          ),
           ChatMessage(
             'Hey Mohammed! Really enjoyed the discussion yesterday.',
             id: 'c1',
@@ -55,6 +94,28 @@ class ChatController extends Notifier<ChatState> {
             createdAt: yesterday.add(const Duration(minutes: 4)),
             seen: true,
             reaction: '❤️',
+          ),
+          ChatMessage(
+            'Slowly but surely — consistency beats perfection every time.',
+            id: 'c2b',
+            mine: false,
+            reply: 'Me too! I am trying to be more fluent when I speak.',
+            replyId: 'c2',
+            createdAt: yesterday.add(const Duration(minutes: 6)),
+            edited: true,
+          ),
+          ChatMessage(
+            'Did you finish that French podcast I sent?',
+            id: 'c2c',
+            mine: false,
+            createdAt: yesterday.add(const Duration(minutes: 15)),
+          ),
+          ChatMessage(
+            'Yes! Halfway through episode 3 on my commute today.',
+            id: 'c2d',
+            mine: true,
+            createdAt: yesterday.add(const Duration(minutes: 19)),
+            seen: true,
           ),
           ChatMessage(
             'You sounded super natural! Small tip on that adjective:',
@@ -87,6 +148,58 @@ class ChatController extends Notifier<ChatState> {
         ],
         'negan': [
           ChatMessage(
+            'Salaam! Loved your book recommendations earlier.',
+            id: 'n0',
+            mine: false,
+            createdAt: yesterday.subtract(const Duration(hours: 1)),
+            reaction: '📚',
+          ),
+          ChatMessage(
+            'Wa alaikum assalam! Glad you liked them.',
+            id: 'n0b',
+            mine: true,
+            createdAt: yesterday.subtract(const Duration(minutes: 54)),
+            seen: true,
+          ),
+          ChatMessage(
+            'Want to swap 15 minutes of Arabic and French this week?',
+            id: 'n0c',
+            mine: false,
+            createdAt: yesterday.subtract(const Duration(minutes: 40)),
+          ),
+          ChatMessage(
+            'Definitely! Maybe Tuesday or Thursday evening.',
+            id: 'n0d',
+            mine: true,
+            reply: 'Want to swap 15 minutes of Arabic and French this week?',
+            replyId: 'n0c',
+            createdAt: yesterday.subtract(const Duration(minutes: 33)),
+            seen: true,
+            edited: true,
+          ),
+          ChatMessage(
+            'Quick note on that French phrase you used earlier:',
+            id: 'n0e',
+            mine: false,
+            createdAt: now.subtract(const Duration(hours: 5)),
+            correctionOriginal: 'Je suis très excité de visiter Lyon.',
+            correction: 'J’ai très hâte de visiter Lyon.',
+            correctionTip: '"Avoir hâte de" sounds more natural for travel excitement.',
+          ),
+          ChatMessage(
+            'We are hosting a relaxed French chat tonight if you are free:',
+            id: 'n0f',
+            mine: false,
+            createdAt: now.subtract(const Duration(hours: 4)),
+            roomShare: ChatRoomShare(
+              roomId: frenchRoom.id,
+              title: frenchRoom.title,
+              language: frenchRoom.language,
+              host: frenchRoom.host,
+              participantCount: frenchRoom.count,
+            ),
+          ),
+          ChatMessage(
             'That was a great conversation.',
             id: 'n1',
             mine: false,
@@ -95,10 +208,22 @@ class ChatController extends Notifier<ChatState> {
         ],
         'adam': [
           ChatMessage(
+            'Hey! I saw we are both learning French and love cinema.',
+            id: 'a0',
+            mine: false,
+            createdAt: now.subtract(const Duration(hours: 7)),
+          ),
+          ChatMessage(
             'Hello! Would you like to practise?',
             id: 'a1',
             mine: false,
             createdAt: now.subtract(const Duration(hours: 6)),
+          ),
+          ChatMessage(
+            'No rush at all — happy to start with voice notes or text!',
+            id: 'a2',
+            mine: false,
+            createdAt: now.subtract(const Duration(hours: 5, minutes: 45)),
           ),
         ],
       },
