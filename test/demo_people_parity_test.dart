@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/chat_provider.dart';
 import 'package:sadafm_mobile/features/chats/presentation/screens/conversation_screen.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_composer_input.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_greeting_welcome.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/screens/demo_member_screen.dart';
@@ -130,7 +131,18 @@ void main() {
       expect(tester.getSize(send).width, greaterThanOrEqualTo(48));
       await tester.tap(send);
       await tester.pumpAndSettle();
-      expect(find.text('Saved in demo. Nothing was sent.'), findsOneWidget);
+      final confirmation = find.text('Saved in demo. Nothing was sent.');
+      final status = find.byType(DmOutgoingRequestStatus);
+      final check = find.descendant(
+        of: status,
+        matching: find.byIcon(Icons.check_circle_outline),
+      );
+      expect(confirmation, findsOneWidget);
+      final group = tester
+          .getRect(check)
+          .expandToInclude(tester.getRect(confirmation));
+      expect(group.center.dx, closeTo(tester.getCenter(status).dx, 0.5));
+      expect(tester.widget<Text>(confirmation).textAlign, TextAlign.center);
       expect(scope.read(chatProvider).messages['omar']!.single.text, selected);
       expect(find.byType(ConversationScreen), findsOneWidget);
       await tester.pageBack();

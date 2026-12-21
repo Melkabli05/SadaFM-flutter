@@ -961,3 +961,8 @@ Matched both owner-profile references: identity with saved country and language 
 - Replaced the oversized, labelled request button and separate status pill with one Ocean dock: inline request context, inset multiline input, and a 48 dp trailing send arrow with the full localized send/retry tooltip and accessible label. Once acknowledged, the dock moves to a quiet surface and a green check. Demo uses the same component, preserves its local-only wording, and never invokes the service. Normal accepted chat and incoming-request behavior is unchanged.
 - Flutter 3.50.3 / Dart 3.14.3: analyzer, scoped formatting, structure and diff checks passed. Focused chat, directory and demo suite: 51 passed. Tests verify input width, RTL direction, touch target size and a simulated keyboard inset at 320 dp/200% Arabic, plus the same explicit-send/acknowledgment behavior.
 - Captures are from the actual offline demo widget route, with the greeting, draft and local saved state. No native emulator/device or application release was produced.
+
+## 2026-12-21 · Center the offline request confirmation
+
+- Center the check and “Saved in demo. Nothing was sent.” together above the composer. Wrapped text is centered; pre-send and signed-in status placement are unchanged.
+- Flutter 3.50.3: `flutter test --no-pub test/demo_people_parity_test.dart test/live_dm_test.dart` passed (21 tests); analyzer, changed-file formatting, source boundaries and diff checks passed. Verified alignment in a 390 dp widget capture of the actual offline route; no device build.
