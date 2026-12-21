@@ -125,10 +125,23 @@ class _RoomCommentGestureState extends State<RoomCommentGesture> {
                 child: ExcludeSemantics(
                   child: Opacity(
                     opacity: (_replyDrag / _replyThreshold).clamp(0, 1),
-                    child: Icon(
-                      Icons.reply,
-                      color: context.colors.primary,
-                      size: 20,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: _thresholdFeedbackSent
+                            ? context.colors.primary
+                            : context.colors.primaryContainer,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(Space.xs),
+                        child: Icon(
+                          Icons.reply,
+                          color: _thresholdFeedbackSent
+                              ? context.colors.onPrimary
+                              : context.colors.onPrimaryContainer,
+                          size: 20,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -164,6 +177,18 @@ class _RoomCommentGestureState extends State<RoomCommentGesture> {
                     onPressed: widget.onOpenActions,
                     icon: const Icon(Icons.more_horiz, size: 20),
                     color: context.colors.onSurfaceVariant,
+                    style:
+                        IconButton.styleFrom(
+                          animationDuration: SadaMotion.duration(
+                            context,
+                            SadaMotion.fast,
+                          ),
+                        ).copyWith(
+                          shape: SadaShapes.press(
+                            context,
+                            rest: SadaShapes.pill,
+                          ),
+                        ),
                   ),
                 ],
               ),

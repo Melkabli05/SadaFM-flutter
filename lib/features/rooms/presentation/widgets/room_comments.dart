@@ -12,6 +12,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/design_system/language_correction_card.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_correction_composer.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_surface.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_gesture.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participant_quick_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
@@ -647,7 +648,9 @@ class _CommentItem extends StatelessWidget {
                                 author,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: context.text.labelLarge,
+                                style: context.text.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ),
@@ -673,27 +676,10 @@ class _CommentItem extends StatelessWidget {
                     ),
                   if (message.replyTo != null)
                     if (replyPreview case final preview?)
-                      TextButton.icon(
+                      RoomCommentQuoteButton(
                         key: ValueKey('room-open-original-${message.id}'),
                         onPressed: onOpenOriginal,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size(0, 48),
-                          padding: const EdgeInsetsDirectional.symmetric(
-                            horizontal: Space.xs,
-                          ),
-                          alignment: AlignmentDirectional.centerStart,
-                        ),
-                        icon: const Icon(Icons.reply, size: 18),
-                        label: Text(
-                          context.l.replyingTo(preview),
-                          maxLines: SadaLayout.stacksForLargeText(context)
-                              ? null
-                              : 2,
-                          overflow: SadaLayout.stacksForLargeText(context)
-                              ? null
-                              : TextOverflow.ellipsis,
-                          style: context.text.labelMedium,
-                        ),
+                        label: context.l.replyingTo(preview),
                       )
                     else
                       Padding(
@@ -710,6 +696,15 @@ class _CommentItem extends StatelessWidget {
                       message: message,
                       onOpenActions: () => onOpenActions(context),
                     )
+                  else if (!correction)
+                    RoomCommentBubble(
+                      key: ValueKey('room-comment-actions-${message.id}'),
+                      continued: !showAuthor,
+                      onTap: () => onOpenActions(context),
+                      child: ExcludeSemantics(
+                        child: _MentionText(message: message),
+                      ),
+                    )
                   else
                     InkWell(
                       key: ValueKey('room-comment-actions-${message.id}'),
@@ -721,18 +716,16 @@ class _CommentItem extends StatelessWidget {
                           alignment: AlignmentDirectional.centerStart,
                           heightFactor: 1,
                           child: ExcludeSemantics(
-                            child: correction
-                                ? LanguageCorrectionCard(
-                                    original: message.content,
-                                    eventAt: message.createdAt,
-                                    corrected: message.correctedContent ?? '',
-                                    tip: message.tip,
-                                    status: status,
-                                    showPending:
-                                        message.correctionStatus == 'PENDING' &&
-                                        !pendingForMe,
-                                  )
-                                : _MentionText(message: message),
+                            child: LanguageCorrectionCard(
+                              original: message.content,
+                              eventAt: message.createdAt,
+                              corrected: message.correctedContent ?? '',
+                              tip: message.tip,
+                              status: status,
+                              showPending:
+                                  message.correctionStatus == 'PENDING' &&
+                                  !pendingForMe,
+                            ),
                           ),
                         ),
                       ),

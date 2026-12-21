@@ -87,20 +87,42 @@ class RoomCommentInput extends StatelessWidget {
             ),
             if (!inDock || draft.text.trim().isNotEmpty) ...[
               const SizedBox(width: Space.xs),
-              IconButton(
-                key: const ValueKey('room-send-comment'),
-                tooltip: context.l.roomSendComment,
-                onPressed: draft.text.trim().isEmpty ? null : onSend,
-                icon: const Icon(Icons.arrow_upward),
-                style: IconButton.styleFrom(
-                  foregroundColor: context.colors.primary,
-                  minimumSize: const Size.square(Space.xxxxl),
-                ),
+              RoomCommentSendButton(
+                onSend: draft.text.trim().isEmpty ? null : onSend,
               ),
             ],
           ],
         ),
       );
+}
+
+/// One tactile Send action in both room docks; the 48dp slot never shifts.
+class RoomCommentSendButton extends StatelessWidget {
+  const RoomCommentSendButton({required this.onSend, super.key});
+
+  final VoidCallback? onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return IconButton.filled(
+      key: const ValueKey('room-send-comment'),
+      tooltip: context.l.roomSendComment,
+      style: IconButton.styleFrom(
+        minimumSize: const Size.square(Space.xxxxl),
+        animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+        backgroundColor: colors.primary,
+        foregroundColor: colors.onPrimary,
+      ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.extraLarge)),
+      icon: const Icon(Icons.arrow_upward_rounded, size: 22),
+      onPressed: onSend == null
+          ? null
+          : () {
+              HapticFeedback.lightImpact();
+              onSend!();
+            },
+    );
+  }
 }
 
 /// Enter adds a line. An explicit keyboard shortcut sends instead, without
@@ -166,15 +188,24 @@ class RoomCommentReplyBanner extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsetsDirectional.only(start: Space.sm),
     decoration: BoxDecoration(
-      color: context.colors.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(SadaRadii.medium),
-      border: BorderDirectional(
-        start: BorderSide(color: context.colors.primary, width: 3),
+      color: context.colors.primaryContainer,
+      borderRadius: const BorderRadiusDirectional.only(
+        topStart: Radius.circular(SadaRadii.extraLarge),
+        topEnd: Radius.circular(SadaRadii.extraLarge),
+        bottomStart: Radius.circular(SadaRadii.small),
+        bottomEnd: Radius.circular(SadaRadii.extraLarge),
       ),
     ),
     child: Row(
       spacing: Space.xs,
       children: [
+        ExcludeSemantics(
+          child: Icon(
+            Icons.reply_rounded,
+            color: context.colors.onPrimaryContainer,
+            size: 18,
+          ),
+        ),
         Expanded(
           child: Semantics(
             liveRegion: true,
@@ -182,7 +213,10 @@ class RoomCommentReplyBanner extends StatelessWidget {
               context.l.replyingTo(preview),
               maxLines: compact ? 1 : 2,
               overflow: TextOverflow.ellipsis,
-              style: context.text.bodySmall,
+              style: context.text.bodySmall?.copyWith(
+                color: context.colors.onPrimaryContainer,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ),

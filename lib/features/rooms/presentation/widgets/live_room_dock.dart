@@ -243,26 +243,9 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
 
             final Widget endAction;
             if (hasText && !chatMuted) {
-              endAction = IconButton.filled(
-                key: const ValueKey('room-send-comment'),
-                tooltip: context.l.roomSendComment,
-                style:
-                    IconButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      animationDuration: SadaMotion.duration(
-                        context,
-                        SadaMotion.fast,
-                      ),
-                      backgroundColor: ocean.ink,
-                      foregroundColor: colors.onPrimary,
-                    ).copyWith(
-                      shape: SadaShapes.press(context, rest: SadaShapes.large),
-                    ),
-                icon: const Icon(Icons.arrow_upward_rounded, size: 22),
-                onPressed: () {
-                  HapticFeedback.lightImpact();
+              endAction = RoomCommentSendButton(
+                onSend: () {
                   widget.onSend();
-                  // Keep text field focused on direct Send tap.
                   _focusNode.requestFocus();
                 },
               );
@@ -286,7 +269,9 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
               key: const ValueKey('live-room-dock'),
               decoration: BoxDecoration(
                 color: ocean.container,
-                borderRadius: BorderRadius.circular(toolsBelow ? 22 : 28),
+                borderRadius: BorderRadius.circular(
+                  toolsBelow ? SadaRadii.surface : SadaRadii.extraLarge,
+                ),
               ),
               padding: const EdgeInsets.all(2),
               child: Row(
@@ -299,7 +284,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                       decoration: BoxDecoration(
                         color: colors.surfaceContainerLowest,
                         borderRadius: BorderRadius.circular(
-                          toolsBelow ? 20 : 26,
+                          toolsBelow ? SadaRadii.textField : SadaRadii.surface,
                         ),
                         border: Border.all(
                           color: _focused || hasText

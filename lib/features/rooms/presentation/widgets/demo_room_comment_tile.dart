@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/design_system/language_correction_card.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_actions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_surface.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_gesture.dart';
 
 /// An offline example of a comment, using the same correction and reaction
@@ -100,25 +101,20 @@ class DemoRoomCommentTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: Space.xxs,
                 children: [
-                  Text(_author, style: context.text.labelLarge),
+                  ExcludeSemantics(
+                    child: Text(
+                      _author,
+                      style: context.text.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                   if (original case final source?)
-                    TextButton.icon(
+                    RoomCommentQuoteButton(
                       onPressed: () => _showOriginal(context, source),
-                      icon: const Icon(Icons.reply, size: 16),
-                      label: Text(
-                        comment.corrected == null
-                            ? context.l.replyingTo(source.text)
-                            : context.l.originalMessage,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      style: TextButton.styleFrom(
-                        alignment: AlignmentDirectional.centerStart,
-                        minimumSize: const Size(0, 48),
-                        padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: Space.xs,
-                        ),
-                      ),
+                      label: comment.corrected == null
+                          ? context.l.replyingTo(source.text)
+                          : context.l.originalMessage,
                     ),
                   if (comment.gif case final gif?)
                     Semantics(
@@ -147,10 +143,14 @@ class DemoRoomCommentTile extends StatelessWidget {
                       tip: comment.tip,
                     )
                   else
-                    Text(
-                      comment.text,
-                      textDirection: _direction(comment.text),
-                      style: context.text.bodyMedium,
+                    RoomCommentBubble(
+                      child: ExcludeSemantics(
+                        child: Text(
+                          comment.text,
+                          textDirection: _direction(comment.text),
+                          style: context.text.bodyMedium,
+                        ),
+                      ),
                     ),
                   if (counts.isNotEmpty)
                     Wrap(
