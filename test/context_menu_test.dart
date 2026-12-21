@@ -1,0 +1,74 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
+
+void main() {
+  testWidgets('shared menu invokes only the selected action', (tester) async {
+    final calls = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: Center(
+            child: SadaContextMenu(
+              tooltip: 'Example actions',
+              items: [
+                SadaMenuAction(
+                  label: 'Edit',
+                  icon: Icons.edit_outlined,
+                  onPressed: () => calls.add('edit'),
+                ),
+                const SadaMenuAction(
+                  label: 'Share',
+                  icon: Icons.share_outlined,
+                  onPressed: null,
+                ),
+                SadaMenuAction(
+                  label: 'Remove',
+                  icon: Icons.delete_outline,
+                  onPressed: () => calls.add('remove'),
+                  destructive: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Example actions'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<MenuAnchor>(find.byType(MenuAnchor)).animated,
+      isFalse,
+    );
+    expect(calls, isEmpty);
+    final share = find.widgetWithText(MenuItemButton, 'Share');
+    expect(tester.widget<MenuItemButton>(share).onPressed, isNull);
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Edit'));
+    await tester.pumpAndSettle();
+    expect(calls, ['edit']);
+    expect(share, findsNothing);
+  });
+
+  testWidgets('shared menu cannot open without actions', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: SadaContextMenu(items: [])),
+      ),
+    );
+    expect(
+      tester.widget<IconButton>(find.byType(IconButton)).onPressed,
+      isNull,
+    );
+  });
+}

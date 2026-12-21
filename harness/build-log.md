@@ -1110,3 +1110,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Remove the duplicate Rooms app bar in demo and signed-in discovery. Keep a semantic route name, top safe area and bottom navigation label. Place signed-in search beside Happening now; language filtering, progress and Create room remain available.
 - 51 focused widget tests passed across discovery, scroll-aware navigation, iOS fallback and adaptive widgets; the extra capture check produced the Flutter demo screenshot.
+
+## 2026-12-21 · Shared contextual menu
+
+- Move the expressive menu to the design system as `SadaContextMenu` and `SadaMenuAction`; both Alerts menus use it. Screens retain ownership of action eligibility and confirmation. No other feature was migrated.
+- 20 focused widget tests passed, plus a refreshed demo capture. Standalone component tests cover callback selection, disabled items, empty actions and Reduce Motion.

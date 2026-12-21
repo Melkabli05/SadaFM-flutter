@@ -2,12 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
-import 'package:sadafm_mobile/features/notifications/presentation/widgets/alert_actions_menu.dart';
 
 class LiveAlertRow extends ConsumerStatefulWidget {
   const LiveAlertRow({
@@ -294,20 +294,19 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                         ),
                       ),
                     ),
-                  AlertActionsMenu(
-                    icon: Icons.more_horiz,
+                  SadaContextMenu(
                     enabled: !widget.busy,
                     onOpen: () => setState(() => _menuOpen = true),
                     onClose: () => setState(() => _menuOpen = false),
                     items: [
                       if (!item.read)
-                        AlertMenuAction(
+                        SadaMenuAction(
                           icon: Icons.done,
                           label: context.l.markOneRead,
                           onPressed: widget.onMarkRead,
                         ),
                       if (canOpenProfile && widget.onMessage != null)
-                        AlertMenuAction(
+                        SadaMenuAction(
                           icon: Icons.chat_bubble_outline,
                           label: context.l.message,
                           onPressed: widget.messageBusy
@@ -315,13 +314,13 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                               : widget.onMessage,
                         ),
                       if (canOpenProfile)
-                        AlertMenuAction(
+                        SadaMenuAction(
                           icon: Icons.person_outline,
                           label: context.l.profile,
                           onPressed: widget.onOpenProfile,
                         ),
                       if (known?.following == true)
-                        AlertMenuAction(
+                        SadaMenuAction(
                           icon: Icons.person_remove_outlined,
                           label: context.l.unfollow,
                           onPressed: widget.relationshipBusy
@@ -329,7 +328,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                               : widget.onUnfollow,
                         ),
                       if (muted != null)
-                        AlertMenuAction(
+                        SadaMenuAction(
                           icon: muted
                               ? Icons.notifications_active_outlined
                               : Icons.notifications_off_outlined,
@@ -340,7 +339,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                               ? null
                               : () => widget.onToggleLiveAlerts(muted),
                         ),
-                      AlertMenuAction(
+                      SadaMenuAction(
                         icon: Icons.delete_outline,
                         label: context.l.remove,
                         onPressed: widget.onRemove,

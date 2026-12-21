@@ -152,6 +152,10 @@ Use the LiveKit participant speaking state for stage avatar rings. Fade the ring
 
 Live-room listeners and speakers can explicitly switch between speaker and phone earpiece using LiveKit's audio manager. Never force the speaker over a wired or Bluetooth route, auto-change output after a route event, or connect output choice to microphone consent. On Android, request the nearby-device permission only after the user chooses to join a room. If they decline, continue audio through the phone and offer a retry or settings path. A route change must not unmute the participant.
 
+### Contextual menu
+
+Use `SadaContextMenu` from `lib/design_system/context_menu.dart` for short anchored menus. Pass `SadaMenuAction` items with localized labels, icons and callbacks. Optional `tooltip` and `icon` customize the trigger. Use a null callback for an unavailable item, or omit it if it does not apply. The component connects ordinary rows, separates destructive items and handles anchoring, focus and reduced motion. Feature screens still decide which actions are permitted and when to confirm.
+
 ## Flutter compatibility
 
 The project uses Flutter 3.50.3 and Flutter team's `material_ui` 1.14.0, already present in `pubspec.yaml` and the lockfile. The package is the official Flutter Material library.

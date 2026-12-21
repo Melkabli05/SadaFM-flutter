@@ -2,27 +2,31 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
-/// Shared overflow treatment for individual alerts and inbox actions.
-class AlertActionsMenu extends StatefulWidget {
-  const AlertActionsMenu({
+/// Anchored overflow for a short, contextual set of actions.
+///
+/// Screens supply localized labels and callbacks, and own any confirmation.
+class SadaContextMenu extends StatefulWidget {
+  const SadaContextMenu({
     required this.items,
-    required this.icon,
+    this.icon = Icons.more_horiz,
+    this.tooltip,
     this.enabled = true,
     this.onOpen,
     this.onClose,
     super.key,
   });
 
-  final List<AlertMenuAction> items;
+  final List<SadaMenuAction> items;
   final IconData icon;
+  final String? tooltip;
   final bool enabled;
   final VoidCallback? onOpen, onClose;
 
   @override
-  State<AlertActionsMenu> createState() => _AlertActionsMenuState();
+  State<SadaContextMenu> createState() => _SadaContextMenuState();
 }
 
-class _AlertActionsMenuState extends State<AlertActionsMenu> {
+class _SadaContextMenuState extends State<SadaContextMenu> {
   final _buttonFocus = FocusNode();
 
   @override
@@ -81,7 +85,7 @@ class _AlertActionsMenuState extends State<AlertActionsMenu> {
       ],
       builder: (context, controller, child) => IconButton(
         focusNode: _buttonFocus,
-        tooltip: context.l.moreActions,
+        tooltip: widget.tooltip ?? context.l.moreActions,
         isSelected: controller.isOpen,
         style: IconButton.styleFrom(minimumSize: const Size.square(Space.xxxxl))
             .copyWith(
@@ -101,7 +105,7 @@ class _AlertActionsMenuState extends State<AlertActionsMenu> {
                     : null,
               ),
             ),
-        onPressed: !widget.enabled
+        onPressed: !widget.enabled || widget.items.isEmpty
             ? null
             : () => controller.isOpen ? controller.close() : controller.open(),
         icon: Icon(widget.icon),
@@ -110,8 +114,8 @@ class _AlertActionsMenuState extends State<AlertActionsMenu> {
   }
 }
 
-class AlertMenuAction {
-  const AlertMenuAction({
+class SadaMenuAction {
+  const SadaMenuAction({
     required this.label,
     required this.icon,
     required this.onPressed,

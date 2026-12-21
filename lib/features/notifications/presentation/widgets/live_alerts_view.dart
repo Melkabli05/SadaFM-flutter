@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/swipe_action_reveal.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -6,7 +7,6 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/live_inbox.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/alert_presentation.dart';
-import 'package:sadafm_mobile/features/notifications/presentation/widgets/alert_actions_menu.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/live_alert_row.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/alerts_inbox.dart';
 
@@ -102,23 +102,23 @@ class LiveAlertsView extends StatelessWidget {
         title: Text(context.l.alerts),
         actionsPadding: const EdgeInsetsDirectional.only(end: Space.md),
         actions: [
-          AlertActionsMenu(
+          SadaContextMenu(
             icon: Icons.more_vert,
             enabled: !busy,
             items: [
               if ((unreadCount ?? 0) > 0 && onMarkAllRead != null)
-                AlertMenuAction(
+                SadaMenuAction(
                   icon: Icons.done_all,
                   label: context.l.markRead,
                   onPressed: onMarkAllRead,
                 ),
-              AlertMenuAction(
+              SadaMenuAction(
                 icon: Icons.settings_outlined,
                 label: context.l.notificationSettings,
                 onPressed: onOpenSettings,
               ),
               if (canClear)
-                AlertMenuAction(
+                SadaMenuAction(
                   icon: Icons.delete_sweep_outlined,
                   label: filter == NotificationFilter.all
                       ? context.l.clearHistory
