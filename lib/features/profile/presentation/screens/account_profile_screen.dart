@@ -32,6 +32,10 @@ Route<void> _profileEditorRoute(BuildContext context, Object? arguments) {
     modalBarrierColor: Theme.of(context).bottomSheetTheme.modalBarrierColor,
     isScrollControlled: true,
     useSafeArea: true,
+    showDragHandle: true,
+    shape: SadaShapes.sheet,
+    sheetAnimationStyle: SadaMotion.controlSheet(context),
+    constraints: const BoxConstraints(maxWidth: 560),
   );
 }
 

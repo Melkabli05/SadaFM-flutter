@@ -79,6 +79,16 @@ void main() {
     await tester.tap(find.text('Open profile editor'));
     await tester.pumpAndSettle();
 
+    final pinnedSave = find.byKey(const ValueKey('profile-editor-save'));
+    expect(pinnedSave.hitTestable(), findsOneWidget);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(pinnedSave.hitTestable(), findsOneWidget);
+    expect(tester.getBottomRight(pinnedSave).dy, lessThan(564));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+
     await tester.enterText(find.byType(TextField).at(1), 'Draft name');
     await tester.enterText(find.byType(TextField).at(2), 'Draft biography');
     await tester.tap(find.text('Conversation preferences'));
@@ -466,7 +476,9 @@ void main() {
       );
       await tester.tap(find.text('Open'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('تفضيلات المحادثة'));
+      final preferences = find.text('تفضيلات المحادثة');
+      await tester.ensureVisible(preferences);
+      await tester.tap(preferences.hitTestable());
       await tester.pumpAndSettle();
 
       final technology = find.widgetWithText(FilterChip, 'التقنية');

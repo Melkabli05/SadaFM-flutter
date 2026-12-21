@@ -42,13 +42,14 @@ class ProfileLanguageTile extends StatelessWidget {
     this.busy = false,
     this.paired = false,
     this.ownerLayout = false,
+    this.showManageAffordance = false,
     super.key,
   });
 
   final String code;
   final String? level;
   final VoidCallback? onManage;
-  final bool busy, paired, ownerLayout;
+  final bool busy, paired, ownerLayout, showManageAffordance;
 
   @override
   Widget build(BuildContext context) {
@@ -136,6 +137,14 @@ class ProfileLanguageTile extends StatelessWidget {
                   color: tone.onContainer,
                 ),
               ),
+              if (showManageAffordance && onManage != null)
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.expand_more,
+                    size: Space.md,
+                    color: tone.onContainer,
+                  ),
+                ),
             ],
           );
     final tile = Material(

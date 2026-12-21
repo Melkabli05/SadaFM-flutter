@@ -15,6 +15,94 @@ import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_live
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets('demo editor keeps Save above the keyboard and edits locally', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewInsets);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SadaApp.preview(),
+      ),
+    );
+    container.read(routerProvider).go('/edit-profile');
+    await tester.pumpAndSettle();
+
+    final save = find.byKey(const ValueKey('profile-editor-save'));
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    final field = find.byType(TextFormField).first;
+    await tester.enterText(field, 'Jilali Demo');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 270);
+    await tester.pumpAndSettle();
+    expect(save.hitTestable(), findsOneWidget);
+    expect(tester.getBottomRight(save).dy, lessThan(450));
+    expect(container.read(profileProvider).name, 'Jilali');
+    await tester.tap(save);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(container.read(profileProvider).name, 'Jilali Demo');
+    expect(find.text('Jilali Demo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('demo availability remains a draft until Save', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SadaApp.preview(),
+      ),
+    );
+    container.read(routerProvider).go('/edit-profile');
+    await tester.pumpAndSettle();
+    final original = container.read(profileProvider);
+    final list = find
+        .descendant(
+          of: find.byType(PageBody),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    final preferences = find.text('Conversation preferences');
+    await tester.scrollUntilVisible(preferences, 220, scrollable: list);
+    await tester.tap(preferences.hitTestable());
+    await tester.pumpAndSettle();
+    final preset = find.widgetWithText(FilterChip, 'Every evening');
+    await tester.scrollUntilVisible(preset, 200, scrollable: list);
+    await Scrollable.ensureVisible(tester.element(preset), alignment: .45);
+    await tester.pumpAndSettle();
+    await tester.tap(preset.hitTestable());
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilterChip>(preset).selected, isTrue);
+    final mondayEvening = find.byWidgetPredicate(
+      (widget) => widget is IconButton && widget.tooltip == 'Mon, Evening',
+    );
+    expect(tester.widget<IconButton>(mondayEvening).isSelected, isTrue);
+    expect(container.read(profileProvider), same(original));
+    final save = find.byKey(const ValueKey('profile-editor-save'));
+    await tester.tap(save.hitTestable());
+    await tester.pumpAndSettle();
+    final details = container.read(profileProvider).details;
+    expect(details.availability, hasLength(7));
+    expect(
+      details.availability.every((entry) => entry.slot == 'EVENING'),
+      isTrue,
+    );
+    expect(details.timezone, original.details.timezone);
+    expect(details.interests, original.details.interests);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'demo Profile shows sample conversation and weekly availability',
     (tester) async {

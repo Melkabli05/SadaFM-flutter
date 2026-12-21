@@ -60,6 +60,8 @@ Deep Ocean, Warm Coral and Soft Iris form the shared Flutter identity, over quie
 - Frame the bio in a quiet surface with no generated filler. Keep the existing Conversation and Availability sections and do not add mock badges or activity claims. Use Material press feedback and no idle animation.
 - Weekly availability previews saved days as a non-interactive week strip. Its Iris schedule sheet uses stacked day cards with localized times and the saved time zone. Short schedules use a short sheet; the list scrolls on small or large-text layouts. Do not imply live presence or convert time zones.
 
+- Edit profile groups identity and language controls into the same tonal surfaces as My profile. Save stays outside the scroll area and above the keyboard. In demo mode, language levels and conversation preferences are local drafts until Save; signed-in validation and restoration remain unchanged.
+
 ### Conversation energy and state cues
 
 - [Google's color pairings](https://design.google/library/google-ai-era-visual-identity) and [Gemini's directional cues](https://design.google/library/gemini-ai-visual-design) are references, not visual templates. Ocean → Sky (#8CCEFF) has Electric Aqua (#3DE6EE) for active audio. Coral → Rose (#FFB7CF) has Guava (#FF7898) for a fresh confirmed live alert. Iris → Periwinkle (#C3CBFF) has Lilac (#A38AFF) for fresh corrections. Keep each overlap local to the indicator, not across a reading surface. The daily card retains a quiet blue wash; a verified featured room uses solid Coral and transitions to Ocean while joining. Language profile tiles, primary buttons, swipe actions and the rest of the controls stay solid. No decorative looping, no gradient on the app canvas. Reduce Motion and high contrast keep static labeled cues.

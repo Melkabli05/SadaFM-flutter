@@ -23,6 +23,7 @@ class ProfileData {
     String name,
     String bio, {
     Map<String, String>? learning,
+    ProfileDetails? details,
   }) => ProfileData(
     name,
     bio,
@@ -30,7 +31,7 @@ class ProfileData {
     avatarUrl: avatarUrl,
     countryCode: countryCode,
     learning: learning == null ? this.learning : Map.unmodifiable(learning),
-    details: details,
+    details: details ?? this.details,
     memberSince: memberSince,
   );
 }

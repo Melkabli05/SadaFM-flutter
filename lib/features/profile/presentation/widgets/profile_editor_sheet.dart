@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/platform/device_timezone.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/models/profile_details.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_editor.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_edit_controls.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_editor_form.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 
@@ -267,36 +269,101 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet>
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(Space.xl),
-      child: ProfileEditorForm(
-        nameController: _name.value,
-        bioController: _bio.value,
-        usernameController: _username.value,
-        usernameStatus: _usernameStatus,
-        isSaving: _isSaving,
-        canSave: _canSave,
-        error: _error,
-        detailsEditor: ProfileDetailsEditor(
-          interests: _interests,
-          learningObjectives: _learningObjectives,
-          availability: _availability,
-          timezone: _timezone,
-          deviceTimezone: _deviceTimezone,
-          timezoneLoading: _timezoneLoading,
-          isSaving: _isSaving,
-          onToggleInterest: _toggleInterest,
-          onToggleObjective: _toggleObjective,
-          onApplyPreset: _applyAvailabilityPreset,
-          onToggleAvailability: _toggleAvailability,
-          onUseDeviceTimezone: _useDeviceTimezone,
-          onRetryTimezone: _loadDeviceTimezone,
-        ),
-        onUsernameChanged: _checkUsername,
-        onNameChanged: (_) => setState(() {}),
-        onRetryUsernameCheck: () => _checkUsername(_username.value.text),
-        onSave: _save,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .88,
       ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                Space.md,
+                0,
+                Space.md,
+                Space.sm,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.sm,
+                children: [
+                  Row(
+                    spacing: Space.sm,
+                    children: [
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            context.l.editProfile,
+                            style: context.text.headlineSmall,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(context)
+                            .closeButtonTooltip,
+                        onPressed: _isSaving
+                            ? null
+                            : () => Navigator.pop(context),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
+                  ProfileEditorForm(
+                    nameController: _name.value,
+                    bioController: _bio.value,
+                    usernameController: _username.value,
+                    usernameStatus: _usernameStatus,
+                    isSaving: _isSaving,
+                    detailsEditor: ProfileDetailsEditor(
+                      interests: _interests,
+                      learningObjectives: _learningObjectives,
+                      availability: _availability,
+                      timezone: _timezone,
+                      deviceTimezone: _deviceTimezone,
+                      timezoneLoading: _timezoneLoading,
+                      isSaving: _isSaving,
+                      onToggleInterest: _toggleInterest,
+                      onToggleObjective: _toggleObjective,
+                      onApplyPreset: _applyAvailabilityPreset,
+                      onToggleAvailability: _toggleAvailability,
+                      onUseDeviceTimezone: _useDeviceTimezone,
+                      onRetryTimezone: _loadDeviceTimezone,
+                    ),
+                    onUsernameChanged: _checkUsername,
+                    onNameChanged: (_) => setState(() {}),
+                    onRetryUsernameCheck: () =>
+                        _checkUsername(_username.value.text),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          ProfileEditSaveBar(
+            onSave: _canSave ? _save : null,
+            saving: _isSaving,
+            message: switch (_error) {
+              final String text => _feedback(context, text),
+              final Object error => _feedback(
+                context,
+                requestMessage(context, error),
+              ),
+              null => null,
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _feedback(BuildContext context, String message) => Semantics(
+    liveRegion: true,
+    child: Text(
+      message,
+      style: context.text.bodySmall?.copyWith(color: context.colors.error),
     ),
   );
 }

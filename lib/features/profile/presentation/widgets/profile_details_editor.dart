@@ -58,8 +58,8 @@ class ProfileDetailsEditor extends StatelessWidget {
     required this.onToggleObjective,
     required this.onApplyPreset,
     required this.onToggleAvailability,
-    required this.onUseDeviceTimezone,
-    required this.onRetryTimezone,
+    this.onUseDeviceTimezone,
+    this.onRetryTimezone,
     super.key,
   });
 
@@ -74,12 +74,22 @@ class ProfileDetailsEditor extends StatelessWidget {
   final ValueChanged<String> onToggleObjective;
   final ValueChanged<List<AvailabilityEntry>> onApplyPreset;
   final ValueChanged<AvailabilityEntry> onToggleAvailability;
-  final VoidCallback onUseDeviceTimezone;
-  final VoidCallback onRetryTimezone;
+  final VoidCallback? onUseDeviceTimezone;
+  final VoidCallback? onRetryTimezone;
 
   @override
   Widget build(BuildContext context) => ExpansionTile(
+    leading: const SadaAccentIcon(
+      icon: Icons.chat_bubble_outline,
+      accent: SadaAccent.lavender,
+      extent: Space.xxxl,
+      shape: SadaShapes.expressiveSurface,
+    ),
     title: Text(context.l.profileConversationPreferences),
+    shape: SadaShapes.expressiveSurface,
+    collapsedShape: SadaShapes.expressiveSurface,
+    backgroundColor: context.colors.surfaceContainerLow,
+    collapsedBackgroundColor: context.colors.surfaceContainerLow,
     childrenPadding: const EdgeInsets.only(bottom: 12),
     children: [
       Padding(
@@ -214,9 +224,24 @@ class ProfileDetailsEditor extends StatelessWidget {
   }
 
   Widget _buildSchedule(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       children: [
+        Row(
+          children: [
+            const SizedBox(width: 42),
+            for (final slot in _availabilitySlots)
+              Expanded(
+                child: Text(
+                  availabilitySlotLabel(context, slot),
+                  textAlign: TextAlign.center,
+                  style: context.text.labelSmall?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.xxs),
         for (final day in _availabilityDays)
           Row(
             children: [
@@ -230,7 +255,6 @@ class ProfileDetailsEditor extends StatelessWidget {
                   slot: slot,
                   selected: availability.contains((dayOfWeek: day, slot: slot)),
                   enabled: !isSaving,
-                  theme: theme,
                   onPressed: () =>
                       onToggleAvailability((dayOfWeek: day, slot: slot)),
                 ),
@@ -257,7 +281,7 @@ class ProfileDetailsEditor extends StatelessWidget {
               dimension: 20,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : displayedTimezone == null
+          : displayedTimezone == null && onRetryTimezone != null
           ? IconButton(
               tooltip: context.l.profileTimezoneRetry,
               onPressed: isSaving ? null : onRetryTimezone,
@@ -265,7 +289,8 @@ class ProfileDetailsEditor extends StatelessWidget {
             )
           : timezone != null &&
                 timezone != deviceTimezone &&
-                deviceTimezone != null
+                deviceTimezone != null &&
+                onUseDeviceTimezone != null
           ? TextButton(
               onPressed: isSaving ? null : onUseDeviceTimezone,
               child: Text(context.l.profileUseDeviceTimezone),
@@ -307,7 +332,6 @@ class _AvailabilityButton extends StatelessWidget {
     required this.slot,
     required this.selected,
     required this.enabled,
-    required this.theme,
     required this.onPressed,
   });
 
@@ -315,7 +339,6 @@ class _AvailabilityButton extends StatelessWidget {
   final String slot;
   final bool selected;
   final bool enabled;
-  final ThemeData theme;
   final VoidCallback onPressed;
 
   @override
@@ -325,14 +348,16 @@ class _AvailabilityButton extends StatelessWidget {
     return Expanded(
       child: IconButton(
         tooltip: '$dayLabel, $slotLabel',
+        isSelected: selected,
+        selectedIcon: const Icon(Icons.check),
         onPressed: enabled ? onPressed : null,
         style: IconButton.styleFrom(
           backgroundColor: selected
-              ? theme.colorScheme.primaryContainer
-              : theme.colorScheme.surfaceContainerLow,
+              ? context.colors.tertiaryContainer
+              : context.colors.surfaceContainerLow,
           foregroundColor: selected
-              ? theme.colorScheme.onPrimaryContainer
-              : theme.colorScheme.onSurfaceVariant,
+              ? context.colors.onTertiaryContainer
+              : context.colors.onSurfaceVariant,
         ),
         icon: Icon(switch (slot) {
           'MORNING' => Icons.wb_sunny_outlined,
