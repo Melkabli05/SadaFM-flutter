@@ -9,6 +9,7 @@ class ChatRecipientRow extends StatelessWidget {
     this.username,
     this.avatarUrl,
     this.imageOrigin,
+    this.recent = false,
     this.first = true,
     this.last = true,
     super.key,
@@ -18,7 +19,7 @@ class ChatRecipientRow extends StatelessWidget {
   final String? username, avatarUrl;
   final Uri? imageOrigin;
   final VoidCallback onTap;
-  final bool first, last;
+  final bool recent, first, last;
 
   @override
   Widget build(BuildContext context) {
@@ -30,8 +31,11 @@ class ChatRecipientRow extends StatelessWidget {
         : last
         ? SadaShapes.connectedBottom
         : SadaShapes.small;
+    final colors = context.colors;
     return Material(
-      color: context.colors.surfaceContainerLow,
+      color: recent
+          ? Color.lerp(colors.surfaceContainerLow, colors.primaryContainer, .42)
+          : colors.surfaceContainerLow,
       shape: shape,
       clipBehavior: Clip.antiAlias,
       child: ListTile(
@@ -45,7 +49,12 @@ class ChatRecipientRow extends StatelessWidget {
             imageOrigin: imageOrigin,
           ),
         ),
-        title: Text(name, style: context.text.titleSmall),
+        title: Text(
+          name,
+          style: context.text.titleSmall?.copyWith(
+            color: recent ? colors.onPrimaryContainer : colors.onSurface,
+          ),
+        ),
         subtitle: handle == null || handle.isEmpty
             ? null
             : Text(
@@ -60,9 +69,10 @@ class ChatRecipientRow extends StatelessWidget {
 }
 
 class ChatRecipientHeading extends StatelessWidget {
-  const ChatRecipientHeading(this.label, {super.key});
+  const ChatRecipientHeading(this.label, {this.recent = false, super.key});
 
   final String label;
+  final bool recent;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -74,7 +84,18 @@ class ChatRecipientHeading extends StatelessWidget {
     ),
     child: Semantics(
       header: true,
-      child: Text(label, style: context.text.titleSmall),
+      child: Row(
+        spacing: Space.sm,
+        children: [
+          if (recent)
+            const SadaAccentIcon(
+              icon: Icons.history_rounded,
+              accent: SadaAccent.ocean,
+              extent: 24,
+            ),
+          Flexible(child: Text(label, style: context.text.titleSmall)),
+        ],
+      ),
     ),
   );
 }

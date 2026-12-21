@@ -113,6 +113,77 @@ class ChatInboxControls extends StatelessWidget {
   );
 }
 
+/// Recipient search shared by the full-screen demo and signed-in sheet.
+class ChatRecipientSearch extends StatelessWidget {
+  const ChatRecipientSearch({
+    required this.controller,
+    required this.onChanged,
+    this.fieldKey,
+    this.autofocus = false,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final Key? fieldKey;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(SadaRadii.large),
+    );
+    final compact = SadaLayout.stacksForLargeText(context, at: 16);
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) => TextField(
+        key: fieldKey,
+        controller: controller,
+        autofocus: autofocus,
+        maxLength: 50,
+        autocorrect: false,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: compact
+              ? context.l.peopleSearchShort
+              : context.l.peopleSearchPlaceholder,
+          semanticCounterText: '',
+          counterText: '',
+          isDense: true,
+          filled: true,
+          fillColor: colors.surfaceContainerLow,
+          enabledBorder: outline.copyWith(
+            borderSide: BorderSide(color: colors.outlineVariant),
+          ),
+          focusedBorder: outline.copyWith(
+            borderSide: BorderSide(color: colors.primary, width: Space.xxs),
+          ),
+          prefixIcon: const Padding(
+            padding: EdgeInsets.all(Space.sm),
+            child: SadaAccentIcon(
+              icon: Icons.search_rounded,
+              accent: SadaAccent.ocean,
+              extent: 32,
+            ),
+          ),
+          suffixIcon: value.text.isEmpty
+              ? null
+              : IconButton(
+                  tooltip: context.l.clearSearch,
+                  icon: const Icon(Icons.clear),
+                  onPressed: () {
+                    controller.clear();
+                    onChanged('');
+                  },
+                ),
+        ),
+        onChanged: onChanged,
+      ),
+    );
+  }
+}
+
 /// Keeps the compose FAB above the host shell's navigation insets.
 class ChatInboxScaffold extends StatelessWidget {
   const ChatInboxScaffold({

@@ -142,10 +142,12 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             if (q.isEmpty)
               (
                 context.l.dmRecentChats,
+                true,
                 matches.where((p) => hasRecentChat(p.id)).toList(),
               ),
             (
               context.l.people,
+              false,
               matches
                   .where((p) => q.isNotEmpty || !hasRecentChat(p.id))
                   .toList(),
@@ -176,29 +178,32 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
               (pickingRecipient ? 0 : ChatComposeFab.scrollClearance(context)),
           children: [
             const DemoNote(),
-            ChatInboxControls(
-              controller: searchController,
-              onSearch: (value) => setState(() => search = value),
-              hint: pickingRecipient
-                  ? context.l.peopleSearchPlaceholder
-                  : context.l.searchChats,
-              filters: filter == 3
-                  ? const []
-                  : [
-                      context.l.all,
-                      context.l.unread,
-                      requestCount > 0
-                          ? '${context.l.requests} $requestCount'
-                          : context.l.requests,
-                    ],
-              selected: showArchived ? -1 : filter,
-              onSelect: (index) => setState(() {
-                showArchived = false;
-                filter = index;
-                openSwipeId = null;
-                openSwipeSide = null;
-              }),
-            ),
+            if (pickingRecipient)
+              ChatRecipientSearch(
+                fieldKey: const ValueKey('chat-inbox-search'),
+                controller: searchController,
+                onChanged: (value) => setState(() => search = value),
+              )
+            else
+              ChatInboxControls(
+                controller: searchController,
+                onSearch: (value) => setState(() => search = value),
+                hint: context.l.searchChats,
+                filters: [
+                  context.l.all,
+                  context.l.unread,
+                  requestCount > 0
+                      ? '${context.l.requests} $requestCount'
+                      : context.l.requests,
+                ],
+                selected: showArchived ? -1 : filter,
+                onSelect: (index) => setState(() {
+                  showArchived = false;
+                  filter = index;
+                  openSwipeId = null;
+                  openSwipeSide = null;
+                }),
+              ),
             if (filter != 3 && (hasArchived || showArchived)) ...[
               const SizedBox(height: Space.xs),
               Align(
@@ -239,14 +244,15 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                     : context.l.noChats,
               ),
             if (recipients != null) ...[
-              for (final (heading, people) in recipients)
+              for (final (heading, recent, people) in recipients)
                 if (people.isNotEmpty) ...[
-                  ChatRecipientHeading(heading),
+                  ChatRecipientHeading(heading, recent: recent),
                   for (final (index, person) in people.indexed) ...[
                     if (index > 0) const SizedBox(height: Space.xxs),
                     ChatRecipientRow(
                       name: person.name,
                       username: person.id,
+                      recent: recent,
                       avatarUrl: demoAvatarFor(person.name),
                       first: index == 0,
                       last: index == people.length - 1,

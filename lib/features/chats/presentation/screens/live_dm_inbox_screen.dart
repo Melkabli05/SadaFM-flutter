@@ -228,6 +228,8 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
+      shape: SadaShapes.sheet,
+      sheetAnimationStyle: SadaMotion.controlSheet(context),
       builder: (_) => _RecipientSheet(recent: recent),
     );
     if (!mounted || member == null) return;
@@ -451,27 +453,10 @@ class _RecipientState extends ConsumerState<_RecipientSheet> {
                     children: [
                       Text(context.l.newChat, style: context.text.titleLarge),
                       const SizedBox(height: Space.sm),
-                      TextField(
-                        key: const ValueKey('dm-recipient-search'),
+                      ChatRecipientSearch(
+                        fieldKey: const ValueKey('dm-recipient-search'),
                         controller: _input,
                         autofocus: widget.recent.isEmpty,
-                        maxLength: 50,
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.search),
-                          hintText: context.l.peopleSearchPlaceholder,
-                          counterText: '',
-                          isDense: true,
-                          suffixIcon: _input.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: context.l.clearSearch,
-                                  icon: const Icon(Icons.clear),
-                                  onPressed: () {
-                                    _input.clear();
-                                    _changeQuery('');
-                                  },
-                                ),
-                        ),
                         onChanged: _changeQuery,
                       ),
                       const SizedBox(height: Space.sm),
@@ -485,12 +470,16 @@ class _RecipientState extends ConsumerState<_RecipientSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: Space.lg),
                     sliver: SliverList.list(
                       children: [
-                        ChatRecipientHeading(context.l.dmRecentChats),
+                        ChatRecipientHeading(
+                          context.l.dmRecentChats,
+                          recent: true,
+                        ),
                         for (final (index, peer) in widget.recent.indexed) ...[
                           if (index > 0) const SizedBox(height: Space.xxs),
                           ChatRecipientRow(
                             name: peer.name,
                             username: peer.username,
+                            recent: true,
                             avatarUrl: peer.avatar,
                             imageOrigin: imageOrigin,
                             first: index == 0,

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_recipient_row.dart';
 import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/daily_conversation_card.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/message_bubble.dart';
@@ -87,11 +89,20 @@ void main() {
     expect(fab, findsNothing);
     expect(find.text('Recent chats'), findsOneWidget);
     expect(find.text('@chadia'), findsOneWidget);
+    final chadia = find.widgetWithText(ChatRecipientRow, 'Chadia');
+    expect(tester.widget<ChatRecipientRow>(chadia).recent, isTrue);
+    final decoration = tester.widget<TextField>(search).decoration!;
+    expect(
+      decoration.focusedBorder!.borderSide.color,
+      tester.element(search).colors.primary,
+    );
     expect(find.textContaining('Salut !'), findsNothing);
     await tester.enterText(search, '@lina');
     await tester.pumpAndSettle();
     expect(find.text('Recent chats'), findsNothing);
     expect(find.widgetWithText(ListTile, '@lina'), findsOneWidget);
+    final lina = find.widgetWithText(ChatRecipientRow, 'Lina');
+    expect(tester.widget<ChatRecipientRow>(lina).recent, isFalse);
     expect(find.text('@chadia'), findsNothing);
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pumpAndSettle();

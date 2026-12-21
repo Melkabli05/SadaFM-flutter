@@ -1130,3 +1130,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - The demo and signed-in inbox use one trailing Ocean compose FAB with a localized New chat label. The picker retains its own Back button. The FAB uses the shared expressive shape, clears the bottom bar and in-room player, hides with the keyboard, mirrors in RTL, and leaves scroll clearance.
 - 10 focused widget tests passed, plus the demo capture. Checked 320 dp RTL, Reduce Motion, simulated keyboard, iOS fallback with a minimized room, room FAB and chat swipe regressions. No physical-device check.
+
+## 2026-12-21 · Expressive New chat picker
+
+- Share one expressive recipient search across demo and signed-in entry points, with a focused Ocean outline, visible clear action and unchanged 50-character limit. Connect recent rows on a restrained Ocean surface while keeping people and search matches neutral. The signed-in sheet uses the shared shape and respects Reduce Motion.
+- Three focused widget tests passed, plus Flutter demo captures for recent and filtered states. Coverage includes clearing search, restoring the inbox query, using loaded peers, and Arabic with a landscape keyboard.
