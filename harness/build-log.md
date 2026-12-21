@@ -1054,3 +1054,9 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Turn 8, 10 and 12 into one control with fixed equal targets, an Ocean selection pill and one checkmark. Use the standard spatial motion token and start/end alignment for RTL; under Reduce Motion the pill and settings expansion are immediate. The default and submitted values are unchanged.
 - Widget coverage samples the moving pill, checks stationary targets, and exercises Arabic RTL at 200% text with Reduce Motion. The screenshot is from the Flutter demo, not a physical device.
+
+## 2026-12-21 · Alerts parity with the inbox contract
+
+- Share the inbox presentation in demo and signed-in Alerts. The demo has local examples for all five event types. Confirmed live rooms have one Join or Return action, ended rooms have neither, and comment notifications accurately say Open room. Room status and time share a compact line when space permits.
+- Clear history names the scope and includes older matching rows. Pull to refresh reloads the first page and authoritative unread count. Partial results still offer more pages before displaying a final empty state. Quiet Hours copy reflects that new bell alerts are not saved during the scheduled window.
+- Flutter 3.50.3: 29 focused tests passed, including invite checks and expiry, pagination and refresh, cancelling or committing an unread-only clear against the API fixture, and a demo category clear. Formatting, analyzer, source-boundary and diff checks passed. Flutter demo captures only; no staging or physical push validation.

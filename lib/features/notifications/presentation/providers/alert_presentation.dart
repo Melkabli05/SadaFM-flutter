@@ -1,3 +1,6 @@
+import 'package:material_ui/material_ui.dart' show BuildContext;
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/notifications/data/notifications_api.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 
@@ -82,6 +85,26 @@ AlertAction alertAction(
     _ => current ? AlertAction.returnToRoom : AlertAction.join,
   };
 }
+
+String alertFilterLabel(BuildContext context, NotificationFilter filter) =>
+    switch (filter) {
+      NotificationFilter.all => context.l.all,
+      NotificationFilter.unread => context.l.unread,
+      NotificationFilter.live => context.l.rooms,
+      NotificationFilter.social => context.l.social,
+    };
+
+bool matchesAlertFilter(InboxItem item, NotificationFilter filter) =>
+    switch (filter) {
+      NotificationFilter.all => true,
+      NotificationFilter.unread => !item.read,
+      NotificationFilter.live =>
+        item.type == 'HOST_WENT_LIVE' || item.type == 'ROOM_DIRECT_INVITE',
+      NotificationFilter.social =>
+        item.type == 'NEW_FOLLOWER' ||
+            item.type == 'COMMENT_MENTION' ||
+            item.type == 'COMMENT_REPLY',
+    };
 
 enum AlertDay { today, yesterday, earlier }
 

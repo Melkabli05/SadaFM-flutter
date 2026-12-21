@@ -27,6 +27,7 @@ class LiveAlertRow extends ConsumerStatefulWidget {
     this.onMessage,
     this.messageBusy = false,
     this.compact = false,
+    this.resolveRelationships = true,
     this.first = true,
     this.last = true,
     super.key,
@@ -36,6 +37,7 @@ class LiveAlertRow extends ConsumerStatefulWidget {
   final String title;
   final Uri imageOrigin;
   final bool busy, relationshipBusy, compact, first, last, messageBusy;
+  final bool resolveRelationships;
   final AlertAction action;
   final AlertRoomStatus roomStatus;
   final VoidCallback onOpen, onOpenProfile, onMarkRead, onRemove;
@@ -54,7 +56,10 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final actorId = item.actorId;
-    final relationship = actorId == null || item.type != 'NEW_FOLLOWER'
+    final relationship =
+        !widget.resolveRelationships ||
+            actorId == null ||
+            item.type != 'NEW_FOLLOWER'
         ? null
         : ref.watch(memberRelationshipProvider(actorId));
     final known = relationship?.asData?.value;
@@ -62,7 +67,11 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
     final canOpenProfile =
         actorId?.isNotEmpty == true &&
         !(error is ApiFailure && (error.status == 404 || error.status == 403));
-    final muted = _menuOpen && actorId != null && item.type == 'HOST_WENT_LIVE'
+    final muted =
+        widget.resolveRelationships &&
+            _menuOpen &&
+            actorId != null &&
+            item.type == 'HOST_WENT_LIVE'
         ? ref.watch(alertLiveMuteProvider(actorId)).asData?.value
         : null;
     final radius = BorderRadius.vertical(
@@ -193,22 +202,36 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                                 item.body?.trim().isNotEmpty == true &&
                                 item.body!.trim() != widget.title.trim())
                               Text(item.body!, style: context.text.bodyMedium),
-                            if (time.isNotEmpty)
-                              Text(
-                                time,
-                                style: context.text.bodySmall?.copyWith(
-                                  color: tones.onSurfaceVariant,
-                                ),
-                              ),
-                            if (status.isNotEmpty)
-                              SadaStatusCue(
-                                icon: widget.roomStatus == AlertRoomStatus.live
-                                    ? Icons.sensors
-                                    : Icons.info_outline,
-                                label: status,
-                                color: widget.roomStatus == AlertRoomStatus.live
-                                    ? SadaAccent.positive.colors(tones).ink
-                                    : tones.onSurfaceVariant,
+                            if (time.isNotEmpty || status.isNotEmpty)
+                              Wrap(
+                                spacing: Space.sm,
+                                runSpacing: Space.xxs,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (time.isNotEmpty)
+                                    Text(
+                                      time,
+                                      style: context.text.bodySmall?.copyWith(
+                                        color: tones.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  if (status.isNotEmpty)
+                                    SadaStatusCue(
+                                      icon:
+                                          widget.roomStatus ==
+                                              AlertRoomStatus.live
+                                          ? Icons.sensors
+                                          : Icons.info_outline,
+                                      label: status,
+                                      color:
+                                          widget.roomStatus ==
+                                              AlertRoomStatus.live
+                                          ? SadaAccent.positive
+                                                .colors(tones)
+                                                .ink
+                                          : tones.onSurfaceVariant,
+                                    ),
+                                ],
                               ),
                           ],
                         ),
@@ -335,13 +358,19 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                         )
                       else if (actionLabel != null &&
                           action != AlertAction.profile)
-                        FilledButton.tonal(
+                        FilledButton.tonalIcon(
                           style: context.tonalActionStyle,
                           onPressed:
                               widget.busy || action == AlertAction.joining
                               ? null
                               : widget.onOpen,
-                          child: Text(actionLabel),
+                          icon: Icon(switch (action) {
+                            AlertAction.returnToRoom =>
+                              Icons.arrow_forward_rounded,
+                            AlertAction.discussion => Icons.chat_bubble_outline,
+                            _ => Icons.headphones_outlined,
+                          }),
+                          label: Text(actionLabel),
                         ),
                     ],
                   ),
@@ -362,6 +391,6 @@ String? alertActionLabel(BuildContext context, AlertAction action) =>
       AlertAction.join => context.l.join,
       AlertAction.joining => context.l.joining,
       AlertAction.returnToRoom => context.l.returnRoom,
-      AlertAction.discussion => context.l.alertOpenConversation,
+      AlertAction.discussion => context.l.alertOpenRoom,
       AlertAction.profile => context.l.profile,
     };

@@ -113,7 +113,8 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
       context,
       filter == NotificationFilter.all
           ? context.l.clearConfirm
-          : context.l.clearFilteredAlertsConfirm,
+          : context.l.alertClearCategory(alertFilterLabel(context, filter)),
+      description: context.l.alertClearIncludesOlder,
       action: context.l.remove,
       isDestructive: true,
     );
@@ -126,6 +127,21 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
       ref.invalidate(inboxPageProvider(cursor));
     }
     ref.invalidate(unreadCountProvider);
+  }
+
+  Future<void> _refresh() async {
+    if (_busy) return;
+    if (_cursors.length > 1) {
+      setState(() => _cursors.removeRange(1, _cursors.length));
+    }
+    try {
+      await Future.wait<void>([
+        ref.refresh(inboxPageProvider(null).future).then<void>((_) {}),
+        ref.refresh(unreadCountProvider.future).then<void>((_) {}),
+      ]);
+    } catch (_) {
+      // Riverpod's error states keep the existing inline retry available.
+    }
   }
 
   void _loadMore(InboxCursor cursor) {
@@ -453,6 +469,7 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
         onClearHistory: () => unawaited(_clearHistory()),
         onOpenSettings: () => context.push('/settings/notifications'),
         onRetry: _retry,
+        onRefresh: _refresh,
         onRetryStream: () => ref.invalidate(inboxEventsProvider),
         onLoadMore: () {
           if (loadMoreCursor != null) _loadMore(loadMoreCursor);

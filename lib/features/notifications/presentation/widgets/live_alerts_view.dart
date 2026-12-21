@@ -41,6 +41,8 @@ class LiveAlertsView extends StatelessWidget {
     required this.onLoadMore,
     required this.onEmptyAction,
     this.viewerId,
+    this.preview = false,
+    this.onRefresh,
     this.onMessage,
     this.messageBusy = false,
     this.revealedAlertId,
@@ -77,16 +79,23 @@ class LiveAlertsView extends StatelessWidget {
   final VoidCallback onLoadMore;
   final VoidCallback onEmptyAction;
   final String? revealedAlertId, viewerId;
-  final bool messageBusy;
+  final bool messageBusy, preview;
+  final Future<void> Function()? onRefresh;
   final ValueChanged<InboxItem>? onMessage;
   final void Function(String id, bool open)? onSwipeChanged;
 
   List<InboxItem> get _filteredItems =>
-      items.where((item) => _matchesFilter(item, filter)).toList();
+      items.where((item) => matchesAlertFilter(item, filter)).toList();
 
   @override
   Widget build(BuildContext context) {
     final visibleItems = _filteredItems;
+    final canClear =
+        visibleItems.isNotEmpty ||
+        nextCursor != null ||
+        ((filter == NotificationFilter.all ||
+                filter == NotificationFilter.unread) &&
+            (unreadCount ?? 0) > 0);
     return Scaffold(
       appBar: AppBar(
         title: Text(context.l.alerts),
@@ -106,10 +115,16 @@ class LiveAlertsView extends StatelessWidget {
                 value: 'settings',
                 child: Text(context.l.notificationSettings),
               ),
-              if (items.isNotEmpty || (unreadCount ?? 0) > 0)
+              if (canClear)
                 PopupMenuItem(
                   value: 'clear',
-                  child: Text(context.l.clearHistory),
+                  child: Text(
+                    filter == NotificationFilter.all
+                        ? context.l.clearHistory
+                        : context.l.alertClearCategory(
+                            alertFilterLabel(context, filter),
+                          ),
+                  ),
                 ),
             ],
           ),
@@ -117,14 +132,14 @@ class LiveAlertsView extends StatelessWidget {
       ),
       body: AlertsInbox(
         options: {
-          NotificationFilter.all: context.l.all,
-          NotificationFilter.unread: context.l.unread,
-          NotificationFilter.live: context.l.rooms,
-          NotificationFilter.social: context.l.social,
+          for (final value in NotificationFilter.values)
+            value: alertFilterLabel(context, value),
         },
+        onRefresh: onRefresh,
         value: filter,
         onChanged: busy ? null : onSetFilter,
         children: [
+          if (preview) const DemoNote(),
           if (streamError != null) RequestFeedback(streamError!, onRetryStream),
 
           if (error != null && items.isEmpty)
@@ -258,6 +273,7 @@ class LiveAlertsView extends StatelessWidget {
       first: first,
       last: last,
       compact: compact,
+      resolveRelationships: !preview,
     );
     if (swipe == null) return row;
     return SwipeActionReveal(
@@ -430,18 +446,6 @@ class LiveAlertsView extends StatelessWidget {
     };
   }
 }
-
-bool _matchesFilter(InboxItem item, NotificationFilter filter) =>
-    switch (filter) {
-      NotificationFilter.all => true,
-      NotificationFilter.unread => !item.read,
-      NotificationFilter.live =>
-        item.type == 'HOST_WENT_LIVE' || item.type == 'ROOM_DIRECT_INVITE',
-      NotificationFilter.social =>
-        item.type == 'NEW_FOLLOWER' ||
-            item.type == 'COMMENT_MENTION' ||
-            item.type == 'COMMENT_REPLY',
-    };
 
 class _DigestAvatar extends StatelessWidget {
   const _DigestAvatar({required this.items, required this.imageOrigin});

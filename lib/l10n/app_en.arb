@@ -381,7 +381,16 @@
   "noFollowing": "You aren’t following anyone yet",
   "clearHistory": "Clear notification history",
   "clearConfirm": "Remove all notifications?",
-  "clearFilteredAlertsConfirm": "Remove all alerts in this filter?",
+  "alertClearCategory": "Clear {category} alerts",
+  "alertClearIncludesOlder": "This includes older alerts you haven’t loaded.",
+  "alertOpenRoom": "Open room",
+  "@alertClearCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
   "noAlerts": "No notifications in this category",
   "notificationFilter": "Filter alerts",
   "notificationSettings": "Notification settings",
@@ -673,7 +682,7 @@
   "settingsRoomsPeopleAlerts": "Rooms & people",
   "quietHoursTitle": "Quiet hours",
   "quietHoursOff": "Off",
-  "quietHoursSummary": "Pause push alerts during this window. Alerts remain in your inbox.",
+  "quietHoursSummary": "New alerts are paused during these hours and are not added to your inbox. Existing alerts stay put.",
   "quietHoursStart": "Starts at",
   "quietHoursEnd": "Ends at",
   "quietHoursDifferent": "Start and end times must be different.",
@@ -890,7 +899,6 @@
   "connectionYouFollow": "You follow them",
   "connectionNewFollower": "New follower",
   "alertFollowBack": "Follow back",
-  "alertOpenConversation": "Open conversation",
   "alertYesterday": "Yesterday",
   "alertMute": "Mute live alerts",
   "alertUnmute": "Unmute live alerts",

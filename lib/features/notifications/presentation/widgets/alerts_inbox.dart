@@ -11,6 +11,7 @@ class AlertsInbox<T> extends StatelessWidget {
     required this.value,
     required this.onChanged,
     required this.children,
+    this.onRefresh,
     super.key,
   });
 
@@ -18,6 +19,7 @@ class AlertsInbox<T> extends StatelessWidget {
   final T value;
   final ValueChanged<T>? onChanged;
   final List<Widget> children;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -81,7 +83,11 @@ class AlertsInbox<T> extends StatelessWidget {
             ...children,
           ],
         );
-        if (!pinned) return list;
+        final refresh = onRefresh;
+        final feed = refresh == null
+            ? list
+            : RefreshIndicator.adaptive(onRefresh: refresh, child: list);
+        if (!pinned) return feed;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -92,7 +98,7 @@ class AlertsInbox<T> extends StatelessWidget {
               ),
               child: filters,
             ),
-            Expanded(child: list),
+            Expanded(child: feed),
           ],
         );
       },

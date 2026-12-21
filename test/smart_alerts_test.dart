@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/app/live_router.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
@@ -95,9 +96,15 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     const cursor = (time: '2026-12-19', id: 'next');
     final requests = <InboxCursor?>[];
-    final client = MockClient(
-      (request) async => fail('Unexpected request: ${request.url}'),
-    );
+    final clearRequests = <Uri>[];
+    final client = MockClient((request) async {
+      if (request.method == 'DELETE' &&
+          request.url.path == '/api/v1/notifications') {
+        clearRequests.add(request.url);
+        return http.Response('', 204);
+      }
+      fail('Unexpected request: ${request.method} ${request.url}');
+    });
     addTearDown(client.close);
     final api = ApiClient(
       origin: Uri.https('service.test'),
@@ -110,6 +117,7 @@ void main() {
           sessionProvider.overrideWith(_InviteAlertSession.new),
           memberProfileProvider.overrideWith(_AlertViewer.new),
           roomClientProvider.overrideWithValue(api),
+          userClientProvider.overrideWithValue(api),
           inboxEventsProvider.overrideWith((_) => const Stream.empty()),
           unreadCountProvider.overrideWith((_) async => 1),
           liveDirectoryProvider.overrideWith(
@@ -152,8 +160,96 @@ void main() {
     expect(requests, [null, cursor]);
     expect(find.text(labels.showMore), findsNothing);
     expect(find.byKey(const ValueKey('alert-content-unread')), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, 380));
+    await tester.pumpAndSettle();
+    expect(requests, [null, cursor, null]);
+    expect(find.text(labels.noMatchingLoadedAlerts), findsOneWidget);
+    final more = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byTooltip(labels.moreActions),
+    );
+    Future<void> openClear() async {
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(labels.alertClearCategory(labels.unread)));
+      await tester.pumpAndSettle();
+      expect(find.text(labels.alertClearIncludesOlder), findsOneWidget);
+    }
+
+    await openClear();
+    await tester.tap(find.text(labels.cancel));
+    await tester.pumpAndSettle();
+    expect(clearRequests, isEmpty);
+    await openClear();
+    await tester.tap(find.text(labels.remove).last);
+    await tester.pumpAndSettle();
+    expect(clearRequests.single.queryParameters, {'filter': 'unread'});
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'demo covers the five alert types and clears only the chosen category',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            userClientProvider.overrideWith(
+              (_) => throw StateError('Unexpected live service in demo'),
+            ),
+            roomClientProvider.overrideWith(
+              (_) => throw StateError('Unexpected live service in demo'),
+            ),
+          ],
+          child: const SadaApp.preview(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sada-nav-destination-3')));
+      await tester.pumpAndSettle();
+      final view = find.byType(LiveAlertsView);
+      expect(
+        tester.widget<LiveAlertsView>(view).items.map((item) => item.type),
+        containsAll([
+          'HOST_WENT_LIVE',
+          'ROOM_DIRECT_INVITE',
+          'COMMENT_MENTION',
+          'COMMENT_REPLY',
+          'NEW_FOLLOWER',
+        ]),
+      );
+
+      await tester.tap(find.byKey(const ValueKey(NotificationFilter.live)));
+      await tester.pumpAndSettle();
+      expect(find.text('Join room'), findsOneWidget);
+      expect(find.text('Room ended'), findsOneWidget);
+      final more = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byTooltip('More actions'),
+      );
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear Rooms alerts'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove').last);
+      await tester.pumpAndSettle();
+      final remaining = tester.widget<LiveAlertsView>(view).items;
+      expect(
+        remaining.map((item) => item.type),
+        containsAll(['COMMENT_MENTION', 'COMMENT_REPLY', 'NEW_FOLLOWER']),
+      );
+      expect(
+        remaining.where(isRoomAlert).map((e) => e.type),
+        isNot(contains('ROOM_DIRECT_INVITE')),
+      );
+      expect(find.text('No room alerts'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 
   testWidgets('checking an invite is on demand, read-only, and expires', (
     tester,

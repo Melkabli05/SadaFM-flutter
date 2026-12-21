@@ -20,7 +20,7 @@ class AlertsController extends Notifier<Set<int>> {
 
 class VisibleAlerts extends Notifier<Set<int>> {
   @override
-  Set<int> build() => {0, 1};
+  Set<int> build() => {0, 1, 2, 3, 4};
   void remove(int id) {
     state = {...state}..remove(id);
     ref.read(alertsProvider.notifier).read(id);
