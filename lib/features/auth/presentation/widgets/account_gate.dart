@@ -210,19 +210,7 @@ class _SignedOutPage extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                   sliver: SliverList.list(
                     children: [
-                      Row(
-                        spacing: Space.xs,
-                        children: [
-                          Image.asset(
-                            'assets/brand/mark_dark.png',
-                            width: 28,
-                            height: 24,
-                            color: colors.primary,
-                            excludeFromSemantics: true,
-                          ),
-                          Text('SadaFM', style: context.text.brandTitle),
-                        ],
-                      ),
+                      const _WelcomeBrand(),
                       SizedBox(height: editorial ? 34 : Space.lg),
                       if (editorial)
                         Row(
@@ -309,6 +297,62 @@ class _SignedOutPage extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _WelcomeBrand extends StatelessWidget {
+  const _WelcomeBrand();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final bar = BoxDecoration(
+      color: colors.onPrimary,
+      borderRadius: BorderRadius.circular(2),
+    );
+    return Row(
+      spacing: Space.xs,
+      children: [
+        ExcludeSemantics(
+          child: Container(
+            width: 34,
+            height: 32,
+            decoration: BoxDecoration(
+              color: colors.primary,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(12),
+                topRight: Radius.circular(12),
+                bottomRight: Radius.circular(12),
+                bottomLeft: Radius.circular(3),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 3,
+              children: [
+                for (final height in [8.0, 16.0, 11.0])
+                  Container(width: 3.5, height: height, decoration: bar),
+              ],
+            ),
+          ),
+        ),
+        Flexible(
+          child: Text.rich(
+            TextSpan(
+              text: 'Sada',
+              children: [
+                TextSpan(
+                  text: 'FM',
+                  style: TextStyle(color: colors.primary),
+                ),
+              ],
+            ),
+            textDirection: TextDirection.ltr,
+            style: context.text.brandTitle?.copyWith(letterSpacing: -.6),
+          ),
+        ),
+      ],
     );
   }
 }

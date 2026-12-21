@@ -164,6 +164,7 @@ void main() {
     expect(create.hitTestable(), findsOneWidget);
     expect(signIn.hitTestable(), findsOneWidget);
     final theme = Theme.of(tester.element(signIn));
+    expect(find.text('SadaFM', findRichText: true), findsOneWidget);
     final brand = SadaTheme.dark.colorScheme;
     expect(theme.brightness, Brightness.dark);
     expect(theme.scaffoldBackgroundColor, const Color(0xFF101010));
