@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
 
 /// Single Ocean-toned capsule dock for mobile live voice rooms (< 768px):
 /// - Start: icon-only mic toggle (speakers) or Raise hand / Join stage (listeners)
@@ -37,7 +38,7 @@ class LiveRoomDock extends StatefulWidget {
   });
 
   final Key fieldKey;
-  final TextEditingController controller;
+  final RoomMentionController controller;
   final FocusNode? focusNode;
   final ValueChanged<String>? onChanged;
   final VoidCallback onSend;
@@ -191,10 +192,16 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
           valueListenable: widget.controller,
           builder: (context, value, _) {
             final hasText = value.text.trim().isNotEmpty;
+            final choosingMention =
+                _focused && widget.controller.activeMention != null;
+            final openGif = choosingMention ? null : widget.onOpenGif;
+            final openReactions = choosingMention
+                ? null
+                : widget.onOpenReactions;
             final toolCount =
-                (widget.onOpenGif == null ? 0 : 1) +
+                (openGif == null ? 0 : 1) +
                 (widget.mentionAction == null ? 0 : 1) +
-                (widget.onOpenReactions == null ? 0 : 1);
+                (openReactions == null ? 0 : 1);
             final minimumEditor =
                 MediaQuery.textScalerOf(context).scale(14) * 8;
             final toolsBelow =
@@ -208,7 +215,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ?widget.mentionAction,
-                if (widget.onOpenGif case final openGif?)
+                if (openGif != null)
                   Tooltip(
                     message: context.l.openGifs,
                     child: TextButton(
@@ -230,7 +237,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                       ),
                     ),
                   ),
-                if (widget.onOpenReactions case final openReactions?)
+                if (openReactions != null)
                   IconButton(
                     tooltip: context.l.reactToRoom,
                     onPressed: openReactions,

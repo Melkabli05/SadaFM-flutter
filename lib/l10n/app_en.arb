@@ -846,6 +846,8 @@
   "roomMentionParticipant": "Mention a participant",
   "roomMentionNoMatches": "No matching room participants",
   "roomMentionLimit": "You can add up to 10 mentions per comment.",
+  "roomJumpToOriginal": "Jump to original comment",
+  "roomMentionMoreListeners": "More listeners",
   "roomMentionSearchListeners": "Search loaded listeners",
   "roomHideKeyboard": "Hide keyboard",
   "roomSendComment": "Send comment",

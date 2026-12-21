@@ -690,7 +690,7 @@ class _CommentItem extends StatelessWidget {
                       RoomCommentQuoteButton(
                         key: ValueKey('room-open-original-${message.id}'),
                         onPressed: onOpenOriginal,
-                        label: context.l.replyingTo(preview),
+                        preview: preview,
                       )
                     else
                       Padding(

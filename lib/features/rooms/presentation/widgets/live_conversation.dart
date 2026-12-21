@@ -536,6 +536,15 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (widget.replyTo case final reply?)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.xs),
+            child: RoomCommentReplyBanner(
+              preview: roomCommentPreview(context, reply),
+              compact: widget.keyboardOpen,
+              onClear: widget.onClearReply,
+            ),
+          ),
         RoomMentionBar(
           controller: _controller,
           focusNode: _focus,
@@ -546,15 +555,6 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
               ? _browseListeners
               : null,
         ),
-        if (widget.replyTo case final reply?)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Space.xs),
-            child: RoomCommentReplyBanner(
-              preview: roomCommentPreview(context, reply),
-              compact: widget.keyboardOpen,
-              onClear: widget.onClearReply,
-            ),
-          ),
         RoomCommentInput(
           fieldKey: ValueKey('room-comment-composer-${widget.room.room.id}'),
           inDock: true,
@@ -562,31 +562,39 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
           controller: _controller,
           focusNode: _focus,
           onSend: canSend ? _sendText : null,
-          attachmentAction: gifEnabled
-              ? SizedBox(
-                  width: Space.xxxxl * 2,
-                  child: Row(
-                    children: [
-                      RoomMentionButton(
-                        controller: _controller,
-                        focusNode: _focus,
-                      ),
-                      Tooltip(
-                        message: context.l.openGifs,
-                        child: TextButton(
-                          onPressed: canSend ? _openGifPicker : null,
-                          style: TextButton.styleFrom(
-                            minimumSize: const Size.square(Space.xxxxl),
-                            maximumSize: const Size.square(Space.xxxxl),
-                            padding: EdgeInsets.zero,
-                          ),
-                          child: Text(context.l.gif),
+          attachmentAction: ListenableBuilder(
+            listenable: Listenable.merge([_controller, _focus]),
+            builder: (context, _) {
+              final mention = RoomMentionButton(
+                controller: _controller,
+                focusNode: _focus,
+              );
+              if (!gifEnabled ||
+                  (_focus.hasFocus && _controller.activeMention != null)) {
+                return mention;
+              }
+              return SizedBox(
+                width: Space.xxxxl * 2,
+                child: Row(
+                  children: [
+                    mention,
+                    Tooltip(
+                      message: context.l.openGifs,
+                      child: TextButton(
+                        onPressed: canSend ? _openGifPicker : null,
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size.square(Space.xxxxl),
+                          maximumSize: const Size.square(Space.xxxxl),
+                          padding: EdgeInsets.zero,
                         ),
+                        child: Text(context.l.gif),
                       ),
-                    ],
-                  ),
-                )
-              : RoomMentionButton(controller: _controller, focusNode: _focus),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ],
     );

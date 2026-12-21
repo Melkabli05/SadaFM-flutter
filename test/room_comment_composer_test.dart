@@ -304,11 +304,13 @@ void main() {
             myId: 'host-id',
             nativeLanguage: 'en',
             participants: voice.joined!.audience,
-            gifApiKey: '',
+            gifApiKey: 'configured',
           ),
         ),
       ),
     );
+    final gif = find.byTooltip('Choose a GIF');
+    expect(gif.hitTestable(), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('room-mention-button')));
     await tester.pumpAndSettle();
     final field = find.byKey(const ValueKey('room-comment-composer-room-id'));
@@ -316,7 +318,8 @@ void main() {
     await tester.enterText(field, '@lat');
     await tester.pumpAndSettle();
     expect(hits, isEmpty);
-    await tester.tap(find.text('View all listeners'));
+    expect(gif, findsNothing);
+    await tester.tap(find.text('More listeners'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Load more'));
     await tester.pumpAndSettle();
@@ -324,6 +327,7 @@ void main() {
     await tester.tap(find.text('Late Listener'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).controller!.text, '@late ');
+    expect(gif.hitTestable(), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('room-send-comment')));
     await tester.pumpAndSettle();
     expect(body?['mentions'], [

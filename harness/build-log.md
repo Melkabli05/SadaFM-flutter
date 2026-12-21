@@ -1295,3 +1295,10 @@ The compact index shows the active theme and app language, supports retry, and w
 - Live and demo share a compact local @ picker for room speakers and listeners. The live picker can open the existing cursor-paged audience roster; keystrokes don't make requests. Selecting a participant inserts a tonal tag with the existing comment DTO's UTF-16 range. Plain text isn't a tag, and the controller preserves tags through edits outside them, with the backend's 10-tag limit. Demo uses fixture data only.
 - Verified the live service's existing room audience and comment contracts. Widget tests use mocked HTTP to check pagination and the selected participant's actual send metadata. No authenticated room, physical keyboard, screen reader or mention-notification delivery was verified.
 - 57 focused tests cover room composers, demo, pagination, editing, chat gestures, RTL and keyboard layouts. Scoped formatting, analysis, source boundaries and diff checks passed. The full verifier remains blocked by three unrelated existing formatting differences. Two actual demo captures show participant selection and a sent tag.
+
+### Quieter room comments · 2026-12-21
+
+- Live and demo show the quote excerpt as the jump target instead of a repeated label. The reply action keeps an accessible name, existing in-feed highlight, and unavailable fallback.
+- Suggestions stay next to the composer below reply context; GIF and reactions step aside during an @ query and return afterward. The extra listener action appears only when the existing live roster has another page. Keyboard dismissal and draft retention are unchanged.
+- The correction sheet keeps one prefilled Iris field with a quieter optional tip. No diff appears for an unchanged sentence, and tips are not echoed while editing. Submission and backend contracts are unchanged.
+- 57 focused Flutter tests passed, including mention accessory visibility, pagination, direct quote jumps, retained drafts, large Arabic text, and correction preview and keyboard states. Scoped analysis, formatting, diff and feature-boundary checks passed. No physical-device or screen-reader verification.

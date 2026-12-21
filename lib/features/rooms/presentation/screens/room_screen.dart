@@ -650,8 +650,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       child: const Text('Show comments'),
                     ),
                   ),
-                mentionBar,
                 replyBanner,
+                mentionBar,
                 LiveRoomDock(
                   focusNode: commentFocus,
                   fieldKey: ValueKey('preview-room-comment-${room.id}'),
@@ -829,8 +829,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ? commentsPane()
                           : const SizedBox.shrink(),
                     ),
-                    mentionBar,
                     replyBanner,
+                    mentionBar,
                     Padding(
                       padding: const EdgeInsets.all(Space.sm),
                       child: RoomCommentInput(

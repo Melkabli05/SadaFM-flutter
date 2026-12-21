@@ -33,7 +33,7 @@ void main() {
                       child: Text('تعليق'),
                     ),
                     RoomCommentQuoteButton(
-                      label: 'الرسالة الأصلية',
+                      preview: 'تعليق سابق',
                       onPressed: () => quotes++,
                     ),
                     RoomCommentSendButton(onSend: () => sends++),

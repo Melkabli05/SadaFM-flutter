@@ -60,34 +60,39 @@ class RoomCommentBubble extends StatelessWidget {
 /// Reuse the reply treatment across the live feed and the offline demo.
 class RoomCommentQuoteButton extends StatelessWidget {
   const RoomCommentQuoteButton({
-    required this.label,
+    required this.preview,
     required this.onPressed,
     super.key,
   });
 
-  final String label;
+  final String preview;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final largeText = SadaLayout.stacksForLargeText(context);
-    return TextButton.icon(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        minimumSize: const Size(0, Space.xxxxl),
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.sm),
-        alignment: AlignmentDirectional.centerStart,
-        backgroundColor: colors.primaryContainer,
-        foregroundColor: colors.onPrimaryContainer,
-        animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-      ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.large)),
-      icon: const ExcludeSemantics(child: Icon(Icons.reply_rounded, size: 18)),
-      label: Text(
-        label,
-        maxLines: largeText ? null : 2,
-        overflow: largeText ? null : TextOverflow.ellipsis,
-        style: context.text.labelMedium,
+    return Tooltip(
+      message: context.l.roomJumpToOriginal,
+      child: TextButton.icon(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, Space.xxxxl),
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.sm),
+          alignment: AlignmentDirectional.centerStart,
+          backgroundColor: colors.primaryContainer,
+          foregroundColor: colors.onPrimaryContainer,
+          animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+        ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.large)),
+        icon: const ExcludeSemantics(
+          child: Icon(Icons.reply_rounded, size: 18),
+        ),
+        label: Text(
+          preview,
+          maxLines: largeText ? null : 2,
+          overflow: largeText ? null : TextOverflow.ellipsis,
+          style: context.text.labelMedium,
+        ),
       ),
     );
   }

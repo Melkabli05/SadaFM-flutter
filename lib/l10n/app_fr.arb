@@ -692,6 +692,8 @@
   "roomMentionParticipant": "Mentionner une personne",
   "roomMentionNoMatches": "Aucun participant correspondant",
   "roomMentionLimit": "Vous pouvez ajouter jusqu’à 10 mentions par commentaire.",
+  "roomJumpToOriginal": "Aller au commentaire original",
+  "roomMentionMoreListeners": "Plus d’auditeurs",
   "roomMentionSearchListeners": "Rechercher parmi les auditeurs chargés",
   "roomHideKeyboard": "Masquer le clavier",
   "roomSendComment": "Envoyer le commentaire",

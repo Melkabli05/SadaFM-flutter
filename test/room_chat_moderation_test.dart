@@ -655,12 +655,24 @@ void main() {
       final quote = find.byKey(const ValueKey('room-open-original-reply'));
       final highlighted = find.byKey(const ValueKey('room-original-highlight'));
       final feed = find.byKey(const PageStorageKey('room-comments-room'));
-      expect(find.text('Old context').hitTestable(), findsNothing);
+      final quotedText = find.descendant(
+        of: quote,
+        matching: find.text('Old context'),
+      );
+      expect(quotedText.hitTestable(), findsOneWidget);
+      expect(find.byTooltip('Jump to original comment'), findsOneWidget);
+      expect(find.text('Replying to: Old context'), findsNothing);
+      expect(find.text('Old context').hitTestable(), findsOneWidget);
       expect(tester.getSize(quote).height, greaterThanOrEqualTo(48));
       await tester.tap(quote);
       await tester.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
-      expect(find.text('Old context').hitTestable(), findsOneWidget);
+      expect(
+        find
+            .descendant(of: highlighted, matching: find.text('Old context'))
+            .hitTestable(),
+        findsOneWidget,
+      );
       expect(highlighted.hitTestable(), findsOneWidget);
       expect(
         tester.getRect(feed).overlaps(tester.getRect(highlighted)),
@@ -682,7 +694,10 @@ void main() {
         ]),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Replying to: GIF'), findsOneWidget);
+      expect(
+        find.descendant(of: quote, matching: find.text('GIF')),
+        findsOneWidget,
+      );
       expect(find.textContaining(imageUrl), findsNothing);
       await tester.tap(quote);
       await tester.pumpAndSettle();

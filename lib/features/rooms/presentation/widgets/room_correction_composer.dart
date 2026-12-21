@@ -111,11 +111,6 @@ class _RoomCorrectionComposerState extends State<RoomCorrectionComposer> {
                 Row(
                   spacing: Space.sm,
                   children: [
-                    const SadaAccentIcon(
-                      icon: Icons.edit_note_rounded,
-                      accent: SadaAccent.lavender,
-                      extent: 36,
-                    ),
                     Expanded(
                       child: Semantics(
                         header: true,
@@ -191,7 +186,7 @@ class _RoomCorrectionComposerState extends State<RoomCorrectionComposer> {
                 else
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
+                    child: TextButton(
                       key: const ValueKey('room-correction-add-tip'),
                       style: TextButton.styleFrom(
                         minimumSize: const Size.square(Space.xxxxl),
@@ -202,8 +197,7 @@ class _RoomCorrectionComposerState extends State<RoomCorrectionComposer> {
                         ),
                       ).copyWith(shape: SadaShapes.press(context)),
                       onPressed: _submitting ? null : _addTip,
-                      icon: const Icon(Icons.lightbulb_outline_rounded),
-                      label: Text(context.l.roomCorrectionAddTip),
+                      child: Text(context.l.roomCorrectionAddTip),
                     ),
                   ),
                 if (_hasChange)
@@ -211,7 +205,6 @@ class _RoomCorrectionComposerState extends State<RoomCorrectionComposer> {
                     title: context.l.correctionPreview,
                     original: widget.original,
                     corrected: _draft,
-                    tip: _explanation.text,
                   ),
                 if (_failed)
                   Semantics(

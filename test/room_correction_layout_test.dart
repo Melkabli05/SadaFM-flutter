@@ -41,9 +41,17 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     final field = find.byKey(const ValueKey('room-correction-text'));
+    expect(tester.widget<TextField>(field).controller!.text, 'I am agree.');
+    expect(find.byType(LanguageCorrectionCard), findsNothing);
+    expect(find.byKey(const ValueKey('room-correction-tip')), findsNothing);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
     await tester.enterText(field, 'I agree.');
     await tester.pumpAndSettle();
     expect(tester.testTextInput.isVisible, isTrue);
+    expect(find.byType(LanguageCorrectionCard), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('room-correction-add-tip')));
     await tester.pumpAndSettle();
     final tip = find.byKey(const ValueKey('room-correction-tip'));

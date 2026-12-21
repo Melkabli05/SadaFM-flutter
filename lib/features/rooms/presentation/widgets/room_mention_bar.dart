@@ -166,7 +166,7 @@ class _RoomMentionBarState extends State<RoomMentionBar> {
                           minimumSize: const Size.square(Space.xxxxl),
                         ),
                         onPressed: widget.onBrowseListeners,
-                        child: Text(context.l.viewAllListeners),
+                        child: Text(context.l.roomMentionMoreListeners),
                       ),
                   ],
                 ),

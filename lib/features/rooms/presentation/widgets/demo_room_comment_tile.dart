@@ -75,9 +75,7 @@ class DemoRoomCommentTile extends StatelessWidget {
                   if (original case final source?)
                     RoomCommentQuoteButton(
                       onPressed: onOpenOriginal,
-                      label: comment.corrected == null
-                          ? context.l.replyingTo(source.text)
-                          : context.l.originalMessage,
+                      preview: source.gif == null ? source.text : context.l.gif,
                     )
                   else if (comment.replyTo != null)
                     Text(

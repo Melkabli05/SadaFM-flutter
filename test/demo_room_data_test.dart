@@ -72,7 +72,7 @@ void main() {
     expect(find.byType(DemoRoomCommentTile), findsWidgets);
     final quote = find.widgetWithText(
       TextButton,
-      'Replying to: What do you say to break the ice in a new room?',
+      'What do you say to break the ice in a new room?',
     );
     final feed = find.byKey(const ValueKey('preview-room-comments-scroll'));
     final scrollable = find

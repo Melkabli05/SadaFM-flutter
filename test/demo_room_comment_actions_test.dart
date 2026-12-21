@@ -59,15 +59,19 @@ void main() {
       final field = find.byKey(
         const ValueKey('preview-room-comment-comment-test'),
       );
+      final gif = find.byTooltip('Choose a GIF');
+      expect(gif.hitTestable(), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('room-mention-button')));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(field).controller!.text, '@');
+      expect(gif, findsNothing);
       await tester.enterText(field, '@No');
       await tester.pumpAndSettle();
       final nora = find.byKey(const ValueKey('room-mention-choice-Nora'));
       await tester.tap(nora);
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(field).controller!.text, '@Nora ');
+      expect(gif.hitTestable(), findsOneWidget);
       await tester.enterText(field, '@Nora nice one!');
       await tester.tap(find.byKey(const ValueKey('room-send-comment')));
       await tester.pumpAndSettle();
