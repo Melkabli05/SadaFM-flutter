@@ -164,7 +164,18 @@ void main() {
     expect(create.hitTestable(), findsOneWidget);
     expect(signIn.hitTestable(), findsOneWidget);
     final theme = Theme.of(tester.element(signIn));
-    expect(find.text('SadaFM', findRichText: true), findsOneWidget);
+    expect(find.text('SadaFM'), findsOneWidget);
+    final logo = tester.widget<Image>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName ==
+                'assets/brand/mark_dark.png',
+      ),
+    );
+    expect(logo.color, isNull);
+    expect(logo.excludeFromSemantics, isTrue);
     final brand = SadaTheme.dark.colorScheme;
     expect(theme.brightness, Brightness.dark);
     expect(theme.scaffoldBackgroundColor, const Color(0xFF101010));
