@@ -31,7 +31,8 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
   final List<InboxCursor?> _cursors = [null];
   final RestorableString _filter = RestorableString('all');
   bool _busy = false, _openingChat = false;
-  String? _openingRoom, _revealedAlert;
+  String? _openingRoom;
+  AlertSwipe? _revealedAlert;
   final _relationshipBusy = <String>{};
   final _checkingRooms = <(String, String)>{};
   final _checkedRooms = <(String, String), (AlertRoomStatus, Timer)>{};
@@ -456,13 +457,14 @@ class _AlertsState extends ConsumerState<LiveAlertsScreen>
                 unawaited(_change((actions) => actions.readThrough(front)));
               },
         onRemove: (item) => unawaited(_remove(item)),
-        revealedAlertId: _revealedAlert,
-        onSwipeChanged: (id, open) {
-          if (open) {
-            if (!_busy && _revealedAlert != id) {
-              setState(() => _revealedAlert = id);
+        revealedAlert: _revealedAlert,
+        onSwipeChanged: (id, side) {
+          if (side != null) {
+            final next = (id: id, side: side);
+            if (!_busy && _revealedAlert != next) {
+              setState(() => _revealedAlert = next);
             }
-          } else if (_revealedAlert == id) {
+          } else if (_revealedAlert?.id == id) {
             setState(() => _revealedAlert = null);
           }
         },

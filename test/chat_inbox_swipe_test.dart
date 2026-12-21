@@ -16,6 +16,10 @@ void main() {
       await tester.pumpAndSettle();
       final pin = find.byTooltip('Pin first chat');
       expect(pin.hitTestable(), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('swipe-ocean-wash-Pin first chat')),
+        findsOneWidget,
+      );
       expect(fixture.actions, isEmpty);
       await tester.tap(pin);
       await tester.pumpAndSettle();
@@ -62,6 +66,51 @@ void main() {
     });
   }
 
+  testWidgets('edge stays free and the row follows an inboard drag', (
+    tester,
+  ) async {
+    final fixture = await _pumpInbox(
+      tester,
+      direction: TextDirection.ltr,
+      gestureInsets: const EdgeInsets.symmetric(horizontal: 36),
+    );
+    final row = find.text('First chat');
+    final y = tester.getCenter(row).dy;
+    final edge = await tester.startGesture(Offset(30, y));
+    await edge.moveBy(const Offset(100, 0));
+    await edge.up();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Pin first chat'), findsNothing);
+
+    final drag = await tester.startGesture(tester.getCenter(row));
+    await drag.moveBy(const Offset(-32, 0));
+    await tester.pump();
+    final afterRecognition = tester.getCenter(row).dx;
+    await drag.moveBy(const Offset(-39, 0));
+    await tester.pump();
+    expect(tester.getCenter(row).dx, closeTo(afterRecognition - 39, .5));
+    await drag.up();
+    await tester.pump();
+    expect(find.byTooltip('Archive first chat').hitTestable(), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Archive first chat').hitTestable(), findsOneWidget);
+    expect(fixture.actions, isEmpty);
+  });
+
+  testWidgets('Ocean wash is gesture-only and disappears in high contrast', (
+    tester,
+  ) async {
+    await _pumpInbox(tester, direction: TextDirection.ltr, highContrast: true);
+    final pin = find.byTooltip('Pin first chat');
+    final wash = find.byKey(const ValueKey('swipe-ocean-wash-Pin first chat'));
+    expect(pin, findsNothing);
+    expect(wash, findsNothing);
+    await tester.drag(find.text('First chat'), const Offset(90, 0));
+    await tester.pumpAndSettle();
+    expect(pin.hitTestable(), findsOneWidget);
+    expect(wash, findsNothing);
+  });
+
   testWidgets('vertical scroll works and reduced motion settles immediately', (
     tester,
   ) async {
@@ -94,6 +143,8 @@ Future<({List<String> actions, ScrollController scroll})> _pumpInbox(
   WidgetTester tester, {
   required TextDirection direction,
   bool reducedMotion = false,
+  EdgeInsets gestureInsets = EdgeInsets.zero,
+  bool highContrast = false,
 }) async {
   tester.view.physicalSize = const Size(320, 640);
   tester.view.devicePixelRatio = 1;
@@ -112,6 +163,8 @@ Future<({List<String> actions, ScrollController scroll})> _pumpInbox(
           data: MediaQueryData(
             size: const Size(320, 640),
             disableAnimations: reducedMotion,
+            systemGestureInsets: gestureInsets,
+            highContrast: highContrast,
           ),
           child: Scaffold(
             body: StatefulBuilder(

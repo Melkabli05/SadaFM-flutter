@@ -1207,3 +1207,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Keep Minimize as a quiet chevron, use group-add for inviting into a room, and reserve the outlined call-end action for leaving. Coral marks Invite as the only filled action. Labels appear when width and text scale leave room and are always retained for accessibility.
 - 17 focused room and header tests passed, including RTL and the adaptive Invite label. Captured phone and wider mocked signed-in states.
+
+## 2026-12-21 · Material swipe actions in Alerts and Chats
+
+- Alerts swipe right to reveal Trash (a longer swipe opens confirmation on release), or left to reveal Mark as read on unread items. Chats retain their logical Pin and Mute/Archive sides and require an explicit tap. Both use a shared spring settle, and Reduce Motion snaps the settle into place.
+- A restrained Ocean-to-Sky wash identifies only the revealed primary action; danger and high-contrast states remain solid. 23 scoped widget tests and one demo screenshot fixture passed. Scoped analysis and source boundaries passed. The full verification script stopped on formatting in seven untouched files.

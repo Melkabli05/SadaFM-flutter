@@ -21,7 +21,7 @@ class AlertsScreen extends ConsumerStatefulWidget {
 
 class _AlertsScreenState extends ConsumerState<AlertsScreen> {
   NotificationFilter _filter = NotificationFilter.all;
-  String? _revealedAlert;
+  AlertSwipe? _revealedAlert;
   final _openedAt = DateTime.now();
 
   @override
@@ -195,10 +195,12 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
           context.go(_filter == NotificationFilter.live ? '/rooms' : '/people');
         }
       },
-      revealedAlertId: _revealedAlert,
-      onSwipeChanged: (id, open) {
-        if (open || _revealedAlert == id) {
-          setState(() => _revealedAlert = open ? id : null);
+      revealedAlert: _revealedAlert,
+      onSwipeChanged: (id, side) {
+        if (side != null || _revealedAlert?.id == id) {
+          setState(
+            () => _revealedAlert = side == null ? null : (id: id, side: side),
+          );
         }
       },
     );

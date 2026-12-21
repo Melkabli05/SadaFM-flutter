@@ -10,6 +10,8 @@ import 'package:sadafm_mobile/features/notifications/presentation/providers/aler
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/live_alert_row.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/alerts_inbox.dart';
 
+typedef AlertSwipe = ({String id, SwipeRevealSide side});
+
 class LiveAlertsView extends StatelessWidget {
   const LiveAlertsView({
     required this.items,
@@ -46,7 +48,7 @@ class LiveAlertsView extends StatelessWidget {
     this.onRefresh,
     this.onMessage,
     this.messageBusy = false,
-    this.revealedAlertId,
+    this.revealedAlert,
     this.onSwipeChanged,
     super.key,
   });
@@ -79,11 +81,12 @@ class LiveAlertsView extends StatelessWidget {
   final VoidCallback onRetryStream;
   final VoidCallback onLoadMore;
   final VoidCallback onEmptyAction;
-  final String? revealedAlertId, viewerId;
+  final AlertSwipe? revealedAlert;
+  final String? viewerId;
   final bool messageBusy, preview;
   final Future<void> Function()? onRefresh;
   final ValueChanged<InboxItem>? onMessage;
-  final void Function(String id, bool open)? onSwipeChanged;
+  final void Function(String id, SwipeRevealSide? side)? onSwipeChanged;
 
   List<InboxItem> get _filteredItems =>
       items.where((item) => matchesAlertFilter(item, filter)).toList();
@@ -249,7 +252,14 @@ class LiveAlertsView extends StatelessWidget {
     bool compact = false,
   }) {
     final swipe = onSwipeChanged;
-    final revealed = swipe != null && revealedAlertId == item.id;
+    // Alerts retain a physical rightward trash gesture in RTL as well.
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final rightward = rtl ? SwipeRevealSide.trailing : SwipeRevealSide.leading;
+    final leftward = rtl ? SwipeRevealSide.leading : SwipeRevealSide.trailing;
+    final selectedSide = swipe != null && revealedAlert?.id == item.id
+        ? revealedAlert?.side
+        : null;
+    final side = item.read && selectedSide == leftward ? null : selectedSide;
     final row = LiveAlertRow(
       key: ValueKey(item.id),
       item: item,
@@ -261,7 +271,7 @@ class LiveAlertsView extends StatelessWidget {
       relationshipBusy: relationshipBusyIds.contains(item.actorId),
       action: actionFor(item),
       roomStatus: roomStatusFor(item),
-      onOpen: () => revealed ? swipe(item.id, false) : onOpen(item),
+      onOpen: () => side != null ? swipe!(item.id, null) : onOpen(item),
       onOpenProfile: () => onOpenProfile(item),
       onMessage: onMessage != null && canMessageAlert(item, viewerId)
           ? () => onMessage!(item)
@@ -278,23 +288,26 @@ class LiveAlertsView extends StatelessWidget {
       resolveRelationships: !preview,
     );
     if (swipe == null) return row;
-    // Rightward is a physical gesture on Alerts, even in an RTL locale.
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    final rightward = rtl ? SwipeRevealSide.trailing : SwipeRevealSide.leading;
     final remove = (
       label: context.l.alertSwipeRemove,
       icon: Icons.delete_outline,
       onPressed: () => onRemove(item),
     );
+    final read = (
+      label: context.l.markOneRead,
+      icon: Icons.done,
+      onPressed: () => onMarkRead(item),
+    );
     return SwipeActionReveal(
       key: ValueKey('alert-swipe-${item.id}'),
-      side: revealed ? rightward : null,
+      side: side,
       enabled: !busy,
-      destructive: true,
+      destructiveSide: rightward,
+      primarySide: leftward,
       onFullSwipe: remove.onPressed,
-      onSideChanged: (side) => swipe(item.id, side != null),
-      actions: rtl ? [remove] : const [],
-      leadingActions: rtl ? const [] : [remove],
+      onSideChanged: (side) => swipe(item.id, side),
+      actions: rtl ? [remove] : [if (!item.read) read],
+      leadingActions: rtl ? [if (!item.read) read] : [remove],
       child: row,
     );
   }

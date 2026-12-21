@@ -14,6 +14,7 @@ import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/core/network/server_events.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/swipe_action_reveal.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
@@ -1042,7 +1043,8 @@ void main() {
         tester.view.physicalSize = const Size(320, 700);
         addTearDown(tester.view.resetDevicePixelRatio);
         addTearDown(tester.view.resetPhysicalSize);
-        String? open;
+        AlertSwipe? open;
+        final reads = <String>[];
         final removals = <String>[];
         final items = [
           _item('one', type: 'ROOM_DIRECT_INVITE'),
@@ -1068,13 +1070,21 @@ void main() {
               home: StatefulBuilder(
                 builder: (context, update) => _view(
                   items,
-                  revealedAlertId: open,
-                  onSwipeChanged: (id, revealed) => update(() {
-                    if (revealed) {
-                      open = id;
-                    } else if (open == id) {
+                  revealedAlert: open,
+                  onSwipeChanged: (id, side) => update(() {
+                    if (side != null) {
+                      open = (id: id, side: side);
+                    } else if (open?.id == id) {
                       open = null;
                     }
+                  }),
+                  onMarkRead: (item) => update(() {
+                    reads.add(item.id);
+                    items[0] = _item(
+                      'one',
+                      type: 'ROOM_DIRECT_INVITE',
+                      read: true,
+                    );
                   }),
                   onRemove: (item) => removals.add(item.id),
                 ),
@@ -1093,9 +1103,20 @@ void main() {
             .dx;
         expect(action, findsNothing);
 
+        final markRead = find.byTooltip(tester.element(first).l.markOneRead);
         await tester.drag(first, const Offset(-100, 0));
         await tester.pumpAndSettle();
         expect(action, findsNothing);
+        expect(markRead.hitTestable(), findsOneWidget);
+        expect(reads, isEmpty);
+        await tester.tap(markRead);
+        await tester.pumpAndSettle();
+        expect(reads, ['one']);
+        expect(open, isNull);
+        await tester.drag(first, const Offset(-100, 0));
+        await tester.pumpAndSettle();
+        expect(markRead, findsNothing);
+        expect(removals, isEmpty);
 
         final touch = await tester.startGesture(tester.getCenter(first));
         await touch.moveBy(const Offset(28, 0));
@@ -1116,14 +1137,14 @@ void main() {
         await touch.moveBy(const Offset(22, 0));
         await touch.up();
         await tester.pump();
-        expect(open, 'one');
+        expect(open?.id, 'one');
         expect(
           icon.hitTestable(),
           reduceMotion ? findsOneWidget : findsNothing,
         );
         await tester.pumpAndSettle();
         expect(action, findsOneWidget);
-        expect(open, 'one');
+        expect(open?.id, 'one');
         expect(icon, findsOneWidget);
         expect(find.text(label), findsNothing);
         expect(tester.getCenter(icon).dx, lessThan(initialLeft + 64));
@@ -1136,12 +1157,12 @@ void main() {
 
         await tester.drag(first, const Offset(100, 0));
         await tester.pumpAndSettle();
-        expect(open, 'one');
+        expect(open?.id, 'one');
 
         await tester.drag(second, const Offset(100, 0));
         await tester.pumpAndSettle();
         expect(action, findsOneWidget);
-        expect(open, 'two');
+        expect(open?.id, 'two');
         expect(removals, isEmpty);
 
         await tester.tap(action);
@@ -1159,8 +1180,9 @@ LiveAlertsView _view(
   List<InboxItem> items, {
   AlertRoomStatus status = AlertRoomStatus.unknown,
   ValueChanged<InboxItem>? onFollowBack,
-  String? revealedAlertId,
-  void Function(String, bool)? onSwipeChanged,
+  AlertSwipe? revealedAlert,
+  void Function(String, SwipeRevealSide?)? onSwipeChanged,
+  ValueChanged<InboxItem>? onMarkRead,
   ValueChanged<InboxItem>? onRemove,
 }) => LiveAlertsView(
   items: items,
@@ -1183,9 +1205,9 @@ LiveAlertsView _view(
   onSetFilter: (_) {},
   onOpen: (_) {},
   onOpenProfile: (_) {},
-  onMarkRead: (_) {},
+  onMarkRead: onMarkRead ?? (_) {},
   onMarkAllRead: () {},
-  revealedAlertId: revealedAlertId,
+  revealedAlert: revealedAlert,
   onSwipeChanged: onSwipeChanged,
   onRemove: onRemove ?? (_) {},
   onClearHistory: () {},
