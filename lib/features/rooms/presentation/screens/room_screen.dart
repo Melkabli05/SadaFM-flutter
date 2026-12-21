@@ -17,6 +17,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_h
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_launcher.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -400,6 +401,211 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     ],
   );
 
+  String _activityCode(DemoActivity? activity) => switch (activity) {
+    DemoActivity.quiz => 'QUIZ_ROUND',
+    DemoActivity.wordClue => 'WORD_CHALLENGE',
+    DemoActivity.hotSeat => 'HOT_SEAT',
+    DemoActivity.twoTruths => 'TWO_TRUTHS',
+    DemoActivity.storyChain => 'FINISH_SENTENCE',
+    DemoActivity.poll => 'POLL',
+    null => '',
+  };
+
+  String _activityDetail(DemoActivity activity) => switch (activity) {
+    DemoActivity.poll => 'Which topic should we practice next?',
+    DemoActivity.quiz => 'Round 1 of 5 · Pick the best phrase',
+    DemoActivity.wordClue => 'Describe the word without saying it',
+    DemoActivity.hotSeat => '2 min turn · Ask anything in English',
+    DemoActivity.twoTruths => 'Guess which statement is the lie',
+    DemoActivity.storyChain => 'Add one sentence to continue the story',
+  };
+
+  Future<void> _openDemoActivitySheet({
+    required DemoActivity activity,
+    required String label,
+    required bool canHost,
+    required VoidCallback onEnd,
+  }) {
+    final code = _activityCode(activity);
+    final tone = activityAccent(code).colors(context.colors);
+    final options = activity == DemoActivity.poll
+        ? const [
+            ('Travel & culture', 6),
+            ('Daily idioms', 4),
+            ('Movies & books', 3),
+          ]
+        : const [
+            ('Break the ice', 5),
+            ('Hit the nail', 2),
+            ('Once in a blue moon', 1),
+          ];
+    int? selectedIndex;
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      shape: SadaShapes.sheet,
+      sheetAnimationStyle: SadaMotion.controlSheet(context),
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) {
+          final totalVotes = options.fold<int>(
+            selectedIndex == null ? 0 : 1,
+            (sum, item) => sum + item.$2,
+          );
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.md,
+                0,
+                Space.md,
+                Space.lg,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.sm,
+                children: [
+                  Row(
+                    spacing: Space.sm,
+                    children: [
+                      SadaAccentIcon(
+                        icon: activityIcon(code),
+                        accent: activityAccent(code),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(label, style: context.text.titleMedium),
+                            Text(
+                              context.l.activityDemo,
+                              style: context.text.bodySmall?.copyWith(
+                                color: context.colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    _activityDetail(activity),
+                    style: context.text.bodyMedium,
+                  ),
+                  if (activity == DemoActivity.poll ||
+                      activity == DemoActivity.quiz)
+                    for (var i = 0; i < options.length; i++)
+                      Material(
+                        color: selectedIndex == i
+                            ? tone.container
+                            : context.colors.surfaceContainer,
+                        shape: SadaShapes.large,
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => setSheetState(() => selectedIndex = i),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Space.md,
+                              vertical: Space.compact,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: Space.xs,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        options[i].$1,
+                                        style: context.text.bodyMedium
+                                            ?.copyWith(
+                                              color: selectedIndex == i
+                                                  ? tone.onContainer
+                                                  : context.colors.onSurface,
+                                              fontWeight: selectedIndex == i
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                            ),
+                                      ),
+                                    ),
+                                    if (activity == DemoActivity.poll)
+                                      Text(
+                                        '${totalVotes == 0 ? 0 : (((options[i].$2 + (selectedIndex == i ? 1 : 0)) / totalVotes) * 100).round()}%',
+                                        style: context.text.labelMedium
+                                            ?.copyWith(
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                      )
+                                    else if (selectedIndex == i)
+                                      Icon(
+                                        Icons.check_circle_rounded,
+                                        size: 18,
+                                        color: tone.ink,
+                                      ),
+                                  ],
+                                ),
+                                if (activity == DemoActivity.poll)
+                                  LinearProgressIndicator(
+                                    value: totalVotes == 0
+                                        ? 0
+                                        : (options[i].$2 +
+                                                  (selectedIndex == i ? 1 : 0)) /
+                                              totalVotes,
+                                    minHeight: 6,
+                                    borderRadius: BorderRadius.circular(999),
+                                    color: tone.ink,
+                                    backgroundColor:
+                                        context.colors.surfaceContainerHighest,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                  if (canHost)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: FilledButton.tonalIcon(
+                        onPressed: () {
+                          Navigator.pop(sheetContext);
+                          onEnd();
+                        },
+                        icon: const Icon(Icons.stop_circle_outlined),
+                        label: Text(context.l.endPreview),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildActivityPeek({
+    required DemoActivity activity,
+    required String label,
+    required bool canHost,
+    required VoidCallback onEnd,
+  }) => Padding(
+    padding: const EdgeInsets.only(top: Space.sm),
+    child: RoomActivityPeek(
+      code: _activityCode(activity),
+      title: label,
+      status: context.l.live,
+      detail: _activityDetail(activity),
+      onOpen: () => _openDemoActivitySheet(
+        activity: activity,
+        label: label,
+        canHost: canHost,
+        onEnd: onEnd,
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -522,23 +728,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           allowExpansion: allowExpansion,
         ),
         if (hasActivity && !keyboard)
-          ListTile(
-            leading: const SadaAccentIcon(
-              icon: Icons.games_outlined,
-              accent: SadaAccent.lavender,
-            ),
-            title: Text(
-              activityLabel,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: canHost
-                ? IconButton(
-                    tooltip: context.l.endPreview,
-                    onPressed: controller.endPreview,
-                    icon: const Icon(Icons.close),
-                  )
-                : null,
+          _buildActivityPeek(
+            activity: activity,
+            label: activityLabel,
+            canHost: canHost,
+            onEnd: controller.endPreview,
           ),
       ],
     );
