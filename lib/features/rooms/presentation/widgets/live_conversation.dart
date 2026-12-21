@@ -3,8 +3,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_c
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_bar.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/room_poll_panel.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -74,8 +73,7 @@ class LiveConversation extends StatelessWidget {
     };
     final poll = room.poll;
     final contextControls = [
-      if (showPoll && poll != null)
-        _buildPoll(context, poll, canSendRoomActions),
+      if (showPoll && poll != null) RoomPollPanel(voice: voice, room: room),
       if (showContext && room.chatTopic != null) _buildTopic(context),
       if (showContext && isHost && room.mutedCommenters.isNotEmpty)
         _buildMutedCommenters(context, {
@@ -183,60 +181,6 @@ class LiveConversation extends StatelessWidget {
       ],
     );
   }
-
-  Widget _buildPoll(
-    BuildContext context,
-    Map<String, dynamic> poll,
-    bool canSendRoomActions,
-  ) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                poll['question'] as String,
-                style: context.text.titleMedium,
-              ),
-            ),
-            if (room.canManage && poll['status'] == 'OPEN')
-              Consumer(
-                builder: (context, ref, _) => IconButton(
-                  tooltip: context.l.closePoll,
-                  onPressed: canSendRoomActions
-                      ? () => ref
-                            .read(liveActivityActionsProvider(voice))
-                            .closePoll(poll['id'] as String)
-                      : null,
-                  icon: const Icon(Icons.stop_circle_outlined),
-                ),
-              ),
-          ],
-        ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final choice in ['A', 'B'])
-              ChoiceChip(
-                selected: room.snapshot['engagement']['myPollVote'] == choice,
-                label: Text(
-                  '${poll['option$choice']} · ${poll['count$choice']}',
-                ),
-                onSelected: canSendRoomActions && poll['status'] == 'OPEN'
-                    ? (_) => voice.perform(
-                        (id) =>
-                            voice.api.vote(id, poll['id'] as String, choice),
-                      )
-                    : null,
-              ),
-          ],
-        ),
-      ],
-    ),
-  );
 
   Widget _buildTopic(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Space.sm),

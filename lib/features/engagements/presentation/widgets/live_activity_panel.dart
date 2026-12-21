@@ -162,33 +162,13 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         : quizProgress ?? chainProgress;
     if (widget.onOpenFocus case final open?) {
       if (a == null) return const SizedBox.shrink();
-      return Material(
-        color: activityBackground,
-        shape: SadaShapes.expressiveSurface,
-        child: ListTile(
-          key: const ValueKey('room-activity-strip'),
-          minTileHeight: Space.xxxxl,
-          contentPadding: const EdgeInsetsDirectional.symmetric(
-            horizontal: Space.md,
-          ),
-          leading: Icon(
-            activityIcon(type is String ? type : null),
-            color: activityForeground,
-          ),
-          textColor: activityForeground,
-          title: Text(activityTitle),
-          subtitle: stripDetail == null
-              ? null
-              : Text(
-                  stripDetail,
-                  maxLines: SadaLayout.stacksForLargeText(c) ? null : 1,
-                  overflow: SadaLayout.stacksForLargeText(c)
-                      ? null
-                      : TextOverflow.ellipsis,
-                ),
-          trailing: Icon(Icons.open_in_full, color: activityForeground),
-          onTap: open,
-        ),
+      return RoomActivityPeek(
+        key: const ValueKey('room-activity-strip'),
+        code: type is String ? type : null,
+        title: activityTitle,
+        status: stripDetail,
+        detail: wordChain == null ? activitySummary : categoryLabel as String?,
+        onOpen: open,
       );
     }
     return Column(

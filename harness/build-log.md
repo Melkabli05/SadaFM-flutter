@@ -1339,3 +1339,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Live and preview rooms share the 600/840dp split policy and a consistent thumb-zone dock; removed the separate tablet-only preview controls. The stage scrolls on short split windows, keyboard shrinks the stage, and room notices are height-bounded. Recovering rooms keep the composer and feed mounted, disable stale actions, and expose retry; confirmed closure or access loss clears the cached session.
 - Added reconnect controller-identity/draft regression coverage and updated the existing host-only preview launcher assertion to use the shared control at both widths. No third-party dependencies or API changes. Physical-device audio, keyboards and live reconnection are not yet verified.
+
+### 2026-12-21 · In-room activity and poll workspace
+
+- Replaced the generic activity title strip with a Material tonal peek containing the current prompt and live status. Games and polls share the compact/expanded workspace; a named switch handles both when simultaneously available. The actual poll endpoint, selected vote, counts and moderator-only close behavior remain authoritative.
+- 13 live room regression tests passed including a mocked poll write, server-confirmed selection, switch to game, reconnect and draft continuity. The 26 other focused moderation and word/quiz tests passed in the combined run. Scoped analyzer and source boundaries passed. No deployed-server or physical-device verification.

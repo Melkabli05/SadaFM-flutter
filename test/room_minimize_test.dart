@@ -106,7 +106,7 @@ Map<String, dynamic> _joinedRoomJson({
       'mutedUsers': [],
       'reactions': [],
     },
-    'engagement': {'activity': activity},
+    'engagement': <String, dynamic>{'activity': activity},
   },
 };
 
@@ -802,6 +802,104 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LiveRoomScreen), findsOneWidget);
     expect(find.byKey(const ValueKey('room-expanded-activity')), findsNothing);
+    expect(voice.roomId, 'room');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('listeners can switch between a live game and poll and vote', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    String? vote;
+    Map<String, dynamic> snapshot() {
+      final data = _joinedRoomJson(
+        role: 'LISTENER',
+        comments: [_commentJson(0)],
+        activity: {
+          'id': 'quiz',
+          'type': 'QUIZ_ROUND',
+          'prompt': 'Which expression starts a conversation?',
+          'options': ['Break the ice', 'Hit the road'],
+        },
+      );
+      final engagement = data['snapshot']['engagement'] as Map;
+      engagement['poll'] = {
+        'id': 'poll-1',
+        'status': 'OPEN',
+        'question': 'Which topic next?',
+        'optionA': 'Travel',
+        'optionB': 'Music',
+        'countA': vote == 'A' ? 1 : 0,
+        'countB': vote == 'B' ? 1 : 0,
+      };
+      engagement['myPollVote'] = vote;
+      return data;
+    }
+
+    final writes = <Map<String, dynamic>>[];
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/activity/poll/vote')) {
+          writes.add(jsonDecode(request.body) as Map<String, dynamic>);
+          vote = writes.last['choice'] as String;
+          return http.Response('', 204);
+        }
+        return http.Response(
+          jsonEncode(
+            request.url.path.endsWith('/snapshot') ? snapshot() : _roomJson(),
+          ),
+          200,
+        );
+      }),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(snapshot());
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(_roomApp(api: api, voice: voice));
+    await tester.pumpAndSettle();
+
+    final gameStrip = find.byKey(const ValueKey('room-activity-strip'));
+    expect(gameStrip, findsOneWidget);
+    expect(
+      find.text('Which expression starts a conversation?'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('room-expanded-poll')), findsNothing);
+    final switcher = find.byKey(const ValueKey('room-switch-activity'));
+    await tester.tap(switcher);
+    await tester.pumpAndSettle();
+    final pollStrip = find.byKey(const ValueKey('room-poll-strip'));
+    expect(pollStrip, findsOneWidget);
+    await tester.tap(pollStrip);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('room-expanded-poll')), findsOneWidget);
+    expect(find.byTooltip('Close voting'), findsNothing);
+    final option = find.byKey(const ValueKey('room-poll-option-A'));
+    await tester.ensureVisible(option);
+    expect(tester.getSize(option).height, greaterThanOrEqualTo(48));
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    expect(writes, [
+      {'id': 'poll-1', 'choice': 'A'},
+    ]);
+    expect(voice.joined!.snapshot['engagement']['myPollVote'], 'A');
+    expect(
+      find.descendant(of: option, matching: find.byIcon(Icons.check_circle)),
+      findsOneWidget,
+    );
+    await tester.tap(switcher);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('room-expanded-activity')),
+      findsOneWidget,
+    );
     expect(voice.roomId, 'room');
     expect(tester.takeException(), isNull);
   });

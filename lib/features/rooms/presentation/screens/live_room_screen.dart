@@ -335,13 +335,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     JoinedRoom room,
   ) {
     final active = room.activity;
-    if (active == null && availableRoomActivities(room).isEmpty) return null;
+    final hasActive = active != null || room.poll != null;
+    if (!hasActive && availableRoomActivities(room).isEmpty) return null;
     final selected = _focus == LiveRoomFocus.activity;
     return (
       label: selected
           ? context.l.roomFocusConversation
           : active == null
-          ? context.l.startActivity
+          ? (hasActive ? context.l.poll : context.l.startActivity)
           : RoomActivity.values
                     .where((activity) => activity.code == active['type'])
                     .firstOrNull
@@ -350,13 +351,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       icon: selected
           ? Icons.close_fullscreen
           : active == null
-          ? Icons.sports_esports_outlined
+          ? (hasActive ? activityIcon('POLL') : Icons.sports_esports_outlined)
           : activityIcon(active['type'] as String? ?? ''),
-      onPressed: active != null
+      onPressed: hasActive
           ? () => _selectFocus(
               selected ? LiveRoomFocus.conversation : LiveRoomFocus.activity,
             )
-          : !voice.fresh || voice.busy
+          : !voice.connected || !voice.fresh || voice.busy
           ? null
           : () => showRoomActivityPicker(context, voice, room),
     );

@@ -396,3 +396,14 @@ media recovery; keep the draft, disable server mutations until connected and
 fresh, and offer explicit retry. Confirmed room removal or closure clears the
 session and offers a return to Rooms. Do not reconnect because of layout or
 keyboard changes.
+
+### Live activity workspace
+
+One compact tonal preview displays the activity type, turn or progress, and the
+current non-spoiling prompt. Open the dedicated activity workspace only on
+request; never interrupt a comment draft when a server event arrives. Games and
+polls are independent, so a named 48dp switch is available if both exist.
+Polls use the same preview/expanded pattern as games; their vote options have
+48dp touch targets, selected labels and server-confirmed counts. The full poll
+does not take over the live feed. A listener may vote or open a game, whereas
+launching still follows the existing host-only contract.

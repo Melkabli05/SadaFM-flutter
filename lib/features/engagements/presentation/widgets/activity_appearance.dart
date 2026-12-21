@@ -21,3 +21,61 @@ IconData activityIcon(String? code) => switch (code) {
   'POLL' => Icons.poll_outlined,
   _ => Icons.interests_outlined,
 };
+
+/// Compact web-parity preview: show the current task, not an entire game.
+class RoomActivityPeek extends StatelessWidget {
+  const RoomActivityPeek({
+    required this.code,
+    required this.title,
+    required this.onOpen,
+    this.detail,
+    this.status,
+    super.key,
+  });
+
+  final String? code, detail, status;
+  final String title;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = activityAccent(code).colors(Theme.of(context).colorScheme);
+    return Material(
+      color: tone.container,
+      shape: SadaShapes.expressiveSurface,
+      child: ListTile(
+        minTileHeight: Space.xxxxl,
+        contentPadding: const EdgeInsetsDirectional.symmetric(
+          horizontal: Space.md,
+        ),
+        leading: Icon(activityIcon(code), color: tone.onContainer),
+        textColor: tone.onContainer,
+        title: Row(
+          spacing: Space.xs,
+          children: [
+            Expanded(
+              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+            if (status case final label?)
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: tone.onContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        subtitle: detail == null || detail!.isEmpty
+            ? null
+            : Text(detail!, maxLines: 1, overflow: TextOverflow.ellipsis),
+        trailing: Icon(Icons.open_in_full, color: tone.onContainer, size: 20),
+        onTap: onOpen,
+      ),
+    );
+  }
+}

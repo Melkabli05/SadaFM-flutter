@@ -96,7 +96,7 @@ class StageActions extends StatelessWidget {
     final foldActivity =
         phoneDock &&
         !SadaLayout.stacksForLargeText(context) &&
-        (compact || room.activity == null);
+        (compact || (room.activity == null && room.poll == null));
     final foldKeyboard = phoneDock && foldKeyboardIntoMore;
     final returnShortcut =
         canReturnToAudience &&

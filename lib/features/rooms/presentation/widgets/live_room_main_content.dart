@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/room_poll_panel.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
@@ -42,6 +45,7 @@ class LiveRoomMainContent extends StatefulWidget {
 
 class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
   bool? _compactConversationStage;
+  bool _preferPoll = false;
   final _stageKey = GlobalKey();
   final _activityKey = GlobalKey();
   final _conversationKey = GlobalKey();
@@ -55,17 +59,24 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final activityFocus = focus == LiveRoomFocus.activity;
       final commentsFocus = focus == LiveRoomFocus.comments;
       final wide = roomUsesSplitLayout(context);
-      final hasActivity = room.activity != null;
+      final hasGame = room.activity != null;
+      final hasPoll = room.poll != null;
+      final hasActivity = hasGame || hasPoll;
+      final showingPoll = hasPoll && (_preferPoll || !hasGame);
+      final canSwitchActivity = hasGame && hasPoll;
       final textSize = MediaQuery.textScalerOf(context).scale(16);
       final reserveForComments = textSize * 4 + Space.xl;
+      final stripBudget = textSize * 2 + 36;
       final allowStrip =
           !widget.keyboardOpen &&
           !activityFocus &&
           hasActivity &&
-          bounds.maxHeight >= reserveForComments + 64;
+          bounds.maxHeight >= reserveForComments + stripBudget;
       final stageBudget = wide
           ? bounds.maxHeight
-          : bounds.maxHeight - reserveForComments - (allowStrip ? 64 : 0);
+          : bounds.maxHeight -
+                reserveForComments -
+                (allowStrip ? stripBudget : 0);
       final gridBudget = room.speakers.length <= 4 ? 186.0 : 290.0;
       final gridFits =
           !widget.keyboardOpen &&
@@ -100,14 +111,51 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         ),
       );
 
-      final activity = LiveActivityPanel(
-        widget.voice,
-        room,
-        widget.currentUserId,
-        key: _activityKey,
-        onOpenFocus: activityFocus
-            ? null
-            : () => widget.onFocusChanged(LiveRoomFocus.activity),
+      final openActivity = activityFocus
+          ? null
+          : () => widget.onFocusChanged(LiveRoomFocus.activity);
+      final activity = showingPoll
+          ? RoomPollPanel(
+              voice: widget.voice,
+              room: room,
+              onOpenFocus: openActivity,
+            )
+          : LiveActivityPanel(
+              widget.voice,
+              room,
+              widget.currentUserId,
+              key: _activityKey,
+              onOpenFocus: openActivity,
+            );
+      final switchLabel = showingPoll
+          ? RoomActivity.values
+                    .where((v) => v.code == room.activity?['type'])
+                    .firstOrNull
+                    ?.label(context) ??
+                context.l.roomActivity
+          : context.l.poll;
+      Widget switchActivity() => IconButton.filledTonal(
+        key: const ValueKey('room-switch-activity'),
+        tooltip: switchLabel,
+        onPressed: () {
+          if (activityFocus) FocusManager.instance.primaryFocus?.unfocus();
+          setState(() => _preferPoll = !showingPoll);
+        },
+        icon: Icon(
+          activityIcon(
+            showingPoll ? (room.activity?['type'] as String?) : 'POLL',
+          ),
+        ),
+        style: IconButton.styleFrom(minimumSize: const Size.square(48)),
+      );
+      Widget activityPreview() => Row(
+        children: [
+          Expanded(child: activity),
+          if (canSwitchActivity) ...[
+            const SizedBox(width: Space.xs),
+            switchActivity(),
+          ],
+        ],
       );
       final stage = Column(
         key: const ValueKey('room-fixed-stage'),
@@ -180,7 +228,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         imageOrigin: widget.imageOrigin,
         maxVisibleComments: fullComments ? null : 1,
         expandedComments: fullComments,
-        showPoll: !widget.keyboardOpen && !commentsFocus,
+        showPoll: false,
         showContext: !widget.keyboardOpen && !activityFocus,
         commentsFocused: focus == LiveRoomFocus.comments,
         onToggleCommentsFocus: widget.keyboardOpen
@@ -198,14 +246,22 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       Widget activityPane() => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextButton.icon(
-            key: const ValueKey('room-return-to-conversation'),
-            onPressed: () => widget.onFocusChanged(LiveRoomFocus.conversation),
-            style: TextButton.styleFrom(
-              alignment: AlignmentDirectional.centerStart,
-            ),
-            icon: const Icon(Icons.close_fullscreen),
-            label: Text(context.l.roomFocusConversation),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton.icon(
+                  key: const ValueKey('room-return-to-conversation'),
+                  onPressed: () =>
+                      widget.onFocusChanged(LiveRoomFocus.conversation),
+                  style: TextButton.styleFrom(
+                    alignment: AlignmentDirectional.centerStart,
+                  ),
+                  icon: const Icon(Icons.close_fullscreen),
+                  label: Text(context.l.roomFocusConversation),
+                ),
+              ),
+              if (canSwitchActivity) switchActivity(),
+            ],
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -237,7 +293,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
                       child: SingleChildScrollView(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [stage, if (allowStrip) activity],
+                          children: [stage, if (allowStrip) activityPreview()],
                         ),
                       ),
                     ),
@@ -283,7 +339,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               thickness: 1,
               color: context.colors.outlineVariant,
             ),
-          if (allowStrip) activity,
+          if (allowStrip) activityPreview(),
           Expanded(child: conversation),
         ],
       );
