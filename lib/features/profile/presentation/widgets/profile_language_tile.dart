@@ -5,16 +5,21 @@ import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 /// Learning languages sit side by side only when their labels have room.
 class ProfileLearningTiles extends StatelessWidget {
-  const ProfileLearningTiles({required this.tiles, super.key});
+  const ProfileLearningTiles({
+    required this.tiles,
+    this.ownerLayout = false,
+    super.key,
+  });
 
   final List<Widget> tiles;
+  final bool ownerLayout;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final paired =
           tiles.length > 1 &&
-          bounds.maxWidth >= 280 &&
+          bounds.maxWidth >= (ownerLayout ? 480 : 280) &&
           !SadaLayout.stacksForLargeText(context, at: 14);
       final width = paired ? (bounds.maxWidth - Space.sm) / 2 : bounds.maxWidth;
       return Wrap(
@@ -36,13 +41,14 @@ class ProfileLanguageTile extends StatelessWidget {
     this.onManage,
     this.busy = false,
     this.paired = false,
+    this.ownerLayout = false,
     super.key,
   });
 
   final String code;
   final String? level;
   final VoidCallback? onManage;
-  final bool busy, paired;
+  final bool busy, paired, ownerLayout;
 
   @override
   Widget build(BuildContext context) {
@@ -71,10 +77,14 @@ class ProfileLanguageTile extends StatelessWidget {
             padding: const EdgeInsets.all(Space.xs),
             width: markSize,
             decoration: ShapeDecoration(
-              color: paired
+              color: ownerLayout || paired
                   ? context.colors.surfaceContainerLowest
                   : context.colors.surface,
-              shape: paired ? SadaShapes.large : SadaShapes.small,
+              shape: ownerLayout
+                  ? (learning
+                        ? SadaShapes.expressiveSurface
+                        : const CircleBorder())
+                  : (paired ? SadaShapes.large : SadaShapes.small),
             ),
             child: Text(
               mark,
@@ -132,6 +142,8 @@ class ProfileLanguageTile extends StatelessWidget {
       color: tone.container,
       shape: paired
           ? (learning ? SadaShapes.connectedBottom : SadaShapes.connectedTop)
+          : ownerLayout
+          ? SadaShapes.expressiveSurface
           : SadaShapes.large,
       clipBehavior: Clip.antiAlias,
       child: InkWell(

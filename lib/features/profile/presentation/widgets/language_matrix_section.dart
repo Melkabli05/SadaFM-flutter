@@ -134,15 +134,21 @@ class _LanguageMatrixSectionState extends ConsumerState<LanguageMatrixSection> {
                 spacing: paired ? Space.xxs : Space.xs,
                 children: [
                   for (final code in matrix.nativeLanguages)
-                    ProfileLanguageTile(code: code, paired: paired),
+                    ProfileLanguageTile(
+                      code: code,
+                      paired: paired,
+                      ownerLayout: widget.editable,
+                    ),
                   if (matrix.learningLanguages.isNotEmpty)
                     ProfileLearningTiles(
+                      ownerLayout: widget.editable,
                       tiles: [
                         for (final entry in matrix.learningLanguages)
                           ProfileLanguageTile(
                             code: entry.languageCode,
                             level: entry.proficiencyLevel,
                             paired: paired,
+                            ownerLayout: widget.editable,
                             busy: pending.contains(entry.languageCode),
                             onManage: widget.editable
                                 ? () => _manageLanguage(

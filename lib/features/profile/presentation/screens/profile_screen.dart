@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_connections.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/member_identity_header.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/owner_profile_sections.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_language_tile.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
@@ -50,11 +51,8 @@ class ProfileScreen extends ConsumerWidget {
                 onFollowers: () => context.push('/connections'),
                 onFollowing: () => context.push('/connections?tab=following'),
               ),
-              actions: FilledButton.tonalIcon(
-                icon: const Icon(Icons.edit_outlined),
-                style: context.tonalActionStyle,
+              actions: OwnerProfileEditButton(
                 onPressed: () => context.push('/edit-profile'),
-                label: Text(context.l.editProfile),
               ),
             ),
             const SizedBox(height: Space.lg),
@@ -72,16 +70,22 @@ class ProfileScreen extends ConsumerWidget {
               child: Text(context.l.languages, style: context.text.titleLarge),
             ),
             const SizedBox(height: Space.sm),
-            ProfileLanguageTile(code: 'ar', paired: p.learning.length == 1),
+            ProfileLanguageTile(
+              code: 'ar',
+              paired: p.learning.length == 1,
+              ownerLayout: true,
+            ),
             if (p.learning.isNotEmpty) ...[
               SizedBox(height: p.learning.length == 1 ? Space.xxs : Space.sm),
               ProfileLearningTiles(
+                ownerLayout: true,
                 tiles: [
                   for (final entry in p.learning.entries)
                     ProfileLanguageTile(
                       code: entry.key,
                       level: entry.value,
                       paired: p.learning.length == 1,
+                      ownerLayout: true,
                     ),
                 ],
               ),
@@ -90,8 +94,8 @@ class ProfileScreen extends ConsumerWidget {
             SectionHeading(context.l.aboutMe),
             if (p.bio.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(p.bio),
+                padding: const EdgeInsets.only(top: Space.xs),
+                child: OwnerProfileBio(p.bio),
               )
             else
               Align(

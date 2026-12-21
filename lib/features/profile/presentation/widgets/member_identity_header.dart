@@ -36,23 +36,48 @@ class MemberIdentityHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final largeText = SadaLayout.stacksForLargeText(context);
     final colors = context.colors;
+    final owned = !compactPublic;
+    final accent = SadaAccent.ocean.colors(colors);
     final avatar = PersonAvatar(
       name,
-      radius: largeText ? 28 : 38,
+      radius: largeText
+          ? 28
+          : owned
+          ? 40
+          : 38,
       imageUrl: avatarUrl,
       imageOrigin: imageOrigin,
     );
     final country = countryLabel(context, countryCode);
-    final identityAvatar = avatarBuilder?.call(avatar) ?? avatar;
+    final portrait = owned
+        ? DecoratedBox(
+            key: const ValueKey('owner-profile-portrait'),
+            decoration: ShapeDecoration(
+              color: accent.container,
+              shape: SadaShapes.expressiveSurface,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(Space.xxs),
+              child: avatar,
+            ),
+          )
+        : avatar;
+    final identityAvatar = avatarBuilder?.call(portrait) ?? portrait;
+    final showLanguagePair =
+        spokenLanguages.isNotEmpty || learningLanguages.isNotEmpty;
     return Material(
-      key: compactPublic ? const ValueKey('public-profile-identity') : null,
-      color: compactPublic
-          ? Color.alphaBlend(
-              colors.primaryContainer.withValues(alpha: .22),
+      key: ValueKey(
+        owned ? 'owner-profile-identity' : 'public-profile-identity',
+      ),
+      color: owned && MediaQuery.highContrastOf(context)
+          ? colors.surfaceContainerLow
+          : Color.alphaBlend(
+              (owned ? accent.container : colors.primaryContainer).withValues(
+                alpha: owned ? .38 : .22,
+              ),
               colors.surfaceContainerLow,
-            )
-          : colors.surfaceContainerLow,
-      shape: compactPublic ? SadaShapes.expressiveSurface : SadaShapes.surface,
+            ),
+      shape: SadaShapes.expressiveSurface,
       child: Padding(
         padding: const EdgeInsets.all(Space.md),
         child: Column(
@@ -123,9 +148,7 @@ class MemberIdentityHeader extends StatelessWidget {
                             ),
                         ],
                       ),
-                      if (!largeText &&
-                          (spokenLanguages.isNotEmpty ||
-                              learningLanguages.isNotEmpty)) ...[
+                      if (!owned && !largeText && showLanguagePair) ...[
                         const SizedBox(height: Space.xs),
                         _LanguagePair(
                           spoken: spokenLanguages,
@@ -137,9 +160,7 @@ class MemberIdentityHeader extends StatelessWidget {
                 ),
               ],
             ),
-            if (largeText &&
-                (spokenLanguages.isNotEmpty ||
-                    learningLanguages.isNotEmpty)) ...[
+            if ((owned || largeText) && showLanguagePair) ...[
               const SizedBox(height: Space.sm),
               _LanguagePair(
                 spoken: spokenLanguages,

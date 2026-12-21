@@ -30,6 +30,9 @@ class ProfileConnections extends StatelessWidget {
           context.l.followers,
           followers,
           onFollowers,
+          shape: stacked
+              ? SadaShapes.connectedTop
+              : SadaShapes.actionGroupStart,
           showNew: hasNewFollowers,
         ),
         _link(
@@ -38,6 +41,9 @@ class ProfileConnections extends StatelessWidget {
           context.l.following,
           following,
           onFollowing,
+          shape: stacked
+              ? SadaShapes.connectedBottom
+              : SadaShapes.actionGroupEnd,
         ),
       ];
       if (stacked) {
@@ -63,6 +69,7 @@ class ProfileConnections extends StatelessWidget {
     String label,
     int count,
     VoidCallback onTap, {
+    required OutlinedBorder shape,
     bool showNew = false,
   }) {
     final colors = context.colors;
@@ -72,13 +79,13 @@ class ProfileConnections extends StatelessWidget {
       style: TextButton.styleFrom(
         minimumSize: const Size(0, Space.xxxxl),
         foregroundColor: colors.onSurface,
-        backgroundColor: colors.surfaceContainer,
+        backgroundColor: colors.surfaceContainerLowest,
         padding: const EdgeInsets.symmetric(
           horizontal: Space.sm,
           vertical: Space.xs,
         ),
-        shape: SadaShapes.medium,
-      ),
+        animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+      ).copyWith(shape: SadaShapes.press(context, rest: shape)),
       child: Wrap(
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,

@@ -53,6 +53,12 @@ Deep Ocean, Warm Coral and Soft Iris form the shared Flutter identity, over quie
 | Inverse primary                              | `#9AEAF5`                         | `#005C66`                         | Inverse emphasis                                       |
 | Surface tint / scrim / shadow                | `#005C66` / `#000000` / `#000000` | `#9AEAF5` / `#000000` / `#000000` | Elevation tint and overlays                            |
 
+### My profile
+
+- Let the portrait and name lead in one tonal Ocean surface. Keep followers and following together as a connected pair, and give Edit profile the only filled action in the identity card.
+- Use wide, individually readable language tiles on phones, and only put learning tiles side by side when both have room (480 dp of content width, ordinary text size). The Ocean spoken-language mark is circular; the Iris learning mark uses a softer asymmetric shape. Keep proficiency written out.
+- Frame the bio in a quiet surface with no generated filler. Keep the existing Conversation and Availability sections and do not add mock badges or activity claims. Use Material press feedback and no idle animation.
+
 ### Conversation energy and state cues
 
 - [Google's color pairings](https://design.google/library/google-ai-era-visual-identity) and [Gemini's directional cues](https://design.google/library/gemini-ai-visual-design) are references, not visual templates. Ocean → Sky (#8CCEFF) has Electric Aqua (#3DE6EE) for active audio. Coral → Rose (#FFB7CF) has Guava (#FF7898) for a fresh confirmed live alert. Iris → Periwinkle (#C3CBFF) has Lilac (#A38AFF) for fresh corrections. Keep each overlap local to the indicator, not across a reading surface. The daily card retains a quiet blue wash; a verified featured room uses solid Coral and transitions to Ocean while joining. Language profile tiles, primary buttons, swipe actions and the rest of the controls stay solid. No decorative looping, no gradient on the app canvas. Reduce Motion and high contrast keep static labeled cues.

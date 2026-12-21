@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/profile/presentation/widgets/avatar_uploa
 import 'package:sadafm_mobile/features/profile/presentation/widgets/language_matrix_section.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_connections.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/member_identity_header.dart';
+import 'package:sadafm_mobile/features/profile/presentation/widgets/owner_profile_sections.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/profile_details_summary.dart';
 
 class AccountProfileView extends StatelessWidget {
@@ -76,12 +77,7 @@ class AccountProfileView extends StatelessWidget {
         },
         actions: LayoutBuilder(
           builder: (context, bounds) {
-            final edit = FilledButton.tonalIcon(
-              style: context.tonalActionStyle,
-              onPressed: onEditProfile,
-              icon: const Icon(Icons.edit_outlined),
-              label: Text(context.l.editProfile, textAlign: TextAlign.center),
-            );
+            final edit = OwnerProfileEditButton(onPressed: onEditProfile);
             final preview = onPreviewProfile == null
                 ? null
                 : TextButton.icon(
@@ -127,7 +123,7 @@ class AccountProfileView extends StatelessWidget {
           child: Text(context.l.aboutMe, style: context.text.titleLarge),
         ),
         const SizedBox(height: Space.xs),
-        Text(member.bio.trim()),
+        OwnerProfileBio(member.bio.trim()),
         const SizedBox(height: Space.lg),
       ],
       ProfileDetailsSummary(member.details),

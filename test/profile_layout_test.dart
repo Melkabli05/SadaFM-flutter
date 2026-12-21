@@ -129,6 +129,46 @@ void main() {
     }
   });
 
+  testWidgets('owner learning tiles can share a row on wide layouts', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 500,
+              child: ProfileLearningTiles(
+                ownerLayout: true,
+                tiles: [
+                  ProfileLanguageTile(
+                    code: 'en',
+                    level: 'intermediate',
+                    ownerLayout: true,
+                  ),
+                  ProfileLanguageTile(
+                    code: 'fr',
+                    level: 'beginner',
+                    ownerLayout: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final tiles = find.byType(ProfileLanguageTile);
+    expect(tester.getTopLeft(tiles.first).dy, tester.getTopLeft(tiles.last).dy);
+    expect(
+      tester.getTopLeft(tiles.first).dx,
+      lessThan(tester.getTopLeft(tiles.last).dx),
+    );
+  });
+
   testWidgets(
     'profile prioritizes language rows and compact connection actions',
     (tester) async {
@@ -216,11 +256,23 @@ void main() {
       final lastLanguage = tiles.last;
       expect(
         tester.getTopLeft(tiles.at(1)).dy,
-        tester.getTopLeft(tiles.at(2)).dy,
+        lessThan(tester.getTopLeft(tiles.at(2)).dy),
       );
       expect(
         tester.getTopLeft(tiles.at(1)).dx,
-        lessThan(tester.getTopLeft(tiles.at(2)).dx),
+        tester.getTopLeft(tiles.at(2)).dx,
+      );
+      final hero = tester.widget<Material>(
+        find.byKey(const ValueKey('owner-profile-identity')),
+      );
+      expect(hero.shape, SadaShapes.expressiveSurface);
+      final edit = tester.widget<FilledButton>(
+        find.byKey(const ValueKey('owner-profile-edit')),
+      );
+      expect(edit.style!.shape!.resolve({}), SadaShapes.pill);
+      expect(
+        edit.style!.shape!.resolve({WidgetState.pressed}),
+        SadaShapes.medium,
       );
       final live = find.widgetWithText(FilledButton, 'Return to room');
       await tester.ensureVisible(live);
@@ -228,7 +280,12 @@ void main() {
       expect(returned, 1);
       expect(find.text('You’re live'), findsOneWidget);
       final bio = find.text(member.bio);
-      await tester.ensureVisible(bio);
+      await tester.scrollUntilVisible(
+        bio,
+        160,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(
         tester.getTopLeft(lastLanguage).dy,
         lessThan(tester.getTopLeft(bio).dy),
