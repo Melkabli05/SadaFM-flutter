@@ -117,29 +117,27 @@ class _RoomCommentsState extends State<RoomComments> {
     });
   }
 
-  Future<void> _openActions(RoomMessage message) async {
+  Future<void> _openActions(BuildContext anchor, RoomMessage message) async {
     final participant = _participants[message.author];
     setState(() => _selectedMessageId = message.id);
     unawaited(HapticFeedback.lightImpact());
-    final result = await showRoomSessionSheet<RoomCommentActionResult>(
-      context: context,
-      voice: voice,
-      isScrollControlled: true,
-      showDragHandle: true,
-      barrierColor: context.colors.scrim.withValues(alpha: 0.3),
-      builder: (context) => RoomCommentActionsSheet(
-        author: message.author == widget.myId
-            ? context.l.you
-            : participant?.name ?? context.l.participant,
-        content: message.content,
-        actions: _availableActions(message),
-        canReact: voice.fresh && !voice.busy && !room.chatMuted,
-        selectedReaction: _reactionFor(message.id)?['mine'] as String?,
-      ),
+    final roomId = voice.roomId;
+    final result = await showRoomCommentActions(
+      context: anchor,
+      author: message.author == widget.myId
+          ? context.l.you
+          : participant?.name ?? context.l.participant,
+      content: roomCommentPreview(context, message),
+      own: message.author == widget.myId,
+      actions: _availableActions(message),
+      canReact: voice.fresh && !voice.busy && !room.chatMuted,
+      selectedReaction: _reactionFor(message.id)?['mine'] as String?,
+      session: voice,
+      sessionIsCurrent: () => roomId != null && voice.roomId == roomId,
     );
     if (!mounted) return;
     setState(() => _selectedMessageId = null);
-    if (result == null) return;
+    if (result == null || voice.roomId != roomId) return;
     if (result.reaction != null) {
       await HapticFeedback.selectionClick();
       await _react(message, result.reaction!);
@@ -436,7 +434,7 @@ class _RoomCommentsState extends State<RoomComments> {
       correctionForMe: _correctionForMe(message),
       reaction: _reactionFor(message.id),
       translatedText: _translations[message.id],
-      onOpenActions: () => _openActions(message),
+      onOpenActions: (anchor) => _openActions(anchor, message),
       onResolve: (status) => _resolveCorrection(message, status),
       canResolve: voice.fresh && !voice.busy,
       onReaction: (reaction) => _react(message, reaction),
@@ -523,7 +521,7 @@ class _CommentItem extends StatelessWidget {
   final bool correctionForMe;
   final Map<String, dynamic>? reaction;
   final String? translatedText;
-  final VoidCallback onOpenActions;
+  final ValueChanged<BuildContext> onOpenActions;
   final ValueChanged<String> onResolve;
   final bool canResolve;
   final ValueChanged<String> onReaction;
@@ -551,7 +549,7 @@ class _CommentItem extends StatelessWidget {
     };
     return RoomCommentGesture(
       label: '$spokenAuthor. $content',
-      onOpenActions: onOpenActions,
+      onOpenActions: () => onOpenActions(context),
       onReplySelected: onReplySelected,
       selected: selected,
       child: Padding(
@@ -666,12 +664,15 @@ class _CommentItem extends StatelessWidget {
                         ),
                       ),
                   if (message.type == 'GIF' && !correction)
-                    _GifComment(message: message, onOpenActions: onOpenActions)
+                    _GifComment(
+                      message: message,
+                      onOpenActions: () => onOpenActions(context),
+                    )
                   else
                     InkWell(
                       key: ValueKey('room-comment-actions-${message.id}'),
                       excludeFromSemantics: true,
-                      onTap: onOpenActions,
+                      onTap: () => onOpenActions(context),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 48),
                         child: Align(
@@ -748,7 +749,7 @@ class _CommentItem extends StatelessWidget {
                           if (entry.value is int && (entry.value as int) > 0)
                             SadaReactionChip(
                               key: ValueKey(entry.key),
-                              emoji: roomCommentReactions[entry.key]?.$1 ?? '✨',
+                              emoji: roomCommentReactions[entry.key] ?? '✨',
                               count: entry.value as int,
                               selected: mine == entry.key,
                               scale: scale,
@@ -759,7 +760,7 @@ class _CommentItem extends StatelessWidget {
                         if (mine != null && !counts.containsKey(mine))
                           ScaleTransition(
                             scale: scale,
-                            child: Text(roomCommentReactions[mine]?.$1 ?? '✨'),
+                            child: Text(roomCommentReactions[mine] ?? '✨'),
                           ),
                       ],
                     ),

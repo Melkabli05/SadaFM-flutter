@@ -67,34 +67,31 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     commentFocus.requestFocus();
   }
 
-  Future<void> _commentActions(DemoRoomComment comment) async {
+  Future<void> _commentActions(
+    BuildContext anchor,
+    DemoRoomComment comment,
+  ) async {
     final id = comment.id!;
     final session = ref.read(roomSessionProvider);
     final controller = ref.read(roomSessionProvider.notifier);
     final currentRoom = session.room;
     if (currentRoom == null) return;
     final label = comment.gif == null ? comment.text : context.l.gif;
-    final action = await showModalBottomSheet<RoomCommentActionResult>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      shape: SadaShapes.sheet,
-      sheetAnimationStyle: SadaMotion.controlSheet(context),
-      builder: (_) => RoomCommentActionsSheet(
-        author: comment.author,
-        content: label,
-        actions: [
-          RoomCommentAction.reply,
-          RoomCommentAction.copy,
-          if (comment.gif == null && comment.corrected == null)
-            RoomCommentAction.correct,
-          if (comment.author != currentRoom.viewer) RoomCommentAction.report,
-          if (currentRoom.owned) RoomCommentAction.delete,
-        ],
-        canReact: true,
-        selectedReaction: session.myReactions[id],
-      ),
+    final action = await showRoomCommentActions(
+      context: anchor,
+      author: comment.author,
+      content: label,
+      own: comment.author == currentRoom.viewer,
+      actions: [
+        RoomCommentAction.reply,
+        RoomCommentAction.copy,
+        if (comment.gif == null && comment.corrected == null)
+          RoomCommentAction.correct,
+        if (comment.author != currentRoom.viewer) RoomCommentAction.report,
+        if (currentRoom.owned) RoomCommentAction.delete,
+      ],
+      canReact: true,
+      selectedReaction: session.myReactions[id],
     );
     if (!mounted ||
         action == null ||
@@ -554,7 +551,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               ? self
               : null,
           onReply: () => _replyTo(comment),
-          onActions: () => _commentActions(comment),
+          onActions: (anchor) => _commentActions(anchor, comment),
           onReaction: (reaction) =>
               controller.reactToComment(comment.id!, reaction),
           myReaction: session.myReactions[comment.id],

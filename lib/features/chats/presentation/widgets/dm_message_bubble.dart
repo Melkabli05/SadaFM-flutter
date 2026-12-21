@@ -1,9 +1,12 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show Bidi, DateFormat;
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_bubble_frame.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_correction_card.dart';
-import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_message_actions.dart';
+import 'package:sadafm_mobile/design_system/message_actions.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -56,7 +59,88 @@ class DmMessageBubble extends StatefulWidget {
 }
 
 class _DmMessageBubbleState extends State<DmMessageBubble> {
-  final menu = MenuController();
+  Future<void> _openActions(BuildContext context) async {
+    final message = widget.message;
+    final own = widget.own;
+    final active = widget.active;
+    final onAction = widget.onAction;
+    if (message.deleted || onAction == null) return;
+
+    MessageMenuAction item(
+      DmMessageAction action,
+      String label,
+      IconData icon, {
+      Color? color,
+    }) => (
+      label: label,
+      icon: icon,
+      color: color,
+      onTap: () {
+        if (!mounted ||
+            widget.message.id != message.id ||
+            widget.message.deleted ||
+            widget.active != active ||
+            widget.own != own) {
+          return;
+        }
+        widget.onAction?.call(action);
+      },
+    );
+
+    unawaited(HapticFeedback.lightImpact());
+    await showMessageActions(
+      context: context,
+      own: own,
+      preview: MessageActionPreview(
+        text: message.body ?? context.l.message,
+        own: own,
+      ),
+      selectedReaction: widget.selectedReaction,
+      onReact: !active || widget.onReaction == null
+          ? null
+          : (emoji) {
+              if (!mounted ||
+                  !widget.active ||
+                  widget.message.deleted ||
+                  widget.message.id != message.id) {
+                return;
+              }
+              HapticFeedback.selectionClick();
+              widget.onReaction?.call(emoji);
+            },
+      primaryActions: [
+        if (active) item(DmMessageAction.reply, context.l.reply, Icons.reply),
+        if (message.body != null)
+          item(DmMessageAction.copy, context.l.dmCopy, Icons.copy_outlined),
+        if (active && !own && message.kind == 'TEXT')
+          item(
+            DmMessageAction.correct,
+            context.l.suggestCorrection,
+            Icons.spellcheck,
+            color: context.colors.tertiary,
+          ),
+        if (active && own && message.kind == 'TEXT')
+          item(DmMessageAction.edit, context.l.dmEdit, Icons.edit_outlined),
+      ],
+      secondaryActions: [
+        if (!own)
+          item(DmMessageAction.report, context.l.dmReport, Icons.flag_outlined),
+        item(
+          DmMessageAction.removeSelf,
+          context.l.dmDeleteForMe,
+          Icons.delete_outline,
+          color: context.colors.error,
+        ),
+        if (own && active)
+          item(
+            DmMessageAction.removeEveryone,
+            context.l.dmDeleteEveryone,
+            Icons.delete_forever_outlined,
+            color: context.colors.error,
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +184,7 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
               !SadaLayout.stacksForLargeText(context, at: 16)
           ? 300
           : 520,
-      onLongPress: hasActions ? menu.open : null,
+      onLongPress: hasActions ? () => _openActions(context) : null,
       onSwipeReply:
           hasActions &&
               active &&
@@ -109,61 +193,11 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
           ? () => onAction(DmMessageAction.reply)
           : null,
       action: hasActions
-          ? ChatMessageActions<DmMessageAction>(
+          ? IconButton(
               key: ValueKey('dm-actions-${message.id}'),
-              controller: menu,
-              onReaction: active ? widget.onReaction : null,
-              selectedReaction: widget.selectedReaction,
-              onAction: onAction,
-              actionColor: (action) => switch (action) {
-                DmMessageAction.correct => context.colors.tertiary,
-                DmMessageAction.removeSelf ||
-                DmMessageAction.removeEveryone => context.colors.error,
-                _ => null,
-              },
-              items: [
-                if (active)
-                  (
-                    value: DmMessageAction.reply,
-                    label: context.l.reply,
-                    icon: Icons.reply,
-                  ),
-                if (message.body != null)
-                  (
-                    value: DmMessageAction.copy,
-                    label: context.l.dmCopy,
-                    icon: Icons.copy,
-                  ),
-                if (active && !own && message.kind == 'TEXT')
-                  (
-                    value: DmMessageAction.correct,
-                    label: context.l.dmCorrection,
-                    icon: Icons.spellcheck,
-                  ),
-                if (active && own && message.kind == 'TEXT')
-                  (
-                    value: DmMessageAction.edit,
-                    label: context.l.dmEdit,
-                    icon: Icons.edit_outlined,
-                  ),
-                if (!own)
-                  (
-                    value: DmMessageAction.report,
-                    label: context.l.dmReport,
-                    icon: Icons.flag_outlined,
-                  ),
-                (
-                  value: DmMessageAction.removeSelf,
-                  label: context.l.dmDeleteForMe,
-                  icon: Icons.delete_outline,
-                ),
-                if (own && active)
-                  (
-                    value: DmMessageAction.removeEveryone,
-                    label: context.l.dmDeleteEveryone,
-                    icon: Icons.delete_forever_outlined,
-                  ),
-              ],
+              tooltip: context.l.moreActions,
+              onPressed: () => _openActions(context),
+              icon: const Icon(Icons.more_horiz),
             )
           : null,
       footer: !message.deleted

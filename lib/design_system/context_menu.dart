@@ -21,6 +21,32 @@ abstract final class SadaMenuAppearance {
   static Color shadow(BuildContext context) =>
       context.colors.shadow.withValues(alpha: .18);
 
+  static ButtonStyle itemStyle(BuildContext context, {Color? color}) {
+    final accent = color ?? context.colors.primary;
+    final foreground = color ?? context.colors.onSurface;
+    return MenuItemButton.styleFrom(
+      minimumSize: const Size(0, rowHeight),
+      padding: rowPadding,
+      shape: SadaShapes.small,
+      foregroundColor: foreground,
+      iconColor: foreground,
+      backgroundColor: Colors.transparent,
+    ).copyWith(
+      overlayColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.pressed)) {
+          return accent.withValues(alpha: .14);
+        }
+        if (states.contains(WidgetState.focused)) {
+          return accent.withValues(alpha: .12);
+        }
+        if (states.contains(WidgetState.hovered)) {
+          return accent.withValues(alpha: .08);
+        }
+        return null;
+      }),
+    );
+  }
+
   static const divider = Divider(
     height: dividerHeight,
     thickness: dividerHeight,
@@ -169,13 +195,9 @@ class SadaMenuAction {
     final colors = context.colors;
     return MenuItemButton(
       onPressed: onPressed,
-      style: MenuItemButton.styleFrom(
-        minimumSize: const Size(0, SadaMenuAppearance.rowHeight),
-        padding: SadaMenuAppearance.rowPadding,
-        shape: SadaShapes.small,
-        foregroundColor: destructive ? colors.error : colors.onSurface,
-        iconColor: destructive ? colors.error : colors.onSurface,
-        backgroundColor: Colors.transparent,
+      style: SadaMenuAppearance.itemStyle(
+        context,
+        color: destructive ? colors.error : null,
       ),
       child: SadaMenuLabel(icon: icon, label: label),
     );

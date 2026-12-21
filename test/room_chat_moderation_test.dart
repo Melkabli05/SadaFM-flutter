@@ -414,7 +414,7 @@ void main() {
     await tester.longPress(find.text('Good morning'));
     await tester.pumpAndSettle();
     expect(find.text('Delete comment'), findsNothing);
-    expect(find.text('Copy message'), findsOneWidget);
+    expect(find.text('Copy'), findsOneWidget);
     expect(find.text('Pin comment'), findsOneWidget);
   });
 
@@ -684,7 +684,7 @@ void main() {
 
     tester.view.viewInsets = const FakeViewPadding(bottom: 240);
     await tester.pumpAndSettle();
-    expect(find.text('Copy message'), findsOneWidget);
+    expect(find.text('Copy'), findsOneWidget);
     expect(find.text('Report'), findsOneWidget);
     final deleteAction = find.text('Delete comment');
     expect(deleteAction, findsOneWidget);
@@ -700,7 +700,7 @@ void main() {
     await tester.ensureVisible(actions);
     await tester.tap(actions);
     await tester.pumpAndSettle();
-    expect(find.text('Copy message'), findsOneWidget);
+    expect(find.text('Copy'), findsOneWidget);
     Navigator.of(tester.element(find.byType(Scaffold))).pop();
     await tester.pumpAndSettle();
     final author = find.byKey(const ValueKey('comment-author-name-comment'));

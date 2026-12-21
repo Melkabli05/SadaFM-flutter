@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/message_actions.dart';
 import 'package:sadafm_mobile/design_system/reaction_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -11,6 +12,51 @@ import 'package:sadafm_mobile/features/chats/presentation/widgets/message_bubble
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
+  testWidgets('an ended session dismisses the shared menu without acting', (
+    tester,
+  ) async {
+    final session = ValueNotifier(true);
+    addTearDown(session.dispose);
+    final picked = <String>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: SadaTheme.light,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showMessageActions(
+                context: context,
+                own: false,
+                preview: const MessageActionPreview(
+                  text: 'Comment',
+                  own: false,
+                ),
+                selectedReaction: null,
+                onReact: picked.add,
+                primaryActions: const [],
+                secondaryActions: const [],
+                session: session,
+                sessionIsCurrent: () => session.value,
+              ),
+              child: const Text('Open menu'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open menu'));
+    await tester.pumpAndSettle();
+    final palette = find.byKey(const ValueKey('message-reaction-palette'));
+    expect(palette, findsOneWidget);
+    session.value = false;
+    await tester.pumpAndSettle();
+    expect(palette, findsNothing);
+    expect(picked, isEmpty);
+    expect(find.text('Open menu').hitTestable(), findsOneWidget);
+  });
+
   for (final locale in [const Locale('en'), const Locale('ar')]) {
     testWidgets('swipe to reply mirrors in ${locale.languageCode}', (
       tester,
@@ -136,10 +182,13 @@ void main() {
     final more = find.byKey(const ValueKey('dm-actions-one'));
     await tester.longPress(find.text('Hello'));
     await tester.pumpAndSettle();
-    final thumb = find.byKey(const ValueKey('dm-reaction-👍'));
-    final heart = find.byKey(const ValueKey('dm-reaction-❤️'));
+    final thumb = find.byKey(const ValueKey('message-reaction-👍'));
+    final heart = find.byKey(const ValueKey('message-reaction-❤️'));
     expect(thumb.hitTestable(), findsOneWidget);
     expect(heart.hitTestable(), findsOneWidget);
+    final palette = find.byKey(const ValueKey('message-reaction-palette'));
+    final panel = find.byKey(const ValueKey('message-actions-menu'));
+    expect(tester.getRect(palette).bottom, lessThan(tester.getRect(panel).top));
     expect(find.byType(MenuItemButton), findsWidgets);
     expect(tester.getRect(thumb).size.shortestSide, greaterThanOrEqualTo(48));
     final context = tester.element(thumb);
@@ -158,7 +207,7 @@ void main() {
       colors.primary.withValues(alpha: .14),
     );
     expect(
-      styleFor(labels.dmCorrection).foregroundColor!.resolve({}),
+      styleFor(labels.suggestCorrection).foregroundColor!.resolve({}),
       colors.tertiary,
     );
     expect(
@@ -306,8 +355,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.longPress(find.text('رسالة للتجربة'));
     await tester.pumpAndSettle();
-    final list = find.byKey(const ValueKey('demo-message-actions-scroll'));
-    final emoji = find.byKey(const ValueKey('demo-message-reaction-👍'));
+    final list = find.byKey(const ValueKey('message-actions-scroll'));
+    final emoji = find.byKey(const ValueKey('message-reaction-👍'));
     expect(list, findsOneWidget);
     expect(tester.getRect(list).bottom, lessThan(340));
     expect(tester.getSize(emoji).shortestSide, greaterThanOrEqualTo(48));

@@ -8,7 +8,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/chats/models/message.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_bubble_frame.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_correction_card.dart';
-import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_reaction_overlay.dart';
+import 'package:sadafm_mobile/design_system/message_actions.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_room_share_card.dart';
 
 class MessageBubble extends StatelessWidget {
@@ -47,29 +47,19 @@ class MessageBubble extends StatelessWidget {
   final bool connectedBefore;
   final bool connectedAfter;
 
-  static const _emojis = ['👍', '❤️', '😂', '😮', '😢', '🔥', '🙏', '👏', '😊'];
-
   Future<void> _openReactionOverlay(BuildContext context) async {
-    final renderObject = context.findRenderObject();
-    if (renderObject is! RenderBox) return;
-    final bubbleRect =
-        renderObject.localToGlobal(Offset.zero) & renderObject.size;
     final isInvite = m.roomShare != null && !m.deleted;
     HapticFeedback.mediumImpact();
 
-    await showChatReactionOverlay(
+    await showMessageActions(
       context: context,
-      bubbleRect: bubbleRect,
       own: m.mine,
-      emojis: _emojis,
       selectedReaction: m.reaction,
-      bubblePreview: IgnorePointer(
-        child: _BubbleContent(
-          message: m,
-          connectedBefore: connectedBefore,
-          connectedAfter: connectedAfter,
-          highlighted: false,
-        ),
+      preview: _BubbleContent(
+        message: m,
+        connectedBefore: connectedBefore,
+        connectedAfter: connectedAfter,
+        highlighted: false,
       ),
       onReact: onReact == null
           ? null
@@ -93,7 +83,7 @@ class MessageBubble extends StatelessWidget {
         ),
         if (onCorrect != null && !m.mine)
           (
-            label: context.l.dmCorrection,
+            label: context.l.suggestCorrection,
             icon: Icons.spellcheck,
             color: context.colors.tertiary,
             onTap: onCorrect!,
@@ -140,6 +130,8 @@ class MessageBubble extends StatelessWidget {
 
     final a11yActions = hasActions
         ? <CustomSemanticsAction, VoidCallback>{
+            CustomSemanticsAction(label: context.l.moreActions): () =>
+                _openReactionOverlay(context),
             CustomSemanticsAction(label: context.l.reply): ?onReply,
             if (onReact != null)
               CustomSemanticsAction(label: '${context.l.dmReact}: ❤️'): () =>
@@ -147,7 +139,8 @@ class MessageBubble extends StatelessWidget {
             CustomSemanticsAction(label: context.l.dmCopy): () =>
                 Clipboard.setData(ClipboardData(text: message.text)),
             if (onCorrect != null && !message.mine)
-              CustomSemanticsAction(label: context.l.dmCorrection): onCorrect!,
+              CustomSemanticsAction(label: context.l.suggestCorrection):
+                  onCorrect!,
             if (onEdit != null && message.mine && !isInvite)
               CustomSemanticsAction(label: context.l.dmEdit): onEdit!,
             if (onReport != null && !message.mine)

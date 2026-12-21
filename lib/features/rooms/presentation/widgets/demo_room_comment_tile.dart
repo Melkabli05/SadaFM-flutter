@@ -26,7 +26,7 @@ class DemoRoomCommentTile extends StatelessWidget {
   final DemoRoomComment comment;
   final DemoRoomComment? original;
   final VoidCallback? onReply;
-  final VoidCallback onActions;
+  final ValueChanged<BuildContext> onActions;
   final ValueChanged<String> onReaction;
   final String? myReaction;
 
@@ -82,12 +82,12 @@ class DemoRoomCommentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final counts = {...comment.reactions};
     final local = myReaction;
-    final localEmoji = local == null ? null : roomCommentReactions[local]?.$1;
+    final localEmoji = local == null ? null : roomCommentReactions[local];
     if (localEmoji != null) counts[localEmoji] = (counts[localEmoji] ?? 0) + 1;
     return RoomCommentGesture(
       label: '$_author. ${comment.gif == null ? comment.text : context.l.gif}',
       onReplySelected: onReply,
-      onOpenActions: onActions,
+      onOpenActions: () => onActions(context),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.sm),
         child: Row(
@@ -170,7 +170,7 @@ class DemoRoomCommentTile extends StatelessWidget {
                             scale: const AlwaysStoppedAnimation(1),
                             onPressed: () {
                               final reaction = roomCommentReactions.entries
-                                  .where((item) => item.value.$1 == entry.key)
+                                  .where((item) => item.value == entry.key)
                                   .firstOrNull;
                               if (reaction != null) onReaction(reaction.key);
                             },

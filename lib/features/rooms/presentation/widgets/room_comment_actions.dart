@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/message_actions.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
@@ -17,17 +18,17 @@ Future<void> explainUnavailableRoomCommentReport(BuildContext context) =>
       ),
     );
 
-const roomCommentReactions = <String, (String, String)>{
-  'HEART': ('❤️', 'reactionHeart'),
-  'THUMBS_UP': ('👍', 'reactionThumbsUp'),
-  'LAUGH': ('😂', 'reactionLaugh'),
-  'CLAP': ('👏', 'reactionClap'),
-  'FIRE': ('🔥', 'reactionFire'),
-  'SMILE': ('😊', 'reactionSmile'),
-  'SPARKLES': ('✨', 'reactionSparkles'),
-  'WOW': ('😮', 'reactionWow'),
-  'THANKS': ('🙏', 'reactionThanks'),
-  'PARTY': ('🎉', 'reactionParty'),
+const roomCommentReactions = <String, String>{
+  'HEART': '❤️',
+  'THUMBS_UP': '👍',
+  'LAUGH': '😂',
+  'CLAP': '👏',
+  'FIRE': '🔥',
+  'SMILE': '😊',
+  'SPARKLES': '✨',
+  'WOW': '😮',
+  'THANKS': '🙏',
+  'PARTY': '🎉',
 };
 
 enum RoomCommentAction {
@@ -50,116 +51,22 @@ class RoomCommentActionResult {
   final String? reaction;
 }
 
-class RoomCommentActionsSheet extends StatelessWidget {
-  const RoomCommentActionsSheet({
-    required this.author,
-    required this.content,
-    required this.actions,
-    required this.canReact,
-    required this.selectedReaction,
-    super.key,
-  });
+Future<RoomCommentActionResult?> showRoomCommentActions({
+  required BuildContext context,
+  required String author,
+  required String content,
+  required bool own,
+  required List<RoomCommentAction> actions,
+  required bool canReact,
+  required String? selectedReaction,
+  Listenable? session,
+  bool Function()? sessionIsCurrent,
+}) async {
+  RoomCommentActionResult? result;
 
-  final String author;
-  final String content;
-  final List<RoomCommentAction> actions;
-  final bool canReact;
-  final String? selectedReaction;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight:
-            (MediaQuery.sizeOf(context).height -
-                    MediaQuery.viewInsetsOf(context).bottom)
-                .clamp(0.0, MediaQuery.sizeOf(context).height)
-                .toDouble() *
-            0.82,
-      ),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          Space.lg,
-          Space.md,
-          Space.lg,
-          MediaQuery.viewInsetsOf(context).bottom + Space.lg,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(author, style: context.text.titleSmall),
-            ),
-            const SizedBox(height: Space.xs),
-            Text(content, maxLines: 4, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: Space.sm),
-            if (canReact || selectedReaction != null)
-              Wrap(
-                alignment: WrapAlignment.center,
-                children: [
-                  for (final entry in roomCommentReactions.entries)
-                    IconButton(
-                      constraints: const BoxConstraints.tightFor(
-                        width: 48,
-                        height: 48,
-                      ),
-                      tooltip: roomCommentReactionLabel(
-                        context,
-                        entry.value.$2,
-                      ),
-                      isSelected: entry.key == selectedReaction,
-                      style: IconButton.styleFrom(
-                        animationDuration: SadaMotion.duration(
-                          context,
-                          SadaMotion.fast,
-                        ),
-                        backgroundColor: entry.key == selectedReaction
-                            ? context.colors.primaryContainer
-                            : null,
-                      ).copyWith(shape: SadaShapes.press(context)),
-                      onPressed: canReact
-                          ? () => Navigator.pop(
-                              context,
-                              RoomCommentActionResult.reaction(entry.key),
-                            )
-                          : null,
-                      icon: Text(
-                        entry.value.$1,
-                        style: const TextStyle(fontSize: 24),
-                      ),
-                    ),
-                ],
-              ),
-            const Divider(),
-            for (final action in actions)
-              ListTile(
-                minTileHeight: 48,
-                iconColor: action == RoomCommentAction.delete
-                    ? context.colors.error
-                    : null,
-                textColor: action == RoomCommentAction.delete
-                    ? context.colors.error
-                    : null,
-                leading: Icon(_actionIcon(action)),
-                title: Text(_actionLabel(context, action)),
-                onTap: () => Navigator.pop(
-                  context,
-                  RoomCommentActionResult.action(action),
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-String _actionLabel(BuildContext context, RoomCommentAction action) =>
-    switch (action) {
-      RoomCommentAction.copy => context.l.copyMessage,
+  MessageMenuAction item(RoomCommentAction action) => (
+    label: switch (action) {
+      RoomCommentAction.copy => context.l.dmCopy,
       RoomCommentAction.reply => context.l.reply,
       RoomCommentAction.correct => context.l.suggestCorrection,
       RoomCommentAction.translate => context.l.translateComment,
@@ -169,33 +76,60 @@ String _actionLabel(BuildContext context, RoomCommentAction action) =>
       RoomCommentAction.mute => context.l.muteInRoomChat,
       RoomCommentAction.unmute => context.l.unmuteInRoomChat,
       RoomCommentAction.delete => context.l.deleteChatComment,
-    };
+    },
+    icon: switch (action) {
+      RoomCommentAction.copy => Icons.copy_outlined,
+      RoomCommentAction.reply => Icons.reply,
+      RoomCommentAction.correct => Icons.spellcheck,
+      RoomCommentAction.translate => Icons.g_translate,
+      RoomCommentAction.report => Icons.flag_outlined,
+      RoomCommentAction.pin ||
+      RoomCommentAction.unpin => Icons.push_pin_outlined,
+      RoomCommentAction.mute => Icons.volume_off_outlined,
+      RoomCommentAction.unmute => Icons.volume_up_outlined,
+      RoomCommentAction.delete => Icons.delete_outline,
+    },
+    color: switch (action) {
+      RoomCommentAction.correct => context.colors.tertiary,
+      RoomCommentAction.delete => context.colors.error,
+      _ => null,
+    },
+    onTap: () => result = RoomCommentActionResult.action(action),
+  );
 
-IconData _actionIcon(RoomCommentAction action) => switch (action) {
-  RoomCommentAction.copy => Icons.copy_all_outlined,
-  RoomCommentAction.reply => Icons.reply,
-  RoomCommentAction.correct => Icons.translate,
-  RoomCommentAction.translate => Icons.g_translate,
-  RoomCommentAction.report => Icons.flag_outlined,
-  RoomCommentAction.pin || RoomCommentAction.unpin => Icons.push_pin_outlined,
-  RoomCommentAction.mute ||
-  RoomCommentAction.unmute => Icons.volume_off_outlined,
-  RoomCommentAction.delete => Icons.delete_outline,
-};
-
-String roomCommentReactionLabel(BuildContext context, String key) =>
-    switch (key) {
-      'reactionHeart' => context.l.reactionHeart,
-      'reactionThumbsUp' => context.l.reactionThumbsUp,
-      'reactionLaugh' => context.l.reactionLaugh,
-      'reactionClap' => context.l.reactionClap,
-      'reactionFire' => context.l.reactionFire,
-      'reactionSmile' => context.l.reactionSmile,
-      'reactionSparkles' => context.l.reactionSparkles,
-      'reactionWow' => context.l.reactionWow,
-      'reactionThanks' => context.l.reactionThanks,
-      _ => context.l.reactionParty,
-    };
+  await showMessageActions(
+    context: context,
+    own: own,
+    preview: MessageActionPreview(author: author, text: content, own: own),
+    selectedReaction: roomCommentReactions[selectedReaction],
+    onReact: canReact
+        ? (emoji) {
+            final match = roomCommentReactions.entries
+                .where((entry) => entry.value == emoji)
+                .firstOrNull;
+            if (match != null) {
+              result = RoomCommentActionResult.reaction(match.key);
+            }
+          }
+        : null,
+    primaryActions: [
+      for (final action in const [
+        RoomCommentAction.reply,
+        RoomCommentAction.copy,
+        RoomCommentAction.correct,
+        RoomCommentAction.translate,
+      ])
+        if (actions.contains(action)) item(action),
+    ],
+    secondaryActions: [
+      for (final action in actions)
+        if (action.index >= RoomCommentAction.report.index) item(action),
+    ],
+    session: session,
+    sessionIsCurrent: sessionIsCurrent,
+  );
+  return result;
+}
 
 class RoomCorrectionDraft {
   const RoomCorrectionDraft(this.corrected, this.explanation);

@@ -80,7 +80,15 @@ void main() {
 
       await tester.longPress(target);
       await tester.pumpAndSettle();
-      expect(find.text('Copy message'), findsOneWidget);
+      final palette = find.byKey(const ValueKey('message-reaction-palette'));
+      final menu = find.byKey(const ValueKey('message-actions-menu'));
+      expect(palette, findsOneWidget);
+      expect(menu, findsOneWidget);
+      expect(
+        tester.getRect(palette).bottom,
+        lessThan(tester.getRect(menu).top),
+      );
+      expect(find.text('Copy'), findsOneWidget);
       expect(find.text('Suggest a correction'), findsOneWidget);
       expect(find.text('Report'), findsOneWidget);
       expect(find.text('Delete comment'), findsNothing);
