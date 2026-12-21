@@ -4,7 +4,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_rail.dart';
 
 class ParticipantStage extends StatefulWidget {
   const ParticipantStage({
@@ -57,11 +57,6 @@ class _ParticipantStageState extends State<ParticipantStage> {
                 style: context.text.titleMedium,
               ),
             ),
-            if (listenerCount > 0)
-              RoomAudienceAction(
-                count: listenerCount,
-                onPressed: () => _showAudience(context, audience),
-              ),
           ],
         ),
         const SizedBox(height: Space.xs),
@@ -113,6 +108,16 @@ class _ParticipantStageState extends State<ParticipantStage> {
             );
           },
         ),
+        if (listenerCount > 0)
+          RoomAudienceRail(
+            count: listenerCount,
+            avatarCount: audience.length,
+            onViewAll: () => _showAudience(context, audience),
+            avatarBuilder: (context, index) => RoomAudienceAvatar(
+              name: audience[index],
+              imageUrl: demoAvatarFor(audience[index]),
+            ),
+          ),
       ],
     );
   }

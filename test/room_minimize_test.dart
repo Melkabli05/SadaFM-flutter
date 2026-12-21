@@ -194,7 +194,7 @@ void main() {
             )
             .map((node) => node.runtimeType)
             .toList(),
-        [StageSpeakers, LiveActivityPanel, StagePeople],
+        [StageSpeakers, StagePeople, LiveActivityPanel],
       );
       final composer = find.descendant(
         of: find.byType(RoomCommentComposer),

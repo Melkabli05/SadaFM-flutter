@@ -1171,3 +1171,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Populated English, French, Arabic and Spanish demo room feeds with linked replies, sample reaction counts and language corrections. The live correction card is shared with demo. Expanded audience data matches room totals and keeps the solo room empty.
 - 11 targeted tests passed, including opening an original comment offline and validating all demo rosters and references.
+
+## 2026-12-21 · Scrollable audience under the stage
+
+- Demo and signed-in rooms share one horizontal listener rail under the speakers. Small avatars keep 48 dp touch targets where interactive; the single count opens the existing full audience sheet, including live pagination.
+- 19 focused widget/model tests passed, including horizontal gestures at 320 dp, large Arabic text, profile actions and live audience paging. Captured offline stage, audience and comments.

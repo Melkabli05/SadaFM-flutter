@@ -103,10 +103,6 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               compact: compactStage,
             ),
           ),
-          if (!commentsFocus && !activityFocus) ...[
-            if (hasActivity) const SizedBox(height: Space.xs),
-            activity,
-          ],
           if (showStageTools)
             Row(
               children: [
@@ -116,7 +112,6 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
                     room: room,
                     currentUserId: widget.currentUserId,
                     imageOrigin: widget.imageOrigin,
-                    compact: compactStage || bounds.maxWidth < 400,
                   ),
                 ),
                 IconButton(
@@ -144,6 +139,10 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
                 ),
               ],
             ),
+          if (!commentsFocus && !activityFocus) ...[
+            if (hasActivity) const SizedBox(height: Space.xs),
+            activity,
+          ],
           if (activityFocus)
             Align(
               alignment: AlignmentDirectional.centerStart,
