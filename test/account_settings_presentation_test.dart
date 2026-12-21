@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/app/app.dart';
+import 'package:sadafm_mobile/app/router.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/features/connections/presentation/screens/connections_screen.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 import 'package:sadafm_mobile/features/settings/presentation/screens/account_settings_screen.dart';
@@ -23,6 +26,66 @@ class _RetryPreferences extends AccountPreferenceController {
 }
 
 void main() {
+  testWidgets('offline Settings shows real controls and saved appearance', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final router = container.read(routerProvider);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SadaApp.preview(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    router.go('/settings');
+    await tester.pumpAndSettle();
+    final appearance = find.byKey(
+      const ValueKey('settings-category-appearance'),
+    );
+    final privacy = find.byKey(const ValueKey('settings-category-privacy'));
+    expect(find.text('Light · English'), findsOneWidget);
+    expect(
+      find.descendant(of: privacy, matching: find.text('Blocked people')),
+      findsOneWidget,
+    );
+    for (final category in [
+      'notifications',
+      'voice',
+      'activities',
+      'account',
+    ]) {
+      expect(find.byKey(ValueKey('settings-category-$category')), findsNothing);
+    }
+    expect(
+      tester.getTopLeft(appearance).dy,
+      lessThan(tester.getTopLeft(privacy).dy),
+    );
+    await tester.tap(appearance);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('theme-dark')));
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Dark · English'), findsOneWidget);
+    await tester.tap(privacy);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Blocked people'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<ConnectionsScreen>(find.byType(ConnectionsScreen))
+          .blockedOnly,
+      isTrue,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'compact settings can retry and show saved appearance and available categories',
     (tester) async {
@@ -53,6 +116,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(RequestFeedback), findsNothing);
       expect(find.text('Dark · Français'), findsOneWidget);
+      expect(find.text('Experience'), findsOneWidget);
+      expect(find.text('Your account'), findsOneWidget);
+      final appearance = find.byKey(
+        const ValueKey('settings-category-appearance'),
+      );
+      final notifications = find.byKey(
+        const ValueKey('settings-category-notifications'),
+      );
+      expect(
+        tester.getTopLeft(appearance).dy,
+        lessThan(tester.getTopLeft(notifications).dy),
+      );
       expect(
         find.byKey(const ValueKey('settings-category-voice')),
         findsOneWidget,

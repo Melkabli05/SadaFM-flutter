@@ -40,7 +40,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final labels = tester.element(find.byType(AppBar).first).l;
+        final labels = tester.element(find.byType(Scaffold).first).l;
         if (size.width == 320) {
           final short = find.byKey(const ValueKey('sada-nav-short'));
           expect(short, findsOneWidget);

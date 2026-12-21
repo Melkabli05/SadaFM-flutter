@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_appearance.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_index.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({this.category, super.key});
@@ -19,12 +20,13 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           const DemoNote(),
           if (category == null)
-            SettingsCategoryList(
+            SettingsIndex(
               appearance: appearanceSummary(
                 context,
                 ref.watch(themeProvider),
                 ref.watch(localeProvider),
               ),
+              demo: true,
               categories: const [
                 SettingsCategory.appearance,
                 SettingsCategory.privacy,

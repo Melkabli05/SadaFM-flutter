@@ -12,6 +12,7 @@ import 'package:sadafm_mobile/features/settings/presentation/providers/account_p
 import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/quiet_hours_sheet.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_appearance.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_index.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/device_push_tile.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
@@ -137,8 +138,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                   preferencesState.error!,
                   () => ref.invalidate(accountPreferencesProvider),
                 ),
-              SettingsCategoryList(
-                heading: context.l.settingsExperience,
+              SettingsIndex(
                 appearance: preferences == null
                     ? null
                     : appearanceSummary(
@@ -154,14 +154,6 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                     SettingsCategory.voice,
                   if (preferences?.engagement != null)
                     SettingsCategory.activities,
-                ],
-                onOpen: (category) =>
-                    context.push('/settings/${category.name}'),
-              ),
-              const SizedBox(height: Space.lg),
-              SettingsCategoryList(
-                heading: context.l.settingsYourAccount,
-                categories: const [
                   SettingsCategory.privacy,
                   SettingsCategory.account,
                 ],

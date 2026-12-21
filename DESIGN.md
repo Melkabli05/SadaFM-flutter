@@ -62,6 +62,11 @@ Deep Ocean, Warm Coral and Soft Iris form the shared Flutter identity, over quie
 
 - Edit profile groups identity and language controls into the same tonal surfaces as My profile. Save stays outside the scroll area and above the keyboard. Conversation preferences and Weekly availability open separately. Edit one day at a time with labeled time buttons, or apply a preset. Day navigation never changes the draft. In demo mode changes are local until Save; signed-in validation and restoration remain unchanged.
 
+### Settings
+
+- On mobile, lead the index with the saved theme and app language. Group experience and account destinations with connected shapes; keep other rows quiet and tap anywhere on a row to open it.
+- Only surface controls people can actually use. The offline index offers local Appearance and Blocked people; signed-in device and server controls stay on their existing pages. Unknown preferences use a descriptive label, never an invented value.
+
 ### Conversation energy and state cues
 
 - [Google's color pairings](https://design.google/library/google-ai-era-visual-identity) and [Gemini's directional cues](https://design.google/library/gemini-ai-visual-design) are references, not visual templates. Ocean → Sky (#8CCEFF) has Electric Aqua (#3DE6EE) for active audio. Coral → Rose (#FFB7CF) has Guava (#FF7898) for a fresh confirmed live alert. Iris → Periwinkle (#C3CBFF) has Lilac (#A38AFF) for fresh corrections. Keep each overlap local to the indicator, not across a reading surface. The daily card retains a quiet blue wash; a verified featured room uses solid Coral and transitions to Ocean while joining. Language profile tiles, primary buttons, swipe actions and the rest of the controls stay solid. No decorative looping, no gradient on the app canvas. Reduce Motion and high contrast keep static labeled cues.
