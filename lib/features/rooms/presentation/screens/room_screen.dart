@@ -359,9 +359,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       padding: const EdgeInsets.all(Space.md),
       children: [
         if (!keyboard) ...[
-          const DemoNote(),
-          if (room.topic case final topic?) RoomTopicCue(topic),
-          const SizedBox(height: Space.sm),
+          if (distinctRoomTopic(room.topic) case final topic?) ...[
+            RoomTopicCue(topic),
+            const SizedBox(height: Space.sm),
+          ],
         ],
         ParticipantStage(room: room, session: session, compact: compactStage),
         if (hasActivity)
@@ -494,6 +495,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             title: room.title,
             language: room.language,
             count: room.count,
+            demo: true,
           ),
           actions: [
             Padding(
@@ -642,6 +644,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             title: room.title,
             language: room.language,
             count: room.count,
+            demo: true,
           ),
           actions: [
             Padding(
@@ -714,6 +717,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           title: room.title,
           language: room.language,
           count: room.count,
+          demo: true,
         ),
         actions: [
           Padding(
@@ -738,9 +742,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                     scrollController: commentsScroll,
                     children: [
                       if (!keyboard) ...[
-                        const DemoNote(),
-                        if (room.topic case final topic?) RoomTopicCue(topic),
-                        const SizedBox(height: Space.sm),
+                        if (distinctRoomTopic(room.topic)
+                            case final topic?) ...[
+                          RoomTopicCue(topic),
+                          const SizedBox(height: Space.sm),
+                        ],
                         ParticipantStage(
                           room: room,
                           session: session,
@@ -767,8 +773,21 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ),
                         const SizedBox(height: Space.md),
                       ],
-                      _buildDiscussionHeader(context, hasActivity: hasActivity),
-                      if (commentsVisible || !hasActivity) ...commentsList,
+                      if (hasActivity)
+                        _buildDiscussionHeader(
+                          context,
+                          hasActivity: hasActivity,
+                        ),
+                      if (commentsVisible || !hasActivity)
+                        Semantics(
+                          label: context.l.roomComments,
+                          container: true,
+                          explicitChildNodes: true,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: commentsList,
+                          ),
+                        ),
                     ],
                   ),
                 ),

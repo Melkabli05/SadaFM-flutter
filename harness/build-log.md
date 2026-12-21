@@ -1161,3 +1161,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Keep the flat message menu and existing entrance behavior. Add restrained Ocean press/focus feedback, retain Lavender for Correction and error ink for removal, and share an Ocean selection ring for reactions between demo and signed-in message menus.
 - Eight targeted widget tests passed, including role-gated actions, 320 dp RTL, Reduce Motion and selection feedback. Captured a Flutter component fixture for the active Reply press and selected reaction.
+
+## 2026-12-21 · Quieter room layout
+
+- Inline the demo disclosure, hide the generic default topic and redundant portrait demo comments heading, and keep custom topics, connection feedback and accessible controls. Pair the signed-in stage control with the listener summary and use named icon actions for focus.
+- All 32 focused room and preview tests passed; Flutter analysis and source-boundary checks passed. Captured demo and mocked signed-in states.

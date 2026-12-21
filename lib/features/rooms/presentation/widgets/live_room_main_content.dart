@@ -103,43 +103,46 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               compact: compactStage,
             ),
           ),
-          if (showStageTools) ...[
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: ValueKey(
-                  compactStage
-                      ? 'room-show-full-stage'
-                      : 'room-show-compact-stage',
-                ),
-                onPressed: () {
-                  if (focus != LiveRoomFocus.conversation) {
-                    widget.onFocusChanged(LiveRoomFocus.conversation);
-                  }
-                  setState(() => _compactConversationStage = !compactStage);
-                },
-                icon: Icon(
-                  compactStage ? Icons.unfold_more : Icons.unfold_less,
-                ),
-                label: Text(
-                  compactStage
-                      ? context.l.roomShowFullStage
-                      : context.l.roomCompactStage,
-                ),
-              ),
-            ),
-          ],
           if (!commentsFocus && !activityFocus) ...[
             if (hasActivity) const SizedBox(height: Space.xs),
             activity,
           ],
           if (showStageTools)
-            StagePeople(
-              voice: widget.voice,
-              room: room,
-              currentUserId: widget.currentUserId,
-              imageOrigin: widget.imageOrigin,
-              compact: compactStage,
+            Row(
+              children: [
+                Expanded(
+                  child: StagePeople(
+                    voice: widget.voice,
+                    room: room,
+                    currentUserId: widget.currentUserId,
+                    imageOrigin: widget.imageOrigin,
+                    compact: compactStage || bounds.maxWidth < 400,
+                  ),
+                ),
+                IconButton(
+                  key: ValueKey(
+                    compactStage
+                        ? 'room-show-full-stage'
+                        : 'room-show-compact-stage',
+                  ),
+                  tooltip: compactStage
+                      ? context.l.roomShowFullStage
+                      : context.l.roomCompactStage,
+                  constraints: const BoxConstraints.tightFor(
+                    width: Space.xxxxl,
+                    height: Space.xxxxl,
+                  ),
+                  onPressed: () {
+                    if (focus != LiveRoomFocus.conversation) {
+                      widget.onFocusChanged(LiveRoomFocus.conversation);
+                    }
+                    setState(() => _compactConversationStage = !compactStage);
+                  },
+                  icon: Icon(
+                    compactStage ? Icons.unfold_more : Icons.unfold_less,
+                  ),
+                ),
+              ],
             ),
           if (activityFocus)
             Align(

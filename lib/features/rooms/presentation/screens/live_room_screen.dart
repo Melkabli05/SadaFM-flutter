@@ -526,8 +526,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     )
                   : PageBody(
                       children: [
-                        if (room.topic.isNotEmpty) ...[
-                          RoomTopicCue(room.topic),
+                        if (distinctRoomTopic(room.topic)
+                            case final topic?) ...[
+                          RoomTopicCue(topic),
                           const SizedBox(height: Space.lg),
                         ],
                         if (_hasBluetoothPermissionNotice(voice)) ...[
@@ -712,11 +713,12 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!keyboardOpen && room.room.topic.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: Space.sm),
-                  child: RoomTopicCue(room.room.topic),
-                ),
+              if (!keyboardOpen)
+                if (distinctRoomTopic(room.room.topic) case final topic?)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: Space.sm),
+                    child: RoomTopicCue(topic),
+                  ),
               if (_hasBluetoothPermissionNotice(voice)) ...[
                 RoomBluetoothPermissionNotice(
                   state: voice.bluetoothPermissionState,

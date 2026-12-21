@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
+import 'package:sadafm_mobile/features/rooms/data/room_topic_options.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 class RoomContextHeader extends StatelessWidget {
@@ -43,6 +44,7 @@ class RoomHeaderTitle extends StatelessWidget {
     required this.count,
     this.status,
     this.connectionAnnouncement,
+    this.demo = false,
     super.key,
   });
 
@@ -51,6 +53,7 @@ class RoomHeaderTitle extends StatelessWidget {
   final int count;
   final Widget? status;
   final String? connectionAnnouncement;
+  final bool demo;
 
   static double toolbarHeight(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
@@ -75,6 +78,11 @@ class RoomHeaderTitle extends StatelessWidget {
           Text.rich(
             TextSpan(
               children: [
+                if (demo)
+                  TextSpan(
+                    text: '${context.l.demoPreview} · ',
+                    semanticsLabel: '${context.l.demo}. ',
+                  ),
                 TextSpan(text: languageLabel(context, language)),
                 const TextSpan(text: ' · '),
                 TextSpan(text: context.l.roomAttendance(count)),
@@ -120,7 +128,16 @@ class _RoomContextItem extends StatelessWidget {
   );
 }
 
-// Keep the topic separate from the language and attendance in the room header.
+String? distinctRoomTopic(String? value) {
+  final topic = value?.trim();
+  return topic == null ||
+          topic.isEmpty ||
+          topic.toLowerCase() == defaultRoomTopic.toLowerCase()
+      ? null
+      : topic;
+}
+
+// Keep a meaningful topic separate from language and attendance.
 class RoomTopicCue extends StatelessWidget {
   const RoomTopicCue(this.topic, {super.key});
 

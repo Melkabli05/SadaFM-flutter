@@ -301,7 +301,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('English practice'), findsOneWidget);
       expect(find.text('French'), findsNothing);
-      expect(find.text('Just chatting'), findsOneWidget);
+      expect(find.text('Just chatting'), findsNothing);
+      expect(find.text('Room comments'), findsNothing);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Text &&
+              (widget.textSpan
+                      ?.toPlainText(includeSemanticsLabels: false)
+                      .contains('Demo preview') ??
+                  false),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Demo mode · no server connection'), findsNothing);
       expect(find.text('Listening · 6'), findsOneWidget);
       final speakers = find.byKey(const ValueKey('preview-toggle-speakers'));
       expect(speakers, findsOneWidget);

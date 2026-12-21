@@ -255,7 +255,7 @@ void main() {
       final commentsFocus = find.byKey(
         const ValueKey('room-toggle-comments-focus'),
       );
-      expect(find.text('Focus comments'), findsOneWidget);
+      expect(find.byTooltip('Focus comments'), findsOneWidget);
       await tester.ensureVisible(commentsFocus);
       await tester.tap(commentsFocus);
       await tester.pumpAndSettle();
@@ -264,7 +264,7 @@ void main() {
         isTrue,
       );
       expect(find.text('Comment 5'), findsOneWidget);
-      expect(find.text('Back to room'), findsOneWidget);
+      expect(find.byTooltip('Back to room'), findsOneWidget);
       expect(find.byType(ExpansionTile), findsNothing);
       expect(
         find.byKey(const ValueKey('room-show-full-stage')),
@@ -305,7 +305,7 @@ void main() {
         isTrue,
       );
 
-      await tester.tap(find.text('Show full stage'));
+      await tester.tap(find.byTooltip('Show full stage'));
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('room-speaker-stage-full')),
