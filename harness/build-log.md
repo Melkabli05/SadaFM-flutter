@@ -1070,3 +1070,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Fresh notification signals share a fixed 200 ms window before refreshing loaded inbox pages and the authoritative unread count. Reconnect and resume refresh immediately and replace pending alert work. Leaving the signed-in frame cancels the timer. DM and relationship event paths retain their existing handling.
 - Flutter 3.50.3: `flutter test --no-pub test/smart_alerts_test.dart --reporter expanded` passed all 15 tests, including a signed-in router regression for bursts, standalone events, consecutive connections, DM isolation and frame disposal. `flutter analyze --no-pub`, scoped formatting, `python3 scripts/check_structure.py` and `git diff --check` passed. `SADA_PUB_OFFLINE=1 ./scripts/verify.sh` stopped on nine formatting differences in untouched files. No staging or physical-device run.
+
+## 2026-12-21 · Expressive hierarchy for Flutter Alerts
+
+- Ocean tint and heavier titles distinguish unread rows, without relying on color alone. Join and Return use a solid Ocean button, while comment alerts use a quiet Open room action. Filter selection and row color use the shared motion tokens and respect Reduce Motion.
+- Focused widget coverage includes read styling, room-action states and 320 dp Arabic RTL with enlarged text. Screenshots use the Flutter demo; no staging or physical-device check.

@@ -140,7 +140,15 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
       container: true,
       label: item.read ? null : context.l.unread,
       child: Material(
-        color: item.read ? tones.surfaceContainerLow : tones.surfaceContainer,
+        key: ValueKey('alert-surface-${item.id}'),
+        color: item.read
+            ? tones.surfaceContainerLow
+            : Color.lerp(
+                tones.surfaceContainerLow,
+                tones.primaryContainer,
+                .45,
+              ),
+        animationDuration: SadaMotion.duration(context, SadaMotion.standard),
         borderRadius: radius,
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(
@@ -195,13 +203,18 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                               style: context.text.bodyMedium?.copyWith(
                                 fontWeight: item.read
                                     ? FontWeight.w500
-                                    : FontWeight.w600,
+                                    : FontWeight.w700,
                               ),
                             ),
                             if (!widget.compact &&
                                 item.body?.trim().isNotEmpty == true &&
                                 item.body!.trim() != widget.title.trim())
-                              Text(item.body!, style: context.text.bodyMedium),
+                              Text(
+                                item.body!,
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: tones.onSurfaceVariant,
+                                ),
+                              ),
                             if (time.isNotEmpty || status.isNotEmpty)
                               Wrap(
                                 spacing: Space.sm,
@@ -356,10 +369,15 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                               : const Icon(Icons.refresh),
                           label: Text(actionLabel!),
                         )
+                      else if (action == AlertAction.discussion)
+                        TextButton.icon(
+                          onPressed: widget.busy ? null : widget.onOpen,
+                          icon: const Icon(Icons.chat_bubble_outline),
+                          label: Text(actionLabel!),
+                        )
                       else if (actionLabel != null &&
                           action != AlertAction.profile)
-                        FilledButton.tonalIcon(
-                          style: context.tonalActionStyle,
+                        FilledButton.icon(
                           onPressed:
                               widget.busy || action == AlertAction.joining
                               ? null
@@ -367,7 +385,6 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                           icon: Icon(switch (action) {
                             AlertAction.returnToRoom =>
                               Icons.arrow_forward_rounded,
-                            AlertAction.discussion => Icons.chat_bubble_outline,
                             _ => Icons.headphones_outlined,
                           }),
                           label: Text(actionLabel),

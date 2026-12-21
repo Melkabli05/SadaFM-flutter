@@ -794,7 +794,7 @@ void main() {
       var followCount = 0;
       late StateSetter rebuild;
       final follower = _item('follower', type: 'NEW_FOLLOWER');
-      final host = _item('a');
+      var host = _item('a');
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -822,6 +822,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Join room'), findsNothing);
       expect(find.text('Follow back'), findsOneWidget);
+      final hostSurface = find.byKey(const ValueKey('alert-surface-a'));
+      final colors = tester.element(hostSurface).colors;
+      expect(
+        tester.widget<Material>(hostSurface).color,
+        isNot(colors.surfaceContainerLow),
+      );
+      rebuild(() => host = _item('a', read: true));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Material>(hostSurface).color,
+        colors.surfaceContainerLow,
+      );
       final oceanMarks = find.byWidgetPredicate(
         (widget) =>
             widget is SadaAccentIcon &&
@@ -841,7 +853,7 @@ void main() {
 
       rebuild(() => roomStatus = AlertRoomStatus.live);
       await tester.pumpAndSettle();
-      expect(find.text('Join room'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Join room'), findsOneWidget);
       expect(oceanMarks, findsOneWidget);
       expect(coralMarks, findsOneWidget);
       rebuild(() => roomStatus = AlertRoomStatus.ended);

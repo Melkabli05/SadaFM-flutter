@@ -49,7 +49,22 @@ class AlertsInbox<T> extends StatelessWidget {
                           ? context.colors.onPrimaryContainer
                           : context.colors.onSurfaceVariant,
                     ),
-                    selectedColor: context.colors.primaryContainer,
+                    color: WidgetStateProperty.resolveWith(
+                      (states) => states.contains(WidgetState.selected)
+                          ? context.colors.primaryContainer
+                          : context.colors.surfaceContainer,
+                    ),
+                    chipAnimationStyle: SadaMotion.shouldReduceMotion(context)
+                        ? ChipAnimationStyle(
+                            enableAnimation: AnimationStyle.noAnimation,
+                            selectAnimation: AnimationStyle.noAnimation,
+                          )
+                        : ChipAnimationStyle(
+                            selectAnimation: const AnimationStyle(
+                              duration: SadaMotion.standard,
+                              curve: SadaMotion.effectsCurve,
+                            ),
+                          ),
                     showCheckmark: false,
                     padding: const EdgeInsets.symmetric(
                       vertical: Space.sm,
@@ -60,7 +75,6 @@ class AlertsInbox<T> extends StatelessWidget {
                     ),
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     visualDensity: VisualDensity.standard,
-                    backgroundColor: Colors.transparent,
                     shape: SadaShapes.pill,
                     side: BorderSide.none,
                     onSelected: onChanged == null
