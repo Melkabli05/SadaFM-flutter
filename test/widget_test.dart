@@ -66,12 +66,31 @@ void main() {
       tester.getBottomLeft(search).dy,
       lessThan(tester.getTopLeft(all).dy),
     );
+    expect(find.textContaining('unread messages'), findsNothing);
+    expect(find.text('Chadia'), findsOneWidget);
+    expect(find.text('Negan'), findsOneWidget);
+    await tester.enterText(search, 'Chadia');
+    await tester.pumpAndSettle();
+    expect(find.text('Negan'), findsNothing);
     await tester.tap(find.text('New chat'));
     await tester.pumpAndSettle();
     expect(find.text('New chat'), findsOneWidget);
     expect(find.byTooltip('New chat'), findsNothing);
+    expect(find.text('Recent chats'), findsOneWidget);
+    expect(find.text('@chadia'), findsOneWidget);
+    expect(find.textContaining('Salut !'), findsNothing);
+    await tester.enterText(search, '@lina');
+    await tester.pumpAndSettle();
+    expect(find.text('Recent chats'), findsNothing);
+    expect(find.widgetWithText(ListTile, '@lina'), findsOneWidget);
+    expect(find.text('@chadia'), findsNothing);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recent chats'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(search).controller!.text, 'Chadia');
+    expect(find.text('Negan'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('sada-nav-destination-3')));
     await tester.pumpAndSettle();
     expect(find.text('2 Unread'), findsNothing);

@@ -54,7 +54,7 @@ class ChatInboxRow extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: context.text.bodyLarge?.copyWith(
         color: request ? context.colors.onSecondaryContainer : null,
-        fontWeight: unread ? FontWeight.w600 : FontWeight.w500,
+        fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
       ),
     );
     return Semantics(
@@ -63,8 +63,12 @@ class ChatInboxRow extends StatelessWidget {
         color: request
             ? context.colors.secondaryContainer
             : unread
-            ? context.colors.primaryContainer.withValues(alpha: 0.45)
-            : context.colors.surfaceContainerLowest,
+            ? Color.lerp(
+                context.colors.surfaceContainerLow,
+                context.colors.primaryContainer,
+                .24,
+              )
+            : context.colors.surfaceContainerLow,
         shape: SadaShapes.large,
         clipBehavior: Clip.antiAlias,
         child: Row(
@@ -142,6 +146,9 @@ class ChatInboxRow extends StatelessWidget {
                                         : Badge.count(
                                             count: unreadCount!,
                                             maxCount: 99,
+                                            backgroundColor:
+                                                context.colors.primary,
+                                            textColor: context.colors.onPrimary,
                                           ),
                                 ],
                               ),

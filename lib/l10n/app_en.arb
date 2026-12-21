@@ -947,6 +947,7 @@
   "dmUnarchive": "Unarchive",
   "dmUnknownPeer": "Member unavailable",
   "dmSearchLoaded": "Search loaded chats",
+  "dmRecentChats": "Recent chats",
   "dmSearchPeopleHint": "Search by name or username",
   "dmDeleted": "Message removed",
   "dmEdited": "Edited",

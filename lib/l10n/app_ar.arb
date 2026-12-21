@@ -743,6 +743,7 @@
   "dmUnarchive": "إلغاء الأرشفة",
   "dmUnknownPeer": "عضو غير متاح",
   "dmSearchLoaded": "البحث في المحادثات المحمّلة",
+  "dmRecentChats": "المحادثات الأخيرة",
   "dmSearchPeopleHint": "ابحث بالاسم أو اسم المستخدم",
   "dmDeleted": "تم حذف الرسالة",
   "dmEdited": "تم التعديل",

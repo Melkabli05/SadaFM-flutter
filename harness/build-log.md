@@ -1115,3 +1115,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Move the expressive menu to the design system as `SadaContextMenu` and `SadaMenuAction`; both Alerts menus use it. Screens retain ownership of action eligibility and confirmation. No other feature was migrated.
 - 20 focused widget tests passed, plus a refreshed demo capture. Standalone component tests cover callback selection, disabled items, empty actions and Reduce Motion.
+
+## 2026-12-21 · Distinct Flutter inbox and recipient picker
+
+- Chats uses the shared labelled compose action, real demo avatars, quieter unread surfaces and Ocean unread badges. New chat presents recipients rather than message previews; demo separates recent chats and people, while signed-in New chat reuses loaded active peers and searches the existing server directory.
+- 9 focused widget/API fixture tests passed, plus actual Flutter demo captures. Checks cover inbox pins and swipes, restored inbox query, Arabic with the keyboard, and listing known recent peers without a search or write request. No authenticated staging or physical-device check.

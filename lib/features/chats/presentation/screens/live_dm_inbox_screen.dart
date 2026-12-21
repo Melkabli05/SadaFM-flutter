@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_row.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_controls.dart';
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_recipient_row.dart';
 import 'package:sadafm_mobile/design_system/swipe_action_reveal.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -220,14 +221,14 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
     );
   }
 
-  Future<void> _newChat() async {
+  Future<void> _newChat(List<DmPeer> recent) async {
     if (_opening) return;
     final member = await showModalBottomSheet<DmPeer>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => const _RecipientSheet(),
+      builder: (_) => _RecipientSheet(recent: recent),
     );
     if (!mounted || member == null) return;
     setState(() => _opening = true);
@@ -291,12 +292,22 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
     final imageOrigin = Uri.tryParse(
       ref.watch(configurationProvider).userOrigin,
     );
+    final recentPeers = _tab == DmInboxTab.primary
+        ? {
+            for (final row in rows)
+              if (row.chat.active && row.peer != null) row.peer!.id: row.peer!,
+          }.values.take(5).toList()
+        : const <DmPeer>[];
     return Scaffold(
       appBar: AppBar(
         title: Text(
           _tab == DmInboxTab.requests ? context.l.requests : context.l.chats,
         ),
-        actions: [ChatComposeAction(onPressed: _opening ? null : _newChat)],
+        actions: [
+          ChatComposeAction(
+            onPressed: _opening ? null : () => _newChat(recentPeers),
+          ),
+        ],
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -400,24 +411,39 @@ final _recipientSearch = FutureProvider.autoDispose
     }, retry: (_, _) => null);
 
 class _RecipientSheet extends ConsumerStatefulWidget {
-  const _RecipientSheet();
+  const _RecipientSheet({required this.recent});
+  final List<DmPeer> recent;
+
   @override
   ConsumerState<_RecipientSheet> createState() => _RecipientState();
 }
 
 class _RecipientState extends ConsumerState<_RecipientSheet> {
+  final _input = TextEditingController();
   Timer? _debounce;
+  String _typed = '';
   String _query = '';
+
+  void _changeQuery(String value) {
+    _debounce?.cancel();
+    final query = value.trim();
+    setState(() => _typed = query);
+    if (query.runes.length < 2) return;
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) setState(() => _query = query);
+    });
+  }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _input.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final result = _query.runes.length >= 2
+    final result = _typed == _query && _query.runes.length >= 2
         ? ref.watch(_recipientSearch(_query))
         : null;
     final imageOrigin = Uri.tryParse(
@@ -439,38 +465,59 @@ class _RecipientState extends ConsumerState<_RecipientSheet> {
                   padding: const EdgeInsets.symmetric(horizontal: Space.lg),
                   sliver: SliverList.list(
                     children: [
-                      Text(
-                        context.l.newConversation,
-                        style: context.text.titleLarge,
-                      ),
+                      Text(context.l.newChat, style: context.text.titleLarge),
                       const SizedBox(height: Space.sm),
                       TextField(
                         key: const ValueKey('dm-recipient-search'),
-                        autofocus: true,
+                        controller: _input,
+                        autofocus: widget.recent.isEmpty,
                         maxLength: 50,
                         decoration: InputDecoration(
                           prefixIcon: const Icon(Icons.search),
-                          hintText: context.l.search,
+                          hintText: context.l.peopleSearchPlaceholder,
                           counterText: '',
                           isDense: true,
+                          suffixIcon: _input.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: context.l.clearSearch,
+                                  icon: const Icon(Icons.clear),
+                                  onPressed: () {
+                                    _input.clear();
+                                    _changeQuery('');
+                                  },
+                                ),
                         ),
-                        onChanged: (value) {
-                          _debounce?.cancel();
-                          _debounce = Timer(
-                            const Duration(milliseconds: 250),
-                            () {
-                              if (mounted) {
-                                setState(() => _query = value.trim());
-                              }
-                            },
-                          );
-                        },
+                        onChanged: _changeQuery,
                       ),
                       const SizedBox(height: Space.sm),
                     ],
                   ),
                 ),
-                if (result == null)
+                if (result == null &&
+                    _typed.isEmpty &&
+                    widget.recent.isNotEmpty)
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.lg),
+                    sliver: SliverList.list(
+                      children: [
+                        ChatRecipientHeading(context.l.dmRecentChats),
+                        for (final (index, peer) in widget.recent.indexed) ...[
+                          if (index > 0) const SizedBox(height: Space.xxs),
+                          ChatRecipientRow(
+                            name: peer.name,
+                            username: peer.username,
+                            avatarUrl: peer.avatar,
+                            imageOrigin: imageOrigin,
+                            first: index == 0,
+                            last: index == widget.recent.length - 1,
+                            onTap: () => Navigator.pop(context, peer),
+                          ),
+                        ],
+                      ],
+                    ),
+                  )
+                else if (result == null)
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.all(Space.lg),
@@ -495,26 +542,30 @@ class _RecipientState extends ConsumerState<_RecipientSheet> {
                         ? SliverToBoxAdapter(
                             child: Padding(
                               padding: const EdgeInsets.all(Space.lg),
-                              child: Text(context.l.empty),
+                              child: Text(context.l.noPeopleFoundTryShorter),
                             ),
                           )
-                        : SliverList.builder(
-                            itemCount: peers.length,
-                            itemBuilder: (context, index) {
-                              final peer = peers[index];
-                              return ListTile(
-                                leading: PersonAvatar(
-                                  peer.name,
-                                  imageUrl: peer.avatar,
+                        : SliverPadding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Space.lg,
+                            ),
+                            sliver: SliverList.separated(
+                              itemCount: peers.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: Space.xxs),
+                              itemBuilder: (context, index) {
+                                final peer = peers[index];
+                                return ChatRecipientRow(
+                                  name: peer.name,
+                                  username: peer.username,
+                                  avatarUrl: peer.avatar,
                                   imageOrigin: imageOrigin,
-                                ),
-                                title: Text(peer.name),
-                                subtitle: peer.username == null
-                                    ? null
-                                    : Text(peer.username!),
-                                onTap: () => Navigator.pop(context, peer),
-                              );
-                            },
+                                  first: index == 0,
+                                  last: index == peers.length - 1,
+                                  onTap: () => Navigator.pop(context, peer),
+                                );
+                              },
+                            ),
                           ),
                   ),
               ],

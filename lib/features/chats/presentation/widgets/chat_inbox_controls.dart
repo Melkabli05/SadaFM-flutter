@@ -34,6 +34,21 @@ class ChatInboxControls extends StatelessWidget {
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search),
             hintText: hint,
+            suffixIcon: controller == null
+                ? null
+                : ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: controller!,
+                    builder: (context, value, child) => value.text.isEmpty
+                        ? const SizedBox.shrink()
+                        : IconButton(
+                            tooltip: context.l.clearSearch,
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              controller!.clear();
+                              searchHandler('');
+                            },
+                          ),
+                  ),
             isDense: true,
             constraints: const BoxConstraints(minHeight: 48),
           ),

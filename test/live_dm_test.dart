@@ -1058,6 +1058,34 @@ void main() {
   );
 
   testWidgets(
+    'New chat uses loaded recent peers without searching or sending',
+    (tester) async {
+      final client = MockClient((req) async {
+        if (req.url.path.endsWith('/conversations') && req.method == 'GET') {
+          return _json({
+            'items': [_conversation],
+            'hasMore': false,
+          });
+        }
+        if (req.url.path.endsWith('/users/batch')) {
+          return _json([
+            {'id': 'peer', 'displayName': 'Camille', 'username': 'camille'},
+          ]);
+        }
+        fail('Unexpected request ${req.method} ${req.url}');
+      });
+      addTearDown(client.close);
+      await tester.pumpWidget(_app(_api(client), const LiveDmInboxScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('chat-compose-action')));
+      await tester.pumpAndSettle();
+      expect(find.text('Recent chats'), findsOneWidget);
+      expect(find.text('@camille'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     'recipient picker scrolls above a landscape keyboard at large text',
     (tester) async {
       tester.view.physicalSize = const Size(740, 390);
