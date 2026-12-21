@@ -215,39 +215,50 @@ class _RoomAudioRoutesSheetState extends State<RoomAudioRoutesSheet> {
         ),
       ],
     ];
-    final summary = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (widget.preview) Text(l.demoPreview, style: context.text.labelSmall),
+    final heading = widget.preview
+        ? '${l.roomAudioOutput} · ${l.demoPreview}'
+        : l.roomAudioOutput;
+    final routeLabel = current == null
+        ? l.roomAudioSystem
+        : l.roomAudioPlayingOn(_name(context, current));
+    final routeIsMarked = choices.any((choice) => choice.selected);
+    final tips = [
+      if (_ready)
+        Semantics(
+          liveRegion: true,
+          label: routeLabel,
+          excludeSemantics: true,
+          child: routeIsMarked
+              ? const SizedBox.square(dimension: 1)
+              : Text(routeLabel),
+        ),
+      if (_ready && _routes.choices.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: Space.xs),
+          child: Text(
+            l.roomAudioAccessoryPriority,
+            style: context.text.bodySmall,
+          ),
+        ),
+      if (_failed)
         Semantics(
           liveRegion: true,
           child: Text(
-            current == null
-                ? l.roomAudioSystem
-                : l.roomAudioPlayingOn(_name(context, current)),
+            l.audioOutputFailed,
+            style: TextStyle(color: context.colors.error),
           ),
         ),
-        if (_ready && _routes.choices.isEmpty) ...[
-          const SizedBox(height: Space.xs),
-          Text(l.roomAudioAccessoryPriority, style: context.text.bodySmall),
-        ],
-        if (_failed)
-          Semantics(
-            liveRegion: true,
-            child: Text(
-              l.audioOutputFailed,
-              style: TextStyle(color: context.colors.error),
-            ),
-          ),
-      ],
-    );
+    ];
+    final summary = tips.isEmpty
+        ? null
+        : Column(mainAxisSize: MainAxisSize.min, children: tips);
 
     if (usesCupertinoRoomControls(context)) {
       return roomCupertinoSheetTheme(
         context,
-        heading: l.roomAudioOutput,
+        heading: heading,
         child: CupertinoActionSheet(
-          title: Text(l.roomAudioOutput),
+          title: Text(heading),
           message: summary,
           actions: [
             for (final choice in choices)
@@ -258,7 +269,21 @@ class _RoomAudioRoutesSheetState extends State<RoomAudioRoutesSheet> {
                 child: Semantics(
                   enabled: enabled,
                   selected: choice.selected,
-                  child: Text(choice.label),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: Space.xs,
+                    children: [
+                      if (choice.selected)
+                        ExcludeSemantics(
+                          child: Icon(
+                            Icons.check,
+                            size: 18,
+                            color: context.colors.primary,
+                          ),
+                        ),
+                      Flexible(child: Text(choice.label)),
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -277,11 +302,14 @@ class _RoomAudioRoutesSheetState extends State<RoomAudioRoutesSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(l.roomAudioOutput, style: context.text.titleLarge),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.sm),
-              child: summary,
-            ),
+            Text(heading, style: context.text.titleLarge),
+            if (summary case final content?)
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  vertical: routeIsMarked && !_failed ? Space.xs : Space.sm,
+                ),
+                child: content,
+              ),
             for (final choice in choices)
               ListTile(
                 leading: Icon(choice.icon),

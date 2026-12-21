@@ -240,8 +240,11 @@ Widget microMicInviteDetails(
   final current = seconds != null && seconds > 0;
   final title = current ? l.microMicInviteTitle : l.microMicInvitationExpired;
   final description = [
-    if (current && inviter != null) l.microMicInviteFrom(inviter),
-    if (current) l.microMicInviteExpiresIn(seconds),
+    if (current)
+      [
+        if (inviter != null) l.microMicInviteFrom(inviter),
+        l.microMicInviteExpiresIn(seconds),
+      ].join(' · '),
     if (current && note != null) note,
   ].join('\n');
   if (usesCupertinoRoomControls(context)) {
@@ -326,7 +329,7 @@ class MicroMicInvitationCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  countdown,
+                  '${context.l.microMicInviteTitle} · $countdown',
                   style: context.text.labelMedium?.copyWith(
                     color: tone.onContainer,
                   ),
@@ -368,15 +371,12 @@ class MicroMicInvitationCard extends StatelessWidget {
                 ),
               ),
             ),
-            if (inviter case final name?)
-              Text(
-                context.l.microMicInviteFrom(name),
-                style: context.text.bodySmall?.copyWith(
-                  color: tone.onContainer,
-                ),
-              ),
             Text(
-              countdown,
+              [
+                if (inviter case final name?)
+                  context.l.microMicInviteFrom(name),
+                countdown,
+              ].join(' · '),
               style: context.text.labelMedium?.copyWith(
                 color: tone.onContainer,
               ),
@@ -401,8 +401,7 @@ class MicroMicInvitationCard extends StatelessWidget {
                 if (onDetails != null)
                   IconButton(
                     key: const ValueKey('room-micro-mic-invite-details'),
-                    tooltip:
-                        '${context.l.microMicInviteTitle} ${context.l.moreActions}',
+                    tooltip: context.l.microMicInviteDetails,
                     onPressed: onDetails,
                     icon: const Icon(Icons.info_outline),
                     style: IconButton.styleFrom(

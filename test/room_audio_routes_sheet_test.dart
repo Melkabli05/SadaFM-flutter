@@ -41,6 +41,7 @@ void main() {
   testWidgets('selection follows the OS, not the tapped device', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     final routes = _Routes();
     await tester.pumpWidget(
       _app(
@@ -52,14 +53,15 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Playing on Speaker'), findsOneWidget);
+    expect(find.bySemanticsLabel('Current: Speaker'), findsOneWidget);
     await tester.tap(find.text('Test headset'));
     await tester.pumpAndSettle();
     expect(routes.selected, [2]);
-    expect(find.text('Playing on Speaker'), findsOneWidget);
+    expect(find.text('Current: Speaker'), findsNothing);
+    expect(find.bySemanticsLabel('Current: Speaker'), findsOneWidget);
     routes.current = _headphones;
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Playing on Test headset'), findsOneWidget);
+    expect(find.bySemanticsLabel('Current: Test headset'), findsOneWidget);
     final tile = tester.widget<ListTile>(
       find.widgetWithText(ListTile, 'Test headset'),
     );
@@ -68,11 +70,13 @@ void main() {
     routes.choices = const [_speaker];
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Test headset'), findsNothing);
-    expect(find.text('Playing on Speaker'), findsOneWidget);
+    expect(find.bySemanticsLabel('Current: Speaker'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
+    semantics.dispose();
   });
 
   testWidgets('failed switching preserves the confirmed route', (tester) async {
+    final semantics = tester.ensureSemantics();
     final routes = _Routes()..fail = true;
     await tester.pumpWidget(
       _app(
@@ -87,13 +91,15 @@ void main() {
     await tester.tap(find.text('Test headset'));
     await tester.pumpAndSettle();
     expect(find.text("Couldn't change audio output."), findsOneWidget);
-    expect(find.text('Playing on Speaker'), findsOneWidget);
+    expect(find.bySemanticsLabel('Current: Speaker'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
+    semantics.dispose();
   });
 
   testWidgets('offline iOS preview uses a Cupertino action sheet', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       _app(
         Builder(
@@ -108,14 +114,15 @@ void main() {
     await tester.tap(find.text('Open audio'));
     await tester.pumpAndSettle();
     expect(find.byType(CupertinoActionSheet), findsOneWidget);
-    expect(find.text('Demo preview'), findsOneWidget);
-    expect(find.text('Playing on Speaker'), findsOneWidget);
+    expect(find.text('Audio output · Demo preview'), findsOneWidget);
+    expect(find.bySemanticsLabel('Current: Speaker'), findsOneWidget);
     await tester.tap(find.text('Bluetooth device'));
     await tester.pumpAndSettle();
-    expect(find.text('Playing on Bluetooth device'), findsOneWidget);
+    expect(find.bySemanticsLabel('Current: Bluetooth device'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.byType(CupertinoActionSheet), findsNothing);
     expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 }

@@ -757,17 +757,17 @@
   "avatarUpdated": "Profile picture updated",
   "avatarUnsupported": "Choose a JPEG or PNG image.",
   "avatarTooLarge": "Image must be 5 MB or less.",
-  "microMicInviteExpiresIn": "Invitation expires in {seconds}s",
+  "microMicInviteExpiresIn": "{seconds}s left",
   "@microMicInviteExpiresIn": { "placeholders": { "seconds": { "type": "int" } } },
   "roomPinnedComment": "Pinned comment",
-  "microMicInviteFrom": "Invited by {name}",
+  "microMicInviteFrom": "From {name}",
   "microMicInvitationExpired": "Micro-Mic invitation expired.",
   "microMicAddShort": "+30s",
   "microMicTurnEnded": "Your short turn is up.",
   "microMicAcceptAction": "Accept Micro-Mic invitation",
   "microMicPassAction": "Pass Micro-Mic invitation",
   "@microMicInviteFrom": {"placeholders": {"name": {"type": "String"}}},
-  "microMicInviteTitle": "You’ve been invited to speak briefly.",
+  "microMicInviteTitle": "Speaking invite",
   "acceptMicroMicInvite": "Accept",
   "passMicroMicInvite": "Pass",
   "extendMicroMic": "Extend Micro-Mic by 30 seconds",
@@ -1331,16 +1331,17 @@
   "roomAudioEarpiece": "Phone earpiece",
   "roomAudioHeadphones": "Headphones",
   "roomAudioBluetooth": "Bluetooth device",
-  "roomAudioSystem": "System-managed audio",
-  "roomAudioPlayingOn": "Playing on {device}",
+  "roomAudioSystem": "System audio",
+  "roomAudioPlayingOn": "Current: {device}",
   "roomAudioPreferSpeaker": "Prefer speaker",
   "roomAudioPreferEarpiece": "Prefer earpiece",
-  "roomAudioAccessoryPriority": "Connected accessories may take priority.",
+  "roomAudioAccessoryPriority": "Headphones may take priority.",
   "@roomAudioPlayingOn": {
     "placeholders": {
       "device": {
         "type": "String"
       }
     }
-  }
+  },
+  "microMicInviteDetails": "Invitation details"
 }

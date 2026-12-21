@@ -21,7 +21,7 @@ void main() {
       await tester.enterText(field, 'My draft');
       tester.view.viewInsets = const FakeViewPadding(bottom: 260);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Invitation expires in'), findsOneWidget);
+      expect(find.textContaining('s left'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tap(find.byTooltip('Accept Micro-Mic invitation'));
       await tester.pumpAndSettle();
