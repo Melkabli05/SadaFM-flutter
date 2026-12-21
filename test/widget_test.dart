@@ -12,7 +12,16 @@ void main() {
   testWidgets('starter opens room discovery', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Rooms'), findsOneWidget);
+    expect(find.byType(AppBar), findsNothing);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.namesRoute == true &&
+            widget.properties.label == 'Rooms',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Happening now'), findsOneWidget);
     expect(find.text('English practice'), findsOneWidget);
   });
@@ -382,12 +391,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const ValueKey('preview-rooms-header')),
+        find.byType(DailyConversationCard),
         findsOneWidget,
         reason: '$size, $locale',
       );
+      expect(find.byType(AppBar), findsNothing, reason: '$size, $locale');
       final scaledTextSize = MediaQuery.textScalerOf(
-        tester.element(find.byKey(const ValueKey('preview-rooms-header'))),
+        tester.element(find.byType(DailyConversationCard)),
       ).scale(16);
       expect(scaledTextSize, greaterThanOrEqualTo(16));
       if (textScale > 1) expect(scaledTextSize, greaterThan(16));
@@ -434,9 +444,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final context = tester.element(
-      find.byKey(const ValueKey('preview-rooms-header')),
-    );
+    final context = tester.element(find.byType(DailyConversationCard));
     expect(Directionality.of(context), TextDirection.rtl);
     expect(Theme.of(context).brightness, Brightness.dark);
     final banner = tester.widget<DailyConversationCard>(

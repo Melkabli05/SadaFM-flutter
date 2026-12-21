@@ -1105,3 +1105,8 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Standard actions use shared connected shapes and quiet tonal surfaces. Destructive actions are separated and use the theme's error container. The anchor highlights in Ocean only while open.
 - 18 focused Alerts widget tests passed, plus demo capture of both menus. Dark Arabic testing covers connected shapes, semantic color roles, menu bounds and focus restoration.
+
+## 2026-12-21 · Headerless Rooms discovery
+
+- Remove the duplicate Rooms app bar in demo and signed-in discovery. Keep a semantic route name, top safe area and bottom navigation label. Place signed-in search beside Happening now; language filtering, progress and Create room remain available.
+- 51 focused widget tests passed across discovery, scroll-aware navigation, iOS fallback and adaptive widgets; the extra capture check produced the Flutter demo screenshot.

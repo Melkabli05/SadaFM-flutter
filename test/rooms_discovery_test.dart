@@ -246,6 +246,7 @@ void main() {
     );
     expect(find.text('English room'), findsOneWidget);
     expect(find.text('Load more rooms'), findsNothing);
+    expect(find.byType(SliverAppBar), findsNothing);
     expect(find.byTooltip('Search loaded rooms'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
