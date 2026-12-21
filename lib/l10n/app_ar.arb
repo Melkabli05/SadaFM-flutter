@@ -448,6 +448,8 @@
   "roomStageInvitedBy": "دعاك {name} للتحدّث",
   "roomStageInviteMuted": "ستنضم والميكروفون مغلق.",
   "roomStageInviteJoin": "الصعود إلى المنصة",
+  "roomStageInviteExpired": "انتهت صلاحية الدعوة.",
+  "roomStageInviteTimeLeft": "{seconds} ث متبقية",
   "acceptInvite": "قبول دعوة التحدّث",
   "joinMicroMic": "احصل على دور في الميكرو ميك",
   "findPartner": "ابحث عن شريك لغوي",

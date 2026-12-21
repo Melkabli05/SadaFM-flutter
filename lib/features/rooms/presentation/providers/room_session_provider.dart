@@ -13,25 +13,36 @@ final roomSessionProvider = NotifierProvider<RoomController, RoomSession>(
 );
 
 class RoomController extends Notifier<RoomSession> {
-  Timer? _microMicTimer;
+  Timer? _microMicTimer, _stageInviteTimer;
 
   @override
   RoomSession build() {
-    ref.onDispose(() => _microMicTimer?.cancel());
+    ref.onDispose(() {
+      _microMicTimer?.cancel();
+      _stageInviteTimer?.cancel();
+    });
     return const RoomSession();
   }
 
   void join(DemoRoom room) {
     if (state.room?.id == room.id) return;
     _microMicTimer?.cancel();
+    _stageInviteTimer?.cancel();
+    final invited = room.entry == DemoRoomEntry.invited;
     state = RoomSession(
       room: room,
       onStage: room.startsOnStage,
       activities: room.initialActivities,
       handRaised: room.entry == DemoRoomEntry.handRaised,
-      invited: room.entry == DemoRoomEntry.invited,
+      invited: invited,
+      stageInviteExpiry: invited
+          ? DateTime.now().add(stageInvitationDuration)
+          : null,
       microMicInviteSeconds: room.microMicPreview ? 45 : null,
     );
+    if (invited) {
+      _stageInviteTimer = Timer(stageInvitationDuration, declineInvite);
+    }
     if (room.microMicPreview) _countDownMicroMic(invitation: true, seconds: 45);
   }
 
@@ -126,6 +137,8 @@ class RoomController extends Notifier<RoomSession> {
   void joinStage() {
     if (state.onStage || !state.hasSeat) return;
     if (state.room?.canManage != true && !state.invited) return;
+    if (state.stageInviteExpiry?.isAfter(DateTime.now()) == false) return;
+    _stageInviteTimer?.cancel();
     state = state.copyWith(
       onStage: true,
       muted: true,
@@ -135,6 +148,7 @@ class RoomController extends Notifier<RoomSession> {
   }
 
   void declineInvite() {
+    _stageInviteTimer?.cancel();
     if (state.invited) state = state.copyWith(invited: false);
   }
 
@@ -319,6 +333,7 @@ class RoomController extends Notifier<RoomSession> {
 
   void leave() {
     _microMicTimer?.cancel();
+    _stageInviteTimer?.cancel();
     state = const RoomSession();
   }
 }

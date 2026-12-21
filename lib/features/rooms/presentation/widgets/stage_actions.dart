@@ -47,6 +47,7 @@ class StageActions extends StatelessWidget {
     this.composer,
     this.editorFocus,
     this.imageOrigin,
+    this.stageInviteDeadline,
     this.presentMoreSheet,
     super.key,
   });
@@ -78,6 +79,7 @@ class StageActions extends StatelessWidget {
   final Widget? composer, keyboardAction;
   final FocusNode? editorFocus;
   final Uri? imageOrigin;
+  final DateTime? stageInviteDeadline;
   final Future<VoidCallback?> Function(BuildContext, WidgetBuilder)?
   presentMoreSheet;
 
@@ -94,6 +96,7 @@ class StageActions extends StatelessWidget {
       key: ValueKey(room.room.id),
       editorFocus: editorFocus,
       active: regularInvite,
+      deadline: stageInviteDeadline,
       inviter: name == null ? null : (name: name, avatar: inviter?.avatarUrl),
       imageOrigin: imageOrigin,
       offerAutomatically: composer != null && !compact && canAct,

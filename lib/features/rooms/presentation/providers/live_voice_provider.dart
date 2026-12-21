@@ -965,6 +965,10 @@ class LiveVoice extends ChangeNotifier {
     microMicInvite = null;
   }
 
+  DateTime? stageInvitationDeadline(String userId) => joined
+      ?.stageInviteExpiryFor(userId)
+      ?.subtract(Duration(milliseconds: _serverClockOffsetMillis));
+
   Future<bool> acceptStageInvitation(String expectedRoomId, String userId) {
     final current = joined;
     // Accepting an invite never requests permission or turns the mic on.
@@ -972,6 +976,7 @@ class LiveVoice extends ChangeNotifier {
         current == null ||
         current.room.id != expectedRoomId ||
         !current.invited(userId) ||
+        stageInvitationDeadline(userId)?.isAfter(DateTime.now()) == false ||
         !current.hasSeat ||
         current.speakers.any((speaker) => speaker.id == userId) ||
         micOn ||

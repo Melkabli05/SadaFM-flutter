@@ -1,6 +1,8 @@
 import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
 
+const stageInvitationDuration = Duration(seconds: 60);
+
 /// New messages appended after the live edge retained from the last snapshot.
 List<String> appendedRoomCommentIds(
   List<RoomMessage> previous,
@@ -197,25 +199,34 @@ class JoinedRoom {
   bool invited(String id) =>
       (snapshot['pendingInvites'] as List? ?? []).contains(id);
 
-  /// Use the server's sender ID, never the room host as a guess.
-  RoomSpeaker? stageInviterFor(String id) {
+  Map<dynamic, dynamic>? _stageInviteFor(String id) {
     final details = snapshot['pendingInviteDetails'];
     if (!invited(id) || details is! List) return null;
     for (final invite in details) {
-      if (invite is! Map || invite['userId'] != id) continue;
-      final inviterId = invite['inviterId'];
-      if (inviterId is! String || inviterId.isEmpty || inviterId == id) {
-        return null;
-      }
-      for (final person in [...speakers, ...audience]) {
-        if (person.id == inviterId && person.name?.trim().isNotEmpty == true) {
-          return person;
-        }
-      }
-      if (inviterId == hostId && room.host?.trim().isNotEmpty == true) {
-        return RoomSpeaker(inviterId, room.host, room.hostAvatarUrl);
-      }
+      if (invite is Map && invite['userId'] == id) return invite;
+    }
+    return null;
+  }
+
+  /// Legacy snapshots can contain an invite ID without expiration details.
+  DateTime? stageInviteExpiryFor(String id) {
+    final value = _stageInviteFor(id)?['expiresAt'];
+    return value is String ? DateTime.tryParse(value) : null;
+  }
+
+  /// Use the server's sender ID, never the room host as a guess.
+  RoomSpeaker? stageInviterFor(String id) {
+    final inviterId = _stageInviteFor(id)?['inviterId'];
+    if (inviterId is! String || inviterId.isEmpty || inviterId == id) {
       return null;
+    }
+    for (final person in [...speakers, ...audience]) {
+      if (person.id == inviterId && person.name?.trim().isNotEmpty == true) {
+        return person;
+      }
+    }
+    if (inviterId == hostId && room.host?.trim().isNotEmpty == true) {
+      return RoomSpeaker(inviterId, room.host, room.hostAvatarUrl);
     }
     return null;
   }

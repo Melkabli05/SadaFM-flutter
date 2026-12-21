@@ -266,6 +266,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a demo stage invite expires after 60s without seating anyone', (
+    tester,
+  ) async {
+    final container = await _openRoom(tester, 'spanish');
+    expect(find.text('60s left'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 60));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('room-stage-invitation')), findsNothing);
+    expect(find.byTooltip('Raise hand'), findsOneWidget);
+    final session = container.read(roomSessionProvider);
+    expect(session.invited, isFalse);
+    expect(session.onStage, isFalse);
+    expect(session.muted, isTrue);
+  });
+
   testWidgets('declining a stage invitation keeps listening available', (
     tester,
   ) async {

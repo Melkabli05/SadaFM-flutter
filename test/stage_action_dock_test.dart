@@ -17,6 +17,7 @@ JoinedRoom _room({
   bool raised = false,
   bool invited = false,
   String? inviterId,
+  String? inviteExpiry,
 }) => JoinedRoom.fromJson({
   'role': host
       ? 'HOST'
@@ -49,7 +50,7 @@ JoinedRoom _room({
     if (inviterId != null)
       'pendingInviteDetails': [
         {'userId': 'unrelated', 'inviterId': 'host'},
-        {'userId': 'self', 'inviterId': inviterId},
+        {'userId': 'self', 'inviterId': inviterId, 'expiresAt': inviteExpiry},
       ],
     'microMic': false,
   },
@@ -162,6 +163,10 @@ void main() {
       final decline = find.byKey(const ValueKey('room-stage-invite-decline'));
       expect(dialog, findsOneWidget);
       expect(find.text('Stage invitation'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('room-stage-invite-timer')),
+        findsNothing,
+      );
       expect(find.text('You’ll join muted.'), findsOneWidget);
       expect(
         find.ancestor(of: dialog, matching: find.byType(ScaleTransition)),
@@ -229,6 +234,20 @@ void main() {
     await tester.tapAt(const Offset(2, 2));
     await tester.pumpAndSettle();
     expect(find.text('Leila invited you to speak'), findsNothing);
+  });
+
+  test('live stage timer reads only the verified recipient deadline', () {
+    final room = _room(
+      invited: true,
+      inviterId: 'mod',
+      inviteExpiry: '2026-12-21T21:16:00Z',
+    );
+    expect(
+      room.stageInviteExpiryFor('self'),
+      DateTime.utc(2026, 12, 21, 21, 16),
+    );
+    expect(room.stageInviteExpiryFor('someone-else'), isNull);
+    expect(_room(invited: true).stageInviteExpiryFor('self'), isNull);
   });
 
   test('missing sender never falls back to the host', () {
@@ -315,6 +334,51 @@ void main() {
     expect(dialog, findsNothing);
     expect(find.text('Draft'), findsOneWidget);
     expect(responded, isFalse);
+  });
+
+  testWidgets('countdown follows the deadline and expires without accepting', (
+    tester,
+  ) async {
+    final start = DateTime.utc(2026, 12, 21, 21);
+    var now = start;
+    var responses = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: StageInvitationPrompt(
+            active: true,
+            offerAutomatically: true,
+            hasSeat: true,
+            deadline: start.add(stageInvitationDuration),
+            now: () => now,
+            onJoin: () => responses++,
+            onDecline: () => responses++,
+            builder: (_) => const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final ring = find.byKey(const ValueKey('room-stage-invite-ring'));
+    expect(find.text('60s left'), findsOneWidget);
+    expect(tester.widget<CircularProgressIndicator>(ring).value, 1);
+    now = start.add(const Duration(seconds: 51));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('9s left'), findsOneWidget);
+    expect(tester.widget<CircularProgressIndicator>(ring).value, .15);
+    now = start.add(stageInvitationDuration);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Invitation expired.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('room-stage-invite-join')), findsNothing);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(responses, 0);
   });
 
   testWidgets('phone overflow offers keyboard dismissal and keeps the draft', (

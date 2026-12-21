@@ -509,6 +509,15 @@
   },
   "roomStageInviteMuted": "You’ll join muted.",
   "roomStageInviteJoin": "Join stage",
+  "roomStageInviteExpired": "Invitation expired.",
+  "roomStageInviteTimeLeft": "{seconds}s left",
+  "@roomStageInviteTimeLeft": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "acceptInvite": "Accept stage invitation",
   "joinMicroMic": "Take a Micro-Mic turn",
   "findPartner": "Find a language partner",

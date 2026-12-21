@@ -448,6 +448,8 @@
   "roomStageInvitedBy": "{name} vous invite à prendre la parole",
   "roomStageInviteMuted": "Votre micro sera coupé.",
   "roomStageInviteJoin": "Monter sur scène",
+  "roomStageInviteExpired": "Invitation expirée.",
+  "roomStageInviteTimeLeft": "{seconds} s restantes",
   "acceptInvite": "Accepter l’invitation à parler",
   "joinMicroMic": "Prendre un tour Micro-Mic",
   "findPartner": "Trouver un partenaire linguistique",

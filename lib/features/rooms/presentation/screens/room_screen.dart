@@ -674,6 +674,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final dock = StageInvitationPrompt(
       key: ValueKey(room.id),
       active: regularInvite,
+      deadline: session.stageInviteExpiry,
       inviter: inviter == null
           ? null
           : (name: inviter, avatar: demoAvatarFor(inviter)),

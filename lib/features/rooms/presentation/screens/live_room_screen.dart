@@ -222,6 +222,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     imageOrigin: imageOrigin,
     compact: keyboardOpen,
     hasMicroMicInvitation: voice.microMicInvite != null,
+    stageInviteDeadline: voice.stageInvitationDeadline(myId),
     inlineWhileCompact: keyboardOpen,
     keyboardAction: keyboardOpen ? const RoomHideKeyboardButton() : null,
     foldKeyboardIntoMore: true,

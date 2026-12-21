@@ -13,6 +13,7 @@ class RoomSession {
     this.activityResponses = const {},
     this.handRaised = false,
     this.invited = false,
+    this.stageInviteExpiry,
     this.onStage = true,
     this.microMicInviteSeconds,
     this.microMicTurnSeconds,
@@ -23,6 +24,7 @@ class RoomSession {
   });
   final DemoRoom? room;
   final bool muted, handRaised, onStage, invited;
+  final DateTime? stageInviteExpiry;
   final int? microMicInviteSeconds, microMicTurnSeconds;
 
   List<String> get speakers {
@@ -103,6 +105,7 @@ class RoomSession {
     activityResponses: activityResponses ?? this.activityResponses,
     handRaised: handRaised ?? this.handRaised,
     invited: invited ?? this.invited,
+    stageInviteExpiry: invited == false ? null : stageInviteExpiry,
     onStage: onStage ?? this.onStage,
   );
 }
