@@ -11,7 +11,6 @@ class RoomParticipationButton extends StatefulWidget {
     required this.icon,
     required this.onPressed,
     this.toggled,
-    this.handCue = false,
     this.attention = false,
     this.showLabel = false,
     this.onAccentSurface = false,
@@ -23,7 +22,6 @@ class RoomParticipationButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool? toggled;
   final bool attention;
-  final bool handCue;
   final bool showLabel;
   final bool onAccentSurface;
 
@@ -78,12 +76,6 @@ class _RoomParticipationButtonState extends State<RoomParticipationButton>
   @override
   Widget build(BuildContext context) {
     final emphasized = _active || widget.attention;
-    final activeColor = widget.handCue
-        ? context.colors.tertiary
-        : context.colors.primary;
-    final activeInk = widget.handCue
-        ? context.colors.onTertiary
-        : context.colors.onPrimary;
     return Semantics(
       liveRegion: widget.attention,
       toggled: widget.toggled,
@@ -119,7 +111,7 @@ class _RoomParticipationButtonState extends State<RoomParticipationButton>
             color: widget.onPressed == null
                 ? context.colors.surfaceContainerHigh
                 : emphasized
-                ? activeColor
+                ? context.colors.primary
                 : widget.onAccentSurface
                 ? context.colors.surface
                 : context.colors.primaryContainer,
@@ -136,7 +128,7 @@ class _RoomParticipationButtonState extends State<RoomParticipationButton>
                           horizontal: Space.sm,
                         ),
                         foregroundColor: emphasized
-                            ? activeInk
+                            ? context.colors.onPrimary
                             : context.colors.onPrimaryContainer,
                       ),
                       icon: icon!,
@@ -154,7 +146,7 @@ class _RoomParticipationButtonState extends State<RoomParticipationButton>
                     style: IconButton.styleFrom(
                       shape: shape,
                       foregroundColor: emphasized
-                          ? activeInk
+                          ? context.colors.onPrimary
                           : context.colors.onPrimaryContainer,
                     ),
                     icon: icon!,

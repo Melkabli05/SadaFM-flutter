@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/services.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/demo_room_comment_tile.dart';
@@ -15,8 +13,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
-import 'package:sadafm_mobile/features/rooms/models/room_reaction.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_gif_picker.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
@@ -33,9 +29,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   final draft = TextEditingController();
   final commentsScroll = ScrollController();
   bool commentsVisible = true;
-  List<RoomReactionBurst> _reactions = const [];
-  Timer? _reactionExpiry;
-  int _nextReactionId = 0;
+  String? lastBurstEmoji;
 
   @override
   void initState() {
@@ -48,7 +42,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   void dispose() {
     draft.dispose();
     commentsScroll.dispose();
-    _reactionExpiry?.cancel();
     super.dispose();
   }
 
@@ -109,32 +102,41 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   }
 
   Future<void> _showRoomReactions() async {
-    final reaction = await showModalBottomSheet<String>(
+    const emojis = ['👏', '❤️', '🔥', '😂', '😮', '🙌', '✨', '💡'];
+    await showModalBottomSheet<void>(
       context: context,
-      useSafeArea: true,
       showDragHandle: true,
-      shape: SadaShapes.sheet,
-      sheetAnimationStyle: SadaMotion.controlSheet(context),
-      builder: (_) => const RoomReactionPicker(),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.lg),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: Space.xs,
+            runSpacing: Space.xs,
+            children: [
+              for (final emoji in emojis)
+                IconButton.filledTonal(
+                  style: IconButton.styleFrom(minimumSize: const Size(52, 52)),
+                  icon: Text(emoji, style: const TextStyle(fontSize: 24)),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    Navigator.pop(sheetContext);
+                    setState(() => lastBurstEmoji = emoji);
+                    Future<void>.delayed(
+                      const Duration(milliseconds: 1200),
+                      () {
+                        if (mounted && lastBurstEmoji == emoji) {
+                          setState(() => lastBurstEmoji = null);
+                        }
+                      },
+                    );
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
     );
-    if (!mounted ||
-        reaction == null ||
-        ref.read(roomSessionProvider).room?.id != widget.id) {
-      return;
-    }
-    final emoji = roomReactionEmojis[reaction];
-    if (emoji == null) return;
-    unawaited(HapticFeedback.selectionClick());
-    setState(
-      () => _reactions = [
-        ..._reactions.reversed.take(11).toList().reversed,
-        RoomReactionBurst(_nextReactionId++, 'demo', reaction, emoji),
-      ],
-    );
-    _reactionExpiry?.cancel();
-    _reactionExpiry = Timer(const Duration(milliseconds: 2200), () {
-      if (mounted) setState(() => _reactions = const []);
-    });
   }
 
   Future<bool> _confirmDiscardDraftIfNeeded() async {
@@ -360,15 +362,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final hasActivity = activity != null;
     final showCommentsInline = hasActivity && !commentsVisible;
 
-    final stage = RoomReactionStage(
-      bursts: keyboard ? const [] : _reactions,
-      child: ParticipantStage(
-        room: room,
-        session: session,
-        compact: compactStage,
-      ),
-    );
-
     final stagePane = ListView(
       padding: const EdgeInsets.all(Space.md),
       children: [
@@ -378,7 +371,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             const SizedBox(height: Space.sm),
           ],
         ],
-        stage,
+        ParticipantStage(room: room, session: session, compact: compactStage),
         if (hasActivity)
           Card.filled(
             margin: const EdgeInsets.only(top: Space.sm),
@@ -720,7 +713,11 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           RoomTopicCue(topic),
                           const SizedBox(height: Space.sm),
                         ],
-                        stage,
+                        ParticipantStage(
+                          room: room,
+                          session: session,
+                          compact: compactStage,
+                        ),
                         if (hasActivity)
                           Card.filled(
                             margin: const EdgeInsets.only(top: Space.sm),
@@ -763,6 +760,14 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 mobileDock,
               ],
             ),
+            if (lastBurstEmoji case final emoji?)
+              Positioned(
+                right: Space.lg,
+                bottom: 88,
+                child: IgnorePointer(
+                  child: Text(emoji, style: const TextStyle(fontSize: 40)),
+                ),
+              ),
           ],
         ),
       ),

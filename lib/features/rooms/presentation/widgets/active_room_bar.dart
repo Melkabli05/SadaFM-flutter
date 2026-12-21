@@ -39,8 +39,7 @@ class ActiveRoomBar extends ConsumerWidget {
           tooltip: session.onStage
               ? (session.muted ? context.l.unmute : context.l.mute)
               : action,
-          active: session.onStage ? !session.muted : session.handRaised,
-          handCue: !session.onStage,
+          active: session.onStage && !session.muted,
           onPressed: session.onStage
               ? controller.toggleMic
               : controller.raiseHand,

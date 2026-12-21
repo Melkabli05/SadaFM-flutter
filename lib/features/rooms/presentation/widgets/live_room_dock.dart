@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 
 /// Single Ocean-toned capsule dock for mobile live voice rooms (< 768px):
 /// - Start: icon-only mic toggle (speakers) or Raise hand / Join stage (listeners)
@@ -118,43 +117,82 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
     if (widget.participationOverride case final control?) {
       startAction = control;
     } else if (widget.onStage) {
-      final micOn = !widget.muted;
-      startAction = SizedBox.square(
-        dimension: Space.xxxxl,
-        child: RoomParticipationButton(
+      final isLive = !widget.muted;
+      startAction = Semantics(
+        button: true,
+        toggled: isLive,
+        label: isLive ? context.l.mute : context.l.unmute,
+        child: IconButton(
           key: const ValueKey('room-dock-mic'),
-          label: micOn ? context.l.mute : context.l.unmute,
-          icon: micOn ? Icons.mic : Icons.mic_off_outlined,
-          toggled: micOn,
-          onAccentSurface: true,
+          tooltip: isLive ? context.l.mute : context.l.unmute,
           onPressed: () {
             HapticFeedback.selectionClick();
             widget.onToggleMic();
           },
+          icon: Icon(isLive ? Icons.mic : Icons.mic_off_outlined, size: 22),
+          style: IconButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            shape: const CircleBorder(),
+            backgroundColor: isLive
+                ? ocean.ink
+                : colors.surfaceContainerHighest,
+            foregroundColor: isLive
+                ? colors.onPrimary
+                : colors.onSurfaceVariant,
+          ),
         ),
       );
     } else {
-      final showLabel =
-          !veryNarrow &&
-          !widget.handOnly &&
-          !SadaLayout.stacksForLargeText(context);
-      startAction = SizedBox(
-        height: Space.xxxxl,
-        width: showLabel ? 116 : Space.xxxxl,
-        child: RoomParticipationButton(
+      final handLabel = widget.handRaised
+          ? context.l.cancelHand
+          : context.l.raiseHand;
+      final handIcon = widget.handRaised
+          ? Icons.back_hand
+          : Icons.back_hand_outlined;
+      if (veryNarrow || widget.handOnly) {
+        startAction = IconButton.filledTonal(
           key: const ValueKey('room-dock-hand'),
-          label: widget.handRaised ? context.l.cancelHand : context.l.raiseHand,
-          icon: widget.handRaised ? Icons.back_hand : Icons.back_hand_outlined,
-          toggled: widget.handRaised,
-          handCue: true,
-          showLabel: showLabel,
-          onAccentSurface: true,
+          tooltip: handLabel,
+          isSelected: widget.handRaised,
+          selectedIcon: Icon(handIcon, size: 22),
           onPressed: () {
             HapticFeedback.selectionClick();
             widget.onToggleHand();
           },
-        ),
-      );
+          icon: Icon(handIcon, size: 22),
+          style: IconButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            shape: const CircleBorder(),
+            backgroundColor: widget.handRaised
+                ? ocean.ink
+                : colors.surfaceContainerLowest,
+            foregroundColor: widget.handRaised
+                ? colors.onPrimary
+                : colors.onSurface,
+          ),
+        );
+      } else {
+        startAction = TextButton.icon(
+          key: const ValueKey('room-dock-hand'),
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            widget.onToggleHand();
+          },
+          icon: Icon(handIcon, size: 18),
+          label: Text(handLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+            shape: const StadiumBorder(),
+            backgroundColor: widget.handRaised
+                ? ocean.ink
+                : colors.surfaceContainerLowest,
+            foregroundColor: widget.handRaised
+                ? colors.onPrimary
+                : colors.onSurface,
+          ),
+        );
+      }
     }
 
     return Column(

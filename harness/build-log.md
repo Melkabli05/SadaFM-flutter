@@ -1207,9 +1207,3 @@ The compact index shows the active theme and app language, supports retry, and w
 
 - Keep Minimize as a quiet chevron, use group-add for inviting into a room, and reserve the outlined call-end action for leaving. Coral marks Invite as the only filled action. Labels appear when width and text scale leave room and are always retained for accessibility.
 - 17 focused room and header tests passed, including RTL and the adaptive Invite label. Captured phone and wider mocked signed-in states.
-
-## 2026-12-21 · State-driven live room motion
-
-- Confirmed mic and hand states use the shared morphing action with separate Ocean and Lavender cues. The stage and minimized player share a speaking outline that stops for muted, host-muted or reconnecting participants.
-- The reaction picker is shared with demo. Confirmed live events and offline demo reactions group briefly over the stage, not in the comment history. Reactions do not move the composer or scroll comments. Reduced Motion keeps the visual state without spatial motion.
-- 61 focused checks passed, plus a Flutter capture fixture with simulated audio and reactions. Source-boundary checks passed. No backend change or physical-device audio session.

@@ -237,29 +237,6 @@ void main() {
     expect(tester.getCenter(leave).dx, lessThan(tester.getCenter(primary).dx));
     expect(tester.takeException(), isNull);
   });
-  testWidgets('raised-hand color and shape wait for the room snapshot', (
-    tester,
-  ) async {
-    final sent = <String>[];
-    await tester.pumpWidget(_dock(_room(), onAction: sent.add));
-    final primary = find.byKey(const ValueKey('room-participation'));
-    final surface = find.byKey(const ValueKey('room-primary-shape'));
-    final original = tester.getRect(primary);
-    final before = tester.widget<Material>(surface).color;
-
-    await tester.tap(primary);
-    await tester.pumpAndSettle();
-    expect(sent, ['hand']);
-    expect(tester.widget<Material>(surface).color, before);
-    await tester.pumpWidget(_dock(_room(raised: true)));
-    expect(tester.widget<Material>(surface).shape, SadaShapes.large);
-    expect(
-      tester.widget<Material>(surface).color,
-      Theme.of(tester.element(surface)).colorScheme.tertiary,
-    );
-    expect(tester.getRect(primary), original);
-  });
-
   testWidgets('shape follows confirmed mute state without moving the target', (
     tester,
   ) async {

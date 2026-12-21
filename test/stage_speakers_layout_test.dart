@@ -67,9 +67,6 @@ JoinedRoom _room({int extraSpeakers = 0}) => JoinedRoom.fromJson({
 class _SpeakingVoice extends LiveVoice {
   _SpeakingVoice(super.api);
 
-  @override
-  bool get connected => true;
-
   bool speaking = true;
   bool muted = false;
 

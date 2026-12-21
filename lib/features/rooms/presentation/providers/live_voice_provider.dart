@@ -12,7 +12,6 @@ import 'package:sadafm_mobile/features/auth/presentation/providers/session_provi
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
-import 'package:sadafm_mobile/features/rooms/models/room_reaction.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 
 final liveVoiceProvider = Provider.autoDispose((ref) {
@@ -89,6 +88,25 @@ class LiveKitAudioOutputPreference implements AudioOutputPreference {
 typedef CompletedRoomSummary = ({String title, Duration elapsed});
 
 enum MicrophoneFailure { permissionDenied, unavailable }
+
+const _roomReactionEmojis = <String, String>{
+  'THUMBS_UP': '👍',
+  'HEART': '❤️',
+  'LAUGH': '😂',
+  'CLAP': '👏',
+  'FIRE': '🔥',
+  'PARTY': '🎉',
+  'SMILE': '😊',
+  'SPARKLES': '✨',
+  'WOW': '😮',
+  'THANKS': '🙏',
+};
+
+class RoomReactionBurst {
+  const RoomReactionBurst(this.id, this.userId, this.reaction, this.emoji);
+  final int id;
+  final String userId, reaction, emoji;
+}
 
 class MicroMicInvite {
   const MicroMicInvite({
@@ -602,7 +620,7 @@ class LiveVoice extends ChangeNotifier {
       final userId = item['userId'];
       final reaction = item['reaction'];
       if (userId is! String || reaction is! String) continue;
-      final emoji = roomReactionEmojis[reaction];
+      final emoji = _roomReactionEmojis[reaction];
       if (emoji == null) continue;
       newBursts.add(
         RoomReactionBurst(_nextReactionId++, userId, reaction, emoji),
@@ -706,7 +724,7 @@ class LiveVoice extends ChangeNotifier {
   }
 
   Future<bool> sendReaction(String reaction) {
-    if (!roomReactionEmojis.containsKey(reaction)) return Future.value(false);
+    if (!_roomReactionEmojis.containsKey(reaction)) return Future.value(false);
     return perform((id) => api.reactToRoom(id, reaction));
   }
 

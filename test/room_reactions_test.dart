@@ -7,7 +7,6 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
-import 'package:sadafm_mobile/features/rooms/models/room_reaction.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
@@ -55,18 +54,15 @@ void main() {
   testWidgets('reaction picker submits the selected service reaction', (
     tester,
   ) async {
-    final voice =
-        _PickerVoice(
-            RoomApi(
-              ApiClient(
-                origin: Uri.https('rooms.test'),
-                client: MockClient((_) async => http.Response('', 204)),
-                accessToken: () async => 'test-token',
-              ),
-            ),
-          )
-          ..fresh = true
-          ..roomId = 'room-1';
+    final voice = _PickerVoice(
+      RoomApi(
+        ApiClient(
+          origin: Uri.https('rooms.test'),
+          client: MockClient((_) async => http.Response('', 204)),
+          accessToken: () async => 'test-token',
+        ),
+      ),
+    )..fresh = true;
     addTearDown(voice.dispose);
     await tester.pumpWidget(
       MaterialApp(
@@ -86,57 +82,4 @@ void main() {
 
     expect(voice.sent, ['CLAP']);
   });
-  testWidgets(
-    'stage reactions combine counts without shifting the conversation',
-    (tester) async {
-      const stage = SizedBox(
-        height: 160,
-        width: 310,
-        key: ValueKey('stage-fixture'),
-      );
-      Widget scene(List<RoomReactionBurst> bursts) => MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
-          child: child!,
-        ),
-        home: Scaffold(
-          body: Column(
-            children: [
-              RoomReactionStage(bursts: bursts, child: stage),
-              const Text('Comment in view'),
-            ],
-          ),
-        ),
-      );
-      await tester.pumpWidget(scene(const []));
-      final comment = find.text('Comment in view');
-      final initial = tester.getRect(comment);
-      await tester.pumpWidget(
-        scene(const [
-          RoomReactionBurst(1, 'a', 'HEART', '❤️'),
-          RoomReactionBurst(2, 'a', 'FIRE', '🔥'),
-          RoomReactionBurst(3, 'b', 'FIRE', '🔥'),
-          RoomReactionBurst(4, 'c', 'THUMBS_UP', '👍'),
-          RoomReactionBurst(5, 'a', 'CLAP', '👏'),
-        ]),
-      );
-      expect(find.text('🔥 2'), findsOneWidget);
-      expect(find.text('👏'), findsOneWidget);
-      expect(find.text('❤️'), findsNothing);
-      expect(tester.getRect(comment), initial);
-      expect(
-        tester
-            .widget<TweenAnimationBuilder<double>>(
-              find.byKey(const ValueKey('stage-reaction-3')),
-            )
-            .duration,
-        Duration.zero,
-      );
-      await tester.pumpWidget(scene(const []));
-      expect(find.text('🔥 2'), findsNothing);
-      expect(tester.getRect(comment), initial);
-    },
-  );
 }
