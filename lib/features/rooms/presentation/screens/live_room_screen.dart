@@ -306,6 +306,18 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           imageOrigin: Uri.parse(ref.read(configurationProvider).userOrigin),
         ),
       ),
+      if (joined.audienceCount > 0)
+        (
+          label: context.l.viewAllListeners,
+          icon: Icons.headphones_outlined,
+          onPressed: () => showRoomAudienceRoster(
+            context: context,
+            voice: voice,
+            room: joined,
+            currentUserId: myId,
+            imageOrigin: Uri.parse(ref.read(configurationProvider).userOrigin),
+          ),
+        ),
       if (keyboardOpen && MediaQuery.sizeOf(context).width < 484)
         (
           label: context.l.roomHideKeyboard,

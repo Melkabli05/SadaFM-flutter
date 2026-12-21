@@ -364,6 +364,7 @@ class _CompactStageSummary extends StatelessWidget {
           : null;
       final presence = context.l.roomStagePresence(
         room.speakers.length,
+        room.maxStageSeats,
         room.audienceCount,
       );
 

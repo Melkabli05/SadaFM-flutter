@@ -113,7 +113,13 @@ class _AudiencePreview extends StatelessWidget {
       key: const ValueKey('room-audience-preview'),
       count: room.audienceCount,
       avatarCount: members.length,
-      onViewAll: () => _showAudience(context),
+      onViewAll: () => showRoomAudienceRoster(
+        context: context,
+        voice: voice,
+        room: room,
+        currentUserId: currentUserId,
+        imageOrigin: imageOrigin,
+      ),
       avatarBuilder: (context, index) {
         final member = members[index];
         return RoomAudienceAvatar(
@@ -134,17 +140,22 @@ class _AudiencePreview extends StatelessWidget {
       },
     );
   }
-
-  Future<void> _showAudience(BuildContext context) =>
-      showRoomSessionSheet<void>(
-        context: context,
-        voice: voice,
-        isScrollControlled: true,
-        builder: (_) => RoomAudienceSheet(
-          voice: voice,
-          room: room,
-          currentUserId: currentUserId,
-          imageOrigin: imageOrigin,
-        ),
-      );
 }
+
+Future<void> showRoomAudienceRoster({
+  required BuildContext context,
+  required LiveVoice voice,
+  required JoinedRoom room,
+  required String currentUserId,
+  required Uri? imageOrigin,
+}) => showRoomSessionSheet<void>(
+  context: context,
+  voice: voice,
+  isScrollControlled: true,
+  builder: (_) => RoomAudienceSheet(
+    voice: voice,
+    room: voice.joined ?? room,
+    currentUserId: currentUserId,
+    imageOrigin: imageOrigin,
+  ),
+);

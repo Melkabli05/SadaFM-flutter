@@ -231,7 +231,7 @@
   "roomSeeAllSpeakers": "Voir tous les intervenants",
   "roomShowFewerSpeakers": "Afficher moins d’intervenants",
   "roomShowFullStage": "Afficher toute la scène",
-  "roomStagePresence": "{speakers, plural, =0{Aucun intervenant} =1{1 intervenant} other{{speakers} intervenants}} · {listeners, plural, =0{Personne à l’écoute} =1{1 personne à l’écoute} other{{listeners} à l’écoute}}",
+  "roomStagePresence": "{speakers}/{capacity} sur scène · {listeners, plural, =0{Personne à l’écoute} =1{1 personne à l’écoute} other{{listeners} à l’écoute}}",
   "pinnedChatTopic": "Sujet épinglé",
   "setChatTopic": "Définir un sujet",
   "editChatTopic": "Modifier le sujet",

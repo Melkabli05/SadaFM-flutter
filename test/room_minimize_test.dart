@@ -154,6 +154,121 @@ Widget _roomApp({
 );
 
 void main() {
+  for (final capacity in [8, 10, 12]) {
+    testWidgets(
+      'full $capacity-seat room stays usable on a 320x568 phone with keyboard',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 568);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final api = ApiClient(
+          origin: Uri.https('rooms.test'),
+          client: MockClient(
+            (_) async => http.Response(jsonEncode(_roomJson()), 200),
+          ),
+          accessToken: () async => 'token',
+        );
+        addTearDown(api.client.close);
+        final data = _joinedRoomJson(
+          comments: [_commentJson(1), _commentJson(2)],
+          activity: {
+            'id': 'quiz',
+            'type': 'QUIZ_ROUND',
+            'prompt': 'Which expression starts a conversation?',
+            'options': ['Break the ice', 'Hit the road', 'Under the weather'],
+          },
+        );
+        final room = data['room'] as Map<String, dynamic>;
+        room['maxStageSeats'] = capacity;
+        room['participantCount'] = capacity + 1;
+        final snapshot = data['snapshot'] as Map<String, dynamic>;
+        snapshot['audienceCount'] = 1;
+        snapshot['audience'] = {
+          'audiencePreview': [
+            {'userId': 'listener-a', 'displayName': 'Listener A'},
+          ],
+          'hasMoreAudience': false,
+          'nextCursor': null,
+        };
+        snapshot['speakers'] = [
+          {'userId': 'host', 'displayName': 'Host'},
+          for (var index = 2; index <= capacity; index++)
+            {'userId': 'speaker-$index', 'displayName': 'Speaker $index'},
+        ];
+        final voice = _ConnectedVoice(RoomApi(api))
+          ..roomId = 'room'
+          ..fresh = true
+          ..joined = JoinedRoom.fromJson(data);
+        addTearDown(voice.dispose);
+
+        await tester.pumpWidget(_roomApp(api: api, voice: voice));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final composer = find.descendant(
+          of: find.byType(RoomCommentComposer),
+          matching: find.byType(TextField),
+        );
+        final controller = tester.widget<TextField>(composer).controller;
+        await tester.enterText(composer, 'Keep my draft');
+        tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(composer).bottom, lessThanOrEqualTo(308));
+        expect(
+          find.byKey(const ValueKey('room-participation')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('room-toolbar-more')));
+        await tester.pumpAndSettle();
+        final roster = find.text('See all speakers');
+        await tester.ensureVisible(roster);
+        await tester.tap(roster);
+        await tester.pumpAndSettle();
+        final fullStage = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is StageSpeakers && widget.allSpeakers,
+          ),
+        );
+        expect(fullStage, findsOneWidget);
+        expect(
+          find.descendant(
+            of: fullStage,
+            matching: find.byKey(ValueKey('room-speaker-speaker-$capacity')),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: fullStage,
+            matching: find.text('On stage · $capacity/$capacity'),
+          ),
+          findsOneWidget,
+        );
+        Navigator.of(tester.element(find.byType(LiveRoomScreen))).pop();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('room-toolbar-more')));
+        await tester.pumpAndSettle();
+        final audienceAction = find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text('View all listeners'),
+        );
+        await tester.ensureVisible(audienceAction);
+        await tester.tap(audienceAction);
+        await tester.pumpAndSettle();
+        expect(find.text('Listener A'), findsOneWidget);
+        Navigator.of(tester.element(find.byType(LiveRoomScreen))).pop();
+        tester.view.viewInsets = FakeViewPadding.zero;
+        await tester.pumpAndSettle();
+        expect(tester.widget<TextField>(composer).controller, same(controller));
+        expect(voice.draft, 'Keep my draft');
+        expect(voice.connected, isTrue);
+        expect(voice.roomId, 'room');
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   testWidgets('a live reaction does not resize the comments or dock', (
     tester,
   ) async {

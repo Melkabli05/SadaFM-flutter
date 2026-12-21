@@ -231,7 +231,7 @@
   "roomSeeAllSpeakers": "عرض كل المتحدثين",
   "roomShowFewerSpeakers": "عرض عدد أقل من المتحدثين",
   "roomShowFullStage": "عرض المنصة كاملة",
-  "roomStagePresence": "{speakers, plural, =0{لا يوجد متحدثون} =1{متحدث واحد} =2{متحدثان} few{{speakers} متحدثين} many{{speakers} متحدثًا} other{{speakers} متحدث}} · {listeners, plural, =0{لا يوجد مستمعون} =1{مستمع واحد} =2{مستمعان} few{{listeners} مستمعين} many{{listeners} مستمعًا} other{{listeners} مستمع}}",
+  "roomStagePresence": "{speakers}/{capacity} على المنصة · {listeners, plural, =0{لا يوجد مستمعون} =1{مستمع واحد} =2{مستمعان} few{{listeners} مستمعين} many{{listeners} مستمعًا} other{{listeners} مستمع}}",
   "pinnedChatTopic": "موضوع المحادثة المثبت",
   "setChatTopic": "تحديد موضوع",
   "editChatTopic": "تعديل الموضوع",

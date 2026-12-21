@@ -416,9 +416,10 @@ up to four, and enlarged text uses one or two. For 8, 10 and 12 occupied seats,
 preview at most two rows and show the number remaining; a hidden active
 speaker is identified beside the overflow action without reordering seats.
 The complete scrollable roster opens immediately, including from More when
-the keyboard or a short viewport hides the stage. On short
-viewports feature an actual active speaker, with a stable fallback and access
-to the stage roster. Show occupied/capacity counts, compact host/moderator
+the keyboard or a short viewport hides the stage. The same dock exposes the
+paginated listener roster whenever listeners are present; compact presence
+retains occupied/capacity and listener counts. On short viewports feature an
+actual active speaker, with a stable fallback and access to the stage roster. Show occupied/capacity counts, compact host/moderator
 identity cues and a distinct microphone-state icon; confirmed host mute takes
 precedence over audio activity. Coral timer badges reflect the existing
 server-clock-adjusted Micro-Mic seat deadline; countdowns are readable on
