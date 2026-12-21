@@ -70,7 +70,8 @@ bool roomHeaderFitsWithKeyboard(BuildContext context) {
   final inset = MediaQuery.viewInsetsOf(context).bottom;
   return inset == 0 ||
       MediaQuery.sizeOf(context).height - inset >=
-          RoomHeaderTitle.toolbarHeight(context) + 260;
+          RoomHeaderTitle.toolbarHeight(context) +
+              (SadaLayout.stacksForLargeText(context) ? 260 : 184);
 }
 
 bool roomHeaderShowsStandings(BuildContext context) =>
@@ -191,7 +192,7 @@ class RoomHeaderTitle extends StatelessWidget {
 
   static double toolbarHeight(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    return (scaler.scale(24) * 1.12 + scaler.scale(12) * 1.4 + Space.md)
+    return (scaler.scale(20) * 1.12 + scaler.scale(12) * 1.4 + Space.sm)
         .clamp(56.0, double.infinity)
         .toDouble();
   }
@@ -212,7 +213,8 @@ class RoomHeaderTitle extends StatelessWidget {
           title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: context.text.headlineSmall?.copyWith(
+          style: context.text.titleLarge?.copyWith(
+            fontSize: 20,
             color: context.colors.onSurface,
             fontWeight: FontWeight.w700,
             height: 1.12,

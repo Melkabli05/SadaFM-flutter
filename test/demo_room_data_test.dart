@@ -63,7 +63,10 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('room-listener-count')),
-        matching: find.text('15'),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is Text && widget.semanticsLabel?.endsWith(': 15') == true,
+        ),
       ),
       findsOneWidget,
     );
@@ -75,6 +78,22 @@ void main() {
       'What do you say to break the ice in a new room?',
     );
     final feed = find.byKey(const ValueKey('preview-room-comments-scroll'));
+    final stage = find.byKey(const ValueKey('room-listener-count'));
+    final stagePosition = tester.getTopLeft(stage);
+    final compactComment = find.textContaining(
+      'Nora\u2069: What do you say',
+      findRichText: true,
+    );
+    expect(compactComment.hitTestable(), findsOneWidget);
+    final composer = find.byType(TextField).last;
+    final dock = find.byKey(const ValueKey('live-room-dock'));
+    expect(tester.getSize(dock).height, lessThanOrEqualTo(56));
+    expect(tester.getRect(composer).height, greaterThanOrEqualTo(48));
+    await tester.drag(feed, const Offset(0, -105));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(stage), stagePosition);
+    await tester.drag(feed, const Offset(0, 320));
+    await tester.pumpAndSettle();
     final scrollable = find
         .descendant(of: feed, matching: find.byType(Scrollable))
         .first;

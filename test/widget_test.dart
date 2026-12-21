@@ -319,21 +319,26 @@ void main() {
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('room-listener-count')),
-          matching: find.text('15'),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Text &&
+                widget.semanticsLabel?.endsWith(': 15') == true,
+          ),
         ),
         findsOneWidget,
       );
       expect(find.text('Listening · 15'), findsNothing);
-      final speakers = find.byKey(const ValueKey('preview-toggle-speakers'));
-      expect(speakers, findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('preview-toggle-speakers')),
+        findsNothing,
+      );
+      expect(find.text('On stage · 8/8'), findsOneWidget);
+      expect(find.text('Lina').hitTestable(), findsOneWidget);
       await tester.tap(find.byTooltip('View all listeners'));
       await tester.pumpAndSettle();
       expect(find.text('Negan'), findsWidgets);
       await tester.tapAt(const Offset(8, 44));
       await tester.pumpAndSettle();
-      await tester.tap(speakers);
-      await tester.pumpAndSettle();
-      expect(find.text('Show fewer speakers'), findsOneWidget);
 
       final leave = find.byKey(const ValueKey('room-leave-dock-button'));
       await tester.tap(leave);
@@ -384,7 +389,7 @@ void main() {
     await tester.enterText(input, 'Hello from the preview');
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     await tester.pumpAndSettle();
-    expect(find.textContaining('On stage ·'), findsNothing);
+    expect(find.text('On stage · 8/8'), findsOneWidget);
     expect(find.byKey(const ValueKey('live-room-dock')), findsOneWidget);
     expect(find.byTooltip('Mute'), findsOneWidget);
     expect(find.byTooltip('Leave room'), findsOneWidget);
@@ -392,7 +397,10 @@ void main() {
     expect(tester.getRect(send).bottom, lessThanOrEqualTo(340));
     await tester.tap(send);
     await tester.pumpAndSettle();
-    expect(find.text('Hello from the preview'), findsOneWidget);
+    expect(
+      find.textContaining('Hello from the preview', findRichText: true),
+      findsOneWidget,
+    );
     expect(tester.widget<TextField>(input).controller?.text, '');
 
     await tester.enterText(input, 'Keep my draft');

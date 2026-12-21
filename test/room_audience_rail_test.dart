@@ -40,10 +40,9 @@ void main() {
       final count = find.byKey(const ValueKey('room-listener-count'));
       expect(find.text('Listening · 20'), findsNothing);
       expect(
-        find.descendant(of: count, matching: find.text('20')),
+        find.descendant(of: count, matching: find.text('+15')),
         findsOneWidget,
       );
-      expect(find.text('+5'), findsNothing);
       expect(find.byIcon(Icons.headphones_outlined), findsOneWidget);
       final first = find.byKey(const ValueKey('listener-0'));
       expect(
@@ -101,7 +100,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final rail = find.byKey(const ValueKey('room-listener-avatars'));
-    expect(tester.getSize(rail).height, 64);
+    expect(tester.getSize(rail).height, 62);
     await tester.drag(rail, const Offset(130, 0));
     await tester.pumpAndSettle();
     expect(

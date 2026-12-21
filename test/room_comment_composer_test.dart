@@ -121,8 +121,9 @@ void main() {
     position.jumpTo(position.maxScrollExtent);
     await tester.pumpAndSettle();
     final olderOffset = position.pixels;
-    final oldest = find.text(
+    final oldest = find.textContaining(
       'Conversation message 0 with enough detail to scroll.',
+      findRichText: true,
     );
     final readingPosition = tester.getTopLeft(oldest);
 
@@ -146,7 +147,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('room-new-comments')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('room-new-comments')), findsNothing);
-    expect(find.text('A new message arrived.'), findsOneWidget);
+    expect(
+      find.textContaining('A new message arrived.', findRichText: true),
+      findsOneWidget,
+    );
     expect(position.pixels, position.minScrollExtent);
   });
 

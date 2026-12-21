@@ -46,6 +46,7 @@ class DemoRoomCommentTile extends StatelessWidget {
     final local = myReaction;
     final localEmoji = local == null ? null : roomCommentReactions[local];
     if (localEmoji != null) counts[localEmoji] = (counts[localEmoji] ?? 0) + 1;
+    final inlineAuthor = comment.gif == null && comment.corrected == null;
     return RoomCommentGesture(
       key: jumpAnchor,
       jumpHighlighted: jumpHighlighted,
@@ -53,10 +54,10 @@ class DemoRoomCommentTile extends StatelessWidget {
       onReplySelected: onReply,
       onOpenActions: () => onActions(context),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.sm),
+        padding: const EdgeInsets.symmetric(vertical: Space.xxs),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: Space.sm,
+          spacing: Space.xs,
           children: [
             PersonAvatar(_author, radius: 16, imageUrl: demoAvatarFor(_author)),
             Expanded(
@@ -64,14 +65,15 @@ class DemoRoomCommentTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: Space.xxs,
                 children: [
-                  ExcludeSemantics(
-                    child: Text(
-                      _author,
-                      style: context.text.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
+                  if (!inlineAuthor)
+                    ExcludeSemantics(
+                      child: Text(
+                        _author,
+                        style: context.text.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
                   if (original case final source?)
                     RoomCommentQuoteButton(
                       onPressed: onOpenOriginal,
@@ -113,6 +115,7 @@ class DemoRoomCommentTile extends StatelessWidget {
                       child: ExcludeSemantics(
                         child: RoomMentionText(
                           text: comment.text,
+                          authorLabel: inlineAuthor ? _author : null,
                           mentions: comment.mentions,
                         ),
                       ),

@@ -65,15 +65,12 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final stageBudget = wide
           ? bounds.maxHeight
           : bounds.maxHeight - reserveForComments - (allowStrip ? 64 : 0);
-      final gridBudget = room.speakers.length <= 4 ? 205.0 : 315.0;
+      final gridBudget = room.speakers.length <= 4 ? 165.0 : 260.0;
       final gridFits =
-          !widget.keyboardOpen &&
           !SadaLayout.stacksForLargeText(context) &&
-          stageBudget >= gridBudget;
+          stageBudget >= gridBudget + (widget.keyboardOpen ? 60 : 0);
       final canShowGrid = gridFits && !activityFocus && !commentsFocus;
-      final compactStage =
-          !canShowGrid ||
-          (_compactConversationStage ?? (!wide && bounds.maxHeight < 460));
+      final compactStage = !canShowGrid || (_compactConversationStage ?? false);
       final presenceHeight = textSize * 3 + 42;
       final showPresence = stageBudget >= presenceHeight;
       final showStageTools =

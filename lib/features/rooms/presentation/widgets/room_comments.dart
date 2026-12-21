@@ -397,9 +397,9 @@ class _RoomCommentsState extends State<RoomComments> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
             padding: const EdgeInsetsDirectional.fromSTEB(
               Space.xs,
-              Space.sm,
               Space.xs,
-              Space.lg,
+              Space.xs,
+              Space.sm,
             ),
             itemCount: messages.length,
             findChildIndexCallback: (key) {
@@ -599,6 +599,13 @@ class _CommentItem extends StatelessWidget {
       'GIF' => context.l.gif,
       _ => message.content,
     };
+    final inlineAuthor =
+        showAuthor &&
+        !correction &&
+        message.type == 'TEXT' &&
+        MediaQuery.sizeOf(context).width < 600 &&
+        !message.pinned &&
+        authorRole == null;
     return RoomCommentGesture(
       key: jumpAnchor,
       jumpHighlighted: jumpHighlighted,
@@ -607,13 +614,13 @@ class _CommentItem extends StatelessWidget {
       onReplySelected: onReplySelected,
       selected: selected,
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(bottom: Space.sm),
+        padding: const EdgeInsetsDirectional.only(bottom: Space.xxs),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
               width: 48,
-              height: 48,
+              height: showAuthor ? 48 : 0,
               child: showAuthor
                   ? Material(
                       color: Colors.transparent,
@@ -633,12 +640,12 @@ class _CommentItem extends StatelessWidget {
                     )
                   : null,
             ),
-            const SizedBox(width: Space.sm),
+            const SizedBox(width: Space.xs),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (showAuthor)
+                  if (showAuthor && !inlineAuthor)
                     Row(
                       children: [
                         Flexible(
@@ -715,6 +722,7 @@ class _CommentItem extends StatelessWidget {
                       child: ExcludeSemantics(
                         child: RoomMentionText(
                           text: message.content,
+                          authorLabel: inlineAuthor ? author : null,
                           mentions: message.mentions,
                           viewerId: viewerId,
                         ),

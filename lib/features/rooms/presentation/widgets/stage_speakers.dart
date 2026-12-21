@@ -78,15 +78,16 @@ class _StageSpeakersState extends State<StageSpeakers> {
       );
       const spacing = Space.xs;
       final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+      final phone = constraints.maxWidth < 440;
       final avatarRadius = speakers.length == 1
-          ? 38.0
-          : (width * .32).clamp(24.0, 30.0).toDouble();
+          ? (phone ? 28.0 : 38.0)
+          : (width * .33).clamp(20.0, phone ? 23.0 : 30.0);
       final previewLimit = columns * 2;
 
       Widget tiles(Iterable<RoomSpeaker> visible) => Wrap(
         alignment: WrapAlignment.center,
         spacing: spacing,
-        runSpacing: Space.md,
+        runSpacing: Space.xs,
         children: [
           for (final speaker in visible)
             SizedBox(
@@ -424,15 +425,45 @@ class _StageParticipant extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      RoomSpeakingRing(
-                        key: ValueKey('room-speaking-ring-${speaker.id}'),
-                        speaking: speaking,
-                        child: PersonAvatar(
-                          name,
-                          radius: avatarRadius,
-                          imageUrl: speaker.avatarUrl,
-                          imageOrigin: imageOrigin,
-                        ),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          RoomSpeakingRing(
+                            key: ValueKey('room-speaking-ring-${speaker.id}'),
+                            speaking: speaking,
+                            child: PersonAvatar(
+                              name,
+                              radius: avatarRadius,
+                              imageUrl: speaker.avatarUrl,
+                              imageOrigin: imageOrigin,
+                            ),
+                          ),
+                          if (speaking || microphoneMuted == true)
+                            PositionedDirectional(
+                              end: -2,
+                              bottom: -2,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: context.colors.surfaceContainerHigh,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(Space.xxs),
+                                  child: Icon(
+                                    speaking
+                                        ? Icons.graphic_eq
+                                        : Icons.mic_off_outlined,
+                                    size: 12,
+                                    color: speaking
+                                        ? SadaAccent.positive
+                                              .colors(context.colors)
+                                              .ink
+                                        : context.colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: Space.xs),
                       Text(
@@ -445,39 +476,14 @@ class _StageParticipant extends StatelessWidget {
                         style: context.text.labelLarge,
                       ),
                       if (hasTurn) const _StageTurnMark(),
-                      if (role != null || status != null)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (role != null)
-                              Flexible(
-                                child: Text(
-                                  role,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: context.text.labelSmall?.copyWith(
-                                    color: context.colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            if (role != null && status != null)
-                              const SizedBox(width: Space.xs),
-                            if (status != null)
-                              Icon(
-                                speaking
-                                    ? Icons.graphic_eq
-                                    : microphoneMuted == true
-                                    ? Icons.mic_off_outlined
-                                    : Icons.mic_none_outlined,
-                                size: 16,
-                                color: speaking
-                                    ? SadaAccent.positive
-                                          .colors(context.colors)
-                                          .ink
-                                    : context.colors.onSurfaceVariant,
-                              ),
-                          ],
+                      if (role != null)
+                        Text(
+                          role,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelSmall?.copyWith(
+                            color: context.colors.onSurfaceVariant,
+                          ),
                         ),
                     ],
                   ),

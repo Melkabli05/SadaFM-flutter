@@ -197,7 +197,9 @@ void main() {
     );
 
     await show('host');
-    await tester.longPress(find.text('I am agree with you.'));
+    await tester.longPress(
+      find.textContaining('I am agree with you.', findRichText: true),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Suggest a correction'));
     await tester.pumpAndSettle();
@@ -433,13 +435,17 @@ void main() {
       ),
     );
 
-    await tester.longPress(find.text('Good morning'));
+    await tester.longPress(
+      find.textContaining('Good morning', findRichText: true),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Pin comment'));
     await tester.pumpAndSettle();
     expect(voice.joined!.messages.single.pinned, isTrue);
 
-    await tester.longPress(find.text('Good morning'));
+    await tester.longPress(
+      find.textContaining('Good morning', findRichText: true),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mute in chat'));
     await tester.pumpAndSettle();
@@ -456,7 +462,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(voice.joined!.mutedCommenters, isEmpty);
 
-    await tester.longPress(find.text('Good morning'));
+    await tester.longPress(
+      find.textContaining('Good morning', findRichText: true),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete comment'));
     await tester.pumpAndSettle();
@@ -490,7 +498,9 @@ void main() {
     expect(voice.joined!.chatTopic, 'Practice the past tense');
     expect(find.text('Practice the past tense'), findsOneWidget);
 
-    await tester.longPress(find.text('Good morning'));
+    await tester.longPress(
+      find.textContaining('Good morning', findRichText: true),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete comment'));
     await tester.pumpAndSettle();
@@ -566,7 +576,9 @@ void main() {
 
     expect(find.byTooltip('Comment actions'), findsOneWidget);
     expect(find.byTooltip('Set topic'), findsNothing);
-    await tester.longPress(find.text('Good morning'));
+    await tester.longPress(
+      find.textContaining('Good morning', findRichText: true),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Delete comment'), findsNothing);
     expect(find.text('Copy'), findsOneWidget);
@@ -669,7 +681,10 @@ void main() {
       expect(find.byType(BottomSheet), findsNothing);
       expect(
         find
-            .descendant(of: highlighted, matching: find.text('Old context'))
+            .descendant(
+              of: highlighted,
+              matching: find.textContaining('Old context', findRichText: true),
+            )
             .hitTestable(),
         findsOneWidget,
       );
@@ -699,6 +714,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining(imageUrl), findsNothing);
+      await tester.ensureVisible(quote);
+      await tester.pumpAndSettle();
       await tester.tap(quote);
       await tester.pumpAndSettle();
       expect(highlighted.hitTestable(), findsOneWidget);
@@ -767,7 +784,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final comment = find.text('Good morning');
+      final comment = find.textContaining('Good morning', findRichText: true);
       final center = tester.getCenter(comment);
       final positiveDirection = direction == TextDirection.ltr ? 1.0 : -1.0;
       await tester.dragFrom(center, Offset(positiveDirection * 30, 0));
@@ -886,7 +903,7 @@ void main() {
     expect(find.text('Copy'), findsOneWidget);
     Navigator.of(tester.element(find.byType(Scaffold))).pop();
     await tester.pumpAndSettle();
-    final author = find.byKey(const ValueKey('comment-author-name-comment'));
+    final author = find.byKey(const ValueKey('comment-author-avatar-comment'));
     await tester.ensureVisible(author);
     await tester.tap(author);
     await tester.pumpAndSettle();

@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -21,76 +22,84 @@ class RoomAudienceRail extends StatelessWidget {
     final ocean = SadaAccent.ocean.colors(context.colors);
     final scale = MediaQuery.textScalerOf(context);
     final itemWidth = scale.scale(48).clamp(48.0, 78.0);
-    final itemHeight = 36 + scale.scale(14);
-    return Row(
-      children: [
-        ExcludeSemantics(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(
-              start: Space.xs,
-              end: Space.xs,
-            ),
-            child: Icon(Icons.headphones_outlined, size: 19, color: ocean.ink),
-          ),
-        ),
-        Expanded(
-          child: avatarCount == 0
-              ? const SizedBox.shrink()
-              : SizedBox(
-                  height: itemHeight,
-                  child: LayoutBuilder(
-                    builder: (context, bounds) {
-                      final visible = (bounds.maxWidth / itemWidth)
-                          .floor()
-                          .clamp(0, avatarCount);
-                      return Row(
-                        key: const ValueKey('room-listener-avatars'),
-                        children: [
-                          for (var index = 0; index < visible; index++)
-                            SizedBox(
-                              width: itemWidth,
-                              child: avatarBuilder(context, index),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ),
-        ),
-        const SizedBox(width: Space.xs),
-        Tooltip(
-          message: context.l.viewAllListeners,
-          child: TextButton(
-            key: const ValueKey('room-listener-count'),
-            onPressed: onViewAll,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(Space.xxxxl, Space.xxxxl),
-              padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-              shape: SadaShapes.pill,
-            ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.pill)),
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: ocean.container,
-                shape: SadaShapes.pill,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.sm,
-                  vertical: Space.xxs,
-                ),
-                child: Text(
-                  '$count',
-                  semanticsLabel: '${context.l.listeners}: $count',
-                  style: context.text.labelLarge?.copyWith(
-                    color: ocean.onContainer,
-                    fontWeight: FontWeight.w700,
-                  ),
+    final itemHeight = 34 + scale.scale(14);
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        const leading = 24.0;
+        final countWidth = scale.scale(56).clamp(56.0, 84.0);
+        final visible = ((bounds.maxWidth - leading - countWidth) / itemWidth)
+            .floor()
+            .clamp(0, avatarCount);
+        final hidden = count - visible;
+        return Row(
+          children: [
+            SizedBox(
+              width: leading,
+              child: ExcludeSemantics(
+                child: Icon(
+                  Icons.headphones_outlined,
+                  size: 18,
+                  color: ocean.ink,
                 ),
               ),
             ),
-          ),
-        ),
-      ],
+            Expanded(
+              child: SizedBox(
+                height: itemHeight,
+                child: Row(
+                  key: const ValueKey('room-listener-avatars'),
+                  children: [
+                    for (var index = 0; index < visible; index++)
+                      SizedBox(
+                        width: itemWidth,
+                        child: avatarBuilder(context, index),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(
+              width: countWidth,
+              child: Tooltip(
+                message: context.l.viewAllListeners,
+                child: TextButton(
+                  key: const ValueKey('room-listener-count'),
+                  onPressed: onViewAll,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(Space.xxxxl, Space.xxxxl),
+                    padding: EdgeInsets.zero,
+                  ).copyWith(shape: SadaShapes.press(context)),
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                      color: ocean.container,
+                      shape: SadaShapes.pill,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Space.xs,
+                        vertical: Space.xxs,
+                      ),
+                      child: Text(
+                        hidden > 0 && visible > 0
+                            ? '+${NumberFormat.compact(locale: context.l.localeName).format(hidden)}'
+                            : NumberFormat.compact(locale: context.l.localeName)
+                                  .format(count),
+                        semanticsLabel: '${context.l.listeners}: $count',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.labelLarge?.copyWith(
+                          color: ocean.onContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -119,7 +128,7 @@ class RoomAudienceAvatar extends StatelessWidget {
         ExcludeSemantics(
           child: PersonAvatar(
             name,
-            radius: 16,
+            radius: 15,
             imageUrl: imageUrl,
             imageOrigin: imageOrigin,
           ),

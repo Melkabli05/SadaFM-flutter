@@ -124,8 +124,10 @@ void main() {
       _dock(_room(), withComposer: true, onAction: actions.add),
     );
     final field = find.byKey(const ValueKey('composer-fixture'));
-    final hand = find.text('Raise hand');
-    expect(tester.getCenter(field).dy, lessThan(tester.getCenter(hand).dy));
+    final hand = find.byTooltip('Raise hand');
+    expect(tester.getCenter(field).dy, tester.getCenter(hand).dy);
+    expect(tester.getSize(field).width, greaterThanOrEqualTo(130));
+    expect(tester.getSize(hand).shortestSide, greaterThanOrEqualTo(48));
     expect(find.byKey(const ValueKey('room-toolbar-leave')), findsNothing);
     await tester.tap(hand);
     expect(actions, ['hand']);

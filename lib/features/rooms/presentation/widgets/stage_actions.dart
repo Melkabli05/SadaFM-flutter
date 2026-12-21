@@ -33,6 +33,8 @@ class StageActions extends StatelessWidget {
     required this.reactionAction,
     required this.activityAction,
     this.secondaryActions = const [],
+    this.compactActivityAction,
+    this.foldKeyboardIntoMore = false,
     this.compact = false,
     this.inlineWhileCompact = false,
     this.keyboardAction,
@@ -61,6 +63,8 @@ class StageActions extends StatelessWidget {
   final Widget reactionAction;
   final Widget? activityAction;
   final List<RoomToolbarAction> secondaryActions;
+  final RoomToolbarAction? compactActivityAction;
+  final bool foldKeyboardIntoMore;
   final bool compact, inlineWhileCompact;
   final Widget? composer, keyboardAction;
   final Future<VoidCallback?> Function(BuildContext, WidgetBuilder)?
@@ -88,6 +92,12 @@ class StageActions extends StatelessWidget {
         SadaExpressiveToolbar.actionExtent * (activityAction == null ? 3 : 4) +
         Space.sm +
         2 * Space.xs;
+    final phoneDock = composer != null && width < 468;
+    final foldActivity =
+        phoneDock &&
+        !SadaLayout.stacksForLargeText(context) &&
+        (compact || room.activity == null);
+    final foldKeyboard = phoneDock && foldKeyboardIntoMore;
     final returnShortcut =
         canReturnToAudience &&
         !compact &&
@@ -167,6 +177,7 @@ class StageActions extends StatelessWidget {
           icon: room.microMic ? Icons.mic_off_outlined : Icons.mic_external_on,
           onPressed: canAct ? () => onToggleMicroMic(!room.microMic) : null,
         ),
+      if (foldActivity && compactActivityAction != null) compactActivityAction!,
       ...secondaryActions,
     ];
     final more = IconButton(
@@ -228,12 +239,16 @@ class StageActions extends StatelessWidget {
         if (entry != null)
           LayoutBuilder(
             builder: (context, bounds) {
-              final inline = compact
+              final standardText =
+                  MediaQuery.textScalerOf(context).scale(16) <= 19;
+              final inline = phoneDock
+                  ? standardText && bounds.maxWidth >= 340
+                  : compact
                   ? inlineWhileCompact && bounds.maxWidth >= 480
-                  : bounds.maxWidth >= 500 &&
-                        MediaQuery.textScalerOf(context).scale(16) <= 19;
+                  : standardText && bounds.maxWidth >= 500;
               final showLabel =
                   !compact &&
+                  !phoneDock &&
                   isListener &&
                   !invited &&
                   !room.canManage &&
@@ -252,11 +267,12 @@ class StageActions extends StatelessWidget {
               final actions = [
                 if (returnShortcut) control(returnToAudience),
                 control(reactionAction),
-                if (!compact)
+                if (!compact && !foldActivity)
                   if (activityAction case final activity?) control(activity),
                 if (moreActions.isNotEmpty) control(more),
-                if (keyboardAction case final hideKeyboard?)
-                  control(hideKeyboard),
+                if (!foldKeyboard)
+                  if (keyboardAction case final hideKeyboard?)
+                    control(hideKeyboard),
                 if (onLeaveRoom != null) control(leave),
               ];
               return Material(
@@ -266,7 +282,7 @@ class StageActions extends StatelessWidget {
                   inline ? SadaRadii.extraLarge : SadaRadii.large,
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(Space.xs),
+                  padding: EdgeInsets.all(compact ? Space.xxs : Space.xs),
                   child: inline
                       ? Row(
                           textDirection: micAtRight ? TextDirection.ltr : null,

@@ -147,6 +147,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     compact: keyboardOpen,
     inlineWhileCompact: keyboardOpen,
     keyboardAction: keyboardOpen ? const RoomHideKeyboardButton() : null,
+    foldKeyboardIntoMore: true,
+    compactActivityAction: _activityAction(context, voice, joined),
     composer: composer,
     canAct: voice.fresh && !voice.busy,
     microphoneOn: voice.micOn,
@@ -187,6 +189,12 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       builder: builder,
     ),
     secondaryActions: [
+      if (keyboardOpen && MediaQuery.sizeOf(context).width < 484)
+        (
+          label: context.l.roomHideKeyboard,
+          icon: Icons.keyboard_hide_outlined,
+          onPressed: dismissRoomKeyboard,
+        ),
       if (joined.canManage && joined.queue.isNotEmpty)
         (
           label: context.l.raisedHands,
@@ -203,13 +211,21 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               ? null
               : () => _toggleAudioOutput(context, voice),
         ),
-      if (keyboardOpen)
+      if (keyboardOpen || MediaQuery.sizeOf(context).width < 400)
         (
           label: context.l.inviteSomeone,
           icon: Icons.group_add_outlined,
           onPressed: voice.fresh && !voice.busy
               ? () => _inviteSomeone(context, voice, myId)
               : null,
+        ),
+      if (keyboardOpen && !roomHeaderFitsWithKeyboard(context))
+        (
+          label: context.l.roomLeave,
+          icon: Icons.logout_rounded,
+          onPressed: voice.busy
+              ? null
+              : () => unawaited(leaveLiveRoom(context, voice, myId)),
         ),
       if (!joined.standings.isEmpty &&
           (keyboardOpen || !roomHeaderShowsStandings(context)))
@@ -229,7 +245,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     ],
   );
 
-  Widget? _activityButton(
+  RoomToolbarAction? _activityAction(
     BuildContext context,
     LiveVoice voice,
     JoinedRoom room,
@@ -237,9 +253,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     final active = room.activity;
     if (active == null && availableRoomActivities(room).isEmpty) return null;
     final selected = _focus == LiveRoomFocus.activity;
-    return IconButton(
-      key: const ValueKey('room-play'),
-      tooltip: selected
+    return (
+      label: selected
           ? context.l.roomFocusConversation
           : active == null
           ? context.l.startActivity
@@ -248,20 +263,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     .firstOrNull
                     ?.label(context) ??
                 context.l.roomFocusActivity,
-      isSelected: selected,
-      selectedIcon: const Icon(Icons.close_fullscreen),
-      icon: Icon(
-        active == null
-            ? Icons.sports_esports_outlined
-            : activityIcon(active['type'] as String? ?? ''),
-      ),
-      style: active == null
-          ? null
-          : IconButton.styleFrom(
-              backgroundColor: context.colors.tertiaryContainer,
-              foregroundColor: context.colors.onTertiaryContainer,
-              shape: SadaShapes.large,
-            ),
+      icon: selected
+          ? Icons.close_fullscreen
+          : active == null
+          ? Icons.sports_esports_outlined
+          : activityIcon(active['type'] as String? ?? ''),
       onPressed: active != null
           ? () => _selectFocus(
               selected ? LiveRoomFocus.conversation : LiveRoomFocus.activity,
@@ -269,6 +275,28 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           : !voice.fresh || voice.busy
           ? null
           : () => showRoomActivityPicker(context, voice, room),
+    );
+  }
+
+  Widget? _activityButton(
+    BuildContext context,
+    LiveVoice voice,
+    JoinedRoom room,
+  ) {
+    final action = _activityAction(context, voice, room);
+    if (action == null) return null;
+    return IconButton(
+      key: const ValueKey('room-play'),
+      tooltip: action.label,
+      icon: Icon(action.icon),
+      style: room.activity == null
+          ? null
+          : IconButton.styleFrom(
+              backgroundColor: context.colors.tertiaryContainer,
+              foregroundColor: context.colors.onTertiaryContainer,
+              shape: SadaShapes.large,
+            ),
+      onPressed: action.onPressed,
     );
   }
 
@@ -463,10 +491,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     ),
                     child: Padding(
                       padding: EdgeInsetsDirectional.fromSTEB(
-                        Space.lg,
-                        keyboardOpen ? Space.xs : Space.sm,
-                        Space.lg,
-                        keyboardOpen ? Space.xs : Space.sm,
+                        Space.sm,
+                        Space.xs,
+                        Space.sm,
+                        Space.xs,
                       ),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
@@ -545,7 +573,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                           : null,
                     ),
                     actions: [
-                      if (isHere && voice.connected && !keyboardOpen)
+                      if (isHere &&
+                          voice.connected &&
+                          !keyboardOpen &&
+                          MediaQuery.sizeOf(context).width >= 400)
                         RoomHeaderButton(
                           key: const ValueKey('room-header-invite'),
                           kind: RoomHeaderAction.invite,

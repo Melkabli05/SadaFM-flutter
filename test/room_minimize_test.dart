@@ -233,7 +233,13 @@ void main() {
     await tester.pumpWidget(_roomApp(api: api, voice: voice));
     await tester.pumpAndSettle();
     final play = find.byKey(const ValueKey('room-play'));
-    expect(play.hitTestable(), findsOneWidget);
+    expect(play, findsNothing);
+    final more = find.byKey(const ValueKey('room-toolbar-more'));
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('Start an activity').hitTestable(), findsOneWidget);
+    Navigator.of(tester.element(find.byType(LiveRoomScreen))).pop();
+    await tester.pumpAndSettle();
     final actions = LiveActivityActions(voice, EngagementApi(api));
     for (final (role, moderator) in [
       ('SPEAKER', false),
@@ -457,7 +463,10 @@ void main() {
         tester.widget<RoomComments>(find.byType(RoomComments)).expanded,
         isTrue,
       );
-      expect(find.text('Comment 5'), findsOneWidget);
+      expect(
+        find.textContaining('Comment 5', findRichText: true),
+        findsOneWidget,
+      );
       final strip = find.byKey(const ValueKey('room-activity-strip'));
       expect(strip, findsOneWidget);
       expect(find.byType(ExpansionTile), findsNothing);
@@ -477,7 +486,10 @@ void main() {
         find.byKey(const ValueKey('room-speaker-stage-compact')),
         findsOneWidget,
       );
-      expect(find.text('Comment 5'), findsOneWidget);
+      expect(
+        find.textContaining('Comment 5', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.text('Comment 4'), findsNothing);
       expect(
         find.byKey(const ValueKey('room-expanded-activity')),
@@ -499,7 +511,10 @@ void main() {
         tester.widget<RoomComments>(find.byType(RoomComments)).expanded,
         isTrue,
       );
-      expect(find.text('Comment 5'), findsOneWidget);
+      expect(
+        find.textContaining('Comment 5', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.byTooltip('Back to room'), findsOneWidget);
       expect(find.byType(ExpansionTile), findsNothing);
       expect(
@@ -518,7 +533,10 @@ void main() {
         tester.widget<RoomComments>(find.byType(RoomComments)).expanded,
         isTrue,
       );
-      expect(find.text('Comment 5'), findsOneWidget);
+      expect(
+        find.textContaining('Comment 5', findRichText: true),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('room-show-full-stage')), findsNothing);
       expect(invite, findsNothing);
       expect(find.byKey(const ValueKey('room-play')), findsNothing);

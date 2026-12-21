@@ -90,7 +90,7 @@ class _ParticipantStageState extends State<ParticipantStage> {
                 Wrap(
                   alignment: WrapAlignment.center,
                   spacing: spacing,
-                  runSpacing: Space.sm,
+                  runSpacing: Space.xs,
                   children: [
                     for (final name in speakers.take(
                       showAll && widget.allowExpansion
@@ -254,7 +254,13 @@ class _SpeakerTile extends StatelessWidget {
         ],
       ),
       const SizedBox(height: Space.xs),
-      Text(name, style: context.text.labelLarge, textAlign: TextAlign.center),
+      Text(
+        name,
+        style: context.text.labelLarge,
+        textAlign: TextAlign.center,
+        maxLines: SadaLayout.stacksForLargeText(context) ? 2 : 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       if (host || moderator)
         Text(
           host ? context.l.host : context.l.moderatorRole,

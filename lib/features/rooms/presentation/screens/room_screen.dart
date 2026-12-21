@@ -450,9 +450,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final isWide = size.width >= 768;
     final isShortLandscape = size.width >= 576 && size.height <= 500;
     final tightKeyboard = !roomHeaderFitsWithKeyboard(context);
-    final compactStage =
-        !isWide &&
-        (size.height <= 800 || SadaLayout.stacksForLargeText(context));
+    final compactStage = !isWide && SadaLayout.stacksForLargeText(context);
     final canHost = room.owned;
     final stageAction = switch ((
       session.onStage,
@@ -947,12 +945,15 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           .scale(16);
                       final roomForStage =
                           bounds.maxHeight >=
-                          (keyboard ? textScale * 2 + 96 : textScale * 3 + 150);
+                          (keyboard
+                              ? textScale * 2 + 104
+                              : textScale * 3 + 112);
                       final roomForGrid =
                           bounds.maxHeight >=
                           (keyboard
-                              ? textScale * 4 + 200
-                              : textScale * 5 + 310);
+                              ? textScale * 4 + 255
+                              : textScale * 5 +
+                                    (session.speakers.length <= 8 ? 235 : 290));
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [

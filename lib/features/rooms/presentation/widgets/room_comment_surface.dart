@@ -28,7 +28,7 @@ class RoomCommentBubble extends StatelessWidget {
     final content = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: Space.sm,
-        vertical: Space.xs,
+        vertical: Space.xxs,
       ),
       child: child,
     );
