@@ -18,6 +18,19 @@ class DemoRoomComment {
   final String? id, replyTo, corrected, tip;
   final Map<String, int> reactions;
   final RoomGif? gif;
+
+  DemoRoomComment withId(String id) => this.id == id
+      ? this
+      : DemoRoomComment(
+          author,
+          text,
+          id: id,
+          replyTo: replyTo,
+          corrected: corrected,
+          tip: tip,
+          gif: gif,
+          reactions: reactions,
+        );
 }
 
 class DemoRoom {

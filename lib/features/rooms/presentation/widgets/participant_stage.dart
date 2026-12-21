@@ -12,12 +12,14 @@ class ParticipantStage extends StatefulWidget {
     required this.room,
     required this.session,
     this.compact = false,
+    this.summaryOnly = false,
+    this.allowExpansion = true,
     super.key,
   });
 
   final DemoRoom room;
   final RoomSession session;
-  final bool compact;
+  final bool compact, summaryOnly, allowExpansion;
 
   @override
   State<ParticipantStage> createState() => _ParticipantStageState();
@@ -33,6 +35,28 @@ class _ParticipantStageState extends State<ParticipantStage> {
     final speakers = session.speakers;
     final audience = session.listeners;
     final listenerCount = audience.length;
+    if (widget.summaryOnly) {
+      return Row(
+        children: [
+          Expanded(
+            child: TextButton(
+              onPressed: () => _showAudience(context, speakers, stage: true),
+              child: Text(
+                '${context.l.stage} · ${speakers.length}/${room.maxStageSeats}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          if (listenerCount > 0)
+            TextButton(
+              key: const ValueKey('room-listener-count'),
+              onPressed: () => _showAudience(context, audience),
+              child: Text('${context.l.listeners} · $listenerCount'),
+            ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -69,7 +93,9 @@ class _ParticipantStageState extends State<ParticipantStage> {
                   runSpacing: Space.sm,
                   children: [
                     for (final name in speakers.take(
-                      showAll ? speakers.length : previewLimit,
+                      showAll && widget.allowExpansion
+                          ? speakers.length
+                          : previewLimit,
                     ))
                       SizedBox(
                         width: width,
@@ -89,7 +115,13 @@ class _ParticipantStageState extends State<ParticipantStage> {
                 if (speakers.length > previewLimit)
                   TextButton.icon(
                     key: const ValueKey('preview-toggle-speakers'),
-                    onPressed: () => setState(() => showAll = !showAll),
+                    onPressed: () {
+                      if (widget.allowExpansion) {
+                        setState(() => showAll = !showAll);
+                      } else {
+                        _showAudience(context, speakers, stage: true);
+                      }
+                    },
                     icon: Icon(showAll ? Icons.expand_less : Icons.expand_more),
                     label: Text(
                       showAll
@@ -115,55 +147,58 @@ class _ParticipantStageState extends State<ParticipantStage> {
     );
   }
 
-  Future<void> _showAudience(BuildContext context, List<String> audience) =>
-      showModalBottomSheet<void>(
-        context: context,
-        useSafeArea: true,
-        isScrollControlled: true,
-        showDragHandle: true,
-        shape: SadaShapes.sheet,
-        sheetAnimationStyle: SadaMotion.controlSheet(context),
-        builder: (context) => FractionallySizedBox(
-          heightFactor: .6,
-          child: SafeArea(
-            top: false,
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: Space.md),
-              itemCount: audience.length + 1,
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return Semantics(
-                    header: true,
-                    child: Padding(
-                      padding: const EdgeInsets.all(Space.sm),
-                      child: Text(
-                        context.l.listeners,
-                        style: context.text.titleLarge,
-                      ),
-                    ),
-                  );
-                }
-                final name = audience[index - 1];
-                return ListTile(
-                  leading: ExcludeSemantics(
-                    child: PersonAvatar(
-                      name,
-                      radius: 18,
-                      imageUrl: demoAvatarFor(name),
-                    ),
+  Future<void> _showAudience(
+    BuildContext context,
+    List<String> audience, {
+    bool stage = false,
+  }) => showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    shape: SadaShapes.sheet,
+    sheetAnimationStyle: SadaMotion.controlSheet(context),
+    builder: (context) => FractionallySizedBox(
+      heightFactor: .6,
+      child: SafeArea(
+        top: false,
+        child: ListView.builder(
+          padding: const EdgeInsets.symmetric(horizontal: Space.md),
+          itemCount: audience.length + 1,
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return Semantics(
+                header: true,
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.sm),
+                  child: Text(
+                    stage ? context.l.stage : context.l.listeners,
+                    style: context.text.titleLarge,
                   ),
-                  title: Text(name),
-                  subtitle: name == widget.room.host
-                      ? Text(context.l.host)
-                      : name == widget.room.viewer && widget.room.canManage
-                      ? Text(context.l.moderatorRole)
-                      : null,
-                );
-              },
-            ),
-          ),
+                ),
+              );
+            }
+            final name = audience[index - 1];
+            return ListTile(
+              leading: ExcludeSemantics(
+                child: PersonAvatar(
+                  name,
+                  radius: 18,
+                  imageUrl: demoAvatarFor(name),
+                ),
+              ),
+              title: Text(name),
+              subtitle: name == widget.room.host
+                  ? Text(context.l.host)
+                  : name == widget.room.viewer && widget.room.canManage
+                  ? Text(context.l.moderatorRole)
+                  : null,
+            );
+          },
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _SpeakerTile extends StatelessWidget {

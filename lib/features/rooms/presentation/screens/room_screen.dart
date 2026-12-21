@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/demo_room_comment_tile.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_actions.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_dock.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
@@ -28,6 +29,8 @@ class RoomScreen extends ConsumerStatefulWidget {
 class _RoomScreenState extends ConsumerState<RoomScreen> {
   final draft = TextEditingController();
   final commentsScroll = ScrollController();
+  final commentFocus = FocusNode(debugLabel: 'Preview room comment');
+  String? replyToId;
   bool commentsVisible = true;
   String? lastBurstEmoji;
 
@@ -42,13 +45,111 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   void dispose() {
     draft.dispose();
     commentsScroll.dispose();
+    commentFocus.dispose();
     super.dispose();
   }
 
   void send() {
-    if (ref.read(roomSessionProvider.notifier).comment(draft.text)) {
+    if (ref
+        .read(roomSessionProvider.notifier)
+        .comment(draft.text, replyTo: replyToId)) {
+      setState(() => replyToId = null);
       draft.clear();
       _scrollToLatest();
+    }
+  }
+
+  void _replyTo(DemoRoomComment comment) {
+    setState(() {
+      replyToId = comment.id;
+      commentsVisible = true;
+    });
+    commentFocus.requestFocus();
+  }
+
+  Future<void> _commentActions(DemoRoomComment comment) async {
+    final id = comment.id!;
+    final session = ref.read(roomSessionProvider);
+    final controller = ref.read(roomSessionProvider.notifier);
+    final currentRoom = session.room;
+    if (currentRoom == null) return;
+    final label = comment.gif == null ? comment.text : context.l.gif;
+    final action = await showModalBottomSheet<RoomCommentActionResult>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      shape: SadaShapes.sheet,
+      sheetAnimationStyle: SadaMotion.controlSheet(context),
+      builder: (_) => RoomCommentActionsSheet(
+        author: comment.author,
+        content: label,
+        actions: [
+          RoomCommentAction.reply,
+          RoomCommentAction.copy,
+          if (comment.gif == null && comment.corrected == null)
+            RoomCommentAction.correct,
+          if (comment.author != currentRoom.viewer) RoomCommentAction.report,
+          if (currentRoom.owned) RoomCommentAction.delete,
+        ],
+        canReact: true,
+        selectedReaction: session.myReactions[id],
+      ),
+    );
+    if (!mounted ||
+        action == null ||
+        ref.read(roomSessionProvider).room?.id != currentRoom.id) {
+      return;
+    }
+    if (action.reaction case final reaction?) {
+      controller.reactToComment(id, reaction);
+      return;
+    }
+    switch (action.action) {
+      case RoomCommentAction.reply:
+        _replyTo(comment);
+      case RoomCommentAction.copy:
+        await Clipboard.setData(
+          ClipboardData(text: comment.gif?.title ?? comment.text),
+        );
+      case RoomCommentAction.correct:
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          shape: SadaShapes.sheet,
+          sheetAnimationStyle: SadaMotion.controlSheet(context),
+          builder: (_) => RoomCorrectionComposer(
+            original: comment.text,
+            canSubmit: true,
+            onSubmit: (value) async =>
+                ref.read(roomSessionProvider).room?.id == currentRoom.id &&
+                controller.addCorrection(
+                  id,
+                  value.corrected,
+                  value.explanation,
+                ),
+          ),
+        );
+        if (mounted) _scrollToLatest();
+      case RoomCommentAction.delete:
+        final confirmed = await confirmAction(
+          context,
+          context.l.deleteChatComment,
+          description: context.l.deleteChatCommentPrompt,
+          action: context.l.remove,
+          isDestructive: true,
+        );
+        if (confirmed &&
+            mounted &&
+            ref.read(roomSessionProvider).room?.id == currentRoom.id) {
+          controller.deleteComment(id);
+          if (replyToId == id) setState(() => replyToId = null);
+        }
+      case RoomCommentAction.report:
+        await explainUnavailableRoomCommentReport(context);
+      default:
+        break;
     }
   }
 
@@ -96,7 +197,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         ref.read(roomSessionProvider).room?.id != widget.id) {
       return;
     }
-    if (ref.read(roomSessionProvider.notifier).commentGif(picked)) {
+    if (ref
+        .read(roomSessionProvider.notifier)
+        .commentGif(picked, replyTo: replyToId)) {
+      setState(() => replyToId = null);
       _scrollToLatest();
     }
   }
@@ -362,60 +466,106 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final hasActivity = activity != null;
     final showCommentsInline = hasActivity && !commentsVisible;
 
-    final stagePane = ListView(
-      padding: const EdgeInsets.all(Space.md),
+    final stageSummary = ParticipantStage(
+      room: room,
+      session: session,
+      compact: true,
+      summaryOnly: true,
+    );
+    Widget stageContent({
+      required bool compact,
+      required bool allowExpansion,
+    }) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        if (!keyboard) ...[
-          if (distinctRoomTopic(room.topic) case final topic?) ...[
+        if (!keyboard)
+          if (distinctRoomTopic(room.topic) case final topic?)
             RoomTopicCue(topic),
-            const SizedBox(height: Space.sm),
-          ],
-        ],
-        ParticipantStage(room: room, session: session, compact: compactStage),
+        ParticipantStage(
+          room: room,
+          session: session,
+          compact: compact,
+          allowExpansion: allowExpansion,
+        ),
         if (hasActivity)
-          Card.filled(
-            margin: const EdgeInsets.only(top: Space.sm),
-            child: ListTile(
-              leading: const SadaAccentIcon(
-                icon: Icons.games_outlined,
-                accent: SadaAccent.lavender,
-              ),
-              title: Text(activityLabel),
-              subtitle: Text(context.l.activityDemo),
-              trailing: canHost
-                  ? IconButton(
-                      tooltip: context.l.endPreview,
-                      onPressed: controller.endPreview,
-                      icon: const Icon(Icons.close),
-                    )
-                  : null,
+          ListTile(
+            leading: const SadaAccentIcon(
+              icon: Icons.games_outlined,
+              accent: SadaAccent.lavender,
             ),
+            title: Text(
+              activityLabel,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: canHost
+                ? IconButton(
+                    tooltip: context.l.endPreview,
+                    onPressed: controller.endPreview,
+                    icon: const Icon(Icons.close),
+                  )
+                : null,
           ),
       ],
     );
+    final stagePane = LayoutBuilder(
+      builder: (context, bounds) => Padding(
+        padding: const EdgeInsets.all(Space.sm),
+        child: bounds.maxHeight > 420 && !SadaLayout.stacksForLargeText(context)
+            ? stageContent(compact: compactStage, allowExpansion: false)
+            : stageSummary,
+      ),
+    );
 
-    final byId = <String, DemoRoomComment>{
-      for (final comment in room.seedComments) ?comment.id: comment,
-    };
+    final visibleComments = session.visibleComments.toList();
+    final byId = {for (final comment in visibleComments) ?comment.id: comment};
+    final reply = byId[replyToId];
+    final replyBanner = reply == null
+        ? const SizedBox.shrink()
+        : ListTile(
+            visualDensity: VisualDensity.compact,
+            leading: const Icon(Icons.reply),
+            title: Text(
+              context.l.replyingTo(
+                reply.gif == null ? reply.text : context.l.gif,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: IconButton(
+              tooltip: context.l.close,
+              onPressed: () => setState(() => replyToId = null),
+              icon: const Icon(Icons.close),
+            ),
+          );
     final commentsList = [
-      if (room.seedComments.isEmpty && session.comments.isEmpty)
+      if (visibleComments.isEmpty)
         Padding(
           padding: const EdgeInsets.symmetric(vertical: Space.sm),
-          child: Text(
-            context.l.noComments,
-            style: context.text.bodySmall?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
-          ),
+          child: Text(context.l.noComments, style: context.text.bodySmall),
         ),
-      for (final comment in room.seedComments)
-        DemoRoomCommentTile(comment, original: byId[comment.replyTo]),
-      for (final (index, comment) in session.comments.indexed)
-        Semantics(
-          liveRegion: index == session.comments.length - 1,
-          child: DemoRoomCommentTile(comment, authorOverride: self),
+      for (final comment in visibleComments)
+        DemoRoomCommentTile(
+          comment,
+          key: ValueKey('preview-room-comment-item-${comment.id}'),
+          original: byId[comment.replyTo],
+          authorOverride: comment.id?.startsWith('local-') == true
+              ? self
+              : null,
+          onReply: () => _replyTo(comment),
+          onActions: () => _commentActions(comment),
+          onReaction: (reaction) =>
+              controller.reactToComment(comment.id!, reaction),
+          myReaction: session.myReactions[comment.id],
         ),
     ];
+    Widget commentsPane() => ListView(
+      key: const ValueKey('preview-room-comments-scroll'),
+      controller: commentsScroll,
+      padding: const EdgeInsets.symmetric(horizontal: Space.md),
+      children: commentsList,
+    );
 
     final mobileDock = Material(
       color: context.colors.surface,
@@ -448,7 +598,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       child: const Text('Show comments'),
                     ),
                   ),
+                replyBanner,
                 LiveRoomDock(
+                  focusNode: commentFocus,
                   fieldKey: ValueKey('preview-room-comment-${room.id}'),
                   controller: draft,
                   onChanged: controller.saveDraft,
@@ -619,18 +771,14 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                     ),
                     Expanded(
                       child: commentsVisible || !hasActivity
-                          ? ListView(
-                              controller: commentsScroll,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Space.md,
-                              ),
-                              children: commentsList,
-                            )
+                          ? commentsPane()
                           : const SizedBox.shrink(),
                     ),
+                    replyBanner,
                     Padding(
                       padding: const EdgeInsets.all(Space.sm),
                       child: RoomCommentInput(
+                        focusNode: commentFocus,
                         fieldKey: ValueKey('preview-room-comment-${room.id}'),
                         controller: draft,
                         onChanged: controller.saveDraft,
@@ -672,13 +820,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ),
                           Expanded(
                             child: commentsVisible || !hasActivity
-                                ? ListView(
-                                    controller: commentsScroll,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: Space.sm,
-                                    ),
-                                    children: commentsList,
-                                  )
+                                ? commentsPane()
                                 : const SizedBox.shrink(),
                           ),
                         ],
@@ -703,58 +845,49 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             Column(
               children: [
                 Expanded(
-                  child: PageBody(
-                    topPadding: Space.sm,
-                    scrollController: commentsScroll,
-                    children: [
-                      if (!keyboard) ...[
-                        if (distinctRoomTopic(room.topic)
-                            case final topic?) ...[
-                          RoomTopicCue(topic),
-                          const SizedBox(height: Space.sm),
-                        ],
-                        ParticipantStage(
-                          room: room,
-                          session: session,
-                          compact: compactStage,
-                        ),
-                        if (hasActivity)
-                          Card.filled(
-                            margin: const EdgeInsets.only(top: Space.sm),
-                            child: ListTile(
-                              leading: const SadaAccentIcon(
-                                icon: Icons.games_outlined,
-                                accent: SadaAccent.lavender,
+                  child: LayoutBuilder(
+                    builder: (context, bounds) {
+                      final textScale = MediaQuery.textScalerOf(context)
+                          .scale(16);
+                      final roomForStage =
+                          !keyboard && bounds.maxHeight >= textScale * 3 + 150;
+                      final roomForGrid =
+                          bounds.maxHeight >= textScale * 5 + 310;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (roomForStage)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Space.md,
                               ),
-                              title: Text(activityLabel),
-                              subtitle: Text(context.l.activityDemo),
-                              trailing: canHost
-                                  ? IconButton(
-                                      tooltip: context.l.endPreview,
-                                      onPressed: controller.endPreview,
-                                      icon: const Icon(Icons.close),
+                              child:
+                                  roomForGrid &&
+                                      !SadaLayout.stacksForLargeText(context)
+                                  ? stageContent(
+                                      compact: false,
+                                      allowExpansion: false,
                                     )
-                                  : null,
+                                  : stageSummary,
                             ),
+                          if (hasActivity)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Space.md,
+                              ),
+                              child: _buildDiscussionHeader(
+                                context,
+                                hasActivity: true,
+                              ),
+                            ),
+                          Expanded(
+                            child: commentsVisible || !hasActivity
+                                ? commentsPane()
+                                : const SizedBox.shrink(),
                           ),
-                        const SizedBox(height: Space.md),
-                      ],
-                      if (hasActivity)
-                        _buildDiscussionHeader(
-                          context,
-                          hasActivity: hasActivity,
-                        ),
-                      if (commentsVisible || !hasActivity)
-                        Semantics(
-                          label: context.l.roomComments,
-                          container: true,
-                          explicitChildNodes: true,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: commentsList,
-                          ),
-                        ),
-                    ],
+                        ],
+                      );
+                    },
                   ),
                 ),
                 mobileDock,

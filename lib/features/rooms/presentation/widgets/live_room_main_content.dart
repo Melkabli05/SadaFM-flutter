@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 
 enum LiveRoomFocus { conversation, activity, comments }
@@ -58,51 +59,79 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final wide =
           SadaLayout.windowMode(context) == SadaWindowMode.expanded &&
           !widget.keyboardOpen;
-      final compactStage =
-          widget.keyboardOpen ||
-          focus != LiveRoomFocus.conversation ||
-          (_compactConversationStage ?? (!wide && bounds.maxHeight < 460));
-      // Reserve a small readable comments viewport, then let the stage size
-      // itself within the remainder. Large system text increases this floor.
-      final minimumComments =
-          MediaQuery.textScalerOf(context).scale(16) * 4 + Space.xl;
-      final stageBudget = (bounds.maxHeight - minimumComments).clamp(
-        0.0,
-        bounds.maxHeight,
-      );
-      final showPresence = wide || stageBudget >= Space.xxxxl;
-      final showStageTools = !widget.keyboardOpen && showPresence;
       final hasActivity = room.activity != null;
+      final textSize = MediaQuery.textScalerOf(context).scale(16);
+      final reserveForComments = textSize * 4 + Space.xl;
+      final allowStrip =
+          !widget.keyboardOpen &&
+          !activityFocus &&
+          hasActivity &&
+          bounds.maxHeight >= reserveForComments + 64;
+      final stageBudget = wide
+          ? bounds.maxHeight
+          : bounds.maxHeight - reserveForComments - (allowStrip ? 64 : 0);
+      final gridBudget = room.speakers.length <= 4 ? 205.0 : 315.0;
+      final gridFits =
+          !widget.keyboardOpen &&
+          !SadaLayout.stacksForLargeText(context) &&
+          stageBudget >= gridBudget;
+      final canShowGrid = gridFits && !activityFocus && !commentsFocus;
+      final compactStage =
+          !canShowGrid ||
+          (_compactConversationStage ?? (!wide && bounds.maxHeight < 460));
+      final showPresence =
+          !widget.keyboardOpen && stageBudget >= textSize * 3 + 42;
+      final showStageTools =
+          !widget.keyboardOpen &&
+          stageBudget >= (compactStage ? textSize * 3 + 103 : gridBudget);
 
-      final activity = Visibility(
-        visible: !commentsFocus || stageBudget >= Space.xxxxl,
-        maintainState: true,
-        child: LiveActivityPanel(
-          widget.voice,
-          room,
-          widget.currentUserId,
-          key: _activityKey,
-          onOpenFocus: activityFocus
-              ? null
-              : () => widget.onFocusChanged(LiveRoomFocus.activity),
+      void showSpeakers() => showRoomSessionSheet<void>(
+        context: context,
+        voice: widget.voice,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => FractionallySizedBox(
+          heightFactor: .66,
+          child: ListView(
+            padding: const EdgeInsets.all(Space.md),
+            children: [
+              SectionHeading(context.l.stage),
+              StageSpeakers(
+                voice: widget.voice,
+                room: room,
+                currentUserId: widget.currentUserId,
+                imageOrigin: widget.imageOrigin,
+              ),
+            ],
+          ),
         ),
       );
+
+      final activity = LiveActivityPanel(
+        widget.voice,
+        room,
+        widget.currentUserId,
+        key: _activityKey,
+        onOpenFocus: activityFocus
+            ? null
+            : () => widget.onFocusChanged(LiveRoomFocus.activity),
+      );
       final stage = Column(
+        key: const ValueKey('room-fixed-stage'),
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (commentsFocus) activity,
-          Visibility(
-            visible: showPresence,
-            maintainState: true,
-            child: StageSpeakers(
+          if (showPresence)
+            StageSpeakers(
               key: _stageKey,
               voice: widget.voice,
               room: room,
               currentUserId: widget.currentUserId,
               imageOrigin: widget.imageOrigin,
               compact: compactStage,
+              summaryOnly: compactStage,
+              onShowAll: showSpeakers,
             ),
-          ),
           if (showStageTools)
             Row(
               children: [
@@ -128,10 +157,14 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
                     height: Space.xxxxl,
                   ),
                   onPressed: () {
-                    if (focus != LiveRoomFocus.conversation) {
-                      widget.onFocusChanged(LiveRoomFocus.conversation);
+                    if (compactStage && !gridFits) {
+                      showSpeakers();
+                    } else {
+                      if (focus != LiveRoomFocus.conversation) {
+                        widget.onFocusChanged(LiveRoomFocus.conversation);
+                      }
+                      setState(() => _compactConversationStage = !compactStage);
                     }
-                    setState(() => _compactConversationStage = !compactStage);
                   },
                   icon: Icon(
                     compactStage ? Icons.unfold_more : Icons.unfold_less,
@@ -139,25 +172,6 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
                 ),
               ],
             ),
-          if (!commentsFocus && !activityFocus) ...[
-            if (hasActivity) const SizedBox(height: Space.xs),
-            activity,
-          ],
-          if (activityFocus)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: const ValueKey('room-return-to-conversation'),
-                onPressed: () =>
-                    widget.onFocusChanged(LiveRoomFocus.conversation),
-                icon: const Icon(Icons.close_fullscreen),
-                label: Text(context.l.roomFocusConversation),
-              ),
-            ),
-          if (!commentsFocus && activityFocus) ...[
-            const SizedBox(height: Space.xs),
-            activity,
-          ],
         ],
       );
       final fullComments = wide || !activityFocus;
@@ -184,6 +198,26 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         onReplySelected: widget.onReplySelected,
       );
 
+      Widget activityPane() => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextButton.icon(
+            key: const ValueKey('room-return-to-conversation'),
+            onPressed: () => widget.onFocusChanged(LiveRoomFocus.conversation),
+            style: TextButton.styleFrom(
+              alignment: AlignmentDirectional.centerStart,
+            ),
+            icon: const Icon(Icons.close_fullscreen),
+            label: Text(context.l.roomFocusConversation),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+              child: activity,
+            ),
+          ),
+        ],
+      );
       if (wide) {
         return Row(
           key: ValueKey(
@@ -194,10 +228,15 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
-              child: SingleChildScrollView(
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.manual,
-                child: stage,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  stage,
+                  if (activityFocus)
+                    Expanded(child: activityPane())
+                  else if (allowStrip)
+                    activity,
+                ],
               ),
             ),
             const SizedBox(width: Space.lg),
@@ -206,13 +245,22 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         );
       }
       if (activityFocus) {
-        return SingleChildScrollView(
+        final previewHeight = (bounds.maxHeight * .25).clamp(65.0, 135.0);
+        return Column(
           key: const ValueKey('live-room-activity-focus'),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [stage, conversation],
-          ),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            stage,
+            Expanded(child: activityPane()),
+            SizedBox(
+              height: previewHeight,
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.manual,
+                child: conversation,
+              ),
+            ),
+          ],
         );
       }
       return Column(
@@ -223,13 +271,8 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         ),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: stageBudget.toDouble()),
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
-              child: stage,
-            ),
-          ),
+          stage,
+          if (allowStrip) activity,
           Expanded(child: conversation),
         ],
       );

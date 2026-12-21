@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
-/// A single listener summary and a swipeable strip of the available avatars.
+/// A fixed listener preview; the count opens the complete roster.
 class RoomAudienceRail extends StatelessWidget {
   const RoomAudienceRail({
     required this.count,
@@ -38,13 +38,22 @@ class RoomAudienceRail extends StatelessWidget {
               ? const SizedBox.shrink()
               : SizedBox(
                   height: itemHeight,
-                  child: ListView.builder(
-                    key: const PageStorageKey('room-listener-avatars'),
-                    primary: false,
-                    scrollDirection: Axis.horizontal,
-                    itemExtent: itemWidth,
-                    itemCount: avatarCount,
-                    itemBuilder: avatarBuilder,
+                  child: LayoutBuilder(
+                    builder: (context, bounds) {
+                      final visible = (bounds.maxWidth / itemWidth)
+                          .floor()
+                          .clamp(0, avatarCount);
+                      return Row(
+                        key: const ValueKey('room-listener-avatars'),
+                        children: [
+                          for (var index = 0; index < visible; index++)
+                            SizedBox(
+                              width: itemWidth,
+                              child: avatarBuilder(context, index),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ),
         ),

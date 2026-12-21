@@ -62,28 +62,91 @@ class RoomController extends Notifier<RoomSession> {
     }
   }
 
-  bool comment(String text) {
+  bool comment(String text, {String? replyTo}) {
     final value = text.trim();
     if (state.room == null || value.isEmpty || value.characters.length > 500) {
       return false;
     }
     state = state.copyWith(
-      comments: [...state.comments, DemoRoomComment(state.room!.viewer, value)],
+      comments: [
+        ...state.comments,
+        DemoRoomComment(
+          state.room!.viewer,
+          value,
+          id: _nextCommentId,
+          replyTo: replyTo,
+        ),
+      ],
       draft: '',
     );
     return true;
   }
 
-  bool commentGif(RoomGif gif) {
+  bool commentGif(RoomGif gif, {String? replyTo}) {
     final room = state.room;
     if (room == null || !gif.isAsset) return false;
     state = state.copyWith(
       comments: [
         ...state.comments,
-        DemoRoomComment(room.viewer, '', gif: gif),
+        DemoRoomComment(
+          room.viewer,
+          '',
+          id: _nextCommentId,
+          gif: gif,
+          replyTo: replyTo,
+        ),
       ],
     );
     return true;
+  }
+
+  String get _nextCommentId => 'local-${state.comments.length}';
+
+  bool addCorrection(String id, String corrected, String? tip) {
+    final room = state.room;
+    final original = state.visibleComments
+        .where((comment) => comment.id == id)
+        .firstOrNull;
+    if (room == null ||
+        original == null ||
+        original.gif != null ||
+        original.corrected != null ||
+        corrected.isEmpty) {
+      return false;
+    }
+    state = state.copyWith(
+      comments: [
+        ...state.comments,
+        DemoRoomComment(
+          room.viewer,
+          original.text,
+          id: _nextCommentId,
+          corrected: corrected,
+          tip: tip,
+          replyTo: id,
+        ),
+      ],
+    );
+    return true;
+  }
+
+  void reactToComment(String id, String reaction) {
+    if (!state.visibleComments.any((comment) => comment.id == id)) return;
+    final reactions = {...state.myReactions};
+    if (reactions[id] == reaction) {
+      reactions.remove(id);
+    } else {
+      reactions[id] = reaction;
+    }
+    state = state.copyWith(myReactions: reactions);
+  }
+
+  void deleteComment(String id) {
+    if (state.room?.owned != true ||
+        !state.visibleComments.any((comment) => comment.id == id)) {
+      return;
+    }
+    state = state.copyWith(deletedComments: {...state.deletedComments, id});
   }
 
   void preview(DemoActivity activity) {

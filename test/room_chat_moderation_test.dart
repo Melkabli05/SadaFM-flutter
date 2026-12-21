@@ -411,6 +411,11 @@ void main() {
 
     expect(find.byTooltip('Comment actions'), findsNothing);
     expect(find.byTooltip('Set topic'), findsNothing);
+    await tester.longPress(find.text('Good morning'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete comment'), findsNothing);
+    expect(find.text('Copy message'), findsOneWidget);
+    expect(find.text('Pin comment'), findsOneWidget);
   });
 
   testWidgets(
@@ -680,7 +685,7 @@ void main() {
     tester.view.viewInsets = const FakeViewPadding(bottom: 240);
     await tester.pumpAndSettle();
     expect(find.text('Copy message'), findsOneWidget);
-    expect(find.text('Report'), findsNothing);
+    expect(find.text('Report'), findsOneWidget);
     final deleteAction = find.text('Delete comment');
     expect(deleteAction, findsOneWidget);
     await tester.ensureVisible(deleteAction);

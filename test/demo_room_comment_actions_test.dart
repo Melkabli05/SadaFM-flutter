@@ -1,0 +1,137 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/app/app.dart';
+import 'package:sadafm_mobile/app/router.dart';
+import 'package:sadafm_mobile/features/rooms/models/room.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
+
+Future<ProviderContainer> _showRoom(
+  WidgetTester tester, {
+  bool host = false,
+}) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(390, 844);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.view.resetPhysicalSize);
+  final container = ProviderContainer();
+  addTearDown(container.dispose);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const SadaApp.preview(),
+    ),
+  );
+  container
+      .read(roomSessionProvider.notifier)
+      .join(
+        DemoRoom(
+          'comment-test',
+          'Conversation practice',
+          'en',
+          host ? 'Jilali' : 'Chadia',
+          18,
+          owned: host,
+          entry: host ? DemoRoomEntry.speaker : DemoRoomEntry.moderator,
+          seedComments: [
+            const DemoRoomComment('Nora', 'I go yesterday.', id: 'target'),
+            if (!host)
+              for (var index = 0; index < 18; index++)
+                DemoRoomComment(
+                  'Adam',
+                  'Comment number $index',
+                  id: 'comment-$index',
+                ),
+          ],
+        ),
+      );
+  container.read(routerProvider).go('/room/comment-test');
+  await tester.pumpAndSettle();
+  return container;
+}
+
+void main() {
+  testWidgets(
+    'only the comments list scrolls; swipe replies and long press reacts',
+    (tester) async {
+      final container = await _showRoom(tester);
+      final stage = find.byType(ParticipantStage);
+      final feed = find.byKey(const ValueKey('preview-room-comments-scroll'));
+      final target = find.text('I go yesterday.');
+      final stagePosition = tester.getTopLeft(stage);
+      await tester.drag(feed, const Offset(0, -240));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(stage), stagePosition);
+      expect(target.hitTestable(), findsNothing);
+      await tester.drag(feed, const Offset(0, 550));
+      await tester.pumpAndSettle();
+
+      await tester.drag(target, const Offset(100, 0));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Replying to'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+        isTrue,
+      );
+      await tester.tap(find.byTooltip('Close'));
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+
+      await tester.longPress(target);
+      await tester.pumpAndSettle();
+      expect(find.text('Copy message'), findsOneWidget);
+      expect(find.text('Suggest a correction'), findsOneWidget);
+      expect(find.text('Report'), findsOneWidget);
+      expect(find.text('Delete comment'), findsNothing);
+      await tester.tap(find.byTooltip('Applause'));
+      await tester.pumpAndSettle();
+      expect(container.read(roomSessionProvider).myReactions, {
+        'target': 'CLAP',
+      });
+      await tester.longPress(target);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Report'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('No report was sent'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Close'));
+      await tester.pumpAndSettle();
+
+      await tester.longPress(target);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Suggest a correction'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('room-correction-text')),
+        'I went yesterday.',
+      );
+      await tester.pumpAndSettle();
+      final send = find.text('Send correction');
+      await tester.ensureVisible(send);
+      await tester.pumpAndSettle();
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      final correction = container.read(roomSessionProvider).comments.single;
+      expect(correction.replyTo, 'target');
+      expect(correction.corrected, 'I went yesterday.');
+
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('only the demo host can confirm deletion', (tester) async {
+    final container = await _showRoom(tester, host: true);
+    expect(
+      container.read(roomSessionProvider).visibleComments.single.id,
+      'target',
+    );
+    await tester.longPress(find.text('I go yesterday.'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete comment'));
+    await tester.pumpAndSettle();
+    expect(container.read(roomSessionProvider).visibleComments, hasLength(1));
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(container.read(roomSessionProvider).visibleComments, isEmpty);
+  });
+}

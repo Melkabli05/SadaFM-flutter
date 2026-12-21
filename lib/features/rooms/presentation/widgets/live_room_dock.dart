@@ -29,6 +29,7 @@ class LiveRoomDock extends StatefulWidget {
     this.onOpenReactions,
     this.onOpenGif,
     this.chatMutedReason,
+    this.focusNode,
     this.contextBanner,
     this.participationOverride,
     this.showStartAction = true,
@@ -38,6 +39,7 @@ class LiveRoomDock extends StatefulWidget {
 
   final Key fieldKey;
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
   final bool onStage;
@@ -60,7 +62,8 @@ class LiveRoomDock extends StatefulWidget {
 }
 
 class _LiveRoomDockState extends State<LiveRoomDock> {
-  final _focusNode = FocusNode(debugLabel: 'Live room composer');
+  final _internalFocusNode = FocusNode(debugLabel: 'Live room composer');
+  FocusNode get _focusNode => widget.focusNode ?? _internalFocusNode;
   bool _focused = false;
   bool _keepToolsBelow = false;
 
@@ -87,7 +90,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
   void dispose() {
     widget.controller.removeListener(_onDraftChanged);
     _focusNode.removeListener(_onFocusChanged);
-    _focusNode.dispose();
+    _internalFocusNode.dispose();
     super.dispose();
   }
 

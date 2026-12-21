@@ -259,6 +259,8 @@
   "muteInRoomChat": "Mute in chat",
   "unmuteInRoomChat": "Allow comments",
   "mutedChatMembers": "Muted people",
+  "roomReportComment": "Report",
+  "roomCommentReportUnavailable": "No report was sent. Room comment reporting is not available yet.",
   "commentActions": "Comment actions",
   "suggestedCorrection": "Suggested correction",
   "suggestCorrection": "Suggest a correction",

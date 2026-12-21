@@ -241,6 +241,8 @@
   "muteInRoomChat": "منع التعليقات",
   "unmuteInRoomChat": "السماح بالتعليقات",
   "mutedChatMembers": "الأشخاص الممنوعون من التعليق",
+  "roomReportComment": "إبلاغ",
+  "roomCommentReportUnavailable": "لم يتم إرسال أي بلاغ. الإبلاغ عن تعليقات الغرف غير متاح بعد.",
   "commentActions": "إجراءات التعليق",
   "suggestedCorrection": "تصحيح مقترح",
   "suggestCorrection": "اقتراح تصحيح",

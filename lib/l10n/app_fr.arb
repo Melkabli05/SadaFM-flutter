@@ -241,6 +241,8 @@
   "muteInRoomChat": "Interdire les commentaires",
   "unmuteInRoomChat": "Autoriser les commentaires",
   "mutedChatMembers": "Personnes réduites au silence",
+  "roomReportComment": "Signaler",
+  "roomCommentReportUnavailable": "Aucun signalement n’a été envoyé. Le signalement des commentaires de salon n’est pas encore disponible.",
   "commentActions": "Actions du commentaire",
   "suggestedCorrection": "Correction suggérée",
   "suggestCorrection": "Suggérer une correction",

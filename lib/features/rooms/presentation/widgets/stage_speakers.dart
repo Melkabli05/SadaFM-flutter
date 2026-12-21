@@ -13,6 +13,8 @@ class StageSpeakers extends StatefulWidget {
     required this.currentUserId,
     this.imageOrigin,
     this.compact = false,
+    this.summaryOnly = false,
+    this.onShowAll,
     super.key,
   });
 
@@ -20,7 +22,8 @@ class StageSpeakers extends StatefulWidget {
   final JoinedRoom room;
   final String currentUserId;
   final Uri? imageOrigin;
-  final bool compact;
+  final bool compact, summaryOnly;
+  final VoidCallback? onShowAll;
 
   @override
   State<StageSpeakers> createState() => _StageSpeakersState();
@@ -54,7 +57,7 @@ class _StageSpeakersState extends State<StageSpeakers> {
                 currentUserId: widget.currentUserId,
                 imageOrigin: widget.imageOrigin,
               ),
-              if (speakers.length > 1)
+              if (speakers.length > 1 && !widget.summaryOnly)
                 _StagePreview(
                   voice: widget.voice,
                   room: room,
@@ -114,7 +117,9 @@ class _StageSpeakersState extends State<StageSpeakers> {
                 style: TextButton.styleFrom(
                   minimumSize: const Size.square(Space.xxxxl),
                 ),
-                onPressed: () => setState(() => _showAll = !_showAll),
+                onPressed:
+                    widget.onShowAll ??
+                    () => setState(() => _showAll = !_showAll),
                 icon: Icon(_showAll ? Icons.expand_less : Icons.expand_more),
                 label: Text(
                   _showAll

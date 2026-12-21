@@ -11,6 +11,8 @@ class RoomSession {
     this.invited = false,
     this.onStage = true,
     this.draft = '',
+    this.deletedComments = const {},
+    this.myReactions = const {},
   });
   final DemoRoom? room;
   final bool muted, handRaised, onStage, invited;
@@ -35,6 +37,18 @@ class RoomSession {
 
   bool get hasSeat => room != null && speakers.length < room!.maxStageSeats;
   final List<DemoRoomComment> comments;
+  final Set<String> deletedComments;
+  final Map<String, String> myReactions;
+
+  Iterable<DemoRoomComment> get visibleComments sync* {
+    final seed = room?.seedComments ?? const <DemoRoomComment>[];
+    for (final (index, comment) in seed.indexed) {
+      final id = comment.id ?? 'seed-$index';
+      if (!deletedComments.contains(id)) yield comment.withId(id);
+    }
+    yield* comments.where((comment) => !deletedComments.contains(comment.id));
+  }
+
   final String draft;
   final DemoActivity? activity;
   RoomSession copyWith({
@@ -46,9 +60,13 @@ class RoomSession {
     bool? invited,
     bool? onStage,
     String? draft,
+    Set<String>? deletedComments,
+    Map<String, String>? myReactions,
   }) => RoomSession(
     room: room,
     draft: draft ?? this.draft,
+    deletedComments: deletedComments ?? this.deletedComments,
+    myReactions: myReactions ?? this.myReactions,
     muted: muted ?? this.muted,
     comments: comments ?? this.comments,
     activity: clearActivity ? null : activity ?? this.activity,
