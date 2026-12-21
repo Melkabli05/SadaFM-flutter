@@ -275,7 +275,7 @@ Keep the screen's Riverpod container responsible for query, pagination, follow/b
 
 On compact screens, group categories by experience and account. Show the current theme and app language on Appearance and expose optional categories only when the server supports them. Larger windows keep expandable sections. Use the same theme samples in preview and signed-in settings, switching to full-width labeled actions when text needs room.
 
-Separate Messaging, Rooms & people and Delivery controls. A disabled parent preserves the stored child choice. Keep progress under the app bar and show failed writes in a snackbar. Offer retry directly on the index when loading preferences fails.
+Separate Messaging, Rooms & people and Delivery controls with tonal headings and familiar icons. Use full-row native switches and radios; a short Ocean state change supports (but never replaces) the checked control and skips animation under Reduce Motion. A disabled parent preserves the stored child choice. The Quiet hours sheet keeps presets and editable times distinct. Voice feedback stays one compact group; Activities uses a wrapping Iris chip group shown only when personalization is on. Privacy keeps the active room-invite policy visible and the future messaging preference secondary. Account groups public links separately and places Delete account on its own destructive row, with the same confirmation and active-room guard. Keep progress under the app bar and show failed writes in a snackbar. Offer retry directly on the index when loading preferences fails.
 
 ### Public app information
 

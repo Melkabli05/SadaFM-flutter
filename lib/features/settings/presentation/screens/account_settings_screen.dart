@@ -14,6 +14,7 @@ import 'package:sadafm_mobile/features/settings/presentation/widgets/quiet_hours
 import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_appearance.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_index.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/widgets/device_push_tile.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_surfaces.dart';
 
 class AccountSettingsScreen extends ConsumerStatefulWidget {
   const AccountSettingsScreen({this.category, super.key});
@@ -206,14 +207,12 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                 ),
               ),
             if (voice != null) ...[
-              const SizedBox(height: Space.lg),
               if (category == SettingsCategory.account)
-                Card(
-                  child: Column(
-                    children: accountActions(context, preferencesState, voice),
-                  ),
+                SettingsSurface(
+                  children: accountActions(context, preferencesState),
                 )
-              else
+              else ...[
+                const SizedBox(height: Space.lg),
                 SettingsSection(
                   key: const PageStorageKey('settings-account'),
                   title: context.l.settingsAccount,
@@ -221,18 +220,23 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                   icon: Icons.person_outline,
                   tone: context.colors.tertiaryContainer,
                   onTone: context.colors.onTertiaryContainer,
-                  children: accountActions(context, preferencesState, voice),
-                ),
-              const SizedBox(height: Space.lg),
-              const Card(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    PublicResourceLink(PublicResource.privacy),
-                    PublicResourceLink(PublicResource.about),
+                    ...accountActions(context, preferencesState),
+                    _accountDeletion(voice),
                   ],
                 ),
+              ],
+              const SizedBox(height: Space.sm),
+              const SettingsSurface(
+                children: [
+                  PublicResourceLink(PublicResource.privacy),
+                  PublicResourceLink(PublicResource.about),
+                ],
               ),
+              if (category == SettingsCategory.account) ...[
+                const SizedBox(height: Space.lg),
+                SettingsSurface(children: [_accountDeletion(voice)]),
+              ],
             ],
           ],
         ),
@@ -243,49 +247,49 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
   List<Widget> accountActions(
     BuildContext context,
     AsyncValue<AccountPreferences> preferencesState,
-    LiveVoice voice,
   ) => [
     if (preferencesState.hasValue)
-      ListTile(
-        leading: const Icon(Icons.settings_backup_restore),
-        title: Text(context.l.restorePreferences),
+      SettingsDestinationTile(
+        icon: Icons.settings_backup_restore,
+        title: context.l.restorePreferences,
+        trailing: null,
         onTap: saving ? null : restorePreferences,
-      ),
-    if (!preferencesState.hasValue)
-      ListTile(
-        leading: const Icon(Icons.block),
-        title: Text(context.l.blockedPeople),
+      )
+    else
+      SettingsDestinationTile(
+        icon: Icons.block,
+        title: context.l.blockedPeople,
         onTap: () => context.push('/blocks'),
       ),
-    ListenableBuilder(
-      listenable: voice,
-      builder: (context, _) {
-        if (voice.roomId == null && !voice.busy) {
-          return FilledButton.tonal(
-            onPressed: saving ? null : deleteAccount,
-            style: FilledButton.styleFrom(
-              backgroundColor: context.colors.errorContainer,
-              foregroundColor: context.colors.onErrorContainer,
-            ),
-            child: Text(context.l.deleteAccount),
-          );
-        }
-        return ListTile(
-          leading: Icon(Icons.info_outline, color: context.colors.error),
-          title: Text(context.l.leaveRoomBeforeAccountDelete),
-          subtitle: voice.roomId == null
-              ? null
-              : Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton(
-                    onPressed: () => context.push(
-                      '/room/${Uri.encodeComponent(voice.roomId!)}',
-                    ),
-                    child: Text(context.l.returnRoom),
-                  ),
-                ),
-        );
-      },
-    ),
   ];
+
+  Widget _accountDeletion(LiveVoice voice) => ListenableBuilder(
+    listenable: voice,
+    builder: (context, _) {
+      if (voice.roomId == null && !voice.busy) {
+        return SettingsDestinationTile(
+          icon: Icons.delete_outline,
+          title: context.l.deleteAccount,
+          trailing: null,
+          destructive: true,
+          onTap: saving ? null : deleteAccount,
+        );
+      }
+      return ListTile(
+        leading: Icon(Icons.info_outline, color: context.colors.error),
+        title: Text(context.l.leaveRoomBeforeAccountDelete),
+        subtitle: voice.roomId == null
+            ? null
+            : Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () => context.push(
+                    '/room/${Uri.encodeComponent(voice.roomId!)}',
+                  ),
+                  child: Text(context.l.returnRoom),
+                ),
+              ),
+      );
+    },
+  );
 }

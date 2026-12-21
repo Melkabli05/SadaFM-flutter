@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/notifications/presentation/providers/push_registration.dart';
 
@@ -28,7 +29,11 @@ class DevicePushTile extends ConsumerWidget {
           children: [
             SwitchListTile.adaptive(
               key: const ValueKey('device-push'),
-              contentPadding: EdgeInsets.zero,
+              contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
+              minTileHeight: Space.xxxxl,
+              minLeadingWidth: Space.lg,
+              horizontalTitleGap: Space.sm,
+              secondary: const Icon(Icons.phone_android_outlined, size: 20),
               title: Text(context.l.devicePush),
               subtitle: Text(detail),
               value: push.optedIn,

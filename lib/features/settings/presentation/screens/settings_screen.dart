@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_appearance.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_index.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_surfaces.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({this.category, super.key});
@@ -44,16 +45,14 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ],
           if (category == SettingsCategory.privacy) ...[
-            Material(
-              color: context.colors.surfaceContainerLow,
-              shape: SadaShapes.surface,
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                leading: const Icon(Icons.block),
-                title: Text(context.l.blockedPeople),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/blocks'),
-              ),
+            SettingsSurface(
+              children: [
+                SettingsDestinationTile(
+                  icon: Icons.block,
+                  title: context.l.blockedPeople,
+                  onTap: () => context.push('/blocks'),
+                ),
+              ],
             ),
             const SizedBox(height: Space.sm),
             Text(context.l.settingsDemo, style: context.text.bodySmall),

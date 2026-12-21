@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_surfaces.dart';
 
 class QuietHoursTile extends ConsumerWidget {
   const QuietHoursTile({required this.value, required this.enabled, super.key});
@@ -17,16 +18,12 @@ class QuietHoursTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final account = ref.watch(sessionProvider).asData?.value;
     final current = value;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.bedtime_outlined),
-      title: Text(context.l.quietHoursTitle),
-      subtitle: Text(
-        current == null
-            ? context.l.quietHoursOff
-            : '${current.start.format(context)} – ${current.end.format(context)} · ${current.timezone}',
-      ),
-      trailing: const Icon(Icons.chevron_right),
+    return SettingsDestinationTile(
+      icon: Icons.bedtime_outlined,
+      title: context.l.quietHoursTitle,
+      subtitle: current == null
+          ? context.l.quietHoursOff
+          : '${current.start.format(context)} – ${current.end.format(context)} · ${current.timezone}',
       onTap: !enabled || account == null
           ? null
           : () => showModalBottomSheet<void>(
@@ -34,6 +31,7 @@ class QuietHoursTile extends ConsumerWidget {
               isScrollControlled: true,
               useSafeArea: true,
               showDragHandle: true,
+              sheetAnimationStyle: SadaMotion.controlSheet(context),
               builder: (_) =>
                   _QuietHoursSheet(initial: current, account: account),
             ),
@@ -108,7 +106,32 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(context.l.quietHoursTitle, style: context.text.titleLarge),
+            Row(
+              spacing: Space.sm,
+              children: [
+                Ink(
+                  width: Space.xxxxl,
+                  height: Space.xxxxl,
+                  decoration: ShapeDecoration(
+                    color: context.colors.tertiaryContainer,
+                    shape: SadaShapes.expressiveSurface,
+                  ),
+                  child: Icon(
+                    Icons.bedtime_outlined,
+                    color: context.colors.onTertiaryContainer,
+                  ),
+                ),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      context.l.quietHoursTitle,
+                      style: context.text.titleLarge,
+                    ),
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: Space.xs),
             Text(context.l.quietHoursSummary),
             const SizedBox(height: Space.sm),
@@ -134,6 +157,10 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
                 ])
                   ChoiceChip(
                     label: Text(label),
+                    shape: SadaShapes.pill,
+                    selectedColor: context.colors.tertiaryContainer,
+                    checkmarkColor: context.colors.onTertiaryContainer,
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
                     selected: _start == start && _end == end,
                     onSelected: _saving
                         ? null
@@ -144,19 +171,22 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
                   ),
               ],
             ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(context.l.quietHoursStart),
-              subtitle: Text(_start.format(context)),
-              trailing: const Icon(Icons.schedule),
-              onTap: _saving ? null : () => _pickTime(start: true),
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(context.l.quietHoursEnd),
-              subtitle: Text(_end.format(context)),
-              trailing: const Icon(Icons.schedule),
-              onTap: _saving ? null : () => _pickTime(start: false),
+            const SizedBox(height: Space.sm),
+            SettingsSurface(
+              children: [
+                SettingsDestinationTile(
+                  icon: Icons.schedule,
+                  title: context.l.quietHoursStart,
+                  subtitle: _start.format(context),
+                  onTap: _saving ? null : () => _pickTime(start: true),
+                ),
+                SettingsDestinationTile(
+                  icon: Icons.schedule,
+                  title: context.l.quietHoursEnd,
+                  subtitle: _end.format(context),
+                  onTap: _saving ? null : () => _pickTime(start: false),
+                ),
+              ],
             ),
             if (_start == _end)
               Text(

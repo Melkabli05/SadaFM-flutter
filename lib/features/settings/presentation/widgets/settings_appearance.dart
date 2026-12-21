@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_surfaces.dart';
 
 const _languages = {'en': 'English', 'fr': 'Français', 'ar': 'العربية'};
 
@@ -60,32 +61,40 @@ class SettingsAppearance extends StatelessWidget {
         },
       ),
       const SizedBox(height: Space.lg),
-      Semantics(
-        header: true,
-        child: Text(context.l.language, style: context.text.titleMedium),
-      ),
-      const SizedBox(height: Space.xs),
-      Wrap(
-        spacing: Space.sm,
-        runSpacing: Space.xs,
+      SettingsSurface(
+        title: context.l.language,
+        icon: Icons.translate,
+        accent: context.colors.tertiary,
         children: [
-          if (allowSystemLocale) _language(null, context.l.system),
-          for (final entry in _languages.entries)
-            _language(Locale(entry.key), entry.value),
+          Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xxs,
+            children: [
+              if (allowSystemLocale) _language(context, null, context.l.system),
+              for (final entry in _languages.entries)
+                _language(context, Locale(entry.key), entry.value),
+            ],
+          ),
         ],
       ),
     ],
   );
 
-  Widget _language(Locale? value, String label) => ChoiceChip(
-    label: Text(label),
-    selected: locale?.languageCode == value?.languageCode,
-    onSelected: onLocale == null
-        ? null
-        : (selected) {
-            if (selected) onLocale!(value);
-          },
-  );
+  Widget _language(BuildContext context, Locale? value, String label) =>
+      ChoiceChip(
+        label: Text(label),
+        shape: SadaShapes.pill,
+        selectedColor: context.colors.tertiaryContainer,
+        checkmarkColor: context.colors.onTertiaryContainer,
+        materialTapTargetSize: MaterialTapTargetSize.padded,
+        visualDensity: VisualDensity.standard,
+        selected: locale?.languageCode == value?.languageCode,
+        onSelected: onLocale == null
+            ? null
+            : (selected) {
+                if (selected) onLocale!(value);
+              },
+      );
 
   Widget _option(BuildContext context, ThemeMode mode, bool stacked) {
     final selected = mode == theme;
@@ -107,19 +116,25 @@ class SettingsAppearance extends StatelessWidget {
             : () {
                 if (!selected) onTheme!(mode);
               },
-        style: FilledButton.styleFrom(
-          minimumSize: Size(0, stacked ? Space.xxxxl : 96),
-          padding: const EdgeInsets.all(Space.sm),
-          shape: selected && !stacked
-              ? SadaShapes.expressiveSurface
-              : SadaShapes.large,
-          backgroundColor: selected
-              ? context.colors.primaryContainer
-              : context.colors.surfaceContainerLow,
-          foregroundColor: selected
-              ? context.colors.onPrimaryContainer
-              : context.colors.onSurface,
-        ),
+        style:
+            FilledButton.styleFrom(
+              minimumSize: Size(0, stacked ? Space.xxxxl : 96),
+              padding: const EdgeInsets.all(Space.sm),
+              animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+              backgroundColor: selected
+                  ? context.colors.primaryContainer
+                  : context.colors.surfaceContainerLow,
+              foregroundColor: selected
+                  ? context.colors.onPrimaryContainer
+                  : context.colors.onSurface,
+            ).copyWith(
+              shape: SadaShapes.press(
+                context,
+                rest: selected && !stacked
+                    ? SadaShapes.expressiveSurface
+                    : SadaShapes.large,
+              ),
+            ),
         child: stacked
             ? Row(
                 spacing: Space.md,

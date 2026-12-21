@@ -3,6 +3,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_appearance.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_surfaces.dart';
 
 enum SettingsCategory {
   appearance,
@@ -178,25 +179,27 @@ class AccountPreferencesForm extends StatelessWidget {
         preferences.stageHandRaiseSound,
         l.settingsHandRaiseSound,
         l.settingsHandRaiseSoundSummary,
+        Icons.volume_up_outlined,
       ),
       (
         'stageHandRaiseVibration',
         preferences.stageHandRaiseVibration,
         l.settingsHandRaiseVibration,
         l.settingsHandRaiseVibrationSummary,
+        Icons.vibration,
       ),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    if (options.every((option) => option.$2 == null)) {
+      return Text(l.settingsFeatureUnavailable);
+    }
+    return SettingsSurface(
       children: [
-        if (options.every((option) => option.$2 == null))
-          Text(l.settingsFeatureUnavailable),
-        for (final (key, value, label, summary) in options)
+        for (final (key, value, label, summary, icon) in options)
           if (value != null)
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(label),
-              subtitle: Text(summary),
+            SettingsToggle(
+              icon: icon,
+              title: label,
+              subtitle: summary,
               value: value,
               onChanged: isSaving
                   ? null
@@ -212,53 +215,72 @@ class AccountPreferencesForm extends StatelessWidget {
     if (engagement == null) return Text(l.settingsFeatureUnavailable);
     final topics = engagement.preferredCategories;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Space.sm,
       children: [
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l.settingsActivityPersonalization),
-          subtitle: Text(l.settingsActivityPersonalizationSummary),
-          value: engagement.personalizationEnabled,
-          onChanged: isSaving
-              ? null
-              : (enabled) => onUpdate(personalizeActivities: enabled),
-        ),
-        if (engagement.personalizationEnabled) ...[
-          const Divider(),
-          _groupTitle(context, l.settingsFavoriteTopics),
-          for (final (id, label) in [
-            ('science', l.activityTopicScience),
-            ('geography', l.activityTopicGeography),
-            ('history', l.activityTopicHistory),
-            ('tech', l.activityTopicTech),
-            ('film_tv', l.activityTopicFilm),
-            ('music', l.activityTopicMusic),
-            ('books_language', l.activityTopicBooks),
-            ('sports', l.activityTopicSports),
-            ('animals', l.activityTopicAnimals),
-            ('food', l.activityTopicFood),
-            ('daily_life', l.activityTopicDaily),
-            ('work_study', l.activityTopicWork),
-            ('relationships', l.activityTopicRelationships),
-            ('hobbies', l.activityTopicHobbies),
-            ('wellness', l.activityTopicWellness),
-          ])
-            CheckboxListTile.adaptive(
-              key: ValueKey('activity-topic-$id'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(label),
-              value: topics.contains(id),
+        SettingsSurface(
+          children: [
+            SettingsToggle(
+              icon: Icons.tune,
+              title: l.settingsActivityPersonalization,
+              subtitle: l.settingsActivityPersonalizationSummary,
+              value: engagement.personalizationEnabled,
               onChanged: isSaving
                   ? null
-                  : (selected) => onUpdate(
-                      preferredActivityTopics: [
-                        for (final topic in topics)
-                          if (topic != id) topic,
-                        if (selected == true) id,
-                      ],
-                    ),
+                  : (enabled) => onUpdate(personalizeActivities: enabled),
             ),
-        ],
+          ],
+        ),
+        if (engagement.personalizationEnabled)
+          SettingsSurface(
+            title: l.settingsFavoriteTopics,
+            icon: Icons.favorite_border,
+            accent: context.colors.tertiary,
+            children: [
+              Wrap(
+                spacing: Space.xs,
+                runSpacing: Space.xxs,
+                children: [
+                  for (final (id, label) in [
+                    ('science', l.activityTopicScience),
+                    ('geography', l.activityTopicGeography),
+                    ('history', l.activityTopicHistory),
+                    ('tech', l.activityTopicTech),
+                    ('film_tv', l.activityTopicFilm),
+                    ('music', l.activityTopicMusic),
+                    ('books_language', l.activityTopicBooks),
+                    ('sports', l.activityTopicSports),
+                    ('animals', l.activityTopicAnimals),
+                    ('food', l.activityTopicFood),
+                    ('daily_life', l.activityTopicDaily),
+                    ('work_study', l.activityTopicWork),
+                    ('relationships', l.activityTopicRelationships),
+                    ('hobbies', l.activityTopicHobbies),
+                    ('wellness', l.activityTopicWellness),
+                  ])
+                    FilterChip(
+                      key: ValueKey('activity-topic-$id'),
+                      label: Text(label),
+                      selected: topics.contains(id),
+                      selectedColor: context.colors.tertiaryContainer,
+                      checkmarkColor: context.colors.onTertiaryContainer,
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      visualDensity: VisualDensity.standard,
+                      shape: SadaShapes.pill,
+                      onSelected: isSaving
+                          ? null
+                          : (selected) => onUpdate(
+                              preferredActivityTopics: [
+                                for (final topic in topics)
+                                  if (topic != id) topic,
+                                if (selected) id,
+                              ],
+                            ),
+                    ),
+                ],
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -285,7 +307,11 @@ class AccountPreferencesForm extends StatelessWidget {
     MessagingPreference value,
   ) => ExpansionTile(
     key: const PageStorageKey('settings-messaging-preference'),
-    tilePadding: EdgeInsets.zero,
+    shape: SadaShapes.large,
+    collapsedShape: SadaShapes.large,
+    tilePadding: const EdgeInsets.symmetric(horizontal: Space.sm),
+    leading: const Icon(Icons.chat_bubble_outline, size: 20),
+    iconColor: context.colors.primary,
     title: Text(context.l.settingsFutureMessaging),
     subtitle: Text(
       context.l.settingsFutureMessagingStatus(_messagingLabel(context, value)),
@@ -299,83 +325,92 @@ class AccountPreferencesForm extends StatelessWidget {
           }
         },
         child: Column(
+          spacing: Space.xxs,
           children: [
             for (final choice in MessagingPreference.values)
-              RadioListTile<MessagingPreference>.adaptive(
-                value: choice,
-                title: Text(_messagingLabel(context, choice)),
-                enabled: !isSaving,
-                minTileHeight: Space.xxxxl,
-                contentPadding: EdgeInsets.zero,
-              ),
+              _choice(choice, value, _messagingLabel(context, choice)),
           ],
         ),
       ),
     ],
   );
 
+  Widget _choice<T>(T option, T selected, String label) => SettingsSelection(
+    selected: option == selected,
+    child: RadioListTile<T>.adaptive(
+      value: option,
+      enabled: !isSaving,
+      title: Text(label),
+      minTileHeight: Space.xxxxl,
+      minLeadingWidth: Space.lg,
+      horizontalTitleGap: Space.sm,
+      contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
+    ),
+  );
+
   Widget _buildPrivacySection(BuildContext context) => Column(
     spacing: Space.sm,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      if (preferences.messagingPreference case final messaging?)
-        _panel(context, [_buildMessagingPreference(context, messaging)]),
-      _panel(context, [
-        _groupTitle(context, context.l.roomInviteAccess),
-        RadioGroup<RoomInvitePolicy>(
-          groupValue: preferences.invitePolicy,
-          onChanged: (policy) {
-            if (!isSaving &&
-                policy != null &&
-                policy != preferences.invitePolicy) {
-              onUpdate(invitePolicy: policy);
-            }
-          },
-          child: Column(
-            children: [
-              for (final (policy, label) in [
-                (RoomInvitePolicy.everyone, context.l.everyone),
-                (RoomInvitePolicy.following, context.l.peopleIFollow),
-                (RoomInvitePolicy.nobody, context.l.nobody),
-              ])
-                RadioListTile<RoomInvitePolicy>.adaptive(
-                  value: policy,
-                  enabled: !isSaving,
-                  title: Text(label),
-                  minTileHeight: Space.xxxxl,
-                  contentPadding: EdgeInsets.zero,
-                ),
-            ],
+      SettingsSurface(
+        title: context.l.roomInviteAccess,
+        icon: Icons.group_add_outlined,
+        accent: context.colors.primary,
+        children: [
+          RadioGroup<RoomInvitePolicy>(
+            groupValue: preferences.invitePolicy,
+            onChanged: (policy) {
+              if (!isSaving &&
+                  policy != null &&
+                  policy != preferences.invitePolicy) {
+                onUpdate(invitePolicy: policy);
+              }
+            },
+            child: Column(
+              spacing: Space.xxs,
+              children: [
+                for (final (policy, label) in [
+                  (RoomInvitePolicy.everyone, context.l.everyone),
+                  (RoomInvitePolicy.following, context.l.peopleIFollow),
+                  (RoomInvitePolicy.nobody, context.l.nobody),
+                ])
+                  _choice(policy, preferences.invitePolicy, label),
+              ],
+            ),
           ),
-        ),
-      ]),
-      _panel(context, [
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
-          title: Text(context.l.showOnlineStatus),
-          value: preferences.showOnlineStatus,
-          onChanged: isSaving
-              ? null
-              : (value) => onUpdate(showOnlineStatus: value),
-        ),
-        if (preferences.showReadReceipts case final sharing?)
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Text(context.l.settingsReadReceipts),
-            subtitle: Text(context.l.settingsReadReceiptsSummary),
-            value: sharing,
+        ],
+      ),
+      SettingsSurface(
+        children: [
+          SettingsToggle(
+            icon: Icons.visibility_outlined,
+            title: context.l.showOnlineStatus,
+            value: preferences.showOnlineStatus,
             onChanged: isSaving
                 ? null
-                : (value) => onUpdate(showReadReceipts: value),
+                : (value) => onUpdate(showOnlineStatus: value),
           ),
-        ListTile(
-          leading: const Icon(Icons.block),
-          title: Text(context.l.blockedPeople),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: onOpenBlocked,
-          contentPadding: EdgeInsets.zero,
+          if (preferences.showReadReceipts case final sharing?)
+            SettingsToggle(
+              icon: Icons.done_all,
+              title: context.l.settingsReadReceipts,
+              subtitle: context.l.settingsReadReceiptsSummary,
+              value: sharing,
+              onChanged: isSaving
+                  ? null
+                  : (value) => onUpdate(showReadReceipts: value),
+            ),
+          SettingsDestinationTile(
+            icon: Icons.block,
+            title: context.l.blockedPeople,
+            onTap: onOpenBlocked,
+          ),
+        ],
+      ),
+      if (preferences.messagingPreference case final messaging?)
+        SettingsSurface(
+          children: [_buildMessagingPreference(context, messaging)],
         ),
-      ]),
     ],
   );
 
@@ -383,105 +418,90 @@ class AccountPreferencesForm extends StatelessWidget {
     spacing: Space.sm,
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _panel(context, [
-        _groupTitle(context, context.l.settingsMessagingAlerts),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
-          title: Text(context.l.privateMessageAlerts),
-          value: preferences.privateMessages,
-          onChanged: isSaving
-              ? null
-              : (value) =>
-                    onUpdate(notification: 'privateMessages', enabled: value),
-        ),
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
-          title: Text(context.l.messageRequestAlerts),
-          subtitle: preferences.privateMessages
-              ? null
-              : Text(context.l.messageRequestAlertsRequiresPrivate),
-          value: preferences.messageRequests,
-          onChanged: isSaving || !preferences.privateMessages
-              ? null
-              : (value) =>
-                    onUpdate(notification: 'messageRequests', enabled: value),
-        ),
-      ]),
-      _panel(context, [
-        _groupTitle(context, context.l.settingsRoomsPeopleAlerts),
-        for (final (key, label, enabled) in [
-          (
-            'hostWentLive',
-            context.l.roomWentLiveAlerts,
-            preferences.hostWentLive,
-          ),
-          (
-            'roomDirectInvite',
-            context.l.roomInvitationAlerts,
-            preferences.roomDirectInvite,
-          ),
-          (
-            'commentMentions',
-            context.l.mentionAlerts,
-            preferences.commentMentions,
-          ),
-          ('newFollower', context.l.followerAlerts, preferences.newFollower),
-        ])
-          SwitchListTile.adaptive(
-            contentPadding: EdgeInsets.zero,
-            title: Text(label),
-            subtitle:
-                key == 'roomDirectInvite' &&
-                    preferences.invitePolicy == RoomInvitePolicy.nobody
-                ? Text(context.l.settingsInvitationsInactive)
-                : null,
-            value: enabled,
+      SettingsSurface(
+        title: context.l.settingsMessagingAlerts,
+        icon: Icons.forum_outlined,
+        accent: context.colors.primary,
+        children: [
+          SettingsToggle(
+            icon: Icons.chat_bubble_outline,
+            title: context.l.privateMessageAlerts,
+            value: preferences.privateMessages,
             onChanged: isSaving
                 ? null
-                : (value) => onUpdate(notification: key, enabled: value),
+                : (value) =>
+                      onUpdate(notification: 'privateMessages', enabled: value),
           ),
-      ]),
+          SettingsToggle(
+            icon: Icons.mark_unread_chat_alt_outlined,
+            title: context.l.messageRequestAlerts,
+            subtitle: preferences.privateMessages
+                ? null
+                : context.l.messageRequestAlertsRequiresPrivate,
+            value: preferences.messageRequests,
+            onChanged: isSaving || !preferences.privateMessages
+                ? null
+                : (value) =>
+                      onUpdate(notification: 'messageRequests', enabled: value),
+          ),
+        ],
+      ),
+      SettingsSurface(
+        title: context.l.settingsRoomsPeopleAlerts,
+        icon: Icons.graphic_eq,
+        accent: context.colors.secondary,
+        children: [
+          for (final (key, label, enabled, icon) in [
+            (
+              'hostWentLive',
+              context.l.roomWentLiveAlerts,
+              preferences.hostWentLive,
+              Icons.podcasts,
+            ),
+            (
+              'roomDirectInvite',
+              context.l.roomInvitationAlerts,
+              preferences.roomDirectInvite,
+              Icons.headphones_outlined,
+            ),
+            (
+              'commentMentions',
+              context.l.mentionAlerts,
+              preferences.commentMentions,
+              Icons.alternate_email,
+            ),
+            (
+              'newFollower',
+              context.l.followerAlerts,
+              preferences.newFollower,
+              Icons.person_add_alt,
+            ),
+          ])
+            SettingsToggle(
+              icon: icon,
+              title: label,
+              subtitle:
+                  key == 'roomDirectInvite' &&
+                      preferences.invitePolicy == RoomInvitePolicy.nobody
+                  ? context.l.settingsInvitationsInactive
+                  : null,
+              value: enabled,
+              onChanged: isSaving
+                  ? null
+                  : (value) => onUpdate(notification: key, enabled: value),
+            ),
+        ],
+      ),
       if (devicePush != null || quietHours != null)
-        _panel(context, [
-          _groupTitle(context, context.l.settingsAlertDelivery),
-          ?devicePush,
-          ?quietHours,
-        ]),
+        SettingsSurface(
+          title: context.l.settingsAlertDelivery,
+          icon: Icons.notifications_active_outlined,
+          accent: context.colors.tertiary,
+          children: [?devicePush, ?quietHours],
+        ),
     ],
   );
-
-  Widget _panel(BuildContext context, List<Widget> children) {
-    final content = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
-    );
-    // Wide sections already have a surface around the expanded content.
-    if (category == null) return content;
-    return Material(
-      color: context.colors.surfaceContainerLow,
-      shape: SadaShapes.surface,
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.md,
-          vertical: Space.xs,
-        ),
-        child: content,
-      ),
-    );
-  }
 }
-
-Widget _groupTitle(BuildContext context, String label) => Padding(
-  padding: const EdgeInsets.only(top: Space.sm, bottom: Space.xs),
-  child: Semantics(
-    header: true,
-    child: Text(
-      label,
-      style: context.text.titleSmall?.copyWith(color: context.colors.primary),
-    ),
-  ),
-);
 
 const _topShape = RoundedRectangleBorder(
   borderRadius: BorderRadius.vertical(

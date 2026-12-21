@@ -9,6 +9,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 import 'package:sadafm_mobile/features/settings/presentation/screens/account_settings_screen.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_surfaces.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 class _RetryPreferences extends AccountPreferenceController {
@@ -26,6 +27,53 @@ class _RetryPreferences extends AccountPreferenceController {
 }
 
 void main() {
+  testWidgets('responsive setting state respects reduced motion', (
+    tester,
+  ) async {
+    var requested = false;
+    Future<void> show({required bool reduceMotion, required bool saved}) =>
+        tester.pumpWidget(
+          MaterialApp(
+            theme: SadaTheme.dark,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(disableAnimations: reduceMotion),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: SettingsToggle(
+                icon: Icons.vibration,
+                title: 'Vibration',
+                value: saved,
+                onChanged: (value) => requested = value,
+              ),
+            ),
+          ),
+        );
+
+    await show(reduceMotion: false, saved: false);
+    final surface = find
+        .descendant(
+          of: find.byType(SettingsSelection),
+          matching: find.byType(AnimatedContainer),
+        )
+        .first;
+    expect(tester.widget<AnimatedContainer>(surface).duration, SadaMotion.fast);
+    await tester.tap(find.text('Vibration'));
+    expect(requested, isTrue);
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      isFalse,
+    );
+
+    await show(reduceMotion: true, saved: true);
+    expect(tester.widget<AnimatedContainer>(surface).duration, Duration.zero);
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      isTrue,
+    );
+  });
+
   testWidgets('offline Settings shows real controls and saved appearance', (
     tester,
   ) async {

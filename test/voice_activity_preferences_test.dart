@@ -180,17 +180,17 @@ void main() {
     await tap(voice);
     await tap(activities);
     final toggle = find.text(strings.settingsActivityPersonalization);
-    expect(find.byType(CheckboxListTile), findsNothing);
+    expect(find.byType(FilterChip), findsNothing);
     expect(find.text('confirmed: '), findsOneWidget);
     await tap(toggle);
     final food = find.byKey(const ValueKey('activity-topic-food'));
     final science = find.byKey(const ValueKey('activity-topic-science'));
-    expect(tester.widget<CheckboxListTile>(food).value, true);
+    expect(tester.widget<FilterChip>(food).selected, true);
     expect(find.text('confirmed: food'), findsOneWidget);
     await tap(science);
     expect(find.text('confirmed: food,science'), findsOneWidget);
     await tap(toggle);
-    expect(find.byType(CheckboxListTile), findsNothing);
+    expect(find.byType(FilterChip), findsNothing);
     expect(find.text('confirmed: '), findsOneWidget);
     expect(engagement['preferredCategories'], ['food', 'science']);
     expect(writes, [
