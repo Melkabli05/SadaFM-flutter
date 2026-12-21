@@ -95,6 +95,7 @@ class SadaContextMenu extends StatefulWidget {
     this.tooltip,
     this.controller,
     this.enabled = true,
+    this.alignToStart = false,
     this.onOpen,
     this.onClose,
     super.key,
@@ -104,7 +105,7 @@ class SadaContextMenu extends StatefulWidget {
   final IconData icon;
   final String? tooltip;
   final MenuController? controller;
-  final bool enabled;
+  final bool enabled, alignToStart;
   final VoidCallback? onOpen, onClose;
 
   @override
@@ -131,14 +132,16 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
       childFocusNode: _buttonFocus,
       useRootOverlay: true,
       crossAxisUnconstrained: false,
-      alignmentOffset: Offset(-width, Space.xs),
+      alignmentOffset: Offset(widget.alignToStart ? 0 : -width, Space.xs),
       reservedPadding: const EdgeInsets.all(SadaMenuAppearance.inset),
       clipBehavior: Clip.antiAlias,
       consumeOutsideTap: true,
       onOpen: widget.onOpen,
       onClose: widget.onClose,
       style: MenuStyle(
-        alignment: AlignmentDirectional.bottomEnd,
+        alignment: widget.alignToStart
+            ? AlignmentDirectional.bottomStart
+            : AlignmentDirectional.bottomEnd,
         backgroundColor: WidgetStatePropertyAll(
           SadaMenuAppearance.surface(context),
         ),

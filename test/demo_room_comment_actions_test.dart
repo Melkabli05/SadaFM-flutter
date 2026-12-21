@@ -59,9 +59,12 @@ void main() {
       final field = find.byKey(
         const ValueKey('preview-room-comment-comment-test'),
       );
-      final gif = find.byTooltip('Choose a GIF');
+      final gif = find.text('Choose a GIF');
+      expect(gif, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('room-comment-tools')));
+      await tester.pumpAndSettle();
       expect(gif.hitTestable(), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('room-mention-button')));
+      await tester.tap(find.text('Mention a participant'));
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(field).controller!.text, '@');
       expect(gif, findsNothing);
@@ -71,7 +74,6 @@ void main() {
       await tester.tap(nora);
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(field).controller!.text, '@Nora ');
-      expect(gif.hitTestable(), findsOneWidget);
       await tester.enterText(field, '@Nora nice one!');
       await tester.tap(find.byKey(const ValueKey('room-send-comment')));
       await tester.pumpAndSettle();

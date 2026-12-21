@@ -575,10 +575,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       replyAuthorId: reply?.author,
       recentAuthors: visibleComments.reversed.map((comment) => comment.author),
     );
-    final mentionAction = RoomMentionButton(
-      controller: draft,
-      focusNode: commentFocus,
-    );
     final replyBanner = reply == null
         ? const SizedBox.shrink()
         : RoomCommentReplyBanner(
@@ -662,7 +658,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   focusNode: commentFocus,
                   fieldKey: ValueKey('preview-room-comment-${room.id}'),
                   controller: draft,
-                  mentionAction: mentionAction,
                   onSend: send,
                   onStage: session.onStage,
                   muted: session.muted,
@@ -689,7 +684,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           ),
                         ),
                   onOpenGames: canHost && !keyboard ? chooseActivity : null,
-                  onOpenReactions: keyboard ? null : _showRoomReactions,
+                  onOpenReactions: _showRoomReactions,
                   onOpenGif: _showPreviewGifPicker,
                 ),
               ],
@@ -879,7 +874,12 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         showKeyboardDismiss: keyboard,
                         fieldKey: ValueKey('preview-room-comment-${room.id}'),
                         controller: draft,
-                        attachmentAction: mentionAction,
+                        attachmentAction: RoomCommentTools(
+                          controller: draft,
+                          focusNode: commentFocus,
+                          onOpenGif: _showPreviewGifPicker,
+                          onOpenReactions: _showRoomReactions,
+                        ),
                         onSend: send,
                       ),
                     ),

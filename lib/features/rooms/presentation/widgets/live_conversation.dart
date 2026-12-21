@@ -582,38 +582,10 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
           controller: _controller,
           focusNode: _focus,
           onSend: canSend ? _sendText : null,
-          attachmentAction: ListenableBuilder(
-            listenable: Listenable.merge([_controller, _focus]),
-            builder: (context, _) {
-              final mention = RoomMentionButton(
-                controller: _controller,
-                focusNode: _focus,
-              );
-              if (!gifEnabled ||
-                  (_focus.hasFocus && _controller.activeMention != null)) {
-                return mention;
-              }
-              return SizedBox(
-                width: Space.xxxxl * 2,
-                child: Row(
-                  children: [
-                    mention,
-                    Tooltip(
-                      message: context.l.openGifs,
-                      child: TextButton(
-                        onPressed: canSend ? _openGifPicker : null,
-                        style: TextButton.styleFrom(
-                          minimumSize: const Size.square(Space.xxxxl),
-                          maximumSize: const Size.square(Space.xxxxl),
-                          padding: EdgeInsets.zero,
-                        ),
-                        child: Text(context.l.gif),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+          attachmentAction: RoomCommentTools(
+            controller: _controller,
+            focusNode: _focus,
+            onOpenGif: gifEnabled && canSend ? _openGifPicker : null,
           ),
         ),
       ],

@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
 
 const roomCommentLimit = 500;
 
@@ -17,6 +19,8 @@ class RoomCommentInput extends StatelessWidget {
     this.focusNode,
     this.attachmentAction,
     this.inDock = false,
+    this.showSend = true,
+    this.disabledReason,
     this.compact = false,
     this.showKeyboardDismiss = false,
     super.key,
@@ -28,7 +32,8 @@ class RoomCommentInput extends StatelessWidget {
   final VoidCallback? onSend;
   final FocusNode? focusNode;
   final Widget? attachmentAction;
-  final bool inDock, compact, showKeyboardDismiss;
+  final bool inDock, compact, showKeyboardDismiss, showSend;
+  final String? disabledReason;
 
   @override
   Widget build(BuildContext context) =>
@@ -42,11 +47,11 @@ class RoomCommentInput extends StatelessWidget {
                 controller: controller,
                 onSend: onSend,
                 compact: compact,
-
                 child: TextField(
                   key: fieldKey,
                   controller: controller,
                   focusNode: focusNode,
+                  enabled: disabledReason == null,
                   maxLength: roomCommentLimit,
                   minLines: 1,
                   maxLines: compact ? 2 : 3,
@@ -55,7 +60,7 @@ class RoomCommentInput extends StatelessWidget {
                   textAlignVertical: TextAlignVertical.center,
                   onChanged: onChanged,
                   decoration: InputDecoration(
-                    hintText: context.l.roomWriteComment,
+                    hintText: disabledReason ?? context.l.roomWriteComment,
                     hintMaxLines: 1,
                     fillColor: inDock ? context.colors.surface : null,
                     enabledBorder: inDock
@@ -78,18 +83,21 @@ class RoomCommentInput extends StatelessWidget {
                           )
                         : null,
                     constraints: const BoxConstraints(minHeight: Space.xxxxl),
-                    suffixIcon: attachmentAction,
-                    suffixIconConstraints: const BoxConstraints(
+                    prefixIcon: attachmentAction,
+                    prefixIconConstraints: const BoxConstraints(
                       minWidth: Space.xxxxl,
                       minHeight: Space.xxxxl,
                     ),
                     counterText: draft.text.characters.length < 450 ? '' : null,
                     isDense: true,
+                    contentPadding: inDock
+                        ? const EdgeInsetsDirectional.fromSTEB(12, 8, 8, 8)
+                        : null,
                   ),
                 ),
               ),
             ),
-            if (!inDock || draft.text.trim().isNotEmpty) ...[
+            if (showSend && (!inDock || draft.text.trim().isNotEmpty)) ...[
               const SizedBox(width: Space.xs),
               RoomCommentSendButton(
                 onSend: draft.text.trim().isEmpty ? null : onSend,
@@ -101,7 +109,61 @@ class RoomCommentInput extends StatelessWidget {
       );
 }
 
-/// One tactile Send action in both room docks; the 48dp slot never shifts.
+/// One labeled entry point for occasional composer actions. Typing @ still
+/// opens the room roster directly without opening this menu.
+class RoomCommentTools extends StatelessWidget {
+  const RoomCommentTools({
+    required this.controller,
+    required this.focusNode,
+    this.onOpenGif,
+    this.onOpenReactions,
+    this.offerKeyboardDismiss = false,
+    super.key,
+  });
+
+  final RoomMentionController controller;
+  final FocusNode focusNode;
+  final VoidCallback? onOpenGif, onOpenReactions;
+  final bool offerKeyboardDismiss;
+
+  @override
+  Widget build(BuildContext context) => SadaContextMenu(
+    key: const ValueKey('room-comment-tools'),
+    tooltip: context.l.roomCommentTools,
+    icon: Icons.add_rounded,
+    alignToStart: true,
+    items: [
+      SadaMenuAction(
+        label: context.l.roomMentionParticipant,
+        icon: Icons.alternate_email_rounded,
+        onPressed: () {
+          controller.startMention();
+          focusNode.requestFocus();
+        },
+      ),
+      if (onOpenGif case final open?)
+        SadaMenuAction(
+          label: context.l.openGifs,
+          icon: Icons.gif_box_outlined,
+          onPressed: open,
+        ),
+      if (onOpenReactions case final open?)
+        SadaMenuAction(
+          label: context.l.reactToRoom,
+          icon: Icons.sentiment_satisfied_alt_outlined,
+          onPressed: open,
+        ),
+      if (offerKeyboardDismiss)
+        SadaMenuAction(
+          label: context.l.roomHideKeyboard,
+          icon: Icons.keyboard_hide_outlined,
+          onPressed: dismissRoomKeyboard,
+        ),
+    ],
+  );
+}
+
+/// Shared tactile Send action with a 48dp touch target.
 class RoomCommentSendButton extends StatelessWidget {
   const RoomCommentSendButton({required this.onSend, super.key});
 
@@ -159,15 +221,14 @@ class RoomCommentShortcuts extends StatelessWidget {
       bindings: {
         const SingleActivator(LogicalKeyboardKey.enter, control: true): send,
         const SingleActivator(LogicalKeyboardKey.enter, meta: true): send,
-        const SingleActivator(LogicalKeyboardKey.escape): () =>
-            FocusManager.instance.primaryFocus?.unfocus(),
+        const SingleActivator(LogicalKeyboardKey.escape): dismissRoomKeyboard,
       },
       child: Semantics(
         label: context.l.roomComments,
         child: ConstrainedBox(
-          constraints: compact
-              ? const BoxConstraints(maxHeight: 84)
-              : const BoxConstraints(),
+          constraints: BoxConstraints(
+            maxHeight: compact ? 84 : double.infinity,
+          ),
           child: child,
         ),
       ),

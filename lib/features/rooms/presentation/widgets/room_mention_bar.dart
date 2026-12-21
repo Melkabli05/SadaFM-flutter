@@ -6,32 +6,6 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
 
-class RoomMentionButton extends StatelessWidget {
-  const RoomMentionButton({
-    required this.controller,
-    required this.focusNode,
-    super.key,
-  });
-
-  final RoomMentionController controller;
-  final FocusNode focusNode;
-
-  @override
-  Widget build(BuildContext context) => IconButton(
-    key: const ValueKey('room-mention-button'),
-    tooltip: context.l.roomMentionParticipant,
-    onPressed: () {
-      controller.startMention();
-      focusNode.requestFocus();
-    },
-    constraints: const BoxConstraints.tightFor(
-      width: Space.xxxxl,
-      height: Space.xxxxl,
-    ),
-    icon: const Icon(Icons.alternate_email_rounded, size: 20),
-  );
-}
-
 typedef RoomMentionSearch = Future<RoomAudiencePage> Function(
   String query,
   String? cursor,

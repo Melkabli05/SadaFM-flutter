@@ -315,9 +315,12 @@ void main() {
           ),
         ),
       );
-      final gif = find.byTooltip('Choose a GIF');
+      final gif = find.text('Choose a GIF');
+      expect(gif, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('room-comment-tools')));
+      await tester.pumpAndSettle();
       expect(gif.hitTestable(), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('room-mention-button')));
+      await tester.tap(find.text('Mention a participant'));
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('room-comment-composer-room-id'));
       expect(tester.widget<TextField>(field).controller!.text, '@');
@@ -354,7 +357,6 @@ void main() {
       }
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(field).controller!.text, '@late ');
-      expect(gif.hitTestable(), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('room-send-comment')));
       await tester.pumpAndSettle();
       expect(body?['mentions'], [
@@ -503,7 +505,9 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('GIF'));
+      await tester.tap(find.byKey(const ValueKey('room-comment-tools')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Choose a GIF'));
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('room-gif-search'));
       expect(field, findsOneWidget);

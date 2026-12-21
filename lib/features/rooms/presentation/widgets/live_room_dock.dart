@@ -26,7 +26,6 @@ class LiveRoomDock extends StatefulWidget {
     this.onOpenGames,
     this.onOpenReactions,
     this.onOpenGif,
-    this.mentionAction,
     this.chatMutedReason,
     this.focusNode,
     this.contextBanner,
@@ -52,7 +51,7 @@ class LiveRoomDock extends StatefulWidget {
   final VoidCallback? onOpenReactions;
   final VoidCallback? onOpenGif;
   final String? chatMutedReason;
-  final Widget? contextBanner, participationOverride, mentionAction;
+  final Widget? contextBanner, participationOverride;
   final bool showStartAction;
   final bool handOnly, keyboardOpen;
 
@@ -63,23 +62,8 @@ class LiveRoomDock extends StatefulWidget {
 class _LiveRoomDockState extends State<LiveRoomDock> {
   final _internalFocusNode = FocusNode(debugLabel: 'Live room composer');
   FocusNode get _focusNode => widget.focusNode ?? _internalFocusNode;
-  bool _focused = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _focusNode.addListener(_onFocusChanged);
-  }
-
-  void _onFocusChanged() {
-    if (_focused != _focusNode.hasFocus) {
-      setState(() => _focused = _focusNode.hasFocus);
-    }
-  }
-
   @override
   void dispose() {
-    _focusNode.removeListener(_onFocusChanged);
     _internalFocusNode.dispose();
     super.dispose();
   }
@@ -93,8 +77,13 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
     final colors = context.colors;
     final ocean = SadaAccent.ocean.colors(colors);
     final veryNarrow = availableWidth <= 384;
-    final reduceMotion = SadaMotion.shouldReduceMotion(context);
     final chatMuted = widget.chatMutedReason != null;
+    // Keep the microphone and stage action fixed. On very narrow screens or
+    // with enlarged text, put the keyboard shortcut in + to leave room to type.
+    final hideKeyboardInTools =
+        widget.keyboardOpen &&
+        !chatMuted &&
+        availableWidth < 280 + MediaQuery.textScalerOf(context).scale(16) * 2;
 
     final Widget startAction;
     if (widget.participationOverride case final control?) {
@@ -193,70 +182,6 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
             final hasText = value.text.trim().isNotEmpty;
             final sendAvailable = hasText && !chatMuted;
             final endSlot = sendAvailable || widget.onOpenGames != null;
-            final choosingMention =
-                _focused && widget.controller.activeMention != null;
-            final openGif = choosingMention ? null : widget.onOpenGif;
-            final openReactions = choosingMention
-                ? null
-                : widget.onOpenReactions;
-            final toolCount =
-                (openGif == null ? 0 : 1) +
-                (widget.mentionAction == null ? 0 : 1) +
-                (openReactions == null ? 0 : 1);
-            final minimumEditor =
-                MediaQuery.textScalerOf(context).scale(14) * 8;
-            final toolsBelow =
-                toolCount > 0 &&
-                availableWidth <
-                    minimumEditor +
-                        48 * toolCount +
-                        (widget.keyboardOpen ? 164 : 116) -
-                        (endSlot ? 0 : 48) +
-                        (widget.onReturnToAudience == null ? 0 : Space.xxxxl);
-
-            final inlineTools = Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ?widget.mentionAction,
-                if (openGif != null)
-                  Tooltip(
-                    message: context.l.openGifs,
-                    child: TextButton(
-                      onPressed: chatMuted ? null : openGif,
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                        padding: const EdgeInsets.symmetric(horizontal: 6),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        foregroundColor: ocean.ink,
-                      ),
-                      child: Text(
-                        context.l.gif,
-                        style: context.text.labelLarge?.copyWith(
-                          color: chatMuted
-                              ? colors.onSurfaceVariant
-                              : ocean.ink,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                if (openReactions != null)
-                  IconButton(
-                    tooltip: context.l.reactToRoom,
-                    onPressed: openReactions,
-                    style: IconButton.styleFrom(
-                      minimumSize: const Size(48, 48),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      foregroundColor: colors.onSurfaceVariant,
-                    ),
-                    icon: const Icon(
-                      Icons.sentiment_satisfied_alt_outlined,
-                      size: 22,
-                    ),
-                  ),
-              ],
-            );
-
             final Widget endAction;
             if (sendAvailable) {
               endAction = RoomCommentSendButton(
@@ -285,9 +210,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
               key: const ValueKey('live-room-dock'),
               decoration: BoxDecoration(
                 color: ocean.container,
-                borderRadius: BorderRadius.circular(
-                  toolsBelow ? SadaRadii.surface : SadaRadii.extraLarge,
-                ),
+                borderRadius: BorderRadius.circular(SadaRadii.extraLarge),
               ),
               padding: const EdgeInsets.all(2),
               child: Row(
@@ -301,98 +224,30 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                   if (widget.onReturnToAudience case final onReturn?)
                     RoomReturnToAudienceButton(onPressed: onReturn),
                   Expanded(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerLowest,
-                        borderRadius: BorderRadius.circular(
-                          toolsBelow ? SadaRadii.textField : SadaRadii.surface,
-                        ),
-                        border: Border.all(
-                          color: _focused || hasText
-                              ? ocean.ink
-                              : ocean.container,
-                          width: 1.5,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: RoomCommentShortcuts(
-                                  controller: widget.controller,
-                                  compact: widget.keyboardOpen,
-                                  onSend: chatMuted ? null : widget.onSend,
-                                  child: TextField(
-                                    key: widget.fieldKey,
-                                    controller: widget.controller,
-                                    focusNode: _focusNode,
-                                    enabled: !chatMuted,
-                                    minLines: 1,
-                                    maxLines: widget.keyboardOpen ? 2 : 3,
-                                    maxLength: roomCommentLimit,
-                                    textCapitalization:
-                                        TextCapitalization.sentences,
-                                    textInputAction: TextInputAction.newline,
-                                    onChanged: widget.onChanged,
-                                    decoration: InputDecoration(
-                                      hintText: chatMuted
-                                          ? widget.chatMutedReason
-                                          : context.l.roomWriteComment,
-                                      hintMaxLines: 1,
-                                      counterText: '',
-                                      isDense: true,
-                                      filled: false,
-                                      border: InputBorder.none,
-                                      enabledBorder: InputBorder.none,
-                                      focusedBorder: InputBorder.none,
-                                      constraints: const BoxConstraints(
-                                        minHeight: 48,
-                                      ),
-                                      contentPadding:
-                                          EdgeInsetsDirectional.fromSTEB(
-                                            Space.md,
-                                            12,
-                                            toolsBelow ? Space.md : 0,
-                                            toolsBelow ? 6 : 12,
-                                          ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (!toolsBelow) inlineTools,
-                            ],
-                          ),
-                          if (toolsBelow)
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(
-                                end: 4,
-                                bottom: 2,
-                              ),
-                              child: Align(
-                                alignment: AlignmentDirectional.centerEnd,
-                                child: inlineTools,
-                              ),
+                    child: RoomCommentInput(
+                      fieldKey: widget.fieldKey,
+                      controller: widget.controller,
+                      focusNode: _focusNode,
+                      onChanged: widget.onChanged,
+                      onSend: chatMuted ? null : widget.onSend,
+                      disabledReason: widget.chatMutedReason,
+                      inDock: true,
+                      compact: widget.keyboardOpen,
+                      showSend: false,
+                      attachmentAction: chatMuted
+                          ? null
+                          : RoomCommentTools(
+                              controller: widget.controller,
+                              focusNode: _focusNode,
+                              onOpenGif: widget.onOpenGif,
+                              onOpenReactions: widget.onOpenReactions,
+                              offerKeyboardDismiss: hideKeyboardInTools,
                             ),
-                        ],
-                      ),
                     ),
                   ),
-                  if (endSlot)
-                    AnimatedSwitcher(
-                      duration: reduceMotion
-                          ? Duration.zero
-                          : const Duration(milliseconds: 160),
-                      switchInCurve: SadaMotion.spatialCurve,
-                      child: KeyedSubtree(
-                        key: ValueKey(sendAvailable ? 'send' : 'games'),
-                        child: endAction,
-                      ),
-                    ),
-                  if (widget.keyboardOpen) const RoomHideKeyboardButton(),
+                  if (endSlot) endAction,
+                  if (widget.keyboardOpen && !hideKeyboardInTools)
+                    const RoomHideKeyboardButton(),
                   if (widget.showStartAction && widget.onStage) startAction,
                 ],
               ),

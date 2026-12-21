@@ -28,7 +28,9 @@ void main() {
     await tester.ensureVisible(join);
     await tester.tap(join);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('GIF'));
+    await tester.tap(find.byKey(const ValueKey('room-comment-tools')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Choose a GIF'));
     await tester.pumpAndSettle();
 
     final search = find.byKey(const ValueKey('room-gif-search'));
