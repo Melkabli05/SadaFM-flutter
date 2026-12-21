@@ -752,17 +752,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       onMinimize: tightKeyboard ? null : minimize,
       actions: [
         if (!tightKeyboard)
-          if (canHost)
-            RoomHeaderMenu(
-              key: const ValueKey('preview-host-menu'),
-              actions: headerActions,
-            )
-          else
-            RoomHeaderButton(
-              key: const ValueKey('room-leave-dock-button'),
-              kind: RoomHeaderAction.leave,
-              onPressed: leave,
-            ),
+          RoomHeaderMenu(
+            key: ValueKey(canHost ? 'preview-host-menu' : 'preview-guest-menu'),
+            actions: headerActions,
+          ),
       ],
     );
 

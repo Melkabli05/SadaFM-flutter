@@ -66,7 +66,7 @@ void main() {
     expect(tester.getSize(bar).height, 44);
     expect(
       tester.getCenter(find.text('Everyday English')).dx,
-      tester.getCenter(bar).dx,
+      lessThan(tester.getCenter(bar).dx),
     );
     expect(
       tester.widget<Text>(find.text('Everyday English')).style!.fontSize,

@@ -57,16 +57,20 @@ void main() {
     Finder icon(IconData icon) =>
         find.descendant(of: header, matching: find.byIcon(icon));
     expect(icon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
-    expect(icon(Icons.logout_rounded), findsOneWidget);
+    expect(icon(Icons.more_vert), findsOneWidget);
+    expect(icon(Icons.logout_rounded), findsNothing);
     expect(icon(Icons.sensors), findsNothing);
     expect(icon(Icons.people_outline), findsOneWidget);
     final semantics = tester.ensureSemantics();
     expect(find.bySemanticsLabel('28 participants'), findsOneWidget);
     semantics.dispose();
 
-    expect(find.byType(RoomHeaderMenu), findsNothing);
+    expect(find.byType(RoomHeaderMenu), findsOneWidget);
     expect(find.byTooltip('Minimize room'), findsOneWidget);
-    expect(find.byTooltip('Leave room'), findsOneWidget);
+    await tester.tap(find.byTooltip('Room actions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leave room'), findsOneWidget);
+    expect(find.text('End room for everyone'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

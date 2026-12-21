@@ -187,8 +187,10 @@ void main() {
     tester,
   ) async {
     final container = await _openRoom(tester, 'english');
-    final exit = find.byKey(const ValueKey('room-leave-dock-button'));
+    final exit = find.byKey(const ValueKey('preview-guest-menu'));
     await tester.tap(exit);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Leave room'));
     await tester.pumpAndSettle();
     final menu = find.byType(BottomSheet);
     expect(

@@ -685,7 +685,17 @@ void main() {
       );
       final header = find.byType(AppBar);
       final invite = find.byKey(const ValueKey('room-header-invite'));
-      expect(find.descendant(of: header, matching: invite), findsOneWidget);
+      final headerMore = find.descendant(
+        of: header,
+        matching: find.byKey(const ValueKey('room-header-host-menu')),
+      );
+      expect(invite, findsNothing);
+      expect(headerMore, findsOneWidget);
+      await tester.tap(headerMore);
+      await tester.pumpAndSettle();
+      expect(find.text('Invite someone'), findsOneWidget);
+      await tester.tapAt(const Offset(2, 300));
+      await tester.pumpAndSettle();
       expect(
         find.descendant(
           of: header,
@@ -694,7 +704,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        tester.getRect(invite).size.shortestSide,
+        tester.getRect(headerMore).size.shortestSide,
         greaterThanOrEqualTo(48),
       );
       expect(find.byKey(const ValueKey('room-send-comment')), findsNothing);

@@ -765,21 +765,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                           onPressed: freshActions ? invite : null,
                         ),
                       if (joined != null && !tightKeyboard)
-                        if (headerActions.length > 1)
-                          RoomHeaderMenu(
-                            key: ValueKey(
-                              host
-                                  ? 'room-header-host-menu'
-                                  : 'room-header-guest-menu',
-                            ),
-                            actions: headerActions,
-                          )
-                        else
-                          RoomHeaderButton(
-                            key: const ValueKey('room-toolbar-leave'),
-                            kind: RoomHeaderAction.leave,
-                            onPressed: leave.onPressed,
+                        RoomHeaderMenu(
+                          key: ValueKey(
+                            host
+                                ? 'room-header-host-menu'
+                                : 'room-header-guest-menu',
                           ),
+                          actions: headerActions,
+                        ),
                     ],
                   ),
             body: SafeArea(

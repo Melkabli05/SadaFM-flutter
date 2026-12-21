@@ -340,8 +340,10 @@ void main() {
       await tester.tapAt(const Offset(8, 44));
       await tester.pumpAndSettle();
 
-      final leave = find.byKey(const ValueKey('room-leave-dock-button'));
+      final leave = find.byKey(const ValueKey('preview-guest-menu'));
       await tester.tap(leave);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave room'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Back to audience'));
       await tester.pumpAndSettle();

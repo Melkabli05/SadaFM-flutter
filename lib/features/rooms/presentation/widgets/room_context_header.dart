@@ -95,10 +95,12 @@ PreferredSizeWidget roomHeaderBar(
       automaticBackgroundVisibility: false,
       backgroundColor: context.colors.surface,
       brightness: Theme.of(context).brightness,
-      border: Border(bottom: BorderSide(color: context.colors.outlineVariant)),
+      border: null,
       padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.xs),
       leading: minimize,
-      middle: standaloneTitle ? null : titleWithSystemScaling,
+      middle: standaloneTitle
+          ? null
+          : SizedBox(width: double.infinity, child: titleWithSystemScaling),
       trailing: actions.isEmpty
           ? null
           : Row(
@@ -116,7 +118,10 @@ PreferredSizeWidget roomHeaderBar(
                   Space.md,
                   Space.xs,
                 ),
-                child: Center(child: titleWithSystemScaling),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: titleWithSystemScaling,
+                ),
               ),
             )
           : null,
@@ -169,7 +174,7 @@ bool roomUsesSplitLayout(BuildContext context) {
 }
 
 bool roomHeaderShowsInvite(BuildContext context) =>
-    MediaQuery.sizeOf(context).width >= 400 &&
+    MediaQuery.sizeOf(context).width >= SadaBreakpoints.medium &&
     !SadaLayout.stacksForLargeText(context);
 
 /// Keep a title above the conversation unless the keyboard leaves only room
@@ -511,10 +516,9 @@ class RoomHeaderTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final centered = usesCupertinoRoomControls(context);
     final wrapTitle =
         !compact &&
-        (centered
+        (usesCupertinoRoomControls(context)
             ? _cupertinoRoomNeedsTitleRow(context)
             : SadaLayout.stacksForLargeText(context));
     final visibleTitle = compact
@@ -539,9 +543,7 @@ class RoomHeaderTitle extends StatelessWidget {
       explicitChildNodes: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: centered
-            ? CrossAxisAlignment.center
-            : CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         spacing: Space.xxs,
         children: [
           Semantics(
@@ -552,7 +554,6 @@ class RoomHeaderTitle extends StatelessWidget {
               visibleTitle,
               maxLines: wrapTitle ? 2 : 1,
               softWrap: wrapTitle,
-              textAlign: centered ? TextAlign.center : TextAlign.start,
               overflow: TextOverflow.ellipsis,
               style: context.text.titleLarge?.copyWith(
                 fontSize: _roomHeaderTitleSize(context, compact: compact),
@@ -564,7 +565,6 @@ class RoomHeaderTitle extends StatelessWidget {
           ),
           if (!compact)
             Row(
-              mainAxisSize: centered ? MainAxisSize.min : MainAxisSize.max,
               spacing: Space.xs,
               children: [
                 if (connected && !demo)
@@ -573,7 +573,6 @@ class RoomHeaderTitle extends StatelessWidget {
                   child: Text(
                     metadata,
                     maxLines: 1,
-                    textAlign: centered ? TextAlign.center : TextAlign.start,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
