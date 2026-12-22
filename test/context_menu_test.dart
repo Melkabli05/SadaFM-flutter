@@ -51,6 +51,13 @@ void main() {
       isFalse,
     );
     expect(calls, isEmpty);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Edit'), findsNothing);
+    expect(find.byTooltip('Example actions'), findsOneWidget);
+    expect(calls, isEmpty);
+    await tester.tap(find.byTooltip('Example actions'));
+    await tester.pumpAndSettle();
     final menu = tester.widget<MenuAnchor>(find.byType(MenuAnchor));
     expect(menu.style!.shape!.resolve({}), SadaMenuAppearance.shape);
     expect(menu.style!.elevation!.resolve({}), SadaMenuAppearance.elevation);

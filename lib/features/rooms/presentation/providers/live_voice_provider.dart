@@ -226,6 +226,7 @@ class LiveVoice extends ChangeNotifier {
   bool get connected => _media?.connectionState == lk.ConnectionState.connected;
   bool get reconnecting =>
       _media?.connectionState == lk.ConnectionState.reconnecting;
+  bool get refreshing => _fetching;
   bool get micOn => _media?.localParticipant?.isMicrophoneEnabled() ?? false;
   bool get canSwitchAudioOutput => _audioOutput.canSwitch;
   bool get speakerOutputPreferred => _audioOutput.speakerPreferred;
@@ -317,7 +318,11 @@ class LiveVoice extends ChangeNotifier {
   }
 
   Future<void> connect(String id) async {
-    if (_closed || busy || (roomId != null && roomId != id) || connected) {
+    if (_closed ||
+        busy ||
+        (roomId != null && roomId != id) ||
+        connected ||
+        reconnecting) {
       return;
     }
     final previousRoomId = roomId;
@@ -669,6 +674,8 @@ class LiveVoice extends ChangeNotifier {
       return;
     }
     _fetching = true;
+    // Only recovery is visible; routine snapshot updates should stay quiet.
+    if (!fresh) notifyListeners();
     try {
       final result = JoinedRoom.fromJson(
         (await api.snapshot(id)).data as Map<String, dynamic>,

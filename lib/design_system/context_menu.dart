@@ -116,6 +116,7 @@ class SadaContextMenu extends StatefulWidget {
 class _SadaContextMenuState extends State<SadaContextMenu> {
   final _buttonFocus = FocusNode();
   final _localController = MenuController();
+  LocalHistoryEntry? _menuHistory;
 
   MenuController get _controller => widget.controller ?? _localController;
   bool get _canOpen =>
@@ -131,8 +132,37 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
     }
   }
 
+  void _opened() {
+    // MenuAnchor is an overlay, not a route. Register it with the current
+    // route so system Back closes this menu before leaving its screen.
+    final route = ModalRoute.of(context);
+    if (route != null && _menuHistory == null) {
+      final entry = LocalHistoryEntry(
+        impliesAppBarDismissal: false,
+        onRemove: () {
+          final wasOpen = _menuHistory != null;
+          _menuHistory = null;
+          if (wasOpen && mounted && _controller.isOpen) _controller.close();
+        },
+      );
+      _menuHistory = entry;
+      route.addLocalHistoryEntry(entry);
+    }
+    widget.onOpen?.call();
+  }
+
+  void _closed() {
+    final entry = _menuHistory;
+    _menuHistory = null;
+    entry?.remove();
+    widget.onClose?.call();
+  }
+
   @override
   void dispose() {
+    final entry = _menuHistory;
+    _menuHistory = null;
+    entry?.remove();
     _buttonFocus.dispose();
     super.dispose();
   }
@@ -153,8 +183,8 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
       reservedPadding: const EdgeInsets.all(SadaMenuAppearance.inset),
       clipBehavior: Clip.antiAlias,
       consumeOutsideTap: true,
-      onOpen: widget.onOpen,
-      onClose: widget.onClose,
+      onOpen: _opened,
+      onClose: _closed,
       style: MenuStyle(
         alignment: widget.alignToStart
             ? AlignmentDirectional.bottomStart

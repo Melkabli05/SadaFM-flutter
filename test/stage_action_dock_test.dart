@@ -63,6 +63,7 @@ Widget _dock(
   bool withComposer = false,
   bool compact = false,
   bool foldKeyboard = false,
+  bool adaptiveActivity = false,
   bool canPublish = true,
   int? microMicSeconds,
   double textScale = 1,
@@ -107,6 +108,13 @@ Widget _dock(
         onPressed: () {},
         icon: const Icon(Icons.sports_esports_outlined),
       ),
+      compactActivityAction: adaptiveActivity
+          ? (
+              label: 'Open activity fixture',
+              icon: Icons.sports_esports_outlined,
+              onPressed: () => onAction?.call('activity'),
+            )
+          : null,
       secondaryActions: [
         (
           label: 'Audio fixture',
@@ -140,6 +148,40 @@ Widget _dock(
 }
 
 void main() {
+  testWidgets('keyboard always folds activity access into More', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final width in [320.0, 700.0, 900.0]) {
+      tester.view.physicalSize = Size(width, 844);
+      final actions = <String>[];
+      await tester.pumpWidget(
+        _dock(
+          _room(seated: true, host: true),
+          withComposer: true,
+          compact: true,
+          foldKeyboard: true,
+          adaptiveActivity: true,
+          textScale: 2,
+          onAction: actions.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Activity fixture'), findsNothing);
+      final more = find.byKey(const ValueKey('room-toolbar-more'));
+      expect(more, findsOneWidget);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      final activity = find.text('Open activity fixture');
+      await tester.ensureVisible(activity);
+      await tester.tap(activity);
+      await tester.pumpAndSettle();
+      expect(actions, ['activity']);
+      expect(tester.takeException(), isNull);
+    }
+  });
+
   testWidgets(
     'stage invitation is centered, stays current, and respects capacity',
     (tester) async {

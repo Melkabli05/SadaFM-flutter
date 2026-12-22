@@ -78,6 +78,22 @@ class _ConnectedVoice extends LiveVoice {
   }
 }
 
+class _RecoveryVoice extends _ConnectedVoice {
+  _RecoveryVoice(super.api);
+
+  bool snapshotRefreshing = false;
+  int refreshRequests = 0;
+  @override
+  bool get refreshing => snapshotRefreshing;
+
+  @override
+  Future<void> refresh() async {
+    refreshRequests++;
+    snapshotRefreshing = true;
+    notifyListeners();
+  }
+}
+
 Map<String, dynamic> _roomJson() => {
   'id': 'room',
   'title': 'Practice',
@@ -379,7 +395,7 @@ void main() {
       accessToken: () async => 'token',
     );
     addTearDown(api.client.close);
-    final voice = _ConnectedVoice(RoomApi(api))
+    final voice = _RecoveryVoice(RoomApi(api))
       ..roomId = 'room'
       ..fresh = true
       ..joined = JoinedRoom.fromJson(
@@ -416,8 +432,20 @@ void main() {
     expect(tester.widget<TextField>(composer).controller, same(controller));
     expect(controller!.text, 'Keep my draft');
     voice.setOnline(true);
+    voice.fresh = false;
+    voice.notifyListeners();
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('room-recovery-status')), findsNothing);
+    final retry = find.byKey(const ValueKey('room-recovery-status'));
+    expect(retry, findsOneWidget);
+    expect(tester.widget<TextButton>(retry).onPressed, isNotNull);
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(voice.refreshRequests, 1);
+    expect(tester.widget<TextButton>(retry).onPressed, isNull);
+    voice.snapshotRefreshing = false;
+    voice.setOnline(true);
+    await tester.pumpAndSettle();
+    expect(retry, findsNothing);
     expect(tester.widget<TextField>(composer).controller, same(controller));
     expect(voice.draft, 'Keep my draft');
     expect(tester.takeException(), isNull);

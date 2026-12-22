@@ -55,7 +55,14 @@ TextStyle _roomHeaderTitleStyle(
   BuildContext context, {
   required bool compact,
 }) => (compact ? context.text.roomSectionTitle : context.text.roomSheetTitle)!
-    .copyWith(height: compact ? 1.2 : 1.12);
+    .copyWith(
+      fontSize: compact
+          ? 14
+          : usesCupertinoRoomControls(context)
+          ? 17
+          : 16,
+      height: compact ? 1.2 : 1.12,
+    );
 
 /// Same room state and actions, under the platform's own Flutter navigation bar.
 PreferredSizeWidget roomHeaderBar(

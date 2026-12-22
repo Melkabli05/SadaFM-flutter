@@ -515,14 +515,19 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     final details = ref.watch(roomDetailsProvider(id));
     if (!_joinAttemptScheduled && details.asData?.value != null) {
       _joinAttemptScheduled = true;
+      final requestedId = id;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || voice.unavailableRoom?.roomId == id) return;
+        if (!mounted ||
+            id != requestedId ||
+            voice.unavailableRoom?.roomId == requestedId) {
+          return;
+        }
         if (voice.roomId == null ||
             (voice.roomId == id &&
                 !voice.connected &&
                 !voice.reconnecting &&
                 !voice.busy)) {
-          unawaited(voice.connect(id));
+          unawaited(voice.connect(requestedId));
         }
       });
     }
@@ -568,6 +573,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                   ? EmptyContent(
                       icon: Icons.headset_off_outlined,
                       text: context.l.roomEnded,
+                      action: FilledButton(
+                        onPressed: () => context.go('/rooms'),
+                        child: Text(context.l.rooms),
+                      ),
                     )
                   : details.hasError
                   ? RequestFeedback(
@@ -858,14 +867,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                           }),
                         ),
                       if (voice.busy) const LinearProgressIndicator(),
-                      if (isHere && joined != null)
-                        SoloRoomKeepalive(
-                          voice: voice,
-                          room: joined,
-                          myId: myId,
-                        ),
-                      if (isHere && joined?.role == 'LISTENER')
-                        MicroMicInvitePrompt(voice: voice),
                       if (!isHere || !voice.connected) ...[
                         const SizedBox(height: Space.lg),
                         if (voice.busy)
@@ -879,12 +880,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                           )
                         else if (voice.roomId == null || isHere)
                           FilledButton.icon(
-                            onPressed: voice.busy
+                            onPressed: voice.reconnecting
                                 ? null
                                 : () => voice.connect(id),
                             icon: const Icon(Icons.headphones),
                             label: Text(
-                              isHere
+                              voice.reconnecting
+                                  ? context.l.reconnecting
+                                  : isHere
                                   ? context.l.reconnect
                                   : context.l.joinMuted,
                             ),
@@ -904,9 +907,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                           icon: const Icon(Icons.mic_off),
                           label: Text(context.l.mute),
                         ),
-                      if (isHere && voice.connected && !voice.fresh)
+                      if (isHere &&
+                          voice.connected &&
+                          !voice.fresh &&
+                          !voice.reconnecting)
                         TextButton(
-                          onPressed: voice.refresh,
+                          onPressed: voice.refreshing || voice.busy
+                              ? null
+                              : voice.refresh,
                           child: Text(context.l.tryAgain),
                         ),
                     ],
@@ -999,12 +1007,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                       const LinearProgressIndicator(),
                     if (room.role == 'HOST')
                       SoloRoomKeepalive(voice: voice, room: room, myId: myId),
-                    if (voice.connected && !voice.fresh)
+                    if (voice.connected && !voice.fresh && !voice.reconnecting)
                       Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: TextButton(
-                          onPressed: voice.refresh,
-                          child: Text(context.l.tryAgain),
+                        child: TextButton.icon(
+                          key: const ValueKey('room-recovery-status'),
+                          onPressed: voice.refreshing || voice.busy
+                              ? null
+                              : voice.refresh,
+                          icon: const Icon(Icons.sync, size: 18),
+                          label: Text(context.l.tryAgain),
                         ),
                       ),
                   ],

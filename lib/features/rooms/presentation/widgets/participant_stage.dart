@@ -258,6 +258,7 @@ Future<void> showPreviewRoomRoster(
       final session = ref.watch(roomSessionProvider);
       final room = session.room;
       if (room == null || room.id != roomId) return const SizedBox.shrink();
+      if (!stage) return _PreviewAudienceList(room: room, session: session);
       return FractionallySizedBox(
         heightFactor: roomSheetScrollController(context) == null ? .82 : 1,
         child: SafeArea(
@@ -266,43 +267,12 @@ Future<void> showPreviewRoomRoster(
             controller: roomSheetScrollController(context),
             padding: const EdgeInsets.symmetric(horizontal: Space.md),
             children: [
-              if (stage)
-                ParticipantStage(
-                  room: room,
-                  session: session,
-                  allSpeakers: true,
-                  allowExpansion: false,
-                )
-              else ...[
-                Semantics(
-                  header: true,
-                  child: Padding(
-                    padding: const EdgeInsets.all(Space.sm),
-                    child: Text(
-                      context.l.listeners,
-                      style: context.text.roomSheetTitle,
-                    ),
-                  ),
-                ),
-                for (final name in session.listeners)
-                  ListTile(
-                    leading: ExcludeSemantics(
-                      child: PersonAvatar(
-                        name,
-                        radius: 18,
-                        imageUrl: demoAvatarFor(name),
-                      ),
-                    ),
-                    title: Text(name),
-                    titleTextStyle: context.text.bodyMedium,
-                    subtitleTextStyle: context.text.bodySmall,
-                    subtitle: name == room.host
-                        ? Text(context.l.host)
-                        : name == room.viewer && room.canManage
-                        ? Text(context.l.moderatorRole)
-                        : null,
-                  ),
-              ],
+              ParticipantStage(
+                room: room,
+                session: session,
+                allSpeakers: true,
+                allowExpansion: false,
+              ),
             ],
           ),
         ),
@@ -310,3 +280,123 @@ Future<void> showPreviewRoomRoster(
     },
   ),
 );
+
+/// Complete local roster; same searchable, keyboard-aware list pattern as
+/// the authenticated audience. No network calls or simulated moderation.
+class _PreviewAudienceList extends StatefulWidget {
+  const _PreviewAudienceList({required this.room, required this.session});
+
+  final DemoRoom room;
+  final RoomSession session;
+
+  @override
+  State<_PreviewAudienceList> createState() => _PreviewAudienceListState();
+}
+
+class _PreviewAudienceListState extends State<_PreviewAudienceList> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final room = widget.room;
+    final listeners = widget.session.listeners;
+    final query = _search.text.trim().toLowerCase();
+    final visible = listeners
+        .where((name) => name.toLowerCase().contains(query))
+        .toList();
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final availableHeight =
+        MediaQuery.sizeOf(context).height - bottomInset - 24;
+    return SafeArea(
+      top: false,
+      child: LayoutBuilder(
+        builder: (context, bounds) => Padding(
+          padding: EdgeInsets.only(
+            bottom: bounds.maxHeight <= availableHeight + 24 ? 0 : bottomInset,
+          ),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: SizedBox(
+                height: (availableHeight * .86).clamp(0.0, 720.0).toDouble(),
+                child: ListView.builder(
+                  controller: roomSheetScrollController(context),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.symmetric(horizontal: Space.md),
+                  itemCount: 2 + (visible.isEmpty ? 1 : visible.length),
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return Semantics(
+                        header: true,
+                        child: Padding(
+                          padding: const EdgeInsets.all(Space.sm),
+                          child: Text(
+                            context.l.listeners,
+                            style: context.text.roomSheetTitle,
+                          ),
+                        ),
+                      );
+                    }
+                    if (index == 1) {
+                      return TextFormField(
+                        key: const ValueKey('preview-audience-search'),
+                        controller: _search,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          labelText: context.l.roomSearchListeners,
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: query.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: context.l.clearSearch,
+                                  onPressed: () => setState(_search.clear),
+                                  icon: const Icon(Icons.close),
+                                ),
+                        ),
+                      );
+                    }
+                    if (visible.isEmpty) {
+                      return EmptyContent(
+                        icon: Icons.groups_outlined,
+                        text: query.isEmpty
+                            ? context.l.noListeners
+                            : context.l.roomMentionNoMatches,
+                      );
+                    }
+                    final name = visible[index - 2];
+                    return ListTile(
+                      key: ValueKey('preview-audience-member-$name'),
+                      leading: ExcludeSemantics(
+                        child: PersonAvatar(
+                          name,
+                          radius: 18,
+                          imageUrl: demoAvatarFor(name),
+                        ),
+                      ),
+                      title: Text(name),
+                      titleTextStyle: context.text.bodyMedium,
+                      subtitleTextStyle: context.text.bodySmall,
+                      subtitle: name == room.host
+                          ? Text(context.l.host)
+                          : name == room.viewer && room.canManage
+                          ? Text(context.l.moderatorRole)
+                          : null,
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

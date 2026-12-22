@@ -130,10 +130,15 @@ class StageActions extends StatelessWidget {
         Space.sm +
         2 * Space.xs;
     final phoneDock = composer != null && width < 468;
+    // Activity access must survive a keyboard transition at every width and
+    // text size. On a phone, fold creation into More when no activity is live.
     final foldActivity =
-        phoneDock &&
-        !SadaLayout.stacksForLargeText(context) &&
-        (compact || (room.activity == null && room.poll == null));
+        compactActivityAction != null &&
+        (compact ||
+            (phoneDock &&
+                !SadaLayout.stacksForLargeText(context) &&
+                room.activity == null &&
+                room.poll == null));
     final foldKeyboard = phoneDock && foldKeyboardIntoMore;
     final returnShortcut =
         canReturnToAudience &&
@@ -320,7 +325,8 @@ class StageActions extends StatelessWidget {
                 control(reactionAction),
                 if (!compact && !foldActivity)
                   if (activityAction case final activity?) control(activity),
-                if (moreActions.isNotEmpty) control(more),
+                if (moreActions.isNotEmpty || roomHeaderActions.isNotEmpty)
+                  control(more),
                 if (!foldKeyboard)
                   if (keyboardAction case final hideKeyboard?)
                     control(hideKeyboard),

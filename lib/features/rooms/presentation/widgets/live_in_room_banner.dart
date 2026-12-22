@@ -62,7 +62,7 @@ class LiveInRoomBanner extends ConsumerWidget {
                 !voice.busy);
 
         final (connectionIcon, connectionLabel, connectionColor) = switch ((
-          voice.reconnecting,
+          voice.reconnecting || (voice.connected && !voice.fresh),
           voice.connected,
           voice.busy,
           joined != null,
@@ -118,7 +118,7 @@ class LiveInRoomBanner extends ConsumerWidget {
             : hostMuted
             ? context.l.roomBannerMutedByHost
             : !voice.fresh
-            ? context.l.roomBannerMicWaiting
+            ? null
             : canPublish
             ? context.l.micOff
             : context.l.listeners;
@@ -202,7 +202,7 @@ class LiveInRoomBanner extends ConsumerWidget {
                 liveRegion: true,
                 child: SadaStateArrival(
                   identity: roomId,
-                  ready: voice.connected && !voice.reconnecting,
+                  ready: voice.connected && voice.fresh && !voice.reconnecting,
                   accent: SadaEnergy.electricAqua,
                   child: SadaStatusCue(
                     icon: connectionIcon,

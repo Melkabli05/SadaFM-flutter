@@ -53,6 +53,7 @@ Future<void> showRoomStandings(
 bool _canChooseNextGame(LiveVoice voice, String roomId, JoinedRoom room) =>
     voice.roomId == roomId &&
     room.room.id == roomId &&
+    voice.connected &&
     voice.fresh &&
     !voice.busy &&
     room.isHost &&

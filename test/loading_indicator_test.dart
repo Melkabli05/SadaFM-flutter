@@ -9,38 +9,44 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
-    Future<void> render(TargetPlatform platform, {bool reduceMotion = false}) =>
-        tester.pumpWidget(
-          MaterialApp(
-            theme: SadaTheme.light.copyWith(platform: platform),
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(disableAnimations: reduceMotion),
-              child: child!,
-            ),
-            home: const Scaffold(
-              body: Center(
-                child: SadaLoadingIndicator(
-                  semanticsLabel: 'Waiting for the result',
-                  showLabel: true,
-                ),
+    try {
+      Future<void> render(
+        TargetPlatform platform, {
+        bool reduceMotion = false,
+      }) => tester.pumpWidget(
+        MaterialApp(
+          themeAnimationDuration: Duration.zero,
+          theme: SadaTheme.light.copyWith(platform: platform),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(disableAnimations: reduceMotion),
+            child: child!,
+          ),
+          home: const Scaffold(
+            body: Center(
+              child: SadaLoadingIndicator(
+                semanticsLabel: 'Waiting for the result',
+                showLabel: true,
               ),
             ),
           ),
-        );
+        ),
+      );
 
-    await render(TargetPlatform.android);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.bySemanticsLabel('Waiting for the result'), findsOneWidget);
-    await render(TargetPlatform.iOS);
-    expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
-    expect(find.bySemanticsLabel('Waiting for the result'), findsOneWidget);
-    await render(TargetPlatform.iOS, reduceMotion: true);
-    expect(find.byType(CupertinoActivityIndicator), findsNothing);
-    expect(find.byIcon(Icons.hourglass_empty), findsOneWidget);
-    expect(find.text('Waiting for the result'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+      await render(TargetPlatform.android);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.bySemanticsLabel('Waiting for the result'), findsOneWidget);
+      await render(TargetPlatform.iOS);
+      expect(find.byType(CupertinoActivityIndicator), findsOneWidget);
+      expect(find.bySemanticsLabel('Waiting for the result'), findsOneWidget);
+      await render(TargetPlatform.iOS, reduceMotion: true);
+      expect(find.byType(CupertinoActivityIndicator), findsNothing);
+      expect(find.byIcon(Icons.hourglass_empty), findsOneWidget);
+      expect(find.text('Waiting for the result'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    } finally {
+      semantics.dispose();
+    }
   });
 
   testWidgets('small inline indicators stay within the given space', (

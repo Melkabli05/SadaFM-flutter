@@ -419,7 +419,9 @@ void main() {
       voice.notifyListeners();
       await tester.pumpAndSettle();
       expect(tester.widget<IconButton>(_mic).onPressed, isNull);
-      expect(find.text('Updating microphone availability…'), findsOneWidget);
+      expect(find.text('Updating microphone availability…'), findsNothing);
+      expect(find.text('Reconnecting…'), findsOneWidget);
+      expect(find.text('Connected'), findsNothing);
 
       voice.online = false;
       voice.recovering = true;

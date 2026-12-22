@@ -914,6 +914,7 @@
   "roomMentionMoreMatches": "More matches",
   "roomMentionMoreListeners": "More listeners",
   "roomParticipantActionUnavailable": "This action is no longer available. Check the current room.",
+  "roomSearchListeners": "Search listeners",
   "roomMentionSearchListeners": "Search loaded listeners",
   "roomHideKeyboard": "Hide keyboard",
   "roomSendComment": "Send comment",

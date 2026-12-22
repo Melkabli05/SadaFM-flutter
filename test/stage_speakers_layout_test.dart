@@ -118,90 +118,98 @@ void main() {
       )..timeLeft = 25;
       addTearDown(voice.dispose);
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
-      const preview = DemoRoom(
-        'english',
-        'Practice',
-        'en',
-        'Adam',
-        4,
-        entry: DemoRoomEntry.moderator,
-        previewSpeaker: 'Jilali',
-      );
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('ar'),
-          theme: SadaTheme.highContrastDark,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: const TextScaler.linear(2)),
-            child: child!,
-          ),
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: Column(
-                children: [
-                  StageSpeakers(
-                    voice: voice,
-                    room: _room(hostMuted: ['speaker-2']),
-                    currentUserId: 'listener',
-                    allSpeakers: true,
-                  ),
-                  ParticipantStage(
-                    room: preview,
-                    session: const RoomSession(
-                      room: preview,
-                      microMicTurnSeconds: 25,
+      try {
+        const preview = DemoRoom(
+          'english',
+          'Practice',
+          'en',
+          'Adam',
+          4,
+          entry: DemoRoomEntry.moderator,
+          previewSpeaker: 'Jilali',
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('ar'),
+            theme: SadaTheme.highContrastDark,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    StageSpeakers(
+                      voice: voice,
+                      room: _room(hostMuted: ['speaker-2']),
+                      currentUserId: 'listener',
+                      allSpeakers: true,
                     ),
-                    allSpeakers: true,
-                  ),
-                ],
+                    ParticipantStage(
+                      room: preview,
+                      session: const RoomSession(
+                        room: preview,
+                        microMicTurnSeconds: 25,
+                      ),
+                      allSpeakers: true,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-      final live = find.byKey(const ValueKey('room-speaker-status-speaker-2'));
-      final demo = find.byKey(const ValueKey('preview-stage-speaker-Jilali'));
-      expect(tester.widget<RoomStageSpeakerTile>(live).seconds, 25);
-      expect(tester.widget<RoomStageSpeakerTile>(demo).seconds, 25);
-      final localizations = AppLocalizations.of(tester.element(live))!;
-      for (final tile in [live, demo]) {
+        );
+        final live = find.byKey(
+          const ValueKey('room-speaker-status-speaker-2'),
+        );
+        final demo = find.byKey(const ValueKey('preview-stage-speaker-Jilali'));
+        expect(tester.widget<RoomStageSpeakerTile>(live).seconds, 25);
+        expect(tester.widget<RoomStageSpeakerTile>(demo).seconds, 25);
+        final localizations = AppLocalizations.of(tester.element(live))!;
+        for (final tile in [live, demo]) {
+          expect(
+            find.descendant(
+              of: tile,
+              matching: find.byType(RoomShortTurnBadge),
+            ),
+            findsNothing,
+          );
+          expect(
+            find.descendant(
+              of: tile,
+              matching: find.text(localizations.microMicSecondsLeft(25)),
+            ),
+            findsOneWidget,
+          );
+          expect(
+            tester.getSemantics(tile).label,
+            contains(localizations.microMicSecondsLeft(25)),
+          );
+        }
         expect(
-          find.descendant(of: tile, matching: find.byType(RoomShortTurnBadge)),
-          findsNothing,
+          tester
+              .widget<RoomSpeakingRing>(
+                find.byKey(const ValueKey('room-speaking-ring-speaker-2')),
+              )
+              .speaking,
+          isFalse,
         );
         expect(
-          find.descendant(
-            of: tile,
-            matching: find.text(localizations.microMicSecondsLeft(25)),
-          ),
-          findsOneWidget,
+          tester.getSemantics(live).label,
+          contains(localizations.roomBannerMutedByHost),
         );
         expect(
-          tester.getSemantics(tile).label,
-          contains(localizations.microMicSecondsLeft(25)),
+          tester.getSemantics(demo).label,
+          contains(localizations.moderatorRole),
         );
+        expect(tester.takeException(), isNull);
+      } finally {
+        semantics.dispose();
       }
-      expect(
-        tester
-            .widget<RoomSpeakingRing>(
-              find.byKey(const ValueKey('room-speaking-ring-speaker-2')),
-            )
-            .speaking,
-        isFalse,
-      );
-      expect(
-        tester.getSemantics(live).label,
-        contains(localizations.roomBannerMutedByHost),
-      );
-      expect(
-        tester.getSemantics(demo).label,
-        contains(localizations.moderatorRole),
-      );
-      expect(tester.takeException(), isNull);
     },
   );
 

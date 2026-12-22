@@ -195,13 +195,19 @@ extension SadaTypography on TextTheme {
 
   // Voice rooms are working surfaces rather than editorial pages. Keep the
   // content readable and use smaller semantic roles for surrounding chrome.
-  TextStyle? get roomSectionTitle =>
-      titleSmall?.copyWith(fontWeight: FontWeight.w600, height: 1.35);
+  TextStyle? get roomSectionTitle => titleSmall?.copyWith(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    height: 1.35,
+  );
 
   TextStyle? get roomSheetTitle => sheetTitle;
 
-  TextStyle? get roomPersonName =>
-      labelMedium?.copyWith(fontWeight: FontWeight.w500, height: 1.4);
+  TextStyle? get roomPersonName => labelMedium?.copyWith(
+    fontSize: 12,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
+  );
 
   TextStyle? get roomActivityPrompt =>
       bodyMedium?.copyWith(fontWeight: FontWeight.w500);
@@ -547,7 +553,9 @@ abstract final class SadaTheme {
                 : effectiveScheme.onSurfaceVariant,
           ),
         ),
-        labelTextStyle: WidgetStatePropertyAll(text.labelMedium),
+        labelTextStyle: WidgetStatePropertyAll(
+          text.labelMedium?.copyWith(fontSize: 12, fontWeight: FontWeight.w500),
+        ),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: effectiveScheme.surfaceContainer,
@@ -673,7 +681,7 @@ abstract final class SadaTheme {
         horizontalTitleGap: Space.md,
         minLeadingWidth: Space.xxl,
         titleTextStyle: text.bodyMedium,
-        subtitleTextStyle: text.bodySmall,
+        subtitleTextStyle: text.bodySmall?.copyWith(fontSize: 12),
         shape: SadaShapes.surface,
       ),
       iconButtonTheme: IconButtonThemeData(

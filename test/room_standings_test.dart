@@ -82,6 +82,10 @@ class _StandingsVoice extends LiveVoice {
     fresh = true;
   }
 
+  bool online = true;
+  @override
+  bool get connected => online;
+
   void replace(JoinedRoom room, {bool isFresh = true}) {
     joined = room;
     fresh = isFresh;
@@ -276,6 +280,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(next, findsNothing);
 
+    voice.online = false;
+    voice.replace(_room(role: 'HOST'));
+    await tester.pumpAndSettle();
+    expect(next, findsNothing);
+    voice.online = true;
     voice.replace(_room(role: 'HOST'));
     await tester.pumpAndSettle();
     expect(next, findsOneWidget);

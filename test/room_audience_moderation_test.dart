@@ -198,6 +198,8 @@ void main() {
 
       await tester.drag(find.byType(ListView).last, const Offset(0, -1600));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Load more'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Load more'));
       await tester.pumpAndSettle();
       expect(
@@ -213,6 +215,8 @@ void main() {
       await tester.drag(find.byType(ListView).last, const Offset(0, -1600));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text('Try again'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
 

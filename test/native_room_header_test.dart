@@ -154,7 +154,7 @@ void main() {
     expect(tester.getSize(find.byType(AppBar)).height, 56);
     expect(
       tester.widget<Text>(find.text('Everyday English')).style!.fontSize,
-      18,
+      16,
     );
     expect(find.byType(CupertinoButton), findsNothing);
     expect(find.byType(CupertinoNavigationBar), findsNothing);

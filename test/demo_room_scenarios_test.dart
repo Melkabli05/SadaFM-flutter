@@ -34,6 +34,43 @@ Future<ProviderContainer> openPreviewRoom(
 }
 
 void main() {
+  testWidgets('preview audience search survives promotion and keyboard', (
+    tester,
+  ) async {
+    final container = await openPreviewRoom(
+      tester,
+      'host-listening',
+      size: const Size(390, 844),
+    );
+    final controller = container.read(roomSessionProvider.notifier);
+    await tester.tap(find.byTooltip('View all listeners'));
+    await tester.pumpAndSettle();
+    final search = find.byKey(const ValueKey('preview-audience-search'));
+    expect(search, findsOneWidget);
+    await tester.enterText(search, 'Jilali');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    await tester.pumpAndSettle();
+    final editor = tester.widget<TextFormField>(search).controller;
+    expect(
+      find.byKey(const ValueKey('preview-audience-member-Jilali')),
+      findsOneWidget,
+    );
+    controller.joinStage();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('preview-audience-member-Jilali')),
+      findsNothing,
+    );
+    expect(find.text('No matching room participants'), findsOneWidget);
+    expect(tester.widget<TextFormField>(search).controller, same(editor));
+    expect(editor!.text, 'Jilali');
+    expect(container.read(roomSessionProvider).onStage, isTrue);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(editor.text, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('demo poll keeps the selected vote and permits changing it', (
     tester,
   ) async {

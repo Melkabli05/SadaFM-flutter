@@ -126,7 +126,7 @@ Use Angular mobile as the reference for page structure, component hierarchy and 
 | --- | --- |
 | Rooms | Discovery banner first, then Happening now, language filters and title-first room cards. Keep host and participant controls close to Join or Return. The daily card uses its own soft blue wash, a short Today eyebrow and adjacent Start a room / Another idea actions. Another idea changes the topic without opening setup; Start prefills the editable room form. Fade only the changing headline, never the controls, and disable the transition for reduced motion. |
 | Room setup and pickers | Room title, paired language choices and expandable room settings above Open room. Search stays above scrolling results. Use a phone bottom sheet, a full-screen language route only when space is too tight, and a wide dialog. |
-| Voice room | Small fixed title bar with language and a people icon plus localized attendance. Reconnecting and offline replace the count in place; live announcements stay separate from the title. Only the demo stage carries a preview badge. The down chevron minimizes without leaving. Keep the title and metadata leading-aligned between Minimize and a role-aware More menu. Leave and standings live in More; medium and wide layouts can show the Coral Invite shortcut. The shortest keyboard layouts keep a title cue when space allows and use the dock for room actions. iOS uses the 44pt Flutter Cupertino navigation bar and room action sheet. At large text sizes it gives the title a full-width second row. Android uses a 56dp Material top app bar, anchored overflow. Titles default to 16sp on both platforms (14sp in the compact keyboard cue), metadata to 11sp, with 44pt iOS and 48dp Android navigation targets and uncapped system text scaling. The connection announcement stays mounted even without a visible header. Keep the stage above conversation, independent mini-player and native audio controls. |
+| Voice room | Small fixed title bar with language and a people icon plus localized attendance. Reconnecting and offline replace the count in place; live announcements stay separate from the title. Only the demo stage carries a preview badge. The down chevron minimizes without leaving. Keep the title and metadata leading-aligned between Minimize and a role-aware More menu. Leave and standings live in More; medium and wide layouts can show the Coral Invite shortcut. The shortest keyboard layouts keep a title cue when space allows and use the dock for room actions. iOS uses the 44pt Flutter Cupertino navigation bar and room action sheet. At large text sizes it gives the title a full-width second row. Android uses a 56dp Material top app bar, anchored overflow. Titles default to 16sp on Android and 17sp on iOS (14sp in the compact keyboard cue), metadata to 11sp, with 44pt iOS and 48dp Android navigation targets and uncapped system text scaling. The connection announcement stays mounted even without a visible header. Keep the stage above conversation, independent mini-player and native audio controls. |
 | Chats | No duplicate inbox title bar. A single Ocean New chat FAB floats at the logical end above tabs and room controls, hides for the keyboard, and leaves scroll clearance at the end of the list. Search sits above the inbox filters, and time/unread cues aligned beside identity. The recipient picker starts with known recent chats and uses compact avatar/name/handle rows, not inbox previews. The demo also exposes its local people list; signed-in search remains server-backed. Use neutral grouped bubbles, a compact room-invite shortcut in the header, and the same slot for idle mic and Send. Inbox swipes reveal Pin/Unpin on the leading side and Mute/Archive on the trailing side without applying them; a message swipe adds a reply quote without sending or taking keyboard focus. Keep menu alternatives for both. Inbox swipe geometry follows the Material list reference: a rounded moving row and adjacent full-height icon pills, with a stronger solid fill on the outermost action and no gradient. |
 | People, Profile, Alerts and Settings | Show people and languages before secondary actions, keep state controls quiet, group alerts by their type, and make appearance choices preview their respective themes. Phones use a settings category index and dedicated detail routes. The Chats dock omits Create room while keeping the New chat action and any in-room player. |
 | Entry and onboarding | Keep a single Sign in action, step progress and one primary continuation action. Use searchable sheet pickers for mobile and do not simulate public-room or login state. |
@@ -443,9 +443,14 @@ other. The stage scrolls independently in a split window, including at large
 text sizes. Use 8dp extra-compact and 12dp regular phone gutters and reserve the keyboard viewport for the
 composer and latest comments. A cached joined-room snapshot stays mounted during
 media recovery; keep the draft, disable server mutations until connected and
-fresh, and offer explicit retry. Confirmed room removal or closure clears the
-session and offers a return to Rooms. Do not reconnect because of layout or
-keyboard changes.
+fresh, and offer explicit retry. The minimized player must not claim Connected
+until both media and the room snapshot are ready. While automatic reconnect
+or snapshot recovery is running, avoid duplicate retry requests; show one
+connection cue rather than repeating the status as microphone copy. Confirmed
+room removal or closure clears the session and offers a return to Rooms.
+Do not reconnect because of layout or keyboard changes. Android Back dismisses
+an anchored menu before navigating away from its screen; the next tap must not
+be swallowed by a stale menu overlay.
 
 ### Live activity workspace
 
@@ -521,6 +526,12 @@ blank sheet.
 Use the room’s output button (or More while typing) without remounting the voice session. Show the OS-reported current output, not the last tapped preference. On Android 12+, list system communication devices when Android exposes them and revalidate a device before selecting it. iOS reads its current route from the shared audio session and presents LiveKit’s speaker/earpiece preferences in a Cupertino action sheet; accessories can take priority. Older Android falls back to the same preferences without guessing the active device. Offline preview options are explicitly marked as samples and do not read or change system audio.
 
 ### Offline room preview parity
+
+The preview listener roster uses a native, lazy, keyboard-aware list with
+local search and clear. Stage changes update the filtered roster without
+resetting search; fixture rows are read-only and do not imply live moderation.
+Keep activity access in More when the keyboard is visible, including medium
+and expanded windows and enlarged text.
 
 The independent preview must use the same local-width stage geometry, capacity heading, host identity, speaking ring, counted overflow and roster access as the live room, driven only by local fixtures. The 8-, 10- and 12-seat scenarios have a compact featured speaker when a grid cannot fit; an off-grid scripted speaker is named beside overflow. Show the activity peek independently of the stage height. When the keyboard or a small window limits the dock, combine GIFs, roster shortcuts, activity and keyboard/leave recovery in the existing anchored More menu instead of shrinking the writing area. Preview never publishes voice or accesses room services.
 

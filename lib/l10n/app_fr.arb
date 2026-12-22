@@ -742,6 +742,7 @@
   "roomMentionMoreMatches": "Plus de résultats",
   "roomMentionMoreListeners": "Plus d’auditeurs",
   "roomParticipantActionUnavailable": "Cette action n’est plus disponible. Consultez l’état actuel du salon.",
+  "roomSearchListeners": "Rechercher des auditeurs",
   "roomMentionSearchListeners": "Rechercher parmi les auditeurs chargés",
   "roomHideKeyboard": "Masquer le clavier",
   "roomSendComment": "Envoyer le commentaire",
