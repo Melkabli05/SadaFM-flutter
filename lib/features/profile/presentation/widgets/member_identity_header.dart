@@ -65,18 +65,16 @@ class MemberIdentityHeader extends StatelessWidget {
     final identityAvatar = avatarBuilder?.call(portrait) ?? portrait;
     final showLanguagePair =
         spokenLanguages.isNotEmpty || learningLanguages.isNotEmpty;
-    return Material(
+    return Card.filled(
       key: ValueKey(
         owned ? 'owner-profile-identity' : 'public-profile-identity',
       ),
-      color: owned && MediaQuery.highContrastOf(context)
-          ? colors.surfaceContainerLow
-          : Color.alphaBlend(
-              (owned ? accent.container : colors.primaryContainer).withValues(
-                alpha: owned ? .38 : .22,
-              ),
+      color: owned && !MediaQuery.highContrastOf(context)
+          ? Color.alphaBlend(
+              accent.container.withValues(alpha: .38),
               colors.surfaceContainerLow,
-            ),
+            )
+          : colors.surfaceContainerLow,
       shape: SadaShapes.expressiveSurface,
       child: Padding(
         padding: const EdgeInsets.all(Space.md),
@@ -153,6 +151,7 @@ class MemberIdentityHeader extends StatelessWidget {
                         _LanguagePair(
                           spoken: spokenLanguages,
                           learning: learningLanguages,
+                          compactPublic: true,
                         ),
                       ],
                     ],
@@ -165,6 +164,7 @@ class MemberIdentityHeader extends StatelessWidget {
               _LanguagePair(
                 spoken: spokenLanguages,
                 learning: learningLanguages,
+                compactPublic: compactPublic,
               ),
             ],
             if (summary != null) ...[
@@ -183,10 +183,15 @@ class MemberIdentityHeader extends StatelessWidget {
 }
 
 class _LanguagePair extends StatelessWidget {
-  const _LanguagePair({required this.spoken, required this.learning});
+  const _LanguagePair({
+    required this.spoken,
+    required this.learning,
+    this.compactPublic = false,
+  });
 
   final List<String> spoken;
   final List<String> learning;
+  final bool compactPublic;
 
   @override
   Widget build(BuildContext context) {
@@ -200,14 +205,24 @@ class _LanguagePair extends StatelessWidget {
       children: [
         if (spoken.isNotEmpty)
           _LanguageChip(
+            publicLabel: compactPublic
+                ? context.l.peopleSpeaksLabel(
+                    languageLabel(context, spoken.first),
+                  )
+                : null,
             language: languageLabel(context, spoken.first),
             role: context.l.theySpeak,
             accent: SadaAccent.ocean,
           ),
-        if (spoken.isNotEmpty && learning.isNotEmpty)
+        if (!compactPublic && spoken.isNotEmpty && learning.isNotEmpty)
           const ExcludeSemantics(child: Icon(Icons.compare_arrows, size: 15)),
         if (learning.isNotEmpty)
           _LanguageChip(
+            publicLabel: compactPublic
+                ? context.l.peopleLearningLabel(
+                    languageLabel(context, learning.first),
+                  )
+                : null,
             language: languageLabel(context, learning.first),
             role: context.l.theyAreLearning,
             accent: SadaAccent.lavender,
@@ -230,15 +245,28 @@ class _LanguageChip extends StatelessWidget {
     required this.language,
     required this.role,
     required this.accent,
+    this.publicLabel,
   });
 
   final String language;
   final String role;
   final SadaAccent accent;
+  final String? publicLabel;
 
   @override
   Widget build(BuildContext context) {
     final tone = accent.colors(context.colors);
+    if (publicLabel case final label?) {
+      return Semantics(
+        container: true,
+        label: '$role: $language',
+        excludeSemantics: true,
+        child: Text(
+          label,
+          style: context.text.bodySmall?.copyWith(color: tone.ink),
+        ),
+      );
+    }
     return Semantics(
       container: true,
       label: '$role: $language',

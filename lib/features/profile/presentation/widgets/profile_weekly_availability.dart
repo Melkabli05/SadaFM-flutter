@@ -131,7 +131,7 @@ class ProfileWeeklyAvailability extends StatelessWidget {
   Widget _dayRow(BuildContext context, int day, int index, int total) {
     final values = days[day]!;
     final colors = context.colors;
-    return Material(
+    return Card.filled(
       key: ValueKey('weekly-availability-$day'),
       color: colors.surfaceContainerHigh,
       shape: total == 1
@@ -174,7 +174,7 @@ class ProfileWeeklyAvailability extends StatelessWidget {
     final values = _ordered(days.values.expand((slots) => slots).toSet());
     final colors = context.colors;
     final ink = colors.onTertiaryContainer;
-    return Material(
+    return Card.filled(
       key: const ValueKey('profile-weekly-availability'),
       color: colors.tertiaryContainer,
       shape: SadaShapes.expressiveSurface,

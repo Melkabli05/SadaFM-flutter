@@ -6,6 +6,76 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 
+Future<void> showLiveNotificationsSurface(
+  BuildContext context,
+  WidgetBuilder builder,
+) async {
+  if (MediaQuery.sizeOf(context).width >= SadaBreakpoints.medium) {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        constraints: const BoxConstraints(
+          maxWidth: SadaBreakpoints.modalMaxWidth,
+        ),
+        child: builder(context),
+      ),
+    );
+  } else {
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      sheetAnimationStyle: SadaMotion.controlSheet(context),
+      constraints: const BoxConstraints(
+        maxWidth: SadaBreakpoints.modalMaxWidth,
+      ),
+      builder: builder,
+    );
+  }
+}
+
+/// One close action and a scrollable surface for live and preview preferences.
+class LiveNotificationsContent extends StatelessWidget {
+  const LiveNotificationsContent({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.md),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    context.l.liveNotifications,
+                    style: context.text.sectionTitle,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: context.l.close,
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+          child,
+        ],
+      ),
+    ),
+  );
+}
+
 class LiveNotificationsSheet extends ConsumerStatefulWidget {
   const LiveNotificationsSheet({
     required this.memberId,
@@ -80,43 +150,23 @@ class _LiveNotificationsSheetState
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    padding: EdgeInsets.fromLTRB(
-      Space.page,
-      Space.md,
-      Space.page,
-      MediaQuery.viewInsetsOf(context).bottom + Space.xxxl,
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_isLoading)
-          _buildLoadingState(context)
-        else if (_loadError != null)
-          RequestFeedback(_loadError!, _loadPreference)
-        else if (_muted != null)
-          _buildPreferenceSwitch(context),
-      ],
-    ),
-  );
-
-  Widget _buildLoadingState(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Text(context.l.liveNotifications, style: context.text.sheetTitle),
-      const SizedBox(height: Space.md),
-      const Center(child: SadaLoadingIndicator(expressive: true)),
-    ],
+  Widget build(BuildContext context) => LiveNotificationsContent(
+    child: _isLoading
+        ? const Padding(
+            padding: EdgeInsets.all(Space.md),
+            child: Center(child: SadaLoadingIndicator(expressive: true)),
+          )
+        : _loadError != null
+        ? RequestFeedback(_loadError!, _loadPreference)
+        : _muted != null
+        ? _buildPreferenceSwitch(context)
+        : const SizedBox.shrink(),
   );
 
   Widget _buildPreferenceSwitch(BuildContext context) =>
       SwitchListTile.adaptive(
         contentPadding: EdgeInsets.zero,
-        title: Text(context.l.liveNotifications),
-        subtitle: Text(
-          context.l.liveNotificationsDescription(widget.memberName),
-        ),
+        title: Text(context.l.liveNotificationsDescription(widget.memberName)),
         value: !_muted!,
         onChanged: _isSaving ? null : (enabled) => _setMuted(!enabled),
       );

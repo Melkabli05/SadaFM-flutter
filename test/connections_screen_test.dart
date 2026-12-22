@@ -41,20 +41,16 @@ void main() {
       await tester.pumpAndSettle();
       final followers = find.byKey(const ValueKey('connection-mode-0'));
       final following = find.byKey(const ValueKey('connection-mode-1'));
-      final pill = find.byKey(const ValueKey('connection-mode-indicator'));
-      expect(
-        tester.widget<AnimatedAlign>(pill).alignment,
-        AlignmentDirectional.centerEnd,
-      );
+      final bar = find.byType(TabBar);
+      final tabs = DefaultTabController.of(tester.element(bar));
+      expect(bar, findsOneWidget);
+      expect(tabs.index, 1);
       expect(find.text('Chadia'), findsOneWidget);
       expect(find.text('Negan'), findsNothing);
 
       await tester.drag(find.byType(TabBarView), const Offset(320, 0));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<AnimatedAlign>(pill).alignment,
-        AlignmentDirectional.centerStart,
-      );
+      expect(tabs.index, 0);
       expect(find.text('Negan'), findsOneWidget);
       final avatar = tester.widgetList<PersonAvatar>(find.byType(PersonAvatar));
       expect(

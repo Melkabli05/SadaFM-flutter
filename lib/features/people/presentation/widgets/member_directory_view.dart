@@ -4,7 +4,7 @@ import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/view_pill_switch.dart';
+import 'package:sadafm_mobile/features/connections/presentation/widgets/connection_tabs.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
@@ -190,13 +190,15 @@ class MemberDirectoryView extends StatelessWidget {
         const SizedBox(height: Space.sm),
       ],
       if (_isConnections) ...[
-        ViewPillSwitch(
-          first: context.l.followers,
-          second: context.l.following,
-          secondSelected: view == 'following',
-          keyPrefix: 'connection-mode',
-          onSelect: (following) =>
-              onSelectView(following ? 'following' : 'followers'),
+        DefaultTabController(
+          key: ValueKey(view),
+          length: 2,
+          initialIndex: view == 'following' ? 1 : 0,
+          animationDuration: SadaMotion.duration(context, SadaMotion.standard),
+          child: ConnectionTabs(
+            onTap: (index) =>
+                onSelectView(index == 1 ? 'following' : 'followers'),
+          ),
         ),
         const SizedBox(height: Space.sm),
         ListenableBuilder(

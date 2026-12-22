@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/people/presentation/widgets/live_notifications_sheet.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/widgets/match_reason_label.dart';
@@ -71,12 +72,11 @@ class DemoMemberScreen extends ConsumerWidget {
     void toggle() => ref.read(followsProvider.notifier).toggle(id);
 
     return PublicProfileFrame(
-      share: IconButton(
+      share: IconButton.filledTonal(
         tooltip: context.l.shareProfile,
         style: IconButton.styleFrom(
           backgroundColor: context.colors.primaryContainer,
           foregroundColor: context.colors.onPrimaryContainer,
-          minimumSize: const Size.square(Space.xxxxl),
         ),
         icon: const Icon(Icons.share_outlined),
         onPressed: () => showAdaptiveDialog<void>(
@@ -136,35 +136,29 @@ class DemoMemberScreen extends ConsumerWidget {
             following: following,
             followsMe: demoFollowers.contains(id),
             onToggleFollow: toggle,
-            onLiveAlerts: () => showModalBottomSheet<void>(
-              context: context,
-              useSafeArea: true,
-              builder: (_) => Consumer(
+            onLiveAlerts: () => showLiveNotificationsSurface(
+              context,
+              (_) => Consumer(
                 builder: (context, ref, _) {
                   final muted = ref
                       .watch(demoMutedLiveAlertsProvider)
                       .contains(id);
-                  return SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(Space.md),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const DemoNote(),
-                          SwitchListTile.adaptive(
-                            title: Text(context.l.liveNotifications),
-                            subtitle: Text(
-                              context.l.liveNotificationsDescription(
-                                person.name,
-                              ),
-                            ),
-                            value: !muted,
-                            onChanged: (_) => ref
-                                .read(demoMutedLiveAlertsProvider.notifier)
-                                .toggle(id),
+                  return LiveNotificationsContent(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const DemoNote(),
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            context.l.liveNotificationsDescription(person.name),
                           ),
-                        ],
-                      ),
+                          value: !muted,
+                          onChanged: (_) => ref
+                              .read(demoMutedLiveAlertsProvider.notifier)
+                              .toggle(id),
+                        ),
+                      ],
                     ),
                   );
                 },

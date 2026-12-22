@@ -370,7 +370,7 @@ void main() {
         tester.getTopLeft(tiles.at(1)).dx,
         tester.getTopLeft(tiles.at(2)).dx,
       );
-      final hero = tester.widget<Material>(
+      final hero = tester.widget<Card>(
         find.byKey(const ValueKey('owner-profile-identity')),
       );
       expect(hero.shape, SadaShapes.expressiveSurface);

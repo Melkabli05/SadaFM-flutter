@@ -20,7 +20,7 @@ class ProfileLearningTiles extends StatelessWidget {
     builder: (context, bounds) {
       final paired =
           tiles.length > 1 &&
-          bounds.maxWidth >= (ownerLayout ? 480 : 280) &&
+          bounds.maxWidth >= (ownerLayout ? 480 : 440) &&
           !SadaLayout.stacksForLargeText(context, at: 14);
       final width = paired ? (bounds.maxWidth - Space.sm) / 2 : bounds.maxWidth;
       return Wrap(
@@ -70,6 +70,52 @@ class ProfileLanguageTile extends StatelessWidget {
     final label = learning ? levelLabel(context, level) : context.l.native;
     final largeText = SadaLayout.stacksForLargeText(context, at: 14);
     final markSize = largeText ? Space.xxxxl : Space.xxxl;
+    if (!ownerLayout) {
+      return Card.filled(
+        color: tone.container,
+        shape: paired
+            ? (learning ? SadaShapes.connectedBottom : SadaShapes.connectedTop)
+            : SadaShapes.large,
+        clipBehavior: Clip.antiAlias,
+        child: ListTile(
+          titleAlignment: ListTileTitleAlignment.center,
+          leading: ExcludeSemantics(
+            child: CircleAvatar(
+              backgroundColor: context.colors.surfaceContainerLowest,
+              foregroundColor: tone.ink,
+              child: Text(mark, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+          title: Text(
+            languageLabel(context, code),
+            style: context.text.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: tone.onContainer,
+            ),
+          ),
+          subtitle: Wrap(
+            spacing: Space.xs,
+            runSpacing: Space.xxs,
+            children: [
+              Text(
+                learning ? context.l.theyAreLearning : context.l.theySpeak,
+                style: context.text.bodySmall?.copyWith(
+                  color: tone.onContainer,
+                ),
+              ),
+              if (learning) const ExcludeSemantics(child: Text('·')),
+              if (learning)
+                Text(
+                  label,
+                  style: context.text.bodySmall?.copyWith(
+                    color: tone.onContainer,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     final identity = Row(
       children: [
         ExcludeSemantics(
@@ -79,14 +125,10 @@ class ProfileLanguageTile extends StatelessWidget {
             padding: const EdgeInsets.all(Space.xs),
             width: markSize,
             decoration: ShapeDecoration(
-              color: ownerLayout || paired
-                  ? context.colors.surfaceContainerLowest
-                  : context.colors.surface,
-              shape: ownerLayout
-                  ? (learning
-                        ? SadaShapes.expressiveSurface
-                        : const CircleBorder())
-                  : (paired ? SadaShapes.large : SadaShapes.small),
+              color: context.colors.surfaceContainerLowest,
+              shape: learning
+                  ? SadaShapes.expressiveSurface
+                  : const CircleBorder(),
             ),
             child: Text(
               mark,
@@ -153,9 +195,7 @@ class ProfileLanguageTile extends StatelessWidget {
       color: tone.container,
       shape: paired
           ? (learning ? SadaShapes.connectedBottom : SadaShapes.connectedTop)
-          : ownerLayout
-          ? SadaShapes.expressiveSurface
-          : SadaShapes.large,
+          : SadaShapes.expressiveSurface,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: busy ? null : onManage,

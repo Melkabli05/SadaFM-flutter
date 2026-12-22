@@ -451,11 +451,9 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
   }
 
   void _openLiveNotifications(MemberSummary member) {
-    showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (_) =>
+    showLiveNotificationsSurface(
+      context,
+      (_) =>
           LiveNotificationsSheet(memberId: member.id, memberName: member.name),
     );
   }

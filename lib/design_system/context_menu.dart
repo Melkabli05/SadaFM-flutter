@@ -99,6 +99,7 @@ class SadaContextMenu extends StatefulWidget {
     this.alignToStart = false,
     this.onOpen,
     this.onClose,
+    this.triggerBuilder,
     super.key,
   });
 
@@ -108,6 +109,7 @@ class SadaContextMenu extends StatefulWidget {
   final MenuController? controller;
   final bool enabled, alignToStart;
   final VoidCallback? onOpen, onClose;
+  final Widget Function(BuildContext, FocusNode, VoidCallback?)? triggerBuilder;
 
   @override
   State<SadaContextMenu> createState() => _SadaContextMenuState();
@@ -214,6 +216,12 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
         final VoidCallback? activate = !_canOpen
             ? null
             : () => controller.isOpen ? controller.close() : controller.open();
+        if (widget.triggerBuilder case final build?) {
+          return Semantics(
+            expanded: controller.isOpen,
+            child: build(context, _buttonFocus, activate),
+          );
+        }
         final foreground = controller.isOpen
             ? colors.primary
             : colors.onSurfaceVariant;

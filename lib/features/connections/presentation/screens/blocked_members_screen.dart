@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/connections/presentation/widgets/blocked_person_tile.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -52,9 +53,6 @@ class _BlocksState extends ConsumerState<BlockedMembersScreen> {
   @override
   Widget build(BuildContext c) {
     final imageOrigin = Uri.parse(ref.watch(configurationProvider).userOrigin);
-    final stacked =
-        SadaLayout.stacksForLargeText(c) ||
-        MediaQuery.sizeOf(c).width < SadaBreakpoints.extraCompact;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: SadaLayout.stacksForLargeText(c) ? 88 : null,
@@ -64,23 +62,23 @@ class _BlocksState extends ConsumerState<BlockedMembersScreen> {
         child: PageBody(
           topPadding: Space.sm,
           children: [
-            SearchBar(
-              controller: _search,
-              elevation: const WidgetStatePropertyAll(0),
-              backgroundColor: WidgetStatePropertyAll(
-                c.colors.surfaceContainer,
+            InputDecorationTheme(
+              filled: false,
+              constraints: const BoxConstraints(),
+              child: SearchBar(
+                controller: _search,
+                leading: const Icon(Icons.search),
+                hintText: c.l.searchBlockedPeople,
+                trailing: [
+                  if (_search.text.isNotEmpty)
+                    IconButton(
+                      onPressed: _clearSearch,
+                      tooltip: c.l.clearSearch,
+                      icon: const Icon(Icons.clear),
+                    ),
+                ],
+                onChanged: (_) => setState(() {}),
               ),
-              leading: const Icon(Icons.search),
-              hintText: c.l.searchBlockedPeople,
-              trailing: [
-                if (_search.text.isNotEmpty)
-                  IconButton(
-                    onPressed: _clearSearch,
-                    tooltip: c.l.clearSearch,
-                    icon: const Icon(Icons.clear),
-                  ),
-              ],
-              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: Space.md),
             ref
@@ -121,56 +119,21 @@ class _BlocksState extends ConsumerState<BlockedMembersScreen> {
                             ),
                           ),
                         for (final (index, member) in filtered.indexed) ...[
-                          if (index > 0)
-                            Divider(height: 1, color: c.colors.outlineVariant),
-                          ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: PersonAvatar(
-                              member.name,
-                              imageUrl: member.avatarUrl,
-                              imageOrigin: imageOrigin,
-                            ),
-                            title: Text(member.name),
-                            subtitle:
-                                member.username == null &&
-                                    member.language == null &&
-                                    countryLabel(c, member.countryCode) == null
-                                ? null
-                                : Wrap(
-                                    spacing: Space.xs,
-                                    runSpacing: Space.xs,
-                                    children: [
-                                      if (member.username case final username?)
-                                        Text(
-                                          '@$username',
-                                          textDirection: TextDirection.ltr,
-                                        ),
-                                      if (member.language case final language?)
-                                        Text(languageLabel(c, language)),
-                                      if (countryLabel(c, member.countryCode)
-                                          case final country?)
-                                        Text(country),
-                                    ],
-                                  ),
-                            trailing: stacked
-                                ? null
-                                : TextButton(
-                                    onPressed: busy.contains(member.id)
-                                        ? null
-                                        : () => unblock(member.id),
-                                    child: Text(c.l.unblock),
-                                  ),
+                          if (index > 0) const SizedBox(height: Space.xxs),
+                          BlockedPersonTile(
+                            name: member.name,
+                            avatarUrl: member.avatarUrl,
+                            imageOrigin: imageOrigin,
+                            details: [
+                              if (member.username case final username?)
+                                '@$username',
+                              if (member.language case final language?)
+                                languageLabel(c, language),
+                              ?countryLabel(c, member.countryCode),
+                            ],
+                            busy: busy.contains(member.id),
+                            onUnblock: () => unblock(member.id),
                           ),
-                          if (stacked)
-                            Align(
-                              alignment: AlignmentDirectional.centerEnd,
-                              child: TextButton(
-                                onPressed: busy.contains(member.id)
-                                    ? null
-                                    : () => unblock(member.id),
-                                child: Text(c.l.unblock),
-                              ),
-                            ),
                         ],
                       ],
                     );

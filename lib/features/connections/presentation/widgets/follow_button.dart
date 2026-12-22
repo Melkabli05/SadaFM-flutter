@@ -1,6 +1,6 @@
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 
@@ -32,31 +32,22 @@ class FollowButton extends ConsumerWidget {
         ),
       );
     }
-    return PopupMenuButton<bool>(
-      key: ValueKey('demo-following-$userId'),
-      tooltip: context.l.moreActions,
-      onSelected: (_) => toggle(),
-      itemBuilder: (context) => [
-        PopupMenuItem(value: true, child: Text(context.l.unfollow)),
-      ],
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: Space.xxxxl),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            Space.xs,
-            Space.sm,
-            Space.xxs,
-            Space.sm,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            spacing: Space.xxs,
-            children: [
-              Flexible(child: Text(context.l.following)),
-              const Icon(Icons.expand_more, size: 18),
-            ],
-          ),
+    return SadaContextMenu(
+      tooltip: context.l.following,
+      items: [
+        SadaMenuAction(
+          icon: Icons.person_remove_outlined,
+          label: context.l.unfollow,
+          onPressed: toggle,
         ),
+      ],
+      triggerBuilder: (context, focus, open) => OutlinedButton.icon(
+        key: ValueKey('demo-following-$userId'),
+        focusNode: focus,
+        onPressed: open,
+        icon: const Icon(Icons.expand_more),
+        iconAlignment: IconAlignment.end,
+        label: Text(context.l.following),
       ),
     );
   }

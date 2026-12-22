@@ -15,11 +15,11 @@ class MatchReasonLabel extends StatelessWidget {
     if (text.isEmpty) return const SizedBox.shrink();
 
     return Padding(
-      padding: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.only(top: Space.xs),
       child: Row(
         children: [
           Icon(
-            Icons.auto_awesome_outlined,
+            Icons.people_outline,
             size: 16,
             color: Theme.of(context).colorScheme.primary,
           ),

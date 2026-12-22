@@ -10,7 +10,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/view_pill_switch.dart';
 import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
@@ -830,10 +829,8 @@ void main() {
       expect(find.text('Follows you'), findsOneWidget);
       expect(find.text('Follow back'), findsOneWidget);
       expect(find.text('New follower'), findsOneWidget);
-      // Connections retains its separately approved view switch; the old
-      // SegmentedButton expectation predates that component.
-      final tabs = find.byType(ViewPillSwitch);
-      expect(tester.widget<ViewPillSwitch>(tabs).secondSelected, isFalse);
+      final tabs = find.byType(TabBar);
+      expect(DefaultTabController.of(tester.element(tabs)).index, 0);
       await tester.enterText(find.byType(SearchBar), 'France');
       await tester.pumpAndSettle();
       expect(find.text('Hana'), findsOneWidget);
@@ -847,7 +844,7 @@ void main() {
         find.descendant(of: tabs, matching: find.text('Following')),
       );
       await tester.pumpAndSettle();
-      expect(tester.widget<ViewPillSwitch>(tabs).secondSelected, isTrue);
+      expect(DefaultTabController.of(tester.element(tabs)).index, 1);
       expect(find.text('Yuki'), findsOneWidget);
       expect(find.text('Japan'), findsOneWidget);
       expect(find.text('You follow each other'), findsOneWidget);
@@ -1022,7 +1019,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(PublicMemberScreen),
-          matching: find.text('French'),
+          matching: find.text('Speaks French'),
         ),
         findsOneWidget,
       );
@@ -1217,6 +1214,10 @@ void main() {
     );
 
     await tester.scrollUntilVisible(find.text(context.l.joinLiveRoom), 120);
+    // A tall localized button can enter the viewport before its center does.
+    // Complete the scroll and assert the actual touch target is reachable.
+    await tester.ensureVisible(find.text(context.l.joinLiveRoom));
+    await tester.pumpAndSettle();
     expect(find.text(context.l.joinLiveRoom).hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

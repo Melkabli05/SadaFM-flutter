@@ -92,20 +92,28 @@ class _ProfileShareButtonState extends State<ProfileShareButton> {
 
   @override
   Widget build(BuildContext context) {
-    Widget trigger(VoidCallback onPressed) => IconButton(
-      key: _anchor,
-      focusNode: _focus,
-      tooltip: context.l.shareProfile,
-      style: widget.publicProfileActions
-          ? IconButton.styleFrom(
-              backgroundColor: context.colors.primaryContainer,
-              foregroundColor: context.colors.onPrimaryContainer,
-              minimumSize: const Size.square(Space.xxxxl),
+    Widget trigger(VoidCallback onPressed) {
+      final action = _opening ? null : onPressed;
+      return widget.publicProfileActions
+          ? IconButton.filledTonal(
+              key: _anchor,
+              focusNode: _focus,
+              tooltip: context.l.shareProfile,
+              style: IconButton.styleFrom(
+                backgroundColor: context.colors.primaryContainer,
+                foregroundColor: context.colors.onPrimaryContainer,
+              ),
+              icon: const Icon(Icons.share_outlined),
+              onPressed: action,
             )
-          : null,
-      icon: const Icon(Icons.share_outlined),
-      onPressed: _opening ? null : onPressed,
-    );
+          : IconButton(
+              key: _anchor,
+              focusNode: _focus,
+              tooltip: context.l.shareProfile,
+              icon: const Icon(Icons.share_outlined),
+              onPressed: action,
+            );
+    }
 
     // UIKit's URL share sheet already offers Copy. On Android and preview
     // hosts, offer an explicit Copy next to native sharing without assuming

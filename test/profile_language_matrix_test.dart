@@ -54,11 +54,12 @@ void main() {
     expect(find.text('English'), findsOneWidget);
     expect(find.text('French'), findsOneWidget);
     expect(find.text('Intermediate'), findsOneWidget);
-    expect(find.text('I’m learning'), findsOneWidget);
+    expect(find.byType(ListTile), findsNWidgets(2));
+    expect(find.text('They are learning'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (widget) =>
-            widget is Material &&
+            widget is Card &&
             widget.color == SadaTheme.light.colorScheme.primaryContainer,
       ),
       findsOneWidget,
@@ -66,17 +67,16 @@ void main() {
     expect(
       find.byWidgetPredicate(
         (widget) =>
-            widget is Material &&
+            widget is Card &&
             widget.color == SadaTheme.light.colorScheme.tertiaryContainer,
       ),
       findsOneWidget,
     );
     final top = find.byWidgetPredicate(
-      (widget) => widget is Material && widget.shape == SadaShapes.connectedTop,
+      (widget) => widget is Card && widget.shape == SadaShapes.connectedTop,
     );
     final bottom = find.byWidgetPredicate(
-      (widget) =>
-          widget is Material && widget.shape == SadaShapes.connectedBottom,
+      (widget) => widget is Card && widget.shape == SadaShapes.connectedBottom,
     );
     expect(top, findsOneWidget);
     expect(bottom, findsOneWidget);
@@ -130,7 +130,7 @@ void main() {
     expect(
       find.byWidgetPredicate(
         (widget) =>
-            widget is Material &&
+            widget is Card &&
             (widget.shape == SadaShapes.connectedTop ||
                 widget.shape == SadaShapes.connectedBottom),
       ),
@@ -138,7 +138,7 @@ void main() {
     );
     expect(
       find.byWidgetPredicate(
-        (widget) => widget is Material && widget.shape == SadaShapes.large,
+        (widget) => widget is Card && widget.shape == SadaShapes.large,
       ),
       findsNWidgets(3),
     );

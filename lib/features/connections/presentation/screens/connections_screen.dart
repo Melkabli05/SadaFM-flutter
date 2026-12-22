@@ -1,8 +1,9 @@
+import 'package:sadafm_mobile/features/connections/presentation/widgets/blocked_person_tile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/view_pill_switch.dart';
+import 'package:sadafm_mobile/features/connections/presentation/widgets/connection_tabs.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/connections_provider.dart';
 import 'package:sadafm_mobile/features/connections/presentation/widgets/follow_button.dart';
@@ -46,18 +47,12 @@ class ConnectionsScreen extends ConsumerWidget {
               for (final person in demoPeople.where(
                 (p) => blocks.contains(p.id),
               ))
-                ListTile(
-                  leading: PersonAvatar(
-                    person.name,
-                    imageUrl: demoAvatarFor(person.name),
-                  ),
-                  title: Text(person.name),
-                  subtitle: Text(languageLabel(context, person.language)),
-                  trailing: TextButton(
-                    onPressed: () =>
-                        ref.read(blocksProvider.notifier).unblock(person.id),
-                    child: Text(context.l.unblock),
-                  ),
+                BlockedPersonTile(
+                  name: person.name,
+                  avatarUrl: demoAvatarFor(person.name),
+                  details: [languageLabel(context, person.language)],
+                  onUnblock: () =>
+                      ref.read(blocksProvider.notifier).unblock(person.id),
                 ),
             ],
           ),
@@ -79,16 +74,14 @@ class ConnectionsScreen extends ConsumerWidget {
             Padding(
               key: ValueKey(person.id),
               padding: const EdgeInsets.only(bottom: Space.xxs),
-              child: Material(
+              child: Card.filled(
                 color: context.colors.surfaceContainerLow,
                 clipBehavior: Clip.antiAlias,
-                shape: people.length == 1
-                    ? SadaShapes.surface
-                    : index == 0
-                    ? SadaShapes.connectedTop
-                    : index == people.length - 1
-                    ? SadaShapes.connectedBottom
-                    : SadaShapes.small,
+                shape: PeopleDirectoryLayout.shape(
+                  index,
+                  people.length,
+                  columns: 1,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: Space.md,
@@ -143,7 +136,6 @@ class ConnectionsScreen extends ConsumerWidget {
         body: SafeArea(
           child: Builder(
             builder: (context) {
-              final tabs = DefaultTabController.of(context);
               final inset = SadaLayout.pageInset(
                 MediaQuery.sizeOf(context).width,
               );
@@ -156,17 +148,7 @@ class ConnectionsScreen extends ConsumerWidget {
                       inset,
                       Space.sm,
                     ),
-                    child: ListenableBuilder(
-                      listenable: tabs,
-                      builder: (context, _) => ViewPillSwitch(
-                        first: context.l.followers,
-                        second: context.l.following,
-                        secondSelected: tabs.index == 1,
-                        keyPrefix: 'connection-mode',
-                        onSelect: (following) =>
-                            tabs.animateTo(following ? 1 : 0),
-                      ),
-                    ),
+                    child: const ConnectionTabs(),
                   ),
                   note(context),
                   Expanded(

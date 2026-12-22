@@ -259,12 +259,9 @@ class _MemberState extends ConsumerState<PublicMemberScreen> {
       followsMe: followsMe,
       busy: busy,
       onToggleFollow: () => change(block: false, follow: !following),
-      onLiveAlerts: () => showModalBottomSheet<void>(
-        context: context,
-        useSafeArea: true,
-        isScrollControlled: true,
-        builder: (_) =>
-            LiveNotificationsSheet(memberId: memberId, memberName: name),
+      onLiveAlerts: () => showLiveNotificationsSurface(
+        context,
+        (_) => LiveNotificationsSheet(memberId: memberId, memberName: name),
       ),
     );
   }

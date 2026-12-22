@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoActionSheet;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -151,6 +152,7 @@ void main() {
     final message = find.widgetWithText(FilledButton, 'Message');
     final following = find.byKey(const ValueKey('public-profile-following'));
     expect(identity, findsOneWidget);
+    expect(tester.widget<Card>(identity).color, isNotNull);
     expect(
       tester.getSize(message).width,
       greaterThan(tester.getSize(following).width),
@@ -179,6 +181,25 @@ void main() {
     expect(find.byType(DemoMemberScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('iOS following uses native action sheet and cancellation', (
+    tester,
+  ) async {
+    await _openPeople(tester);
+    await tester.tap(find.text('Chadia'));
+    await tester.pumpAndSettle();
+    final following = find.byKey(const ValueKey('public-profile-following'));
+    await tester.tap(following);
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoActionSheet), findsOneWidget);
+    expect(find.text('Live alerts'), findsOneWidget);
+    expect(find.text('Unfollow'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CupertinoActionSheet), findsNothing);
+    expect(following.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('demo uses the full shared profile and keeps actions local', (
     tester,
