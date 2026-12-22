@@ -37,9 +37,9 @@ class DmGreetingWelcome extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Space.sm,
         children: [
-          Material(
+          Card.filled(
             color: heading.container,
-            shape: SadaShapes.expressiveSurface,
+            shape: SadaShapes.large,
             child: Padding(
               padding: const EdgeInsets.all(Space.md),
               child: Row(
@@ -104,11 +104,7 @@ class DmGreetingWelcome extends StatelessWidget {
                       context,
                       SadaMotion.fast,
                     ),
-                    shape: WidgetStateProperty.resolveWith(
-                      (states) => states.contains(WidgetState.pressed)
-                          ? SadaShapes.small
-                          : SadaShapes.large,
-                    ),
+                    shape: SadaShapes.press(context, rest: SadaShapes.large),
                   ),
               onPressed: () => onUseStarter(option.text),
               child: Row(

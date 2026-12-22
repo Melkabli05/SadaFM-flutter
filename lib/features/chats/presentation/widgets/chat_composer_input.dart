@@ -17,6 +17,9 @@ class ChatComposerInput extends StatelessWidget {
     this.retry = false,
     this.attachment,
     this.idleAction,
+    this.accent = SadaAccent.ocean,
+    this.sendIcon = Icons.arrow_upward,
+    this.maxLines = 4,
     super.key,
   });
 
@@ -25,25 +28,26 @@ class ChatComposerInput extends StatelessWidget {
   final String? sendLabel;
   final DmOutgoingRequestStatus? requestStatus;
   final FocusNode? focusNode;
-  final int maxLength;
+  final int maxLength, maxLines;
   final bool enabled, retry;
   final VoidCallback? onSend;
   final ValueChanged<String>? onChanged;
   final Widget? attachment, idleAction;
+  final SadaAccent accent;
+  final IconData sendIcon;
 
   @override
   Widget build(BuildContext context) {
     final status = requestStatus;
     final colors = context.colors;
+    final tone = accent.colors(colors);
     const insetShape = BorderRadius.all(Radius.circular(SadaRadii.large));
     const insetBorder = OutlineInputBorder(
       borderRadius: insetShape,
       borderSide: BorderSide.none,
     );
     final tray = Row(
-      crossAxisAlignment: status == null
-          ? CrossAxisAlignment.center
-          : CrossAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.end,
       spacing: Space.xs,
       children: [
         Expanded(
@@ -53,7 +57,7 @@ class ChatComposerInput extends StatelessWidget {
             focusNode: focusNode,
             enabled: enabled,
             minLines: 1,
-            maxLines: 4,
+            maxLines: maxLines,
             maxLength: maxLength,
             textCapitalization: TextCapitalization.sentences,
             textInputAction: TextInputAction.newline,
@@ -67,17 +71,17 @@ class ChatComposerInput extends StatelessWidget {
                 horizontal: Space.md,
                 vertical: Space.sm,
               ),
-              filled: status == null ? null : true,
-              fillColor: status == null ? null : colors.surfaceContainerLowest,
-              border: status == null ? null : insetBorder,
-              enabledBorder: status == null ? null : insetBorder,
-              disabledBorder: status == null ? null : insetBorder,
-              focusedBorder: status == null
-                  ? null
-                  : OutlineInputBorder(
-                      borderRadius: insetShape,
-                      borderSide: BorderSide(color: colors.primary),
-                    ),
+              filled: true,
+              fillColor: status == null
+                  ? colors.surfaceContainerHigh
+                  : colors.surfaceContainerLowest,
+              border: insetBorder,
+              enabledBorder: insetBorder,
+              disabledBorder: insetBorder,
+              focusedBorder: OutlineInputBorder(
+                borderRadius: insetShape,
+                borderSide: BorderSide(color: tone.ink, width: 2),
+              ),
             ),
             onChanged: onChanged,
           ),
@@ -88,23 +92,18 @@ class ChatComposerInput extends StatelessWidget {
               tooltip: retry
                   ? context.l.tryAgain
                   : (sendLabel ?? context.l.send),
-              icon: Icon(retry ? Icons.refresh : Icons.arrow_upward),
-              style: status == null
-                  ? null
-                  : ButtonStyle(
-                      minimumSize: const WidgetStatePropertyAll(
-                        Size.square(Space.xxxxl),
-                      ),
-                      animationDuration: SadaMotion.duration(
-                        context,
-                        SadaMotion.fast,
-                      ),
-                      shape: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.pressed)
-                            ? SadaShapes.medium
-                            : SadaShapes.pill,
-                      ),
-                    ),
+              icon: Icon(retry ? Icons.refresh : sendIcon),
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(Space.xxxxl),
+                animationDuration: SadaMotion.duration(
+                  context,
+                  SadaMotion.fast,
+                ),
+                backgroundColor: tone.ink,
+                foregroundColor: accent == SadaAccent.lavender
+                    ? colors.onTertiary
+                    : colors.onPrimary,
+              ).copyWith(shape: SadaShapes.press(context)),
               onPressed: onSend,
             ),
       ],
@@ -113,7 +112,7 @@ class ChatComposerInput extends StatelessWidget {
     return Material(
       key: const ValueKey('dm-request-dock'),
       color: status.sent ? colors.surfaceContainer : colors.primaryContainer,
-      shape: SadaShapes.expressiveSurface,
+      shape: SadaShapes.large,
       child: Padding(
         padding: const EdgeInsets.all(Space.xs),
         child: Column(
@@ -197,13 +196,11 @@ class ChatReplyBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Space.xs),
-    child: DecoratedBox(
-      decoration: ShapeDecoration(
-        color: correction
-            ? context.colors.tertiaryContainer
-            : context.colors.primaryContainer,
-        shape: SadaShapes.medium,
-      ),
+    child: Card.filled(
+      color: correction
+          ? context.colors.tertiaryContainer
+          : context.colors.primaryContainer,
+      shape: SadaShapes.medium,
       child: Row(
         children: [
           const SizedBox(width: Space.sm),

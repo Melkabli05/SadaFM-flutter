@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_thread_title.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
@@ -273,8 +274,11 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      sheetAnimationStyle: SadaMotion.controlSheet(context),
       builder: (sheetContext) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.lg),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -316,33 +320,34 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 ),
               ),
               for (final room in demoRooms)
-                ListTile(
+                Card.filled(
                   shape: SadaShapes.large,
-                  tileColor: context.colors.surfaceContainer,
-                  leading: const Icon(Icons.spatial_audio_off),
-                  title: Text(room.title),
-                  subtitle: Text(
-                    '${languageLabel(context, room.language)} · ${room.host}',
+                  child: ListTile(
+                    leading: const Icon(Icons.spatial_audio_off),
+                    title: Text(room.title),
+                    subtitle: Text(
+                      '${languageLabel(context, room.language)} · ${room.host}',
+                    ),
+                    trailing: const Icon(Icons.send_outlined),
+                    onTap: () {
+                      ref
+                          .read(chatProvider.notifier)
+                          .sendRoomShare(
+                            widget.id,
+                            ChatRoomShare(
+                              roomId: room.id,
+                              title: room.title,
+                              language: room.language,
+                              host: room.host,
+                              participantCount: room.count,
+                            ),
+                          );
+                      Navigator.pop(sheetContext);
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) _scrollToBottom();
+                      });
+                    },
                   ),
-                  trailing: const Icon(Icons.send_outlined),
-                  onTap: () {
-                    ref
-                        .read(chatProvider.notifier)
-                        .sendRoomShare(
-                          widget.id,
-                          ChatRoomShare(
-                            roomId: room.id,
-                            title: room.title,
-                            language: room.language,
-                            host: room.host,
-                            participantCount: room.count,
-                          ),
-                        );
-                    Navigator.pop(sheetContext);
-                    WidgetsBinding.instance.addPostFrameCallback((_) {
-                      if (mounted) _scrollToBottom();
-                    });
-                  },
                 ),
             ],
           ),
@@ -382,6 +387,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final canCompose =
         !blocked && !s.requests.contains(p.id) && !s.declined.contains(p.id);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final composerLines = keyboardVisible
+        ? SadaLayout.stacksForLargeText(context, at: 16)
+              ? 1
+              : 2
+        : 4;
     final savedDemoRequest = s.demoOutgoingRequests.contains(p.id);
     final firstDemoRequest = _demoGreeting && !savedDemoRequest && ms.isEmpty;
     final viewerLearning = firstDemoRequest
@@ -401,97 +412,23 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     final isArchived = s.archived.contains(p.id);
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: 60,
+        toolbarHeight: ChatThreadTitle.toolbarHeight(context),
         titleSpacing: 0,
-        backgroundColor: Color.alphaBlend(
-          context.colors.surfaceContainerLow.withValues(alpha: 0.92),
-          context.colors.surface,
-        ),
-        surfaceTintColor: Colors.transparent,
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            color: context.colors.outlineVariant.withValues(alpha: 0.65),
-          ),
-        ),
-        title: Row(
-          children: [
-            PersonAvatar(p.name, radius: 19, imageUrl: demoAvatarFor(p.name)),
-            const SizedBox(width: Space.sm),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 1,
-                children: [
-                  Text(
-                    p.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      height: 1.22,
-                    ),
-                  ),
-                  if (isMuted)
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 4,
-                      children: [
-                        Icon(
-                          Icons.notifications_off,
-                          size: 13,
-                          color: context.colors.onSurfaceVariant,
-                        ),
-                        Text(
-                          'Muted',
-                          style: context.text.bodySmall?.copyWith(
-                            color: context.colors.onSurfaceVariant,
-                            fontSize: 12.5,
-                            height: 1.25,
-                          ),
-                        ),
-                      ],
-                    )
-                  else if (isRequest)
-                    Text(
-                      'Message request',
-                      style: context.text.bodySmall?.copyWith(
-                        color: context.colors.onSurfaceVariant,
-                        fontSize: 12.5,
-                        height: 1.25,
-                      ),
-                    )
-                  else if (isArchived)
-                    Text(
-                      context.l.dmArchived,
-                      style: context.text.bodySmall?.copyWith(
-                        color: context.colors.onSurfaceVariant,
-                        fontSize: 12.5,
-                        height: 1.25,
-                      ),
-                    )
-                  else
-                    Text(
-                      '@${p.id}',
-                      textDirection: TextDirection.ltr,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall?.copyWith(
-                        color: context.colors.onSurfaceVariant,
-                        fontSize: 12.5,
-                        height: 1.25,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+        title: ChatThreadTitle(
+          name: p.name,
+          avatar: demoAvatarFor(p.name),
+          handle: '@${p.id}',
+          status: isMuted
+              ? context.l.muted
+              : isRequest
+              ? context.l.messageRequests
+              : isArchived
+              ? context.l.dmArchived
+              : null,
         ),
         actions: [
           SadaContextMenu(
-            icon: Icons.more_vert,
+            icon: Icons.adaptive.more,
             items: [
               SadaMenuAction(
                 icon: Icons.push_pin_outlined,
@@ -724,6 +661,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                     focusNode: _starterFocus,
                     hint: context.l.write,
                     maxLength: chatTextLimit,
+                    maxLines: composerLines,
                     requestStatus: DmOutgoingRequestStatus(
                       sent: savedDemoRequest,
                       demo: true,
@@ -739,6 +677,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
             ] else
               MessageComposer(
                 draft: draft,
+                maxLines: composerLines,
                 replying: replying,
                 editing: editing,
                 correcting: correcting,

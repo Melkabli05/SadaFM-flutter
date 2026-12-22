@@ -142,7 +142,7 @@ void main() {
     expect(find.text('Recent chats'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(search).controller!.text, 'Chadia');
+    expect(tester.widget<SearchBar>(search).controller!.text, 'Chadia');
     expect(find.text('Negan'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('sada-nav-destination-3')));
     await tester.pumpAndSettle();
@@ -443,10 +443,18 @@ void main() {
       of: bubble,
       matching: find.byTooltip('More actions'),
     );
-    expect(
-      tester.getCenter(more).dy,
-      closeTo(tester.getCenter(find.text(original)).dy, 8),
-    );
+    // The action is centered on the complete bubble (text plus timestamp),
+    // not only its text line. Its native hit target remains reachable.
+    final surface = find
+        .ancestor(of: find.text(original), matching: find.byType(Material))
+        .first;
+    expect(tester.getCenter(more).dy, closeTo(tester.getCenter(surface).dy, 1));
+    expect(tester.getSize(more).shortestSide, greaterThanOrEqualTo(48));
+    await tester.tap(more);
+    await tester.pumpAndSettle();
+    expect(find.text('Reply'), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
 
     await tester.longPress(find.text(original));
     await tester.pumpAndSettle();

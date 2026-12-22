@@ -27,86 +27,62 @@ class ChatInboxControls extends StatelessWidget {
     spacing: Space.xs,
     children: [
       if (onSearch case final searchHandler?)
-        TextField(
-          key: const ValueKey('chat-inbox-search'),
-          controller: controller,
-          onChanged: searchHandler,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            hintText: hint,
-            suffixIcon: controller == null
-                ? null
-                : ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: controller!,
-                    builder: (context, value, child) => value.text.isEmpty
-                        ? const SizedBox.shrink()
-                        : IconButton(
-                            tooltip: context.l.clearSearch,
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              controller!.clear();
-                              searchHandler('');
-                            },
-                          ),
+        Theme(
+          data: Theme.of(context).copyWith(
+            inputDecorationTheme: const InputDecorationTheme(
+              filled: false,
+              constraints: BoxConstraints(),
+            ),
+          ),
+          child: ListenableBuilder(
+            listenable: controller ?? const AlwaysStoppedAnimation<double>(0),
+            builder: (context, _) => SearchBar(
+              key: const ValueKey('chat-inbox-search'),
+              controller: controller,
+              onChanged: searchHandler,
+              hintText: hint,
+              leading: const Icon(Icons.search),
+              textInputAction: TextInputAction.search,
+              trailing: [
+                if (controller?.text.isNotEmpty == true)
+                  IconButton(
+                    tooltip: context.l.clearSearch,
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      controller!.clear();
+                      searchHandler('');
+                    },
                   ),
-            isDense: true,
-            constraints: const BoxConstraints(minHeight: 48),
+              ],
+            ),
           ),
         ),
       if (filters.isNotEmpty)
-        LayoutBuilder(
-          builder: (context, constraints) {
-            Widget option(int index) => Semantics(
-              selected: selected == index,
-              child: TextButton(
-                key: ValueKey('chat-inbox-tab-$index'),
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-                  backgroundColor: selected == index
-                      ? context.colors.primaryContainer
-                      : Colors.transparent,
-                  foregroundColor: selected == index
-                      ? context.colors.onPrimaryContainer
-                      : context.colors.onSurfaceVariant,
+        Builder(
+          builder: (context) {
+            final options = [
+              for (final (index, label) in filters.indexed)
+                ChoiceChip(
+                  key: ValueKey('chat-inbox-tab-$index'),
+                  label: Text(label),
+                  selected: selected == index,
+                  onSelected: onSelect == null ? null : (_) => onSelect!(index),
+                  shape: selected == index ? SadaShapes.pill : SadaShapes.small,
+                  chipAnimationStyle: SadaMotion.shouldReduceMotion(context)
+                      ? ChipAnimationStyle(
+                          enableAnimation: AnimationStyle.noAnimation,
+                          selectAnimation: AnimationStyle.noAnimation,
+                          avatarDrawerAnimation: AnimationStyle.noAnimation,
+                        )
+                      : null,
                 ),
-                onPressed: () => onSelect?.call(index),
-                child: Text(filters[index], textAlign: TextAlign.center),
-              ),
-            );
-
-            final stack =
-                SadaLayout.stacksForLargeText(context, at: 14) ||
-                constraints.maxWidth < 76 * filters.length;
-            return DecoratedBox(
-              decoration: ShapeDecoration(
-                color: context.colors.surfaceContainer,
-                shape: SadaShapes.large,
-              ),
-              child: stack
-                  ? Column(
-                      children: [
-                        for (var start = 0; start < filters.length; start += 2)
-                          Row(
-                            children: [
-                              for (var column = 0; column < 2; column++)
-                                Expanded(
-                                  child: start + column < filters.length
-                                      ? option(start + column)
-                                      : const SizedBox.shrink(),
-                                ),
-                            ],
-                          ),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        for (final (i, _) in filters.indexed)
-                          Expanded(child: option(i)),
-                      ],
-                    ),
-            );
+            ];
+            return SadaLayout.stacksForLargeText(context, at: 14)
+                ? Wrap(spacing: Space.xs, children: options)
+                : SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(spacing: Space.xs, children: options),
+                  );
           },
         ),
     ],
@@ -159,14 +135,7 @@ class ChatRecipientSearch extends StatelessWidget {
           focusedBorder: outline.copyWith(
             borderSide: BorderSide(color: colors.primary, width: Space.xxs),
           ),
-          prefixIcon: const Padding(
-            padding: EdgeInsets.all(Space.sm),
-            child: SadaAccentIcon(
-              icon: Icons.search_rounded,
-              accent: SadaAccent.ocean,
-              extent: 32,
-            ),
-          ),
+          prefixIcon: const Icon(Icons.search),
           suffixIcon: value.text.isEmpty
               ? null
               : IconButton(

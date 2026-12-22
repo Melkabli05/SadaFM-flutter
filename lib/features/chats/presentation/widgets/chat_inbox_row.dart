@@ -71,109 +71,76 @@ class _ChatInboxRowState extends State<ChatInboxRow> {
         fontWeight: widget.unread ? FontWeight.w700 : FontWeight.w500,
       ),
     );
+    final colors = context.colors;
+    final largeText = SadaLayout.stacksForLargeText(context, at: 14);
+    final tone = widget.request
+        ? colors.secondaryContainer
+        : widget.unread
+        ? Color.lerp(colors.surfaceContainerLow, colors.primaryContainer, .24)
+        : colors.surfaceContainerLow;
     return Semantics(
       label: widget.unread ? context.l.unread : null,
-      child: Material(
-        color: widget.request
-            ? context.colors.secondaryContainer
-            : widget.unread
-            ? Color.lerp(
-                context.colors.surfaceContainerLow,
-                context.colors.primaryContainer,
-                .24,
-              )
-            : context.colors.surfaceContainerLow,
+      child: Card.filled(
+        color: tone,
         shape: SadaShapes.large,
         clipBehavior: Clip.antiAlias,
         child: Row(
           children: [
             Expanded(
-              child: InkWell(
-                onTap: widget.onTap,
-                onLongPress: hasMenu && widget.menuEnabled ? _menu.open : null,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 64),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Space.sm,
-                      vertical: Space.xs,
-                    ),
-                    child: Row(
-                      spacing: Space.sm,
-                      children: [
-                        PersonAvatar(
-                          widget.name,
-                          radius: 22,
-                          imageUrl: widget.avatarUrl,
-                          imageOrigin: widget.imageOrigin,
-                        ),
-                        Expanded(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (SadaLayout.stacksForLargeText(
-                                context,
-                                at: 14,
-                              )) ...[
-                                nameLabel,
-                                ?dateLabel,
-                              ] else
-                                Row(
-                                  spacing: Space.xs,
-                                  children: [
-                                    Expanded(child: nameLabel),
-                                    ?dateLabel,
-                                  ],
-                                ),
-                              Row(
-                                spacing: Space.xs,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      widget.preview,
-                                      style: style,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  if (widget.pinned)
-                                    Icon(
-                                      Icons.push_pin,
-                                      color: context.colors.primary,
-                                      size: 18,
-                                      semanticLabel: context.l.dmPinned,
-                                    ),
-                                  if (widget.muted)
-                                    Icon(
-                                      Icons.notifications_off_outlined,
-                                      color: style?.color,
-                                      size: 18,
-                                      semanticLabel: context.l.muted,
-                                    ),
-                                  if (widget.unread)
-                                    widget.unreadCount == null
-                                        ? Icon(
-                                            Icons.circle,
-                                            size: 8,
-                                            color: context.colors.primary,
-                                          )
-                                        : Badge.count(
-                                            count: widget.unreadCount!,
-                                            maxCount: 99,
-                                            backgroundColor:
-                                                context.colors.primary,
-                                            textColor: context.colors.onPrimary,
-                                          ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: Space.sm,
+                ),
+                minTileHeight: 64,
+                minVerticalPadding: Space.xs,
+                horizontalTitleGap: Space.sm,
+                leading: ExcludeSemantics(
+                  child: PersonAvatar(
+                    widget.name,
+                    radius: 22,
+                    imageUrl: widget.avatarUrl,
+                    imageOrigin: widget.imageOrigin,
                   ),
                 ),
+                title: largeText || dateLabel == null
+                    ? nameLabel
+                    : Row(
+                        spacing: Space.xs,
+                        children: [
+                          Expanded(child: nameLabel),
+                          dateLabel,
+                        ],
+                      ),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (largeText) ?dateLabel,
+                    Text(
+                      widget.preview,
+                      style: style,
+                      maxLines: largeText ? 2 : 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (largeText &&
+                        (widget.pinned || widget.muted || widget.unread))
+                      Wrap(
+                        spacing: Space.xs,
+                        children: _statusIcons(context, style),
+                      ),
+                  ],
+                ),
+                trailing:
+                    largeText ||
+                        !(widget.pinned || widget.muted || widget.unread)
+                    ? null
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: Space.xs,
+                        children: _statusIcons(context, style),
+                      ),
+                onTap: widget.onTap,
+                onLongPress: hasMenu && widget.menuEnabled ? _menu.open : null,
               ),
             ),
             if (hasMenu)
@@ -188,6 +155,32 @@ class _ChatInboxRowState extends State<ChatInboxRow> {
       ),
     );
   }
+
+  List<Widget> _statusIcons(BuildContext context, TextStyle? style) => [
+    if (widget.pinned)
+      Icon(
+        Icons.push_pin,
+        color: context.colors.primary,
+        size: 18,
+        semanticLabel: context.l.dmPinned,
+      ),
+    if (widget.muted)
+      Icon(
+        Icons.notifications_off_outlined,
+        color: style?.color,
+        size: 18,
+        semanticLabel: context.l.muted,
+      ),
+    if (widget.unread)
+      widget.unreadCount == null
+          ? Icon(Icons.circle, size: 8, color: context.colors.primary)
+          : Badge.count(
+              count: widget.unreadCount!,
+              maxCount: 99,
+              backgroundColor: context.colors.primary,
+              textColor: context.colors.onPrimary,
+            ),
+  ];
 }
 
 /// Reuse the same labels and callbacks for menu and swipe actions.

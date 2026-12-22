@@ -236,6 +236,13 @@ class _BubbleContent extends StatelessWidget {
       onDoubleTap: onDoubleTap,
       onSwipeReply: onSwipeReply,
       customSemanticsActions: customSemanticsActions,
+      action: onLongPress == null
+          ? null
+          : IconButton(
+              tooltip: context.l.moreActions,
+              onPressed: onLongPress,
+              icon: Icon(Icons.adaptive.more),
+            ),
       footer: SadaReactionFeedback(
         selected: message.reaction,
         builder: (context, scale) {

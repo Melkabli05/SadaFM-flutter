@@ -33,11 +33,18 @@ enum _InboxAction { mute, archive }
 class _InboxState extends ConsumerState<LiveDmInboxScreen> {
   DmInboxTab _tab = DmInboxTab.primary;
   final _cursors = <String?>[null];
+  final _searchController = TextEditingController();
   String _query = '';
   bool _unreadOnly = false;
   bool _opening = false;
   ({String id, SwipeRevealSide side})? _revealed;
   final _updating = <String>{};
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   void _select(int index) => setState(() {
     final tab = switch (index) {
@@ -311,6 +318,7 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
           children: [
             ChatInboxControls(
               hint: context.l.searchChats,
+              controller: _searchController,
               onSearch: (value) => setState(() {
                 _query = value;
                 _revealed = null;

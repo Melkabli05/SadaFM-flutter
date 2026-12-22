@@ -15,10 +15,8 @@ class ChatRoomShareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final positive = SadaAccent.positive.colors(context.colors);
-    return Card(
+    return Card.filled(
       margin: EdgeInsets.zero,
-      elevation: 1,
-      shadowColor: context.colors.shadow.withValues(alpha: 0.12),
       color: context.colors.surfaceContainerLowest,
       shape: SadaShapes.large,
       child: Padding(
@@ -39,11 +37,13 @@ class ChatRoomShareCard extends StatelessWidget {
                   ),
                   child: const SizedBox.square(dimension: 8),
                 ),
-                Text(
-                  'Live voice room',
-                  style: context.text.labelMedium?.copyWith(
-                    color: positive.ink,
-                    fontWeight: FontWeight.w700,
+                Flexible(
+                  child: Text(
+                    context.l.alertLiveNow,
+                    style: context.text.labelMedium?.copyWith(
+                      color: positive.ink,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],
@@ -56,7 +56,7 @@ class ChatRoomShareCard extends StatelessWidget {
               ),
             ),
             Text(
-              '${languageLabel(context, share.language)} · ${share.participantCount} participants',
+              '${languageLabel(context, share.language)} · ${context.l.roomAttendance(share.participantCount)}',
               style: context.text.bodySmall?.copyWith(
                 color: context.colors.onSurfaceVariant,
               ),
@@ -66,8 +66,7 @@ class ChatRoomShareCard extends StatelessWidget {
               FilledButton(
                 onPressed: onJoin,
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(44),
-                  shape: const StadiumBorder(),
+                  minimumSize: const Size.fromHeight(48),
                 ),
                 child: Text(context.l.join),
               ),

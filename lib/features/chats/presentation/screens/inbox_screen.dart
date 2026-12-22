@@ -218,11 +218,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                         : Icons.archive_outlined,
                     size: 18,
                   ),
-                  label: Text(
-                    showArchived
-                        ? '${context.l.dmArchived} (${s.archived.length})'
-                        : '${context.l.dmArchived} (${s.archived.length})',
-                  ),
+                  label: Text('${context.l.dmArchived} (${s.archived.length})'),
                   selected: showArchived,
                   onSelected: (selected) => setState(() {
                     showArchived = selected;

@@ -197,7 +197,7 @@ class _DmMessageBubbleState extends State<DmMessageBubble> {
               key: ValueKey('dm-actions-${message.id}'),
               tooltip: context.l.moreActions,
               onPressed: () => _openActions(context),
-              icon: const Icon(Icons.more_horiz),
+              icon: Icon(Icons.adaptive.more),
             )
           : null,
       footer: !message.deleted

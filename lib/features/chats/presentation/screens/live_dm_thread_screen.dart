@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_thread_title.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_greeting_welcome.dart';
@@ -267,6 +268,12 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
     final gifKey = configuration.klipyApiKey;
     final imageOrigin = Uri.tryParse(configuration.userOrigin);
     final language = member?.nativeLanguage ?? 'en';
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final composerLines = keyboardVisible
+        ? SadaLayout.stacksForLargeText(context, at: 16)
+              ? 1
+              : 2
+        : 4;
     return ListenableBuilder(
       listenable: thread,
       builder: (context, _) {
@@ -327,25 +334,20 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
         });
         return Scaffold(
           appBar: AppBar(
+            toolbarHeight: ChatThreadTitle.toolbarHeight(context),
             titleSpacing: 0,
-            title: Row(
-              spacing: Space.sm,
-              children: [
-                if (thread.peer case final peer?)
-                  PersonAvatar(
-                    peer.name,
-                    radius: 19,
-                    imageUrl: peer.avatar,
-                    imageOrigin: imageOrigin,
-                  ),
-                Expanded(
-                  child: Text(
-                    thread.peer?.name ?? context.l.chats,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+            title: ChatThreadTitle(
+              name: thread.peer?.name ?? context.l.chats,
+              avatar: thread.peer?.avatar,
+              imageOrigin: imageOrigin,
+              handle: thread.peer?.username,
+              status: chat?.muted == true
+                  ? context.l.muted
+                  : chat?.pending == true
+                  ? context.l.messageRequests
+                  : chat?.archived == true
+                  ? context.l.dmArchived
+                  : null,
             ),
             actions: [
               if (chat?.active == true &&
@@ -398,7 +400,7 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                 ),
               if (chat != null)
                 SadaContextMenu(
-                  icon: Icons.more_vert,
+                  icon: Icons.adaptive.more,
                   enabled: !thread.busy,
                   items: [
                     SadaMenuAction(
@@ -660,6 +662,10 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                                       useSafeArea: true,
                                                       isScrollControlled: true,
                                                       showDragHandle: true,
+                                                      sheetAnimationStyle:
+                                                          SadaMotion.controlSheet(
+                                                            context,
+                                                          ),
                                                       builder: (_) =>
                                                           RoomGifPicker(
                                                             apiKey: gifKey,
@@ -713,6 +719,10 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                                         isScrollControlled:
                                                             true,
                                                         showDragHandle: true,
+                                                        sheetAnimationStyle:
+                                                            SadaMotion.controlSheet(
+                                                              context,
+                                                            ),
                                                         builder: (_) =>
                                                             const DmVoiceCaptureSheet(),
                                                       );
@@ -748,6 +758,10 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                     ? context.l.dmGreetingSendRequest
                                     : null,
                                 enabled: !thread.busy && !draft.needsRetry,
+                                maxLines: composerLines,
+                                accent: draft.kind == 'CORRECTION'
+                                    ? SadaAccent.lavender
+                                    : SadaAccent.ocean,
                                 maxLength: draft.kind == 'CORRECTION'
                                     ? 300
                                     : chatTextLimit,

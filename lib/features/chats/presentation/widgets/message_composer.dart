@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,6 +25,7 @@ class MessageComposer extends StatefulWidget {
     this.correcting,
     this.onCancelMode,
     this.onAttach,
+    this.maxLines = 4,
     super.key,
   });
 
@@ -37,22 +37,17 @@ class MessageComposer extends StatefulWidget {
   final VoidCallback onSend;
   final VoidCallback? onCancelMode;
   final VoidCallback? onAttach;
+  final int maxLines;
 
   @override
   State<MessageComposer> createState() => _MessageComposerState();
 }
 
-class _MessageComposerState extends State<MessageComposer>
-    with SingleTickerProviderStateMixin {
+class _MessageComposerState extends State<MessageComposer> {
   final _focusNode = FocusNode(debugLabel: 'Chat composer');
-  late final AnimationController _waveCtrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
   Timer? _recordTimer;
   Timer? _playTimer;
 
-  bool _focused = false;
   _ComposerMode _mode = _ComposerMode.text;
   int _elapsedSec = 0;
   int _playSec = 0;
@@ -60,23 +55,9 @@ class _MessageComposerState extends State<MessageComposer>
   double _speed = 1.0;
 
   @override
-  void initState() {
-    super.initState();
-    _focusNode.addListener(_onFocusChanged);
-  }
-
-  void _onFocusChanged() {
-    if (_focused != _focusNode.hasFocus) {
-      setState(() => _focused = _focusNode.hasFocus);
-    }
-  }
-
-  @override
   void dispose() {
     _recordTimer?.cancel();
     _playTimer?.cancel();
-    _waveCtrl.dispose();
-    _focusNode.removeListener(_onFocusChanged);
     _focusNode.dispose();
     super.dispose();
   }
@@ -96,9 +77,6 @@ class _MessageComposerState extends State<MessageComposer>
       _playSec = 0;
       _isPlaying = false;
     });
-    if (!SadaMotion.shouldReduceMotion(context)) {
-      _waveCtrl.repeat();
-    }
     _recordTimer?.cancel();
     _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _elapsedSec++);
@@ -108,7 +86,6 @@ class _MessageComposerState extends State<MessageComposer>
   void _stopRecording() {
     HapticFeedback.lightImpact();
     _recordTimer?.cancel();
-    _waveCtrl.stop();
     setState(() {
       _mode = _ComposerMode.preview;
       if (_elapsedSec == 0) _elapsedSec = 1;
@@ -121,7 +98,6 @@ class _MessageComposerState extends State<MessageComposer>
     HapticFeedback.selectionClick();
     _recordTimer?.cancel();
     _playTimer?.cancel();
-    _waveCtrl.stop();
     setState(() {
       _mode = _ComposerMode.text;
       _elapsedSec = 0;
@@ -182,19 +158,6 @@ class _MessageComposerState extends State<MessageComposer>
     return SadaAccent.ocean;
   }
 
-  bool _draftWrapsOnNarrow(String text, double fieldWidth, TextStyle? style) {
-    if (fieldWidth >= 260 || text.isEmpty) return false;
-    if (text.contains('\n')) return true;
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: Directionality.of(context),
-      maxLines: 1,
-    )..layout(maxWidth: math.max(40, fieldWidth - 80));
-    final wraps = painter.didExceedMaxLines;
-    painter.dispose();
-    return wraps;
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -233,34 +196,15 @@ class _MessageComposerState extends State<MessageComposer>
                     ? widget.onCancelMode
                     : widget.onCancelReply,
               ),
-            AnimatedContainer(
+            AnimatedSwitcher(
               duration: reduceMotion
                   ? Duration.zero
                   : SadaMotion.duration(context, SadaMotion.standard),
-              curve: SadaMotion.spatialCurve,
-              decoration: ShapeDecoration(
-                color: accent.container,
-                shape: const StadiumBorder(),
-              ),
-              padding: const EdgeInsets.all(5),
-              child: AnimatedSwitcher(
-                duration: reduceMotion
-                    ? Duration.zero
-                    : SadaMotion.duration(context, SadaMotion.standard),
-                child: switch (_mode) {
-                  _ComposerMode.text => _buildTextPill(
-                    context,
-                    accent,
-                    reduceMotion,
-                  ),
-                  _ComposerMode.recording => _buildRecordingPill(
-                    context,
-                    accent,
-                    reduceMotion,
-                  ),
-                  _ComposerMode.preview => _buildPreviewPill(context, accent),
-                },
-              ),
+              child: switch (_mode) {
+                _ComposerMode.text => _buildTextPill(context),
+                _ComposerMode.recording => _buildRecordingPill(context, accent),
+                _ComposerMode.preview => _buildPreviewPill(context, accent),
+              },
             ),
           ],
         ),
@@ -268,186 +212,71 @@ class _MessageComposerState extends State<MessageComposer>
     );
   }
 
-  Widget _buildTextPill(
-    BuildContext context,
-    ({Color ink, Color container, Color onContainer}) accent,
-    bool reduceMotion,
-  ) {
-    final colors = context.colors;
-    final onInk = _activeAccent == SadaAccent.lavender
-        ? colors.onTertiary
-        : colors.onPrimary;
-    final canShowGif =
+  Widget _buildTextPill(BuildContext context) {
+    final canAttach =
         widget.onAttach != null &&
         widget.editing == null &&
         widget.correcting == null;
-
-    return LayoutBuilder(
+    return ValueListenableBuilder<TextEditingValue>(
       key: const ValueKey('composer-text'),
-      builder: (context, constraints) =>
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: widget.draft,
-            builder: (_, value, _) {
-              final hasText = value.text.trim().isNotEmpty;
-              final length = value.text.characters.length;
-              final showCounter = length > chatTextLimit * 0.8;
-              final fieldWidth = math.max(0.0, constraints.maxWidth - 54);
-              final dropGifBelow =
-                  canShowGif &&
-                  _draftWrapsOnNarrow(
-                    value.text,
-                    fieldWidth,
-                    context.text.bodyLarge,
-                  );
-
-              final gifButton = TextButton(
-                onPressed: widget.onAttach,
-                style: TextButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-                  foregroundColor: accent.ink,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
+      valueListenable: widget.draft,
+      builder: (context, value, _) {
+        final hasText = value.text.trim().isNotEmpty;
+        final length = value.text.characters.length;
+        final editing = widget.editing != null;
+        final correcting = widget.correcting != null;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ChatComposerInput(
+              controller: widget.draft,
+              focusNode: _focusNode,
+              hint: correcting
+                  ? context.l.dmCorrection
+                  : editing
+                  ? context.l.dmEdit
+                  : context.l.write,
+              maxLength: chatTextLimit,
+              maxLines: widget.maxLines,
+              accent: _activeAccent,
+              sendIcon: editing ? Icons.check : Icons.arrow_upward_rounded,
+              attachment: canAttach && !hasText
+                  ? IconButton(
+                      tooltip: context.l.moreActions,
+                      icon: const Icon(Icons.add),
+                      onPressed: widget.onAttach,
+                    )
+                  : null,
+              idleAction: !hasText && !editing && !correcting
+                  ? IconButton.filled(
+                      key: const ValueKey('dm-send'),
+                      tooltip: context.l.dmVoiceNote,
+                      icon: const Icon(Icons.mic_none_rounded),
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size.square(Space.xxxxl),
+                      ).copyWith(shape: SadaShapes.press(context)),
+                      onPressed: _startRecording,
+                    )
+                  : null,
+              onSend: hasText ? widget.onSend : null,
+            ),
+            if (length > chatTextLimit * .8)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
                 child: Text(
-                  context.l.gif,
-                  style: context.text.labelLarge?.copyWith(
-                    color: accent.ink,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  '$length / $chatTextLimit',
+                  style: context.text.labelSmall,
                 ),
-              );
-
-              return Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    spacing: 6,
-                    children: [
-                      Expanded(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: colors.surfaceContainerLowest,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: _focused
-                                  ? accent.ink
-                                  : colors.outlineVariant.withValues(
-                                      alpha: 0.45,
-                                    ),
-                              width: _focused ? 1.5 : 1,
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Expanded(
-                                    child: TextField(
-                                      key: const ValueKey('dm-composer'),
-                                      controller: widget.draft,
-                                      focusNode: _focusNode,
-                                      minLines: 1,
-                                      maxLines: 5,
-                                      maxLength: chatTextLimit,
-                                      textCapitalization:
-                                          TextCapitalization.sentences,
-                                      textInputAction: TextInputAction.newline,
-                                      decoration: InputDecoration(
-                                        hintText: widget.correcting != null
-                                            ? context.l.dmCorrection
-                                            : widget.editing != null
-                                            ? context.l.dmEdit
-                                            : context.l.write,
-                                        counterText: '',
-                                        isDense: true,
-                                        filled: false,
-                                        border: InputBorder.none,
-                                        enabledBorder: InputBorder.none,
-                                        focusedBorder: InputBorder.none,
-                                        contentPadding: EdgeInsets.fromLTRB(
-                                          Space.md,
-                                          12,
-                                          dropGifBelow ? Space.md : Space.xs,
-                                          dropGifBelow ? 4 : 12,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  if (canShowGif && !dropGifBelow) gifButton,
-                                ],
-                              ),
-                              if (canShowGif && dropGifBelow)
-                                Align(
-                                  alignment: AlignmentDirectional.centerEnd,
-                                  child: gifButton,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      IconButton.filled(
-                        key: const ValueKey('dm-send'),
-                        tooltip: hasText
-                            ? context.l.send
-                            : context.l.dmVoiceNote,
-                        style: IconButton.styleFrom(
-                          minimumSize: const Size.square(Space.xxxxl),
-                          backgroundColor: accent.ink,
-                          foregroundColor: onInk,
-                          animationDuration: SadaMotion.duration(
-                            context,
-                            SadaMotion.fast,
-                          ),
-                        ).copyWith(shape: SadaShapes.press(context)),
-                        icon: Icon(
-                          hasText
-                              ? (widget.editing != null
-                                    ? Icons.check
-                                    : Icons.arrow_upward_rounded)
-                              : Icons.mic_none_rounded,
-                          size: 22,
-                        ),
-                        onPressed: () {
-                          if (hasText) {
-                            HapticFeedback.lightImpact();
-                            widget.onSend();
-                          } else {
-                            _startRecording();
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                  if (showCounter)
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: Space.md, top: 2),
-                        child: Text(
-                          '$length / $chatTextLimit',
-                          style: context.text.labelSmall?.copyWith(
-                            color: length >= chatTextLimit
-                                ? colors.error
-                                : accent.onContainer,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
+              ),
+          ],
+        );
+      },
     );
   }
 
   Widget _buildRecordingPill(
     BuildContext context,
     ({Color ink, Color container, Color onContainer}) accent,
-    bool reduceMotion,
   ) {
     final colors = context.colors;
     return Row(
@@ -458,7 +287,7 @@ class _MessageComposerState extends State<MessageComposer>
           tooltip: context.l.cancel,
           style: IconButton.styleFrom(
             minimumSize: const Size(48, 48),
-            foregroundColor: accent.onContainer,
+            foregroundColor: colors.onSurfaceVariant,
           ),
           icon: const Icon(Icons.close, size: 22),
           onPressed: _cancelVoice,
@@ -466,8 +295,8 @@ class _MessageComposerState extends State<MessageComposer>
         Expanded(
           child: DecoratedBox(
             decoration: ShapeDecoration(
-              color: colors.surfaceContainerLowest,
-              shape: const StadiumBorder(),
+              color: accent.container,
+              shape: SadaShapes.large,
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -477,51 +306,13 @@ class _MessageComposerState extends State<MessageComposer>
               child: Row(
                 spacing: Space.xs,
                 children: [
-                  Text(
-                    'Recording',
-                    style: context.text.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  if (reduceMotion)
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: accent.ink,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const SizedBox.square(dimension: 9),
-                    )
-                  else
-                    AnimatedBuilder(
-                      animation: _waveCtrl,
-                      builder: (_, _) => Opacity(
-                        opacity:
-                            0.45 +
-                            0.55 *
-                                (0.5 +
-                                    0.5 *
-                                        math.sin(
-                                          _waveCtrl.value * 2 * math.pi,
-                                        )),
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: accent.ink,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const SizedBox.square(dimension: 9),
-                        ),
-                      ),
-                    ),
                   Expanded(
-                    child: AnimatedBuilder(
-                      animation: _waveCtrl,
-                      builder: (_, _) => _WaveformBars(
-                        barCount: 9,
-                        activeColor: colors.primary,
-                        idleColor: colors.primary.withValues(alpha: 0.3),
-                        phase: reduceMotion ? 0.5 : _waveCtrl.value,
-                        animated: !reduceMotion,
+                    child: Text(
+                      context.l.dmVoiceNote,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: accent.onContainer,
                       ),
                     ),
                   ),
@@ -564,156 +355,79 @@ class _MessageComposerState extends State<MessageComposer>
         ? '${_speed.toInt()}×'
         : '$_speed×';
 
-    return Row(
-      key: const ValueKey('composer-preview'),
-      spacing: 4,
-      children: [
-        IconButton(
-          tooltip: context.l.dmDiscard,
-          style: IconButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            foregroundColor: accent.onContainer,
-          ),
-          icon: const Icon(Icons.delete_outline, size: 22),
-          onPressed: _cancelVoice,
-        ),
-        Expanded(
-          child: DecoratedBox(
-            decoration: ShapeDecoration(
-              color: colors.surfaceContainerLowest,
-              shape: const StadiumBorder(),
-            ),
-            child: Row(
-              spacing: 4,
-              children: [
-                IconButton.filledTonal(
-                  tooltip: _isPlaying
-                      ? context.l.dmStopPlayback
-                      : context.l.dmPlayVoice,
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    backgroundColor: accent.container,
-                    foregroundColor: accent.onContainer,
-                  ),
-                  icon: Icon(
-                    _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                    size: 22,
-                  ),
-                  onPressed: _togglePlayback,
-                ),
-                Expanded(
-                  child: _WaveformBars(
-                    barCount: 8,
-                    activeColor: accent.ink,
-                    idleColor: colors.onSurfaceVariant.withValues(alpha: 0.45),
-                    phase: progress,
-                    animated: false,
-                  ),
-                ),
-                Text(
-                  _formatDuration(_isPlaying ? _playSec : _elapsedSec),
-                  style: context.text.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                TextButton(
-                  onPressed: _cycleSpeed,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    foregroundColor: colors.onSurfaceVariant,
-                  ),
-                  child: Text(
-                    speedLabel,
-                    style: context.text.labelMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        IconButton.filled(
-          key: const ValueKey('dm-send'),
-          tooltip: context.l.send,
-          style: IconButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            shape: const CircleBorder(),
-            backgroundColor: accent.ink,
-            foregroundColor: colors.onPrimary,
-          ),
-          icon: const Icon(Icons.arrow_upward_rounded, size: 22),
-          onPressed: _sendVoicePreview,
-        ),
-      ],
+    final play = IconButton.filledTonal(
+      tooltip: _isPlaying ? context.l.dmStopPlayback : context.l.dmPlayVoice,
+      icon: Icon(_isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
+      onPressed: _togglePlayback,
     );
-  }
-}
-
-class _WaveformBars extends StatelessWidget {
-  const _WaveformBars({
-    required this.barCount,
-    required this.activeColor,
-    required this.idleColor,
-    required this.phase,
-    required this.animated,
-  });
-
-  final int barCount;
-  final Color activeColor;
-  final Color idleColor;
-  final double phase;
-  final bool animated;
-
-  @override
-  Widget build(BuildContext context) {
-    final activeIndex = animated
-        ? (phase * barCount).floor() % barCount
-        : (phase * (barCount - 1)).round();
-    return SizedBox(
-      height: 26,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          for (var i = 0; i < barCount; i++)
-            Builder(
-              builder: (_) {
-                if (animated) {
-                  final pulse = i == activeIndex
-                      ? 22.0
-                      : (i == (activeIndex - 1 + barCount) % barCount
-                            ? 10.0
-                            : 3.0);
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 120),
-                    width: i == activeIndex ? 10 : 7,
-                    height: pulse,
-                    decoration: BoxDecoration(
-                      color: activeColor,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  );
-                }
-                final isDot = i == activeIndex;
-                return DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: idleColor,
-                    shape: isDot ? BoxShape.circle : BoxShape.rectangle,
-                    borderRadius: isDot ? null : BorderRadius.circular(999),
+    final duration = Text(
+      _formatDuration(_isPlaying ? _playSec : _elapsedSec),
+      style: context.text.bodySmall?.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+    final speed = TextButton(
+      onPressed: _cycleSpeed,
+      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+      child: Text(speedLabel),
+    );
+    final discard = IconButton(
+      tooltip: context.l.dmDiscard,
+      icon: const Icon(Icons.delete_outline),
+      onPressed: _cancelVoice,
+    );
+    final send = IconButton.filled(
+      key: const ValueKey('dm-send'),
+      tooltip: context.l.send,
+      icon: const Icon(Icons.arrow_upward_rounded),
+      style: IconButton.styleFrom(minimumSize: const Size.square(48))
+          .copyWith(shape: SadaShapes.press(context)),
+      onPressed: _sendVoicePreview,
+    );
+    final indicator = LinearProgressIndicator(
+      value: progress,
+      color: accent.ink,
+      backgroundColor: colors.surfaceContainerHigh,
+    );
+    return Card.filled(
+      key: const ValueKey('composer-preview'),
+      shape: SadaShapes.large,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.xs),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final stack =
+                bounds.maxWidth < 340 ||
+                SadaLayout.stacksForLargeText(context, at: 14);
+            if (stack) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      play,
+                      Expanded(child: indicator),
+                      const SizedBox(width: Space.xs),
+                      duration,
+                    ],
                   ),
-                  child: SizedBox(
-                    width: isDot ? 9 : 7,
-                    height: isDot ? 9 : 2.5,
-                  ),
-                );
-              },
-            ),
-        ],
+                  Row(children: [discard, const Spacer(), speed, send]),
+                ],
+              );
+            }
+            return Row(
+              spacing: Space.xxs,
+              children: [
+                discard,
+                play,
+                Expanded(child: indicator),
+                duration,
+                speed,
+                send,
+              ],
+            );
+          },
+        ),
       ),
     );
   }

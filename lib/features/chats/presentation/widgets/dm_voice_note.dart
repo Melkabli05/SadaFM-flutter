@@ -190,6 +190,17 @@ class _CaptureState extends ConsumerState<DmVoiceCaptureSheet> {
                         : context.text.bodyMedium,
                     textAlign: TextAlign.center,
                   ),
+                  if (audio.recording) ...[
+                    const SizedBox(height: Space.sm),
+                    LinearProgressIndicator(
+                      value: (_clock.elapsedMilliseconds / 118000).clamp(
+                        0.0,
+                        1.0,
+                      ),
+                      color: context.colors.secondary,
+                      semanticsLabel: context.l.dmStopRecording,
+                    ),
+                  ],
                   const SizedBox(height: Space.md),
                   FilledButton.icon(
                     onPressed: audio.changingRecording
