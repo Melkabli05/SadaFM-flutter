@@ -455,7 +455,7 @@ request; never interrupt a comment draft when a server event arrives. Games and
 polls are independent, so a named 48dp switch is available if both exist.
 Polls use the same preview/expanded pattern as games; their vote options have
 48dp touch targets, selected labels and server-confirmed counts. The full poll
-does not take over the live feed. A listener may vote or open a game, whereas
+does not take over the live feed. Use one full-width accessible choice treatment in preview and live activities. Show pending feedback inside the tapped choice without changing the server-confirmed selection or vote total; allow a different choice where the service permits but do not resubmit an already confirmed choice. Closed polls present the selected vote and confirmed counts as readable, non-actionable result rows. Never apply a stale activity ID to an end, reveal or vote request. A listener may vote or open a game, whereas
 launching still follows the existing host-only contract.
 
 ### Stage presence and room cues

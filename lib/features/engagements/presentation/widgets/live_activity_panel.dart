@@ -12,6 +12,7 @@ import 'package:sadafm_mobile/features/profile/presentation/widgets/notebook_sav
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_standings_sheet.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 class LiveActivityPanel extends ConsumerStatefulWidget {
@@ -34,6 +35,29 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
   late final text = TextEditingController(text: _restoredDraft());
   bool _endedWhileFocused = false;
   bool _quizEndedWhileFocused = false;
+  (String, int)? _pendingGuess;
+
+  Future<void> _guess(
+    JoinedRoom expectedRoom,
+    String activityId,
+    int choice,
+  ) async {
+    final voice = widget.voice;
+    if (_pendingGuess != null ||
+        voice.joined?.activityDraftKey != expectedRoom.activityDraftKey ||
+        voice.joined?.activity?['quizChain']?['currentNumber'] !=
+            expectedRoom.activity?['quizChain']?['currentNumber']) {
+      return;
+    }
+    setState(() => _pendingGuess = (activityId, choice));
+    try {
+      await ref
+          .read(liveActivityActionsProvider(voice))
+          .guess(activityId, choice);
+    } finally {
+      if (mounted) setState(() => _pendingGuess = null);
+    }
+  }
 
   String _restoredDraft() {
     final voice = widget.voice;
@@ -79,8 +103,9 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     LiveActivityActions actions,
     String activityId,
   ) async {
-    final confirm = await confirmAction(
+    final confirm = await confirmRoomSessionAction(
       context,
+      widget.voice,
       context.l.stopWordChain,
       description: context.l.stopWordChainPrompt,
       action: context.l.stopWordChain,
@@ -249,6 +274,20 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(activitySummary!),
                           ),
+                        if (!hasAnswer &&
+                            selectedOption is int &&
+                            options != null &&
+                            selectedOption >= 0 &&
+                            selectedOption < options.length)
+                          Padding(
+                            padding: const EdgeInsets.only(top: Space.xs),
+                            child: Text(
+                              c.l.activityAnswerSubmitted,
+                              style: c.text.labelMedium?.copyWith(
+                                color: activityForeground,
+                              ),
+                            ),
+                          ),
                         if (options != null)
                           Padding(
                             padding: const EdgeInsets.only(top: Space.sm),
@@ -271,13 +310,17 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                       index: i,
                                       text: options[i] as String,
                                       selected: selectedOption == i,
+                                      pending: _pendingGuess == (a['id'], i),
                                       onPressed:
                                           enabled &&
+                                              _pendingGuess == null &&
+                                              selectedOption != i &&
                                               !hasAnswer &&
                                               !missingFlag &&
                                               (type != 'TWO_TRUTHS' ||
                                                   a['authorId'] != me)
-                                          ? () => actions.guess(
+                                          ? () => _guess(
+                                              room,
                                               a['id'] as String,
                                               i,
                                             )
@@ -422,7 +465,9 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                 ),
                               TextButton(
                                 onPressed: enabled
-                                    ? actions.clearActivity
+                                    ? () => actions.clearActivity(
+                                        a['id'] as String,
+                                      )
                                     : null,
                                 child: Text(c.l.endActivity),
                               ),

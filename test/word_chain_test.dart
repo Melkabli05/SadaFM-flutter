@@ -142,6 +142,44 @@ class _ReadyGameTestBundle extends CachingAssetBundle {
 }
 
 void main() {
+  test(
+    'stale or already confirmed activity actions do not send a request',
+    () async {
+      final requests = <http.Request>[];
+      final transport = MockClient((request) async {
+        requests.add(request);
+        return http.Response('{}', 200);
+      });
+      addTearDown(transport.close);
+      final api = _api(transport);
+      final snapshot = _snapshot(
+        activity: {
+          'id': 'current-quiz',
+          'type': 'QUIZ_ROUND',
+          'prompt': 'Pick a word',
+          'options': ['One', 'Two'],
+        },
+      );
+      snapshot['snapshot']['engagement']['myGuess'] = 0;
+      final voice = _ConnectedVoice(RoomApi(api))
+        ..roomId = 'room-1'
+        ..signalSnapshot(snapshot);
+      addTearDown(voice.dispose);
+      final actions = LiveActivityActions(voice, EngagementApi(api));
+      expect(await actions.guess('current-quiz', 0), isFalse);
+      expect(await actions.guess('current-quiz', 2), isFalse);
+      expect(await actions.guess('old-quiz', 1), isFalse);
+      expect(await actions.clearActivity('old-quiz'), isFalse);
+      expect(await actions.reveal('old-quiz'), isFalse);
+      expect(await actions.nextTurn('old-quiz'), isFalse);
+      expect(await actions.hint('old-quiz'), isFalse);
+      expect(await actions.advanceWordChain('old-quiz'), isFalse);
+      expect(await actions.stopWordChain('old-quiz'), isFalse);
+      expect(await actions.closePoll('old-poll'), isFalse);
+      expect(requests, isEmpty);
+    },
+  );
+
   testWidgets('activity editor retains mode drafts and gates stale starts', (
     tester,
   ) async {

@@ -158,40 +158,15 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
               if (isPoll)
                 // Two choices and explicit local fixture counts, just like live poll controls.
                 for (final (index, option) in options.indexed)
-                  Semantics(
+                  ActivityAnswerOption.poll(
+                    optionKey: ValueKey('demo-poll-option-$index'),
+                    text: option,
                     selected: choice == index,
-                    child: OutlinedButton(
-                      key: ValueKey('demo-poll-option-$index'),
-                      onPressed: () =>
-                          controller.chooseActivityAnswer(activity, index),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                        backgroundColor: choice == index
-                            ? context.colors.primaryContainer
-                            : context.colors.surfaceContainerLowest,
-                        foregroundColor: choice == index
-                            ? context.colors.onPrimaryContainer
-                            : context.colors.onSurface,
-                        padding: const EdgeInsets.all(Space.md),
-                      ).copyWith(shape: SadaShapes.press(context)),
-                      child: Row(
-                        spacing: Space.sm,
-                        children: [
-                          Icon(
-                            choice == index
-                                ? Icons.check_circle
-                                : Icons.radio_button_unchecked,
-                            size: 20,
-                          ),
-                          Expanded(child: Text(option)),
-                          Text(
-                            MaterialLocalizations.of(context).formatDecimal(
-                              (index == 0 ? 6 : 4) + (choice == index ? 1 : 0),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    count: (index == 0 ? 6 : 4) + (choice == index ? 1 : 0),
+                    onPressed: choice == index
+                        ? null
+                        : () =>
+                              controller.chooseActivityAnswer(activity, index),
                   )
               else if (options.isNotEmpty)
                 for (final (index, option) in options.indexed)

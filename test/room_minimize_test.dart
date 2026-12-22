@@ -1035,6 +1035,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     String? vote;
+    bool pollOpen = true;
     Map<String, dynamic> snapshot() {
       final data = _joinedRoomJson(
         role: 'LISTENER',
@@ -1049,7 +1050,7 @@ void main() {
       final engagement = data['snapshot']['engagement'] as Map;
       engagement['poll'] = {
         'id': 'poll-1',
-        'status': 'OPEN',
+        'status': pollOpen ? 'OPEN' : 'CLOSED',
         'question': 'Which topic next?',
         'optionA': 'Travel',
         'optionB': 'Music',
@@ -1116,6 +1117,32 @@ void main() {
       find.descendant(of: option, matching: find.byIcon(Icons.check_circle)),
       findsOneWidget,
     );
+    expect(tester.widget<OutlinedButton>(option).onPressed, isNull);
+    final other = find.byKey(const ValueKey('room-poll-option-B'));
+    expect(tester.widget<OutlinedButton>(other).onPressed, isNotNull);
+    await tester.ensureVisible(other);
+    await tester.tap(other);
+    await tester.pumpAndSettle();
+    expect(writes.last, {'id': 'poll-1', 'choice': 'B'});
+    expect(writes, hasLength(2));
+
+    pollOpen = false;
+    voice.updateRoom(snapshot());
+    await tester.pumpAndSettle();
+    expect(find.text('Results ready'), findsOneWidget);
+    expect(tester.widget(other), isA<Material>());
+    expect(
+      find.descendant(of: other, matching: find.text('1')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: other, matching: find.byIcon(Icons.check_circle)),
+      findsOneWidget,
+    );
+    final actions = LiveActivityActions(voice, EngagementApi(api));
+    expect(await actions.vote('poll-1', 'A'), isFalse);
+    expect(await actions.vote('old-poll', 'A'), isFalse);
+    expect(writes, hasLength(2));
     await tester.tap(switcher);
     await tester.pumpAndSettle();
     expect(

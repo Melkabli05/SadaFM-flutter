@@ -723,6 +723,7 @@
   "@matchReasonAvailability": {"placeholders": {"hours": {"type": "int"}}},
   "activityYourTurn": "À vous de jouer",
   "activityTurn": "Tour de jeu",
+  "activityVoteCount": "{count, plural, =0{Aucun vote} =1{1 vote} other{{count} votes}}",
   "activityAnswerSubmitted": "Réponse envoyée",
   "roomCompactStage": "Scène compacte",
   "activityConnect": "Briser la glace",

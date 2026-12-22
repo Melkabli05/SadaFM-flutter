@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
 /// Full-width native answer target; choice is confirmed by the room snapshot.
@@ -9,46 +10,116 @@ class ActivityAnswerOption extends StatelessWidget {
     required this.text,
     required this.selected,
     required this.onPressed,
-  });
+    this.pending = false,
+    super.key,
+  }) : poll = false,
+       results = false,
+       count = null,
+       optionKey = null;
 
-  final int index;
+  const ActivityAnswerOption.poll({
+    required this.optionKey,
+    required this.text,
+    required this.selected,
+    required this.onPressed,
+    this.count,
+    this.results = false,
+    this.pending = false,
+    super.key,
+  }) : index = null,
+       poll = true;
+
+  final int? index;
+  final Key? optionKey;
   final String text;
-  final bool selected;
+  final bool selected, poll, results, pending;
+  final int? count;
   final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final key = optionKey ?? ValueKey('activity-answer-$index');
+    final background = selected
+        ? colors.primaryContainer
+        : colors.surfaceContainerLow;
+    final foreground = selected ? colors.onPrimaryContainer : colors.onSurface;
+    final content = Row(
+      spacing: Space.sm,
+      children: [
+        if (poll)
+          if (pending)
+            const SadaLoadingIndicator(strokeWidth: 2)
+          else
+            ExcludeSemantics(
+              child: Icon(
+                selected ? Icons.check_circle : Icons.radio_button_unchecked,
+                size: 20,
+              ),
+            ),
+        Expanded(child: Text(text)),
+        if (count case final votes?)
+          Semantics(
+            label: context.l.activityVoteCount(votes),
+            excludeSemantics: true,
+            child: Text(
+              MaterialLocalizations.of(context).formatDecimal(votes),
+              style: const TextStyle(
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        if (!poll && pending)
+          const SadaLoadingIndicator(strokeWidth: 2)
+        else if (!poll && selected)
+          const ExcludeSemantics(child: Icon(Icons.check, size: 20)),
+      ],
+    );
+    // Results are readable content rather than disabled controls.
+    if (results) {
+      return Semantics(
+        selected: selected,
+        child: Material(
+          key: key,
+          color: background,
+          shape: SadaShapes.medium,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.md),
+            child: DefaultTextStyle.merge(
+              style: context.text.bodyMedium!.copyWith(color: foreground),
+              child: IconTheme.merge(
+                data: IconThemeData(color: foreground),
+                child: content,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return Semantics(
       selected: selected,
       child: OutlinedButton(
-        key: ValueKey('activity-answer-$index'),
+        key: key,
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          backgroundColor: selected
-              ? colors.primaryContainer
-              : colors.surfaceContainerLow,
-          foregroundColor: selected
-              ? colors.onPrimaryContainer
-              : colors.onSurface,
+          backgroundColor: background,
+          disabledBackgroundColor: selected ? background : null,
+          foregroundColor: foreground,
+          disabledForegroundColor: selected ? foreground : null,
           side: BorderSide(
             color: selected ? colors.primary : colors.outlineVariant,
           ),
-          shape: SadaShapes.medium,
           alignment: AlignmentDirectional.centerStart,
-          minimumSize: const Size(0, 48),
+          minimumSize: const Size.square(Space.xxxxl),
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.padded,
+          animationDuration: SadaMotion.duration(context, SadaMotion.fast),
           padding: const EdgeInsets.symmetric(
             horizontal: Space.md,
             vertical: Space.sm,
           ),
-        ),
-        child: Row(
-          spacing: Space.sm,
-          children: [
-            Expanded(child: Text(text)),
-            if (selected) const Icon(Icons.check, size: 20),
-          ],
-        ),
+        ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.medium)),
+        child: content,
       ),
     );
   }
@@ -103,10 +174,12 @@ class ActivityRevealedAnswer extends StatelessWidget {
               ),
             ),
             if (correct || chosenWrong)
-              Icon(
-                correct ? Icons.check : Icons.close,
-                color: foreground,
-                size: 20,
+              ExcludeSemantics(
+                child: Icon(
+                  correct ? Icons.check : Icons.close,
+                  color: foreground,
+                  size: 20,
+                ),
               ),
           ],
         ),

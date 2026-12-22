@@ -35,26 +35,75 @@ class LiveActivityActions {
     return _perform(action);
   }
 
-  Future<bool> closePoll(String pollId) =>
-      _perform((roomId) => _api.closeCurrentPoll(roomId, pollId));
+  bool _currentActivity(String activityId, {bool manage = false}) {
+    final current = _voice.joined;
+    return current != null &&
+        current.room.id == _voice.roomId &&
+        current.activity?['id'] == activityId &&
+        (!manage || current.canManage);
+  }
 
-  Future<bool> guess(String activityId, int choice) =>
-      _perform((roomId) => _api.guess(roomId, activityId, choice));
+  bool _currentPoll(String pollId, {bool manage = false}) {
+    final current = _voice.joined;
+    return current != null &&
+        current.room.id == _voice.roomId &&
+        current.poll?['id'] == pollId &&
+        current.poll?['status'] == 'OPEN' &&
+        (!manage || current.canManage);
+  }
 
-  Future<bool> reveal(String activityId) =>
-      _perform((roomId) => _api.reveal(roomId, activityId));
+  Future<bool> vote(String pollId, String choice) {
+    if (!_currentPoll(pollId) ||
+        (choice != 'A' && choice != 'B') ||
+        _voice.joined?.snapshot['engagement']?['myPollVote'] == choice) {
+      return Future.value(false);
+    }
+    return _perform((roomId) => _voice.api.vote(roomId, pollId, choice));
+  }
 
-  Future<bool> nextTurn(String activityId) =>
-      _perform((roomId) => _api.nextTurn(roomId, activityId));
+  Future<bool> closePoll(String pollId) => _currentPoll(pollId, manage: true)
+      ? _perform((roomId) => _api.closeCurrentPoll(roomId, pollId))
+      : Future.value(false);
+
+  Future<bool> guess(String activityId, int choice) {
+    if (!_currentActivity(activityId)) return Future.value(false);
+    final room = _voice.joined!;
+    final activity = room.activity!;
+    final options = activity['options'] ?? activity['statements'];
+    if (options is! List ||
+        choice < 0 ||
+        choice >= options.length ||
+        activity['answerIndex'] != null ||
+        activity['oddIndex'] != null ||
+        activity['answerText'] != null ||
+        room.snapshot['engagement']?['myGuess'] == choice) {
+      return Future.value(false);
+    }
+    return _perform((roomId) => _api.guess(roomId, activityId, choice));
+  }
+
+  Future<bool> reveal(String activityId) => _currentActivity(activityId)
+      ? _perform((roomId) => _api.reveal(roomId, activityId))
+      : Future.value(false);
+
+  Future<bool> nextTurn(String activityId) => _currentActivity(activityId)
+      ? _perform((roomId) => _api.nextTurn(roomId, activityId))
+      : Future.value(false);
 
   Future<bool> advanceWordChain(String activityId) =>
-      _perform((roomId) => _api.advanceWordChain(roomId, activityId));
+      _currentActivity(activityId, manage: true)
+      ? _perform((roomId) => _api.advanceWordChain(roomId, activityId))
+      : Future.value(false);
 
   Future<bool> stopWordChain(String activityId) =>
-      _perform((roomId) => _api.stopWordChain(roomId, activityId));
+      _currentActivity(activityId, manage: true)
+      ? _perform((roomId) => _api.stopWordChain(roomId, activityId))
+      : Future.value(false);
 
   Future<bool> hint(String activityId) =>
-      _perform((roomId) => _api.hint(roomId, activityId));
+      _currentActivity(activityId, manage: true)
+      ? _perform((roomId) => _api.hint(roomId, activityId))
+      : Future.value(false);
 
   Future<bool> wordGuess(String guess) =>
       _perform((roomId) => _api.wordGuess(roomId, guess));
@@ -62,7 +111,10 @@ class LiveActivityActions {
   Future<bool> storyLine(String text) =>
       _perform((roomId) => _api.storyLine(roomId, text));
 
-  Future<bool> clearActivity() => _perform(_api.clearActivity);
+  Future<bool> clearActivity(String activityId) =>
+      _currentActivity(activityId, manage: true)
+      ? _perform(_api.clearActivity)
+      : Future.value(false);
 
   Future<bool> _perform(Future<Object?> Function(String roomId) action) =>
       _voice.perform((roomId) async {

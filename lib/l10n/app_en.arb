@@ -894,6 +894,8 @@
   "@matchReasonAvailability": {"placeholders": {"hours": {"type": "int"}}},
   "activityYourTurn": "Your turn",
   "activityTurn": "Activity turn",
+  "activityVoteCount": "{count, plural, =0{No votes} =1{1 vote} other{{count} votes}}",
+  "@activityVoteCount": {"placeholders": {"count": {"type": "int"}}},
   "activityAnswerSubmitted": "Answer submitted",
   "roomCompactStage": "Compact stage",
   "activityConnect": "Break the ice",
