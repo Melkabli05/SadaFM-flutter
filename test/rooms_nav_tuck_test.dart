@@ -119,9 +119,7 @@ void main() {
       final createFinder = find.byKey(const ValueKey('sada-nav-create'));
       final beforeRect = tester.getRect(createFinder);
 
-      final container = ProviderScope.containerOf(
-        tester.element(createFinder),
-      );
+      final container = ProviderScope.containerOf(tester.element(createFinder));
       container.read(roomsNavTuckProvider.notifier).tuck();
       await tester.pumpAndSettle();
 
@@ -130,10 +128,12 @@ void main() {
 
       // Tucked capsule ignores pointer events (no invisible tap targets).
       final ignore = tester.widget<IgnorePointer>(
-        find.ancestor(
-          of: find.byKey(const ValueKey('sada-nav-capsule')),
-          matching: find.byType(IgnorePointer),
-        ).first,
+        find
+            .ancestor(
+              of: find.byKey(const ValueKey('sada-nav-capsule')),
+              matching: find.byType(IgnorePointer),
+            )
+            .first,
       );
       expect(ignore.ignoring, isTrue);
 

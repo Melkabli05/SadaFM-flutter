@@ -184,7 +184,8 @@ class ChatController extends Notifier<ChatState> {
             createdAt: now.subtract(const Duration(hours: 5)),
             correctionOriginal: 'Je suis très excité de visiter Lyon.',
             correction: 'J’ai très hâte de visiter Lyon.',
-            correctionTip: '"Avoir hâte de" sounds more natural for travel excitement.',
+            correctionTip:
+                '"Avoir hâte de" sounds more natural for travel excitement.',
           ),
           ChatMessage(
             'We are hosting a relaxed French chat tonight if you are free:',

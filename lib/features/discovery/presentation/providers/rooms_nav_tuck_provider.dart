@@ -16,5 +16,6 @@ class RoomsNavTuckNotifier extends Notifier<bool> {
   }
 }
 
-final roomsNavTuckProvider =
-    NotifierProvider<RoomsNavTuckNotifier, bool>(RoomsNavTuckNotifier.new);
+final roomsNavTuckProvider = NotifierProvider<RoomsNavTuckNotifier, bool>(
+  RoomsNavTuckNotifier.new,
+);
