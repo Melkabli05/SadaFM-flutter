@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:flag/flag.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -6,8 +7,6 @@ import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_topic_options.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
-
-enum _RoomMenuAction { people, pin, hide }
 
 class RoomDiscoveryCard extends StatelessWidget {
   const RoomDiscoveryCard({
@@ -406,35 +405,28 @@ class RoomDiscoveryCard extends StatelessWidget {
                   ),
                 ),
                 if (onTogglePin != null || onHide != null || canShowPeople)
-                  PopupMenuButton<_RoomMenuAction>(
+                  SadaContextMenu(
                     tooltip: context.l.roomOptions,
-                    onSelected: (action) {
-                      switch (action) {
-                        case _RoomMenuAction.people:
-                          _showPeople(context);
-                        case _RoomMenuAction.pin:
-                          onTogglePin?.call();
-                        case _RoomMenuAction.hide:
-                          onHide?.call();
-                      }
-                    },
-                    itemBuilder: (context) => [
+                    items: [
                       if (canShowPeople)
-                        PopupMenuItem(
-                          value: _RoomMenuAction.people,
-                          child: Text(context.l.roomKnownPeople),
+                        SadaMenuAction(
+                          icon: Icons.people_outline,
+                          label: context.l.roomKnownPeople,
+                          onPressed: () => _showPeople(context),
                         ),
                       if (onTogglePin != null)
-                        PopupMenuItem(
-                          value: _RoomMenuAction.pin,
-                          child: Text(
-                            pinned ? context.l.unpinRoom : context.l.pinRoom,
-                          ),
+                        SadaMenuAction(
+                          icon: Icons.push_pin_outlined,
+                          label: pinned
+                              ? context.l.unpinRoom
+                              : context.l.pinRoom,
+                          onPressed: onTogglePin,
                         ),
                       if (onHide != null)
-                        PopupMenuItem(
-                          value: _RoomMenuAction.hide,
-                          child: Text(context.l.notInterested),
+                        SadaMenuAction(
+                          icon: Icons.visibility_off_outlined,
+                          label: context.l.notInterested,
+                          onPressed: onHide,
                         ),
                     ],
                   ),

@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,8 +25,6 @@ class NotebookScreen extends ConsumerWidget {
     );
   }
 }
-
-enum _EntryAction { edit, remove }
 
 class _NotebookPage extends StatefulWidget {
   const _NotebookPage({required this.api, required this.subject, super.key});
@@ -408,27 +407,20 @@ class _NotebookPageState extends State<_NotebookPage> {
                                       ],
                                     ),
                                   ),
-                                  PopupMenuButton<_EntryAction>(
-                                    tooltip: context.l.moreActions,
+                                  SadaContextMenu(
                                     enabled: !_busy,
-                                    onSelected: (action) => switch (action) {
-                                      _EntryAction.edit => _edit(
-                                        entries,
-                                        entry,
+                                    items: [
+                                      SadaMenuAction(
+                                        icon: Icons.edit_outlined,
+                                        label: context.l.notebookEdit,
+                                        onPressed: () => _edit(entries, entry),
                                       ),
-                                      _EntryAction.remove => _remove(
-                                        entries,
-                                        entry,
-                                      ),
-                                    },
-                                    itemBuilder: (context) => [
-                                      PopupMenuItem(
-                                        value: _EntryAction.edit,
-                                        child: Text(context.l.notebookEdit),
-                                      ),
-                                      PopupMenuItem(
-                                        value: _EntryAction.remove,
-                                        child: Text(context.l.remove),
+                                      SadaMenuAction(
+                                        icon: Icons.delete_outline,
+                                        label: context.l.remove,
+                                        onPressed: () =>
+                                            _remove(entries, entry),
+                                        destructive: true,
                                       ),
                                     ],
                                   ),

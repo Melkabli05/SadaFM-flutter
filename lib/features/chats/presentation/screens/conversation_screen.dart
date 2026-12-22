@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_composer_input.dart';
@@ -30,8 +31,6 @@ bool _connectMessages(ChatMessage first, ChatMessage other) =>
     other.createdAt != null &&
     first.createdAt!.millisecondsSinceEpoch ~/ 60000 ==
         other.createdAt!.millisecondsSinceEpoch ~/ 60000;
-
-enum _ChatMenuAction { mute, pin, shareRoom, clear }
 
 class ConversationScreen extends ConsumerStatefulWidget {
   const ConversationScreen({
@@ -143,6 +142,23 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   void cancelMode() {
     setState(_restoreComposeDraft);
     saveDraft();
+  }
+
+  Future<void> _clearHistory() async {
+    final approved = await confirmAction(
+      context,
+      context.l.dmClearHistoryConfirm,
+      action: context.l.dmClearHistory,
+      isDestructive: true,
+    );
+    if (!approved || !mounted) return;
+    setState(() {
+      _restoreComposeDraft();
+      replying = null;
+      highlightedId = null;
+    });
+    saveDraft();
+    ref.read(chatProvider.notifier).clearChat(widget.id);
   }
 
   @override
@@ -447,43 +463,39 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
           ],
         ),
         actions: [
-          PopupMenuButton<_ChatMenuAction>(
-            tooltip: context.l.moreActions,
-            onSelected: (action) {
-              final notifier = ref.read(chatProvider.notifier);
-              switch (action) {
-                case _ChatMenuAction.mute:
-                  notifier.toggleMute(p.id);
-                case _ChatMenuAction.pin:
-                  notifier.togglePin(p.id);
-                case _ChatMenuAction.shareRoom:
-                  _showAttachSheet();
-                case _ChatMenuAction.clear:
-                  notifier.clearChat(p.id);
-              }
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: _ChatMenuAction.pin,
-                child: Text(
-                  s.pinned.contains(p.id) ? context.l.dmUnpin : context.l.dmPin,
-                ),
+          SadaContextMenu(
+            icon: Icons.more_vert,
+            items: [
+              SadaMenuAction(
+                icon: Icons.push_pin_outlined,
+                label: s.pinned.contains(p.id)
+                    ? context.l.dmUnpin
+                    : context.l.dmPin,
+                onPressed: () =>
+                    ref.read(chatProvider.notifier).togglePin(p.id),
               ),
-              PopupMenuItem(
-                value: _ChatMenuAction.mute,
-                child: Text(
-                  s.muted.contains(p.id) ? context.l.unmute : context.l.mute,
-                ),
+              SadaMenuAction(
+                icon: s.muted.contains(p.id)
+                    ? Icons.notifications_none
+                    : Icons.notifications_off_outlined,
+                label: s.muted.contains(p.id)
+                    ? context.l.unmute
+                    : context.l.mute,
+                onPressed: () =>
+                    ref.read(chatProvider.notifier).toggleMute(p.id),
               ),
               if (canCompose)
-                PopupMenuItem(
-                  value: _ChatMenuAction.shareRoom,
-                  child: Text(context.l.dmRoomInvite),
+                SadaMenuAction(
+                  icon: Icons.headphones_outlined,
+                  label: context.l.dmRoomInvite,
+                  onPressed: _showAttachSheet,
                 ),
               if (ms.isNotEmpty)
-                PopupMenuItem(
-                  value: _ChatMenuAction.clear,
-                  child: Text(context.l.clearHistory),
+                SadaMenuAction(
+                  icon: Icons.delete_sweep_outlined,
+                  label: context.l.dmClearHistory,
+                  onPressed: _clearHistory,
+                  destructive: true,
                 ),
             ],
           ),

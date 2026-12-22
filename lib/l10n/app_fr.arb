@@ -354,6 +354,8 @@
   "noBlocks": "Aucune personne bloquée",
   "noFollowers": "Aucun abonné",
   "noFollowing": "Vous ne suivez personne",
+  "dmClearHistory": "Effacer la conversation",
+  "dmClearHistoryConfirm": "Effacer l’historique de cette conversation ?",
   "clearHistory": "Effacer les notifications",
   "clearConfirm": "Supprimer toutes les notifications ?",
   "alertClearCategory": "Effacer les alertes « {category} »",

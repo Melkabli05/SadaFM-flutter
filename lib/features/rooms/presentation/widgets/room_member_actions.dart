@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
@@ -46,16 +47,34 @@ class RoomMemberActions extends StatelessWidget {
     final availableActions = _availableActions(context, targetUserId);
     if (availableActions.isEmpty) return const SizedBox.shrink();
 
-    return PopupMenuButton<_MemberAction>(
+    return SadaContextMenu(
       enabled: voice.fresh && !voice.busy,
       tooltip: context.l.manageParticipant(
         member.name ?? context.l.participant,
       ),
-      itemBuilder: (context) => [
+      items: [
         for (final entry in availableActions.entries)
-          PopupMenuItem(value: entry.key, child: Text(entry.value)),
+          SadaMenuAction(
+            icon: switch (entry.key) {
+              _MemberAction.invite => Icons.mic_none,
+              _MemberAction.cancelInvite => Icons.cancel_outlined,
+              _MemberAction.mute => Icons.mic_off_outlined,
+              _MemberAction.unmute => Icons.mic_outlined,
+              _MemberAction.demote => Icons.arrow_downward,
+              _MemberAction.extendMicroMic => Icons.more_time,
+              _MemberAction.grant => Icons.admin_panel_settings_outlined,
+              _MemberAction.revoke => Icons.person_remove_outlined,
+              _MemberAction.transferHost => Icons.swap_horiz,
+              _MemberAction.kick => Icons.block,
+            },
+            label: entry.value,
+            onPressed: () {
+              if (!voice.fresh || voice.busy) return;
+              _handleAction(context, entry.key, targetUserId);
+            },
+            destructive: entry.key == _MemberAction.kick,
+          ),
       ],
-      onSelected: (action) => _handleAction(context, action, targetUserId),
     );
   }
 

@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_greeting_welcome.dart';
 
@@ -396,43 +397,38 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                   },
                 ),
               if (chat != null)
-                PopupMenuButton<String>(
-                  tooltip: context.l.moreActions,
+                SadaContextMenu(
+                  icon: Icons.more_vert,
                   enabled: !thread.busy,
-                  onSelected: (action) async {
-                    switch (action) {
-                      case 'profile':
-                        context.push(
-                          '/people/${Uri.encodeComponent(chat.peerId)}',
-                        );
-                      case 'mute':
-                        await thread.mute(
-                          chat.muted
-                              ? null
-                              : DateTime.now().add(const Duration(days: 1)),
-                        );
-                      case 'archive':
-                        await thread.archive(!chat.archived);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'profile',
-                      child: Text(context.l.profile),
-                    ),
-                    PopupMenuItem(
-                      value: 'mute',
-                      child: Text(
-                        chat.muted ? context.l.unmute : context.l.dmMuteDay,
+                  items: [
+                    SadaMenuAction(
+                      icon: Icons.person_outline,
+                      label: context.l.profile,
+                      onPressed: () => context.push(
+                        '/people/${Uri.encodeComponent(chat.peerId)}',
                       ),
                     ),
-                    PopupMenuItem(
-                      value: 'archive',
-                      child: Text(
-                        chat.archived
-                            ? context.l.dmUnarchive
-                            : context.l.dmArchived,
+                    SadaMenuAction(
+                      icon: chat.muted
+                          ? Icons.notifications_none
+                          : Icons.notifications_off_outlined,
+                      label: chat.muted
+                          ? context.l.unmute
+                          : context.l.dmMuteDay,
+                      onPressed: () => thread.mute(
+                        chat.muted
+                            ? null
+                            : DateTime.now().add(const Duration(days: 1)),
                       ),
+                    ),
+                    SadaMenuAction(
+                      icon: chat.archived
+                          ? Icons.unarchive_outlined
+                          : Icons.archive_outlined,
+                      label: chat.archived
+                          ? context.l.dmUnarchive
+                          : context.l.dmArchive,
+                      onPressed: () => thread.archive(!chat.archived),
                     ),
                   ],
                 ),

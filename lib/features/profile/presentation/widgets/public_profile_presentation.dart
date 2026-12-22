@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -21,21 +22,7 @@ class PublicProfileFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     final largeText = SadaLayout.stacksForLargeText(context);
 
-    final menuTheme = MenuThemeData(
-      style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(
-          context.colors.surfaceContainerHigh,
-        ),
-        shape: const WidgetStatePropertyAll(SadaShapes.large),
-        side: WidgetStatePropertyAll(
-          BorderSide(color: context.colors.outlineVariant),
-        ),
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(vertical: Space.xs),
-        ),
-      ),
-    );
-    final screen = Scaffold(
+    return Scaffold(
       appBar: AppBar(
         actionsPadding: const EdgeInsetsDirectional.only(end: Space.xs),
         titleSpacing: largeText ? Space.xs : null,
@@ -48,27 +35,14 @@ class PublicProfileFrame extends StatelessWidget {
           if (share != null && onBlock != null)
             const SizedBox(width: Space.xxs),
           if (onBlock != null)
-            PopupMenuButton<String>(
-              tooltip: context.l.moreActions,
-              style: IconButton.styleFrom(
-                backgroundColor: context.colors.surfaceContainer,
-                foregroundColor: context.colors.onSurfaceVariant,
-                minimumSize: const Size.square(Space.xxxxl),
-              ),
-              popUpAnimationStyle: SadaMotion.shouldReduceMotion(context)
-                  ? AnimationStyle.noAnimation
-                  : null,
-              onSelected: (_) => onBlock?.call(),
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'block',
-                  enabled: !busy,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.block, color: context.colors.error),
-                    title: Text(context.l.block),
-                    textColor: context.colors.error,
-                  ),
+            SadaContextMenu(
+              enabled: !busy,
+              items: [
+                SadaMenuAction(
+                  icon: Icons.block,
+                  label: context.l.block,
+                  onPressed: onBlock,
+                  destructive: true,
                 ),
               ],
             ),
@@ -78,7 +52,6 @@ class PublicProfileFrame extends StatelessWidget {
         child: PageBody(topPadding: Space.sm, children: children),
       ),
     );
-    return MenuTheme(data: menuTheme, child: screen);
   }
 }
 

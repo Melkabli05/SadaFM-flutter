@@ -400,6 +400,8 @@
   "noBlocks": "No blocked people",
   "noFollowers": "No followers yet",
   "noFollowing": "You aren’t following anyone yet",
+  "dmClearHistory": "Clear chat history",
+  "dmClearHistoryConfirm": "Clear this chat history?",
   "clearHistory": "Clear notification history",
   "clearConfirm": "Remove all notifications?",
   "alertClearCategory": "Clear {category} alerts",

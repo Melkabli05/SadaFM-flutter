@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -129,9 +130,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('You’re all caught up for today.'), findsOneWidget);
 
-      await tester.tap(
-        find.byWidgetPredicate((widget) => widget is PopupMenuButton).first,
-      );
+      await tester.tap(find.byType(SadaContextMenu).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Remove'));
       await tester.pumpAndSettle();
@@ -239,9 +238,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(
-        find.byWidgetPredicate((widget) => widget is PopupMenuButton).first,
-      );
+      await tester.tap(find.byType(SadaContextMenu).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Edit saved item'));
       await tester.pumpAndSettle();

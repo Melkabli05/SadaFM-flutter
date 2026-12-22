@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
@@ -75,4 +76,64 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets(
+    'iOS menu has a native press target and closes when actions become unavailable',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final enabled = ValueNotifier(true);
+      addTearDown(enabled.dispose);
+      var calls = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          theme: SadaTheme.highContrastDark.copyWith(
+            platform: TargetPlatform.iOS,
+          ),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(2),
+              disableAnimations: true,
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Center(
+              child: ValueListenableBuilder<bool>(
+                valueListenable: enabled,
+                builder: (context, value, _) => SadaContextMenu(
+                  tooltip: 'إجراءات',
+                  enabled: value,
+                  items: [
+                    SadaMenuAction(
+                      label: 'نقل إلى الجمهور',
+                      icon: Icons.arrow_downward,
+                      onPressed: () => calls++,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final trigger = find.byType(CupertinoButton);
+      expect(tester.getSize(trigger).shortestSide, greaterThanOrEqualTo(48));
+      await tester.tap(trigger);
+      await tester.pumpAndSettle();
+      final item = find.widgetWithText(MenuItemButton, 'نقل إلى الجمهور');
+      expect(item.hitTestable(), findsOneWidget);
+      expect(tester.getSize(item).height, greaterThanOrEqualTo(48));
+      enabled.value = false;
+      await tester.pumpAndSettle();
+      expect(item, findsNothing);
+      expect(tester.widget<CupertinoButton>(trigger).onPressed, isNull);
+      expect(calls, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

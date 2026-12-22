@@ -35,6 +35,8 @@ Every new or modified widget, whether shared, feature-specific, demo or authenti
 
 Use the shared `SadaLoadingIndicator` for indeterminate waits: Material circular progress on Android, Cupertino activity indicators on Apple platforms, a static waiting cue with the same semantic label under Reduce Motion, and visible localized loading text on standalone states. Compact inline indicators retain the surrounding control's label and size. Never substitute an indeterminate indicator for real, measured achievement or speaking-turn progress. Quiet Hours uses the platform time picker (Material on Android, Cupertino wheels on Apple platforms); selection changes the local schedule only after Apply and persistence still requires Save. Activity switches use Flutter's adaptive constructor.
 
+Context actions in discovery, chats, notebook, profiles, alerts and participant management use the existing shared anchored menu, with 48 dp targets, labeled icons, keyboard focus return, a Cupertino press control on Apple platforms, and explicit destructive separation. If permission or busy state invalidates the menu, disable its actions and dismiss it. The specialized iOS in-room header keeps its existing Cupertino action sheet. Destructive preview chat-history clearing asks for confirmation, uses chat-specific wording and preserves unsent text while dropping the invalid reply target.
+
 Official references:
 
 - [Google Material Design 3](https://m3.material.io/) and [accessible component structure and targets](https://m3.material.io/foundations/designing/structure).

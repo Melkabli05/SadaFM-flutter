@@ -360,44 +360,10 @@ class RoomHeaderMenu extends StatelessWidget {
         child: const Icon(Icons.more_horiz, size: 20),
       );
     }
-    PopupMenuItem<VoidCallback> item(SadaMenuAction action) {
-      final color = action.destructive && action.onPressed != null
-          ? context.colors.error
-          : null;
-      return PopupMenuItem(
-        value: action.onPressed,
-        enabled: action.onPressed != null,
-        child: Row(
-          spacing: Space.sm,
-          children: [
-            Icon(action.icon, size: 20, color: color),
-            Flexible(
-              child: Text(action.label, style: TextStyle(color: color)),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return PopupMenuButton<VoidCallback>(
+    return SadaContextMenu(
+      icon: Icons.more_vert,
       tooltip: context.l.roomHeaderActions,
-      icon: const Icon(Icons.more_vert),
-      style: IconButton.styleFrom(minimumSize: const Size.square(Space.xxxxl))
-          .copyWith(shape: SadaShapes.press(context, rest: SadaShapes.pill)),
-      position: PopupMenuPosition.under,
-      popUpAnimationStyle: AnimationStyle.noAnimation,
-      elevation: 0,
-      shape: SadaShapes.large.copyWith(
-        side: BorderSide(color: context.colors.outlineVariant),
-      ),
-      color: context.colors.surfaceContainerLowest,
-      onSelected: (action) => action(),
-      itemBuilder: (context) => [
-        ...regular.map(item),
-        if (regular.isNotEmpty && destructive.isNotEmpty)
-          const PopupMenuDivider(),
-        ...destructive.map(item),
-      ],
+      items: actions,
     );
   }
 

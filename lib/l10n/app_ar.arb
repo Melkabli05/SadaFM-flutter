@@ -354,6 +354,8 @@
   "noBlocks": "لا يوجد أشخاص محظورون",
   "noFollowers": "لا يوجد متابعون بعد",
   "noFollowing": "لا تتابع أحداً بعد",
+  "dmClearHistory": "مسح سجل المحادثة",
+  "dmClearHistoryConfirm": "هل تريد مسح سجل هذه المحادثة؟",
   "clearHistory": "مسح سجل الإشعارات",
   "clearConfirm": "حذف جميع الإشعارات؟",
   "alertClearCategory": "مسح تنبيهات «{category}»",

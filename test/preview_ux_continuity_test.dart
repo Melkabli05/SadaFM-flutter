@@ -118,4 +118,50 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'clear chat requires confirmation and preserves the unsent text',
+    (tester) async {
+      final container = await render(
+        tester,
+        const ConversationScreen(id: 'chadia'),
+      );
+      final previous = container.read(chatProvider).messages['chadia']!.length;
+      final initial = tester
+          .widgetList<MessageBubble>(find.byType(MessageBubble))
+          .firstWhere((bubble) => bubble.m.id == 'c5');
+      initial.onReply!();
+      await tester.pump();
+      MessageComposer composer() =>
+          tester.widget<MessageComposer>(find.byType(MessageComposer));
+      composer().draft.text = 'Keep this draft';
+      await tester.pump();
+      Future<void> openClear() async {
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.byTooltip('More actions'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.widgetWithText(MenuItemButton, 'Clear chat history'),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Clear this chat history?'), findsOneWidget);
+      }
+
+      await openClear();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(container.read(chatProvider).messages['chadia']!.length, previous);
+      await openClear();
+      await tester.tap(find.widgetWithText(FilledButton, 'Clear chat history'));
+      await tester.pumpAndSettle();
+      expect(container.read(chatProvider).messages['chadia'], isEmpty);
+      expect(composer().draft.text, 'Keep this draft');
+      expect(composer().replying, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -114,6 +115,21 @@ class SadaContextMenu extends StatefulWidget {
 
 class _SadaContextMenuState extends State<SadaContextMenu> {
   final _buttonFocus = FocusNode();
+  final _localController = MenuController();
+
+  MenuController get _controller => widget.controller ?? _localController;
+  bool get _canOpen =>
+      widget.enabled && widget.items.any((item) => item.onPressed != null);
+
+  @override
+  void didUpdateWidget(covariant SadaContextMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_canOpen && _controller.isOpen) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_canOpen && _controller.isOpen) _controller.close();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -128,7 +144,8 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
     final common = widget.items.where((item) => !item.destructive);
     final destructive = widget.items.where((item) => item.destructive);
     return MenuAnchor(
-      controller: widget.controller,
+      controller: _controller,
+      semanticLabel: widget.tooltip ?? context.l.moreActions,
       childFocusNode: _buttonFocus,
       useRootOverlay: true,
       crossAxisUnconstrained: false,
@@ -155,28 +172,52 @@ class _SadaContextMenuState extends State<SadaContextMenu> {
         fixedSize: WidgetStatePropertyAll(Size(width, double.infinity)),
       ),
       menuChildren: [
-        for (final action in common) action._build(context),
+        for (final action in common)
+          action._build(context, enabled: widget.enabled),
         if (common.isNotEmpty && destructive.isNotEmpty)
           SadaMenuAppearance.divider,
-        for (final action in destructive) action._build(context),
+        for (final action in destructive)
+          action._build(context, enabled: widget.enabled),
       ],
-      builder: (context, controller, child) => IconButton(
-        focusNode: _buttonFocus,
-        tooltip: widget.tooltip ?? context.l.moreActions,
-        isSelected: controller.isOpen,
-        style: IconButton.styleFrom(minimumSize: const Size.square(Space.xxxxl))
-            .copyWith(
-              foregroundColor: WidgetStateProperty.resolveWith(
-                (states) => states.contains(WidgetState.selected)
-                    ? colors.primary
-                    : colors.onSurfaceVariant,
-              ),
-            ),
-        onPressed: !widget.enabled || widget.items.isEmpty
+      builder: (context, controller, child) {
+        final tooltip = widget.tooltip ?? context.l.moreActions;
+        final VoidCallback? activate = !_canOpen
             ? null
-            : () => controller.isOpen ? controller.close() : controller.open(),
-        icon: Icon(widget.icon),
-      ),
+            : () => controller.isOpen ? controller.close() : controller.open();
+        final foreground = controller.isOpen
+            ? colors.primary
+            : colors.onSurfaceVariant;
+        final apple = switch (Theme.of(context).platform) {
+          TargetPlatform.iOS || TargetPlatform.macOS => true,
+          _ => false,
+        };
+        return Semantics(
+          expanded: controller.isOpen,
+          child: apple
+              ? Tooltip(
+                  message: tooltip,
+                  child: CupertinoButton(
+                    focusNode: _buttonFocus,
+                    minimumSize: const Size.square(Space.xxxxl),
+                    padding: EdgeInsets.zero,
+                    foregroundColor: foreground,
+                    onPressed: activate,
+                    child: Icon(widget.icon),
+                  ),
+                )
+              : IconButton(
+                  focusNode: _buttonFocus,
+                  tooltip: tooltip,
+                  isSelected: controller.isOpen,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(Space.xxxxl),
+                    foregroundColor: foreground,
+                  ),
+                  onPressed: activate,
+                  icon: Icon(widget.icon),
+                ),
+        );
+      },
     );
   }
 }
@@ -194,10 +235,10 @@ class SadaMenuAction {
   final VoidCallback? onPressed;
   final bool destructive;
 
-  Widget _build(BuildContext context) {
+  Widget _build(BuildContext context, {required bool enabled}) {
     final colors = context.colors;
     return MenuItemButton(
-      onPressed: onPressed,
+      onPressed: enabled ? onPressed : null,
       style: SadaMenuAppearance.itemStyle(
         context,
         color: destructive ? colors.error : null,

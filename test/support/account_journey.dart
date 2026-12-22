@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -475,7 +476,7 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.tap(
     find.descendant(
       of: find.byType(AppBar).last,
-      matching: find.byType(PopupMenuButton<String>),
+      matching: find.byType(SadaContextMenu),
     ),
   );
   await tester.pumpAndSettle();
