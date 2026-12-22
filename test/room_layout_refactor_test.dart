@@ -2,10 +2,44 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_adaptive_layout.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_scaffold.dart';
 
 import 'demo_room_scenarios_test.dart' show openPreviewRoom;
 
 void main() {
+  test('room panes use local width, preserve a readable gutter, and cap wide content', () {
+    RoomLayoutMetrics layout(
+      double width, {
+      double height = 800,
+      bool largeText = false,
+    }) => roomLayoutMetrics(
+      width: width,
+      windowHeight: height,
+      largeText: largeText,
+    );
+
+    expect(layout(320), (split: false, inset: 8.0, paneWidth: 304.0));
+    expect(layout(390), (split: false, inset: 12.0, paneWidth: 366.0));
+    expect(layout(600).split, isFalse);
+    expect(layout(600, height: 480).split, isTrue);
+    expect(layout(600, height: 480, largeText: true).split, isFalse);
+    expect(layout(839).split, isFalse);
+    expect(layout(840), (split: true, inset: 16.0, paneWidth: 396.0));
+    expect(layout(1600), (split: true, inset: 160.0, paneWidth: 632.0));
+  });
+
+  test(
+    'stage geometry fits crowded rooms at narrow and regular phone widths',
+    () {
+      for (final speakers in [8, 10, 12]) {
+        expect(stageColumnCount(304, speakers, false), 3);
+        expect(stageColumnCount(366, speakers, false), 4);
+        expect(stageColumnCount(304, speakers, true), 2);
+      }
+    },
+  );
+
   test(
     'prioritizes both readable comments and a speaker over an activity peek',
     () {
@@ -40,6 +74,8 @@ void main() {
         'full-stage',
         size: const Size(320, 568),
       );
+      expect(find.byType(RoomScaffold), findsOneWidget);
+      expect(find.byType(RoomDockSurface), findsOneWidget);
       final session = container.read(roomSessionProvider.notifier);
       for (var index = 0; index < 15; index++) {
         session.comment('Comment $index in this crowded room.');

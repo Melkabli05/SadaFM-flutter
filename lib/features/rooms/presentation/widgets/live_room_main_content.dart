@@ -8,7 +8,7 @@ import 'package:sadafm_mobile/features/engagements/presentation/widgets/room_pol
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_conversation.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_adaptive_layout.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
@@ -26,6 +26,7 @@ class LiveRoomMainContent extends StatefulWidget {
     required this.onFocusChanged,
     required this.onReplySelected,
     required this.keyboardOpen,
+    required this.splitLayout,
     super.key,
   });
 
@@ -38,6 +39,7 @@ class LiveRoomMainContent extends StatefulWidget {
   final ValueChanged<LiveRoomFocus> onFocusChanged;
   final ValueChanged<RoomMessage> onReplySelected;
   final bool keyboardOpen;
+  final bool splitLayout;
 
   @override
   State<LiveRoomMainContent> createState() => _LiveRoomMainContentState();
@@ -58,7 +60,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final focus = widget.focus;
       final activityFocus = focus == LiveRoomFocus.activity;
       final commentsFocus = focus == LiveRoomFocus.comments;
-      final wide = roomUsesSplitLayout(context);
+      final wide = widget.splitLayout;
       final hasGame = room.activity != null;
       final hasPoll = room.poll != null;
       final hasActivity = hasGame || hasPoll;
@@ -269,40 +271,35 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         },
       );
       if (wide) {
-        return Row(
+        return RoomAdaptiveLayout(
           key: ValueKey(
             commentsFocus
                 ? 'live-room-expanded-comments'
                 : 'live-room-expanded-content',
           ),
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (activityFocus) ...[
-                    if (showPresence)
-                      Flexible(child: SingleChildScrollView(child: stage)),
-                    Expanded(flex: 2, child: activityPane()),
-                  ] else
-                    Expanded(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            stage,
-                            if (fit.activityPeek) activityPreview(),
-                          ],
-                        ),
-                      ),
+          split: true,
+          stage: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (activityFocus) ...[
+                if (showPresence)
+                  Flexible(child: SingleChildScrollView(child: stage)),
+                Expanded(flex: 2, child: activityPane()),
+              ] else
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        stage,
+                        if (fit.activityPeek) activityPreview(),
+                      ],
                     ),
-                ],
-              ),
-            ),
-            const SizedBox(width: Space.lg),
-            Expanded(child: conversation),
-          ],
+                  ),
+                ),
+            ],
+          ),
+          conversation: conversation,
         );
       }
       if (activityFocus) {
@@ -342,24 +339,28 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
           ],
         );
       }
-      return Column(
+      return RoomAdaptiveLayout(
         key: ValueKey(
           commentsFocus
               ? 'live-room-comments-focus'
               : 'live-room-stacked-content',
         ),
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          stage,
-          if (showPresence)
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: context.colors.outlineVariant,
-            ),
-          if (fit.activityPeek) activityPreview(),
-          Expanded(child: conversation),
-        ],
+        split: false,
+        stage: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            stage,
+            if (showPresence)
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: context.colors.outlineVariant,
+              ),
+            if (fit.activityPeek) activityPreview(),
+          ],
+        ),
+        conversation: conversation,
       );
     },
   );

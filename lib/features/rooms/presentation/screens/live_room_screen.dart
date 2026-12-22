@@ -26,6 +26,8 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audio_rou
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_bluetooth_permission_notice.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_scaffold.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_adaptive_layout.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_standings_sheet.dart';
@@ -644,84 +646,65 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
             !voice.busy &&
             _reactionsOpen;
         final dock = joined != null
-            ? Material(
-                color: context.colors.surfaceContainerLow,
-                child: Center(
-                  heightFactor: 1,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(
-                      maxWidth: SadaBreakpoints.contentMaxWidth + 2 * Space.lg,
-                    ),
-                    child: Padding(
-                      padding: EdgeInsetsDirectional.fromSTEB(
-                        Space.sm,
-                        Space.xs,
-                        Space.sm,
-                        Space.xs,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (reactionsVisible)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: Space.xs),
-                              child: RoomReactionStrip(
-                                onReaction: (reaction) => unawaited(
-                                  _sendRoomReaction(
-                                    voice,
-                                    joined.room.id,
-                                    reaction.$1,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          _buildStageActions(
-                            context,
-                            voice,
-                            joined,
-                            myId,
-                            keyboardOpen: keyboardOpen,
-                            imageOrigin: imageOrigin,
-                            headerFallback: tightKeyboard
-                                ? [
-                                    SadaMenuAction(
-                                      label: context.l.roomMinimize,
-                                      icon: Icons.keyboard_arrow_down_rounded,
-                                      onPressed: minimize,
-                                    ),
-                                    ...headerActions,
-                                  ]
-                                : const [],
-                            composer: KeyedSubtree(
-                              key: _commentComposerKey,
-                              child: RoomCommentComposer(
-                                key: ValueKey(
-                                  'room-composer-${joined.room.id}',
-                                ),
-                                voice: voice,
-                                room: joined,
-                                myId: myId,
-                                nativeLanguage: profile.value!.nativeLanguage,
-                                participants: [
-                                  ...joined.speakers,
-                                  ...joined.audience,
-                                ],
-                                imageOrigin: imageOrigin,
-                                gifApiKey: configuration.klipyApiKey,
-                                focusNode: _commentFocusNode,
-                                keyboardOpen: keyboardOpen,
-                                replyTo: replyTo,
-                                onClearReply: () {
-                                  voice.draftReplyTo = null;
-                                  setState(() => _replyTo = null);
-                                },
-                              ),
+            ? RoomDockSurface(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (reactionsVisible)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: Space.xs),
+                        child: RoomReactionStrip(
+                          onReaction: (reaction) => unawaited(
+                            _sendRoomReaction(
+                              voice,
+                              joined.room.id,
+                              reaction.$1,
                             ),
                           ),
-                        ],
+                        ),
+                      ),
+                    _buildStageActions(
+                      context,
+                      voice,
+                      joined,
+                      myId,
+                      keyboardOpen: keyboardOpen,
+                      imageOrigin: imageOrigin,
+                      headerFallback: tightKeyboard
+                          ? [
+                              SadaMenuAction(
+                                label: context.l.roomMinimize,
+                                icon: Icons.keyboard_arrow_down_rounded,
+                                onPressed: minimize,
+                              ),
+                              ...headerActions,
+                            ]
+                          : const [],
+                      composer: KeyedSubtree(
+                        key: _commentComposerKey,
+                        child: RoomCommentComposer(
+                          key: ValueKey('room-composer-${joined.room.id}'),
+                          voice: voice,
+                          room: joined,
+                          myId: myId,
+                          nativeLanguage: profile.value!.nativeLanguage,
+                          participants: [
+                            ...joined.speakers,
+                            ...joined.audience,
+                          ],
+                          imageOrigin: imageOrigin,
+                          gifApiKey: configuration.klipyApiKey,
+                          focusNode: _commentFocusNode,
+                          keyboardOpen: keyboardOpen,
+                          replyTo: replyTo,
+                          onClearReply: () {
+                            voice.draftReplyTo = null;
+                            setState(() => _replyTo = null);
+                          },
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               )
             : null;
@@ -740,7 +723,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               _selectFocus(LiveRoomFocus.conversation);
             }
           },
-          child: Scaffold(
+          child: RoomScaffold(
             appBar: tightKeyboard && !roomHeaderFitsCompactCue(context)
                 ? null
                 : roomHeaderBar(
@@ -790,150 +773,132 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                         ),
                     ],
                   ),
-            body: SafeArea(
-              top: tightKeyboard && !roomHeaderFitsCompactCue(context),
-              child: joined != null
-                  ? Column(
-                      children: [
-                        Expanded(
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              if (connectionAnnouncement != null)
-                                PositionedDirectional(
-                                  top: 0,
-                                  start: 0,
-                                  child: connectionAnnouncement,
-                                ),
-                              _activeRoomBody(
-                                context,
-                                voice: voice,
-                                room: joined,
-                                myId: myId,
-                                nativeLanguage: profile.value!.nativeLanguage,
-                                imageOrigin: imageOrigin,
-                                gifApiKey: configuration.klipyApiKey,
-                                replyTo: replyTo,
-                                onReplySelected: (message) {
-                                  voice.draftReplyTo = message;
-                                  setState(() => _replyTo = message);
-                                  WidgetsBinding.instance.addPostFrameCallback((
-                                    _,
-                                  ) {
-                                    if (mounted) {
-                                      _commentFocusNode.requestFocus();
-                                    }
-                                  });
-                                },
-                              ),
-                              if (!keyboardOpen &&
-                                  voice.reactionBursts.isNotEmpty)
-                                PositionedDirectional(
-                                  end: Space.md,
-                                  bottom: Space.sm,
-                                  child: RoomReactionBursts(
-                                    voice,
-                                    key: const ValueKey(
-                                      'room-reaction-overlay',
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
+            dock: dock == null
+                ? null
+                : TapRegion(
+                    onTapOutside: (_) => _closeReactions(),
+                    child: dock,
+                  ),
+            overlays: [
+              if (joined != null && connectionAnnouncement != null)
+                PositionedDirectional(
+                  top: 0,
+                  start: 0,
+                  child: connectionAnnouncement,
+                ),
+              if (joined != null &&
+                  !keyboardOpen &&
+                  voice.reactionBursts.isNotEmpty)
+                PositionedDirectional(
+                  end: Space.md,
+                  bottom: Space.sm,
+                  child: RoomReactionBursts(
+                    voice,
+                    key: const ValueKey('room-reaction-overlay'),
+                  ),
+                ),
+            ],
+            body: joined != null
+                ? _activeRoomBody(
+                    context,
+                    voice: voice,
+                    room: joined,
+                    myId: myId,
+                    nativeLanguage: profile.value!.nativeLanguage,
+                    imageOrigin: imageOrigin,
+                    onReplySelected: (message) {
+                      voice.draftReplyTo = message;
+                      setState(() => _replyTo = message);
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) {
+                          _commentFocusNode.requestFocus();
+                        }
+                      });
+                    },
+                  )
+                : PageBody(
+                    children: [
+                      ?connectionAnnouncement,
+                      if (distinctRoomTopic(room.topic, title: room.title)
+                          case final topic?) ...[
+                        RoomTopicCue(topic),
+                        const SizedBox(height: Space.lg),
+                      ],
+                      if (_hasBluetoothPermissionNotice(voice)) ...[
+                        RoomBluetoothPermissionNotice(
+                          state: voice.bluetoothPermissionState,
+                          busy: voice.bluetoothPermissionBusy,
+                          onRetry: voice.retryBluetoothPermission,
+                          onOpenSettings: () => _openAppSettings(context),
                         ),
-                        if (dock != null)
-                          TapRegion(
-                            onTapOutside: (_) => _closeReactions(),
-                            child: dock,
-                          ),
+                        const SizedBox(height: Space.md),
                       ],
-                    )
-                  : PageBody(
-                      children: [
-                        ?connectionAnnouncement,
-                        if (distinctRoomTopic(room.topic, title: room.title)
-                            case final topic?) ...[
-                          RoomTopicCue(topic),
-                          const SizedBox(height: Space.lg),
-                        ],
-                        if (_hasBluetoothPermissionNotice(voice)) ...[
-                          RoomBluetoothPermissionNotice(
-                            state: voice.bluetoothPermissionState,
-                            busy: voice.bluetoothPermissionBusy,
-                            onRetry: voice.retryBluetoothPermission,
-                            onOpenSettings: () => _openAppSettings(context),
-                          ),
-                          const SizedBox(height: Space.md),
-                        ],
-                        if ((isHere || voice.roomId == null) &&
-                            voice.error != null)
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(switch (voice.error) {
-                              MicrophoneFailure.permissionDenied =>
-                                context.l.micPermissionHelp,
-                              MicrophoneFailure.unavailable =>
-                                context.l.micUnavailable,
-                              _ => requestMessage(context, voice.error!),
-                            }),
-                          ),
-                        if (voice.busy) const LinearProgressIndicator(),
-                        if (isHere && joined != null)
-                          SoloRoomKeepalive(
-                            voice: voice,
-                            room: joined,
-                            myId: myId,
-                          ),
-                        if (isHere && joined?.role == 'LISTENER')
-                          MicroMicInvitePrompt(voice: voice),
-                        if (!isHere || !voice.connected) ...[
-                          const SizedBox(height: Space.lg),
-                          if (voice.busy)
-                            FilledButton.icon(
-                              onPressed: null,
-                              icon: const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                              label: Text(context.l.joining),
-                            )
-                          else if (voice.roomId == null || isHere)
-                            FilledButton.icon(
-                              onPressed: voice.busy
-                                  ? null
-                                  : () => voice.connect(id),
-                              icon: const Icon(Icons.headphones),
-                              label: Text(
-                                isHere
-                                    ? context.l.reconnect
-                                    : context.l.joinMuted,
-                              ),
-                            ),
-                          if (voice.roomId != null && !isHere)
-                            FilledButton.icon(
-                              onPressed: voice.busy
-                                  ? null
-                                  : () => switchRoom(context, voice, myId),
-                              icon: const Icon(Icons.swap_horiz),
-                              label: Text(context.l.switchLiveRoom),
-                            ),
-                        ],
-                        if (isHere && !voice.connected && voice.micOn)
+                      if ((isHere || voice.roomId == null) &&
+                          voice.error != null)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(switch (voice.error) {
+                            MicrophoneFailure.permissionDenied =>
+                              context.l.micPermissionHelp,
+                            MicrophoneFailure.unavailable =>
+                              context.l.micUnavailable,
+                            _ => requestMessage(context, voice.error!),
+                          }),
+                        ),
+                      if (voice.busy) const LinearProgressIndicator(),
+                      if (isHere && joined != null)
+                        SoloRoomKeepalive(
+                          voice: voice,
+                          room: joined,
+                          myId: myId,
+                        ),
+                      if (isHere && joined?.role == 'LISTENER')
+                        MicroMicInvitePrompt(voice: voice),
+                      if (!isHere || !voice.connected) ...[
+                        const SizedBox(height: Space.lg),
+                        if (voice.busy)
                           FilledButton.icon(
-                            onPressed: () => voice.microphone(false),
-                            icon: const Icon(Icons.mic_off),
-                            label: Text(context.l.mute),
+                            onPressed: null,
+                            icon: const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            label: Text(context.l.joining),
+                          )
+                        else if (voice.roomId == null || isHere)
+                          FilledButton.icon(
+                            onPressed: voice.busy
+                                ? null
+                                : () => voice.connect(id),
+                            icon: const Icon(Icons.headphones),
+                            label: Text(
+                              isHere
+                                  ? context.l.reconnect
+                                  : context.l.joinMuted,
+                            ),
                           ),
-                        if (isHere && voice.connected && !voice.fresh)
-                          TextButton(
-                            onPressed: voice.refresh,
-                            child: Text(context.l.tryAgain),
+                        if (voice.roomId != null && !isHere)
+                          FilledButton.icon(
+                            onPressed: voice.busy
+                                ? null
+                                : () => switchRoom(context, voice, myId),
+                            icon: const Icon(Icons.swap_horiz),
+                            label: Text(context.l.switchLiveRoom),
                           ),
                       ],
-                    ),
-            ),
+                      if (isHere && !voice.connected && voice.micOn)
+                        FilledButton.icon(
+                          onPressed: () => voice.microphone(false),
+                          icon: const Icon(Icons.mic_off),
+                          label: Text(context.l.mute),
+                        ),
+                      if (isHere && voice.connected && !voice.fresh)
+                        TextButton(
+                          onPressed: voice.refresh,
+                          child: Text(context.l.tryAgain),
+                        ),
+                    ],
+                  ),
           ),
         );
       },
@@ -947,118 +912,106 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     required String myId,
     required String nativeLanguage,
     required Uri imageOrigin,
-    required String gifApiKey,
-    required RoomMessage? replyTo,
     required ValueChanged<RoomMessage> onReplySelected,
   }) {
     // Read from the room shell; Scaffold may remove keyboard insets from its body.
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final body = LayoutBuilder(
-      builder: (context, constraints) {
-        final horizontalPadding = roomUsesSplitLayout(context)
-            ? ((constraints.maxWidth - 1280) / 2).clamp(
-                Space.lg,
-                double.infinity,
-              )
-            : SadaLayout.pageInset(constraints.maxWidth);
-        return Padding(
-          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: constraints.maxHeight * (keyboardOpen ? .40 : .46),
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (room.role == 'LISTENER')
-                        MicroMicInvitePrompt(voice: voice),
-                      if (!keyboardOpen)
-                        if (distinctRoomTopic(
-                              room.room.topic,
-                              title: room.room.title,
-                            )
-                            case final topic?)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: Space.sm,
-                            ),
-                            child: RoomTopicCue(topic),
+    final body = RoomContentFrame(
+      builder: (context, height, metrics) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: height * (keyboardOpen ? .40 : .46),
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (room.role == 'LISTENER')
+                      MicroMicInvitePrompt(voice: voice),
+                    if (!keyboardOpen)
+                      if (distinctRoomTopic(
+                            room.room.topic,
+                            title: room.room.title,
+                          )
+                          case final topic?)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: Space.sm,
                           ),
-                      if (_hasBluetoothPermissionNotice(voice)) ...[
-                        RoomBluetoothPermissionNotice(
-                          state: voice.bluetoothPermissionState,
-                          busy: voice.bluetoothPermissionBusy,
-                          onRetry: voice.retryBluetoothPermission,
-                          onOpenSettings: () => _openAppSettings(context),
+                          child: RoomTopicCue(topic),
                         ),
-                        const SizedBox(height: Space.xs),
-                      ],
-                      if (!voice.connected &&
-                          !voice.reconnecting &&
-                          !voice.busy)
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TextButton.icon(
-                            key: const ValueKey('room-recovery-status'),
-                            onPressed: () => voice.connect(room.room.id),
-                            icon: const Icon(Icons.sync, size: 18),
-                            label: Text(context.l.tryAgain),
-                          ),
-                        ),
-                      if (voice.error != null &&
-                          (!keyboardOpen || voice.connected))
-                        Semantics(
-                          liveRegion: true,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: Space.xs),
-                            child: Text(switch (voice.error) {
-                              MicrophoneFailure.permissionDenied =>
-                                context.l.micPermissionHelp,
-                              MicrophoneFailure.unavailable =>
-                                context.l.micUnavailable,
-                              _ => requestMessage(context, voice.error!),
-                            }),
-                          ),
-                        ),
-                      if (voice.busy && voice.connected)
-                        const LinearProgressIndicator(),
-                      if (room.role == 'HOST')
-                        SoloRoomKeepalive(voice: voice, room: room, myId: myId),
-                      if (voice.connected && !voice.fresh)
-                        Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TextButton(
-                            onPressed: voice.refresh,
-                            child: Text(context.l.tryAgain),
-                          ),
-                        ),
+                    if (_hasBluetoothPermissionNotice(voice)) ...[
+                      RoomBluetoothPermissionNotice(
+                        state: voice.bluetoothPermissionState,
+                        busy: voice.bluetoothPermissionBusy,
+                        onRetry: voice.retryBluetoothPermission,
+                        onOpenSettings: () => _openAppSettings(context),
+                      ),
+                      const SizedBox(height: Space.xs),
                     ],
-                  ),
+                    if (!voice.connected && !voice.reconnecting && !voice.busy)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          key: const ValueKey('room-recovery-status'),
+                          onPressed: () => voice.connect(room.room.id),
+                          icon: const Icon(Icons.sync, size: 18),
+                          label: Text(context.l.tryAgain),
+                        ),
+                      ),
+                    if (voice.error != null &&
+                        (!keyboardOpen || voice.connected))
+                      Semantics(
+                        liveRegion: true,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: Space.xs),
+                          child: Text(switch (voice.error) {
+                            MicrophoneFailure.permissionDenied =>
+                              context.l.micPermissionHelp,
+                            MicrophoneFailure.unavailable =>
+                              context.l.micUnavailable,
+                            _ => requestMessage(context, voice.error!),
+                          }),
+                        ),
+                      ),
+                    if (voice.busy && voice.connected)
+                      const LinearProgressIndicator(),
+                    if (room.role == 'HOST')
+                      SoloRoomKeepalive(voice: voice, room: room, myId: myId),
+                    if (voice.connected && !voice.fresh)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          onPressed: voice.refresh,
+                          child: Text(context.l.tryAgain),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: Space.sm),
-                  child: LiveRoomMainContent(
-                    key: ValueKey(room.room.id),
-                    voice: voice,
-                    room: room,
-                    currentUserId: myId,
-                    nativeLanguage: nativeLanguage,
-                    imageOrigin: imageOrigin,
-                    focus: _focus,
-                    onFocusChanged: _selectFocus,
-                    onReplySelected: onReplySelected,
-                    keyboardOpen: keyboardOpen,
-                  ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: Space.sm),
+                child: LiveRoomMainContent(
+                  key: ValueKey(room.room.id),
+                  voice: voice,
+                  room: room,
+                  currentUserId: myId,
+                  nativeLanguage: nativeLanguage,
+                  imageOrigin: imageOrigin,
+                  focus: _focus,
+                  onFocusChanged: _selectFocus,
+                  onReplySelected: onReplySelected,
+                  keyboardOpen: keyboardOpen,
+                  splitLayout: metrics.split,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );

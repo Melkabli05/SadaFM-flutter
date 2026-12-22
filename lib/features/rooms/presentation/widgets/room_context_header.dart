@@ -164,15 +164,6 @@ bool roomHeaderFitsWithKeyboard(BuildContext context) {
               (SadaLayout.stacksForLargeText(context) ? 260 : 184);
 }
 
-/// One responsive policy for the live room and its offline preview.
-bool roomUsesSplitLayout(BuildContext context) {
-  final size = MediaQuery.sizeOf(context);
-  return size.width >= SadaBreakpoints.expanded ||
-      (size.width >= SadaBreakpoints.medium &&
-          size.height <= 500 &&
-          !SadaLayout.stacksForLargeText(context));
-}
-
 bool roomHeaderShowsInvite(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= SadaBreakpoints.medium &&
     !SadaLayout.stacksForLargeText(context);

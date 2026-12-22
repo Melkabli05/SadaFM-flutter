@@ -22,6 +22,8 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_dock
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_jump.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_scaffold.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_adaptive_layout.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
@@ -495,7 +497,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
 
     final controller = ref.read(roomSessionProvider.notifier);
     final self = ref.watch(profileProvider).name;
-    final splitLayout = roomUsesSplitLayout(context);
     final tightKeyboard = !roomHeaderFitsWithKeyboard(context);
     final compactStage = SadaLayout.stacksForLargeText(context);
     final canHost = room.owned;
@@ -583,7 +584,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final compactTools =
         keyboard ||
         MediaQuery.sizeOf(context).width < 360 ||
-        MediaQuery.sizeOf(context).height < 700;
+        MediaQuery.sizeOf(context).height < 700 ||
+        compactStage;
     final activityInMenu =
         canHost && (keyboard || session.draft.trim().isNotEmpty);
 
@@ -661,7 +663,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       controller: commentsScroll,
       scrollCacheExtent: _commentJump.scrollCacheExtent,
       keyboardDismissBehavior: roomCommentKeyboardDismissBehavior(context),
-      padding: const EdgeInsets.symmetric(horizontal: Space.md),
+      padding: const EdgeInsets.symmetric(vertical: Space.xs),
       children: commentsList,
     );
 
@@ -702,118 +704,98 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           ),
           _ => null,
         };
-        return Material(
-          color: context.colors.surface,
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: SadaBreakpoints.contentMaxWidth,
-              ),
-              child: Padding(
-                padding: EdgeInsetsDirectional.fromSTEB(
-                  Space.sm,
-                  Space.xs,
-                  Space.sm,
-                  keyboard ? Space.xs : Space.sm,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: Space.xs,
-                  children: [
-                    if (_reactionsOpen) _reactionStrip(),
-                    replyBanner,
-                    mentionBar,
-                    ?microMic,
-                    LiveRoomDock(
-                      focusNode: commentFocus,
-                      fieldKey: ValueKey('preview-room-comment-${room.id}'),
-                      controller: draft,
-                      onSend: send,
-                      onStage: session.onStage,
-                      muted: session.muted,
-                      handRaised: session.handRaised,
-                      onToggleMic: controller.toggleMic,
-                      onToggleHand: controller.raiseHand,
-                      onReturnToAudience: returnToAudience,
-                      showStartAction: !session.hasMicroMicInvitation,
-                      handOnly: keyboard,
-                      keyboardOpen: keyboard,
-                      contextBanner: stageBanner,
-                      participationOverride: stageAction == null
-                          ? null
-                          : SizedBox(
-                              height: 48,
-                              width: 48,
-                              child: RoomParticipationButton(
-                                label: stageAction.label,
-                                icon: stageAction.icon,
-                                onPressed: stageAction.press,
-                                attention: session.invited,
-                                prominent: !session.invited && session.hasSeat,
-                                onAccentSurface: true,
-                              ),
-                            ),
-                      onOpenGames: canHost && !keyboard ? chooseActivity : null,
-                      onOpenReactions: _toggleReactions,
-                      reactionsOpen: _reactionsOpen,
-                      onOpenGif: _showPreviewGifPicker,
-                      roomActions: [
-                        if (activityInMenu)
-                          SadaMenuAction(
-                            label: context.l.startActivity,
-                            icon: Icons.sports_esports_outlined,
-                            onPressed: chooseActivity,
-                          ),
-                        if (compactTools) ...[
-                          if (keyboard && regularInvite)
-                            SadaMenuAction(
-                              label: context.l.decline,
-                              icon: Icons.close,
-                              onPressed: controller.declineInvite,
-                            ),
-                          SadaMenuAction(
-                            label: context.l.roomSeeAllSpeakers,
-                            icon: Icons.groups_outlined,
-                            onPressed: () => showPreviewRoomRoster(
-                              context,
-                              room.id,
-                              stage: true,
-                            ),
-                          ),
-                          if (session.listeners.isNotEmpty)
-                            SadaMenuAction(
-                              label: context.l.viewAllListeners,
-                              icon: Icons.headphones_outlined,
-                              onPressed: () =>
-                                  showPreviewRoomRoster(context, room.id),
-                            ),
-                          if (hasActivity)
-                            SadaMenuAction(
-                              label: activityLabel,
-                              icon: activityIcon(activity.code),
-                              onPressed: () => showDemoActivityWorkspace(
-                                context,
-                                room.id,
-                                activity,
-                              ),
-                            ),
-                          if (tightKeyboard) ...[
-                            SadaMenuAction(
-                              label: context.l.roomMinimize,
-                              icon: Icons.keyboard_arrow_down_rounded,
-                              onPressed: minimize,
-                            ),
-                            ...headerActions,
-                          ],
-                        ],
-                      ],
+        return RoomDockSurface(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.xs,
+            children: [
+              if (_reactionsOpen) _reactionStrip(),
+              replyBanner,
+              mentionBar,
+              ?microMic,
+              LiveRoomDock(
+                focusNode: commentFocus,
+                fieldKey: ValueKey('preview-room-comment-${room.id}'),
+                controller: draft,
+                onSend: send,
+                onStage: session.onStage,
+                muted: session.muted,
+                handRaised: session.handRaised,
+                onToggleMic: controller.toggleMic,
+                onToggleHand: controller.raiseHand,
+                onReturnToAudience: returnToAudience,
+                showStartAction: !session.hasMicroMicInvitation,
+                handOnly: keyboard,
+                keyboardOpen: keyboard,
+                contextBanner: stageBanner,
+                participationOverride: stageAction == null
+                    ? null
+                    : SizedBox(
+                        height: 48,
+                        width: 48,
+                        child: RoomParticipationButton(
+                          label: stageAction.label,
+                          icon: stageAction.icon,
+                          onPressed: stageAction.press,
+                          attention: session.invited,
+                          prominent: !session.invited && session.hasSeat,
+                          onAccentSurface: true,
+                        ),
+                      ),
+                onOpenGames: canHost && !keyboard ? chooseActivity : null,
+                onOpenReactions: _toggleReactions,
+                reactionsOpen: _reactionsOpen,
+                onOpenGif: _showPreviewGifPicker,
+                roomActions: [
+                  if (activityInMenu)
+                    SadaMenuAction(
+                      label: context.l.startActivity,
+                      icon: Icons.sports_esports_outlined,
+                      onPressed: chooseActivity,
                     ),
+                  if (compactTools) ...[
+                    if (keyboard && regularInvite)
+                      SadaMenuAction(
+                        label: context.l.decline,
+                        icon: Icons.close,
+                        onPressed: controller.declineInvite,
+                      ),
+                    SadaMenuAction(
+                      label: context.l.roomSeeAllSpeakers,
+                      icon: Icons.groups_outlined,
+                      onPressed: () =>
+                          showPreviewRoomRoster(context, room.id, stage: true),
+                    ),
+                    if (session.listeners.isNotEmpty)
+                      SadaMenuAction(
+                        label: context.l.viewAllListeners,
+                        icon: Icons.headphones_outlined,
+                        onPressed: () =>
+                            showPreviewRoomRoster(context, room.id),
+                      ),
+                    if (hasActivity)
+                      SadaMenuAction(
+                        label: activityLabel,
+                        icon: activityIcon(activity.code),
+                        onPressed: () => showDemoActivityWorkspace(
+                          context,
+                          room.id,
+                          activity,
+                        ),
+                      ),
+                    if (tightKeyboard) ...[
+                      SadaMenuAction(
+                        label: context.l.roomMinimize,
+                        icon: Icons.keyboard_arrow_down_rounded,
+                        onPressed: minimize,
+                      ),
+                      ...headerActions,
+                    ],
                   ],
-                ),
+                ],
               ),
-            ),
+            ],
           ),
         );
       },
@@ -840,18 +822,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     );
 
     // Change the axis, not the widget tree. The feed and dock stay mounted.
-    final content = LayoutBuilder(
-      builder: (context, bounds) {
-        final inset = splitLayout ? Space.sm : Space.md;
-        final paneWidth = splitLayout
-            ? (bounds.maxWidth - 1) / 2
-            : bounds.maxWidth;
+    final content = RoomContentFrame(
+      builder: (context, height, metrics) {
+        final splitLayout = metrics.split;
         final textSize = MediaQuery.textScalerOf(context).scale(16);
         final fit = fitRoomStage(
-          paneWidth: paneWidth - inset * 2,
-          paneHeight: splitLayout
-              ? bounds.maxHeight - Space.sm * 2
-              : bounds.maxHeight,
+          paneWidth: metrics.paneWidth,
+          paneHeight: height,
           speakers: session.speakers.length,
           textSize: textSize,
           largeText: compactStage,
@@ -860,81 +837,55 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           hasActivityPeek: hasActivity,
           gridExtra: topic == null ? 0 : textSize * 2 + Space.sm,
         );
-        final stage = Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: inset,
-            vertical: splitLayout ? Space.sm : 0,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        final stage = Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (fit.summary)
+              if (fit.grid) stageContent() else stageSummary,
+            if (fit.activityPeek) _buildActivityPeek(activity!, session),
+          ],
+        );
+        return RoomAdaptiveLayout(
+          split: splitLayout,
+          stage: splitLayout ? SingleChildScrollView(child: stage) : stage,
+          conversation: Column(
             children: [
-              if (fit.summary)
-                if (fit.grid) stageContent() else stageSummary,
-              if (fit.activityPeek) _buildActivityPeek(activity!, session),
+              if (splitLayout && !keyboard)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Space.sm),
+                  child: Text(
+                    context.l.roomComments,
+                    style: context.text.titleMedium,
+                  ),
+                ),
+              Expanded(child: commentsPane),
             ],
           ),
         );
-        return Flex(
-          direction: splitLayout ? Axis.horizontal : Axis.vertical,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (splitLayout)
-              Expanded(child: SingleChildScrollView(child: stage))
-            else
-              stage,
-            if (splitLayout)
-              const VerticalDivider(width: 1)
-            else
-              const SizedBox.shrink(),
-            Expanded(
-              child: Column(
-                children: [
-                  if (splitLayout && !keyboard)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-                      child: Text(
-                        context.l.roomComments,
-                        style: context.text.titleMedium,
-                      ),
-                    ),
-                  Expanded(child: commentsPane),
-                ],
-              ),
-            ),
-          ],
-        );
       },
     );
-    return Scaffold(
+    return RoomScaffold(
       appBar: tightKeyboard && !roomHeaderFitsCompactCue(context)
           ? null
           : header,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Column(
-              children: [
-                Expanded(child: content),
-                mobileDock,
-              ],
-            ),
-            if (!keyboard)
-              if (_lastReaction case final reaction?)
-                PositionedDirectional(
-                  end: Space.md,
-                  bottom: 72,
-                  child: IgnorePointer(
-                    child: RoomReactionPulse(
-                      key: ValueKey(_reactionSequence),
-                      reaction: reaction.$1,
-                      emoji: reaction.$2,
-                    ),
-                  ),
+      body: content,
+      dock: mobileDock,
+      overlays: [
+        if (!keyboard)
+          if (_lastReaction case final reaction?)
+            PositionedDirectional(
+              end: Space.md,
+              bottom: Space.sm,
+              child: IgnorePointer(
+                child: RoomReactionPulse(
+                  key: ValueKey(_reactionSequence),
+                  reaction: reaction.$1,
+                  emoji: reaction.$2,
                 ),
-          ],
-        ),
-      ),
+              ),
+            ),
+      ],
     );
   }
 }
