@@ -18,37 +18,60 @@ class ActiveRoomBar extends ConsumerWidget {
     final room = session.room;
     if (room == null) return const SizedBox.shrink();
     final controller = ref.read(roomSessionProvider.notifier);
-    final action = session.onStage
-        ? (session.muted ? context.l.micOff : context.l.micOn)
-        : (session.handRaised ? context.l.cancelHand : context.l.raiseHand);
+    void openRoom() => context.push('/room/${room.id}');
+    final l = context.l;
+    final (label, tooltip, icon, VoidCallback? action) = switch (session) {
+      _ when session.onStage => (
+        session.muted ? l.micOff : l.micOn,
+        session.muted ? l.unmute : l.mute,
+        session.muted ? Icons.mic_off : Icons.mic,
+        controller.toggleMic,
+      ),
+      _ when session.hasMicroMicInvitation => (
+        l.microMicInviteTitle,
+        l.roomReturnNamed(room.title),
+        Icons.mic_external_on,
+        openRoom,
+      ),
+      _ when session.invited => (
+        l.roomStageInviteTitle,
+        l.roomReturnNamed(room.title),
+        Icons.arrow_circle_up_outlined,
+        openRoom,
+      ),
+      _ when room.canManage => (
+        session.hasSeat ? l.joinStage : l.stageAtCapacity,
+        session.hasSeat ? l.joinStage : l.stageAtCapacity,
+        Icons.arrow_circle_up_outlined,
+        session.canJoinStage ? controller.joinStage : null,
+      ),
+      _ => (
+        session.handRaised ? l.cancelHand : l.raiseHand,
+        session.handRaised ? l.cancelHand : l.raiseHand,
+        Icons.pan_tool_outlined,
+        session.canRaiseHand ? controller.raiseHand : null,
+      ),
+    };
     return RoomReturnBar(
       key: const ValueKey('preview-room-return-bar'),
       includeBottomInset: includeBottomInset,
       compact: compact,
       title: room.title,
       icon: Icons.graphic_eq,
-      isSomeoneSpeaking: () => session.speakers.contains(room.previewSpeaker),
-      onReturn: () => context.push('/room/${room.id}'),
+      isSomeoneSpeaking: () => session.activePreviewSpeaker != null,
+      onReturn: openRoom,
       status: Text(
-        '${context.l.demoPreview} · $action',
+        '${context.l.demoPreview} · $label',
         style: context.text.labelMedium?.copyWith(
           color: context.colors.onSurfaceVariant,
         ),
       ),
       actions: [
         RoomReturnAction(
-          tooltip: session.onStage
-              ? (session.muted ? context.l.unmute : context.l.mute)
-              : action,
+          tooltip: tooltip,
           active: session.onStage && !session.muted,
-          onPressed: session.onStage
-              ? controller.toggleMic
-              : controller.raiseHand,
-          icon: !session.onStage
-              ? Icons.pan_tool_outlined
-              : session.muted
-              ? Icons.mic_off
-              : Icons.mic,
+          onPressed: action,
+          icon: icon,
         ),
         RoomReturnAction(
           buttonKey: const ValueKey('mini-room-leave'),
@@ -57,8 +80,12 @@ class ActiveRoomBar extends ConsumerWidget {
           onPressed: () async {
             final confirmed = await confirmAction(
               context,
-              context.l.leaveConfirm,
-              action: context.l.leave,
+              session.draft.trim().isEmpty
+                  ? l.leaveConfirm
+                  : l.roomDiscardDraftPrompt,
+              action: session.draft.trim().isEmpty
+                  ? l.leave
+                  : l.roomDiscardAndLeave,
               isDestructive: true,
             );
             if (confirmed &&

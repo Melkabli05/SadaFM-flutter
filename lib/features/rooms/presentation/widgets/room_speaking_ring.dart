@@ -91,3 +91,82 @@ class RoomSpeakerStateBadge extends StatelessWidget {
     );
   }
 }
+
+/// Shared stage avatar. The live and preview owners supply confirmed or scripted state.
+class RoomSpeakerAvatar extends StatelessWidget {
+  const RoomSpeakerAvatar({
+    required this.avatar,
+    required this.speaking,
+    required this.muted,
+    this.seconds,
+    this.turnMark,
+    this.ringKey,
+    super.key,
+  });
+
+  final Widget avatar;
+  final bool speaking;
+  final bool? muted;
+  final int? seconds;
+  final Widget? turnMark;
+  final Key? ringKey;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      RoomSpeakingRing(key: ringKey, speaking: speaking, child: avatar),
+      if (seconds case final remaining?)
+        PositionedDirectional(
+          start: -2,
+          top: -2,
+          child: RoomShortTurnBadge(remaining),
+        ),
+      if (turnMark case final mark?)
+        PositionedDirectional(end: -2, top: -2, child: mark),
+      PositionedDirectional(
+        end: -2,
+        bottom: -2,
+        child: RoomSpeakerStateBadge(speaking: speaking, muted: muted),
+      ),
+    ],
+  );
+}
+
+/// Shared short-turn badge. The owning session supplies the remaining time.
+class RoomShortTurnBadge extends StatelessWidget {
+  const RoomShortTurnBadge(this.seconds, {super.key});
+  final int seconds;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = SadaAccent.coral.colors(context.colors);
+    return DecoratedBox(
+      decoration: ShapeDecoration(
+        color: tone.container,
+        shape: SadaShapes.pill,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.xs,
+          vertical: Space.xxs,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xxs,
+          children: [
+            Icon(Icons.timer_outlined, color: tone.onContainer, size: 12),
+            Text(
+              MaterialLocalizations.of(context).formatDecimal(seconds),
+              semanticsLabel: context.l.microMicSecondsLeft(seconds),
+              style: context.text.labelSmall?.copyWith(
+                color: tone.onContainer,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

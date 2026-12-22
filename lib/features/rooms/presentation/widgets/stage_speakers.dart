@@ -253,43 +253,6 @@ class _StageHeading extends StatelessWidget {
   );
 }
 
-/// The LiveVoice countdown is already synchronized with the server clock.
-class _ShortTurnBadge extends StatelessWidget {
-  const _ShortTurnBadge(this.seconds);
-  final int seconds;
-
-  @override
-  Widget build(BuildContext context) {
-    final tone = SadaAccent.coral.colors(context.colors);
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: tone.container,
-        shape: SadaShapes.pill,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.xs,
-          vertical: Space.xxs,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: Space.xxs,
-          children: [
-            Icon(Icons.timer_outlined, color: tone.onContainer, size: 12),
-            Text(
-              MaterialLocalizations.of(context).formatDecimal(seconds),
-              style: context.text.labelSmall?.copyWith(
-                color: tone.onContainer,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _CompactStageSummary extends StatelessWidget {
   const _CompactStageSummary({
     required this.voice,
@@ -404,7 +367,8 @@ class _CompactStageSummary extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (seconds != null && !largeText) _ShortTurnBadge(seconds),
+                  if (seconds != null && !largeText)
+                    RoomShortTurnBadge(seconds),
                   if (hasTurn) const _StageTurnMark(),
                   if (status != null)
                     Icon(
@@ -613,40 +577,18 @@ class _StageParticipant extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          RoomSpeakingRing(
-                            key: ValueKey('room-speaking-ring-${speaker.id}'),
-                            speaking: speaking,
-                            child: PersonAvatar(
-                              name,
-                              radius: avatarRadius,
-                              imageUrl: speaker.avatarUrl,
-                              imageOrigin: imageOrigin,
-                            ),
-                          ),
-                          if (seconds != null)
-                            PositionedDirectional(
-                              start: -2,
-                              top: -2,
-                              child: _ShortTurnBadge(seconds),
-                            ),
-                          if (hasTurn)
-                            const PositionedDirectional(
-                              end: -2,
-                              top: -2,
-                              child: _StageTurnMark(),
-                            ),
-                          PositionedDirectional(
-                            end: -2,
-                            bottom: -2,
-                            child: RoomSpeakerStateBadge(
-                              speaking: speaking,
-                              muted: microphoneMuted,
-                            ),
-                          ),
-                        ],
+                      RoomSpeakerAvatar(
+                        ringKey: ValueKey('room-speaking-ring-${speaker.id}'),
+                        speaking: speaking,
+                        muted: microphoneMuted,
+                        seconds: seconds,
+                        turnMark: hasTurn ? const _StageTurnMark() : null,
+                        avatar: PersonAvatar(
+                          name,
+                          radius: avatarRadius,
+                          imageUrl: speaker.avatarUrl,
+                          imageOrigin: imageOrigin,
+                        ),
                       ),
                       const SizedBox(height: Space.xs),
                       if (speaker.id == room.hostId)

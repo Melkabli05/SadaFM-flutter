@@ -116,6 +116,15 @@ class RoomController extends Notifier<RoomSession> {
     }
   }
 
+  void selectReply(String? id) {
+    if (state.room == null ||
+        (id != null &&
+            !state.visibleComments.any((comment) => comment.id == id))) {
+      return;
+    }
+    state = state.copyWith(replyToId: id, clearReply: id == null);
+  }
+
   void toggleMic() {
     if (state.room != null && state.onStage) {
       state = state.copyWith(muted: !state.muted);
@@ -135,8 +144,7 @@ class RoomController extends Notifier<RoomSession> {
   }
 
   void joinStage() {
-    if (state.onStage || !state.hasSeat) return;
-    if (state.room?.canManage != true && !state.invited) return;
+    if (!state.canJoinStage) return;
     if (state.stageInviteExpiry?.isAfter(DateTime.now()) == false) return;
     _stageInviteTimer?.cancel();
     state = state.copyWith(
@@ -153,19 +161,12 @@ class RoomController extends Notifier<RoomSession> {
   }
 
   void raiseHand() {
-    if (state.room != null &&
-        !state.onStage &&
-        !state.invited &&
-        !state.room!.canManage) {
+    if (state.canRaiseHand) {
       state = state.copyWith(handRaised: !state.handRaised);
     }
   }
 
-  bool comment(
-    String text, {
-    String? replyTo,
-    List<RoomCommentMention> mentions = const [],
-  }) {
+  bool comment(String text, {List<RoomCommentMention> mentions = const []}) {
     final value = text.trim();
     if (state.room == null || value.isEmpty || value.characters.length > 500) {
       return false;
@@ -177,17 +178,18 @@ class RoomController extends Notifier<RoomSession> {
           state.room!.viewer,
           value,
           id: _nextCommentId,
-          replyTo: replyTo,
+          replyTo: state.replyToId,
           mentions: mentions,
         ),
       ],
       draft: '',
+      clearReply: true,
       draftMentions: const [],
     );
     return true;
   }
 
-  bool commentGif(RoomGif gif, {String? replyTo}) {
+  bool commentGif(RoomGif gif) {
     final room = state.room;
     if (room == null || !gif.isAsset) return false;
     state = state.copyWith(
@@ -198,9 +200,10 @@ class RoomController extends Notifier<RoomSession> {
           '',
           id: _nextCommentId,
           gif: gif,
-          replyTo: replyTo,
+          replyTo: state.replyToId,
         ),
       ],
+      clearReply: true,
     );
     return true;
   }
@@ -251,7 +254,10 @@ class RoomController extends Notifier<RoomSession> {
         !state.visibleComments.any((comment) => comment.id == id)) {
       return;
     }
-    state = state.copyWith(deletedComments: {...state.deletedComments, id});
+    state = state.copyWith(
+      deletedComments: {...state.deletedComments, id},
+      clearReply: state.replyToId == id,
+    );
   }
 
   void preview(DemoActivity activity) {

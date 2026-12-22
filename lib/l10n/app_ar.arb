@@ -110,6 +110,8 @@
   "roomHeaderActions": "إجراءات الغرفة",
   "roomAudioDisconnected": "انقطع اتصال الصوت",
   "roomMinimize": "تصغير الغرفة",
+  "roomDiscardDraftPrompt": "لديك تعليق لم يُرسل. هل تريد تجاهله والمغادرة؟",
+  "roomDiscardAndLeave": "تجاهل ومغادرة",
   "roomLeave": "مغادرة الغرفة",
   "minimize": "تصغير",
   "returnRoom": "العودة إلى الغرفة",

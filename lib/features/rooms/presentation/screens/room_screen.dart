@@ -55,7 +55,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   late final _commentJump = RoomCommentJump(() {
     if (mounted) setState(() {});
   });
-  String? replyToId;
   (String, String)? _lastReaction;
   bool _reactionsOpen = false;
   final Object _reactionTrayGroup = Object();
@@ -84,6 +83,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           text: current ? session.draft : '',
           mentions: current ? session.draftMentions : const [],
         )..addListener(() {
+          if (ref.read(roomSessionProvider).room?.id != widget.id) return;
           final controller = ref.read(roomSessionProvider.notifier);
           controller.saveDraft(draft.text, mentions: draft.mentions);
         });
@@ -100,23 +100,18 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   }
 
   void send() {
+    if (ref.read(roomSessionProvider).room?.id != widget.id) return;
     if (ref
         .read(roomSessionProvider.notifier)
-        .comment(
-          draft.text,
-          replyTo: replyToId,
-          mentions: draft.mentionsForTrimmedText,
-        )) {
-      setState(() => replyToId = null);
+        .comment(draft.text, mentions: draft.mentionsForTrimmedText)) {
       draft.clear();
       _scrollToLatest();
     }
   }
 
   void _replyTo(DemoRoomComment comment) {
-    setState(() {
-      replyToId = comment.id;
-    });
+    if (ref.read(roomSessionProvider).room?.id != widget.id) return;
+    ref.read(roomSessionProvider.notifier).selectReply(comment.id);
     commentFocus.requestFocus();
   }
 
@@ -195,7 +190,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             mounted &&
             ref.read(roomSessionProvider).room?.id == currentRoom.id) {
           controller.deleteComment(id);
-          if (replyToId == id) setState(() => replyToId = null);
         }
       case RoomCommentAction.report:
         await explainUnavailableRoomCommentReport(context);
@@ -250,10 +244,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         ref.read(roomSessionProvider).room?.id != widget.id) {
       return;
     }
-    if (ref
-        .read(roomSessionProvider.notifier)
-        .commentGif(picked, replyTo: replyToId)) {
-      setState(() => replyToId = null);
+    if (ref.read(roomSessionProvider.notifier).commentGif(picked)) {
       _scrollToLatest();
     }
   }
@@ -335,8 +326,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     if (draft.text.trim().isEmpty) return true;
     return confirmAction(
       context,
-      'You have an unsent comment. Discard it and leave?',
-      action: 'Discard & leave',
+      context.l.roomDiscardDraftPrompt,
+      action: context.l.roomDiscardAndLeave,
       isDestructive: true,
     );
   }
@@ -426,7 +417,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 ListTile(
                   shape: SadaShapes.large,
                   leading: const Icon(Icons.call_end_outlined),
-                  title: const Text('Leave room'),
+                  title: Text(context.l.roomLeave),
                   onTap: () => Navigator.pop(sheetContext, 'room'),
                 ),
               ],
@@ -510,9 +501,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final canHost = room.owned;
     final inviteSeconds = session.microMicInviteSeconds;
     final regularInvite =
-        session.invited &&
-        !session.onStage &&
-        (inviteSeconds == null || inviteSeconds == 0);
+        session.invited && !session.onStage && !session.hasMicroMicInvitation;
     final stageBanner =
         room.canManage &&
             !session.onStage &&
@@ -591,6 +580,12 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         ? controller.leaveStage
         : null;
     final hasActivity = activity != null;
+    final compactTools =
+        keyboard ||
+        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.sizeOf(context).height < 700;
+    final activityInMenu =
+        canHost && (keyboard || session.draft.trim().isNotEmpty);
 
     final stageSummary = ParticipantStage(
       room: room,
@@ -611,7 +606,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final visibleComments = session.visibleComments.toList();
     final byId = {for (final comment in visibleComments) ?comment.id: comment};
     _commentJump.retain(byId.keys);
-    final reply = byId[replyToId];
+    final reply = byId[session.replyToId];
     final mentionBar = RoomMentionBar(
       key: ValueKey((room.id, room.viewer)),
       controller: draft,
@@ -629,7 +624,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         : RoomCommentReplyBanner(
             preview: reply.gif == null ? reply.text : context.l.gif,
             compact: keyboard,
-            onClear: () => setState(() => replyToId = null),
+            onClear: () => controller.selectReply(null),
           );
     final commentsList = [
       if (visibleComments.isEmpty)
@@ -742,8 +737,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       onToggleMic: controller.toggleMic,
                       onToggleHand: controller.raiseHand,
                       onReturnToAudience: returnToAudience,
-                      showStartAction:
-                          (inviteSeconds == null || inviteSeconds == 0),
+                      showStartAction: !session.hasMicroMicInvitation,
                       handOnly: keyboard,
                       keyboardOpen: keyboard,
                       contextBanner: stageBanner,
@@ -765,57 +759,56 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       onOpenReactions: _toggleReactions,
                       reactionsOpen: _reactionsOpen,
                       onOpenGif: _showPreviewGifPicker,
-                      roomActions:
-                          keyboard ||
-                              MediaQuery.sizeOf(context).width < 360 ||
-                              MediaQuery.sizeOf(context).height < 700
-                          ? [
-                              if (keyboard && regularInvite)
-                                SadaMenuAction(
-                                  label: context.l.decline,
-                                  icon: Icons.close,
-                                  onPressed: controller.declineInvite,
-                                ),
-                              SadaMenuAction(
-                                label: context.l.roomSeeAllSpeakers,
-                                icon: Icons.groups_outlined,
-                                onPressed: () => showPreviewRoomRoster(
-                                  context,
-                                  room,
-                                  session,
-                                  stage: true,
-                                ),
+                      roomActions: [
+                        if (activityInMenu)
+                          SadaMenuAction(
+                            label: context.l.startActivity,
+                            icon: Icons.sports_esports_outlined,
+                            onPressed: chooseActivity,
+                          ),
+                        if (compactTools) ...[
+                          if (keyboard && regularInvite)
+                            SadaMenuAction(
+                              label: context.l.decline,
+                              icon: Icons.close,
+                              onPressed: controller.declineInvite,
+                            ),
+                          SadaMenuAction(
+                            label: context.l.roomSeeAllSpeakers,
+                            icon: Icons.groups_outlined,
+                            onPressed: () => showPreviewRoomRoster(
+                              context,
+                              room.id,
+                              stage: true,
+                            ),
+                          ),
+                          if (session.listeners.isNotEmpty)
+                            SadaMenuAction(
+                              label: context.l.viewAllListeners,
+                              icon: Icons.headphones_outlined,
+                              onPressed: () =>
+                                  showPreviewRoomRoster(context, room.id),
+                            ),
+                          if (hasActivity)
+                            SadaMenuAction(
+                              label: activityLabel,
+                              icon: activityIcon(activity.code),
+                              onPressed: () => showDemoActivityWorkspace(
+                                context,
+                                room.id,
+                                activity,
                               ),
-                              if (session.listeners.isNotEmpty)
-                                SadaMenuAction(
-                                  label: context.l.viewAllListeners,
-                                  icon: Icons.headphones_outlined,
-                                  onPressed: () => showPreviewRoomRoster(
-                                    context,
-                                    room,
-                                    session,
-                                  ),
-                                ),
-                              if (hasActivity)
-                                SadaMenuAction(
-                                  label: activityLabel,
-                                  icon: activityIcon(activity.code),
-                                  onPressed: () => showDemoActivityWorkspace(
-                                    context,
-                                    room.id,
-                                    activity,
-                                  ),
-                                ),
-                              if (tightKeyboard) ...[
-                                SadaMenuAction(
-                                  label: context.l.roomMinimize,
-                                  icon: Icons.keyboard_arrow_down_rounded,
-                                  onPressed: minimize,
-                                ),
-                                ...headerActions,
-                              ],
-                            ]
-                          : const [],
+                            ),
+                          if (tightKeyboard) ...[
+                            SadaMenuAction(
+                              label: context.l.roomMinimize,
+                              icon: Icons.keyboard_arrow_down_rounded,
+                              onPressed: minimize,
+                            ),
+                            ...headerActions,
+                          ],
+                        ],
+                      ],
                     ),
                   ],
                 ),

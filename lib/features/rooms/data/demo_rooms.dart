@@ -423,7 +423,17 @@ const demoRooms = [
         'Chadia',
         'Take a short turn and tell us about your day.',
       ),
-      DemoRoomComment('Omar', 'I finally tried making bread from scratch.'),
+      DemoRoomComment(
+        'Omar',
+        'I finally tried making bread from scratch.',
+        id: 'bread',
+      ),
+      DemoRoomComment('Nora', 'What was the hardest part?', replyTo: 'bread'),
+      DemoRoomComment(
+        'Chadia',
+        'Take your time. A short answer is fine.',
+        reactions: {'👏': 2},
+      ),
     ],
   ),
   DemoRoom(

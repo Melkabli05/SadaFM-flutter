@@ -112,6 +112,8 @@
   "roomHeaderActions": "Room actions",
   "roomAudioDisconnected": "Audio disconnected",
   "roomMinimize": "Minimize room",
+  "roomDiscardDraftPrompt": "You have an unsent comment. Discard it and leave?",
+  "roomDiscardAndLeave": "Discard & leave",
   "roomLeave": "Leave room",
   "minimize": "Minimize",
   "returnRoom": "Return to room",

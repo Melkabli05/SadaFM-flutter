@@ -85,6 +85,7 @@ class DemoRoom {
     count,
     owned: owned,
     entry: entry,
+    stageInviter: stageInviter,
     stageOccupancy: stageOccupancy,
     topic: topic,
     nativeLanguage: nativeLanguage,

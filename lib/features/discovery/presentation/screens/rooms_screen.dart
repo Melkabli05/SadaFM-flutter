@@ -98,10 +98,11 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
   Widget build(BuildContext context) {
     final local = ref.watch(roomSessionProvider).room;
     final learning = ref.watch(profileProvider).learning;
-    final rooms = [
-      ...demoRooms,
-      if (local?.owned == true) local!,
-    ].where((r) => filter == null || r.language == filter).toList();
+    final roomsById = {for (final room in demoRooms) room.id: room};
+    if (local != null) roomsById[local.id] = local;
+    final rooms = roomsById.values
+        .where((r) => filter == null || r.language == filter)
+        .toList();
     if (filter == null) {
       final original = List.of(rooms);
       rooms.sort((a, b) {

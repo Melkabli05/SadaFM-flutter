@@ -18,6 +18,7 @@ class RoomSession {
     this.microMicInviteSeconds,
     this.microMicTurnSeconds,
     this.draft = '',
+    this.replyToId,
     this.draftMentions = const [],
     this.deletedComments = const {},
     this.myReactions = const {},
@@ -45,7 +46,25 @@ class RoomSession {
     }.toList();
   }
 
+  String? get activePreviewSpeaker {
+    final active = room?.previewSpeaker;
+    return active != null &&
+            speakers.contains(active) &&
+            !(active == room?.viewer && muted)
+        ? active
+        : null;
+  }
+
   bool get hasSeat => room != null && speakers.length < room!.maxStageSeats;
+  bool get hasMicroMicInvitation => (microMicInviteSeconds ?? 0) > 0;
+  bool get canRaiseHand =>
+      room != null &&
+      !onStage &&
+      !invited &&
+      !hasMicroMicInvitation &&
+      !room!.canManage;
+  bool get canJoinStage =>
+      room != null && !onStage && hasSeat && (room!.canManage || invited);
   final List<DemoRoomComment> comments;
   final Set<String> deletedComments;
   final Map<String, String> myReactions;
@@ -60,6 +79,7 @@ class RoomSession {
   }
 
   final String draft;
+  final String? replyToId;
   final List<RoomCommentMention> draftMentions;
   final List<DemoActivity> activities;
   final Map<DemoActivity, DemoActivityResponse> activityResponses;
@@ -84,6 +104,8 @@ class RoomSession {
     bool? invited,
     bool? onStage,
     String? draft,
+    String? replyToId,
+    bool clearReply = false,
     List<RoomCommentMention>? draftMentions,
     Set<String>? deletedComments,
     Map<String, String>? myReactions,
@@ -96,6 +118,7 @@ class RoomSession {
         microMicTurnSeconds ??
         (clearMicroMic ? null : this.microMicTurnSeconds),
     draft: draft ?? this.draft,
+    replyToId: clearReply ? null : replyToId ?? this.replyToId,
     draftMentions: draftMentions ?? this.draftMentions,
     deletedComments: deletedComments ?? this.deletedComments,
     myReactions: myReactions ?? this.myReactions,

@@ -110,6 +110,8 @@
   "roomHeaderActions": "Actions du salon",
   "roomAudioDisconnected": "Audio déconnecté",
   "roomMinimize": "Réduire le salon",
+  "roomDiscardDraftPrompt": "Vous avez un commentaire non envoyé. Le supprimer et quitter ?",
+  "roomDiscardAndLeave": "Supprimer et quitter",
   "roomLeave": "Quitter le salon",
   "minimize": "Réduire",
   "returnRoom": "Retour au salon",
