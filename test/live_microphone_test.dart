@@ -187,8 +187,9 @@ void main() {
   late bool rejectKeepalive;
   late int keepaliveCalls;
   late int handRaiseCues;
-  late bool rejectMicroInviteResponse;
+  late bool rejectMicroInviteResponse, fullStage;
   late int microInviteResponseAttempts;
+  late List<bool> microInviteResponses;
   late bool rejectMicroMicExtend;
   late int microMicExtendAttempts;
   late List<Map<String, dynamic>> networkModeRequests;
@@ -207,7 +208,9 @@ void main() {
     keepaliveCalls = 0;
     handRaiseCues = 0;
     rejectMicroInviteResponse = false;
+    fullStage = false;
     microInviteResponseAttempts = 0;
+    microInviteResponses = [];
     rejectMicroMicExtend = false;
     microMicExtendAttempts = 0;
     networkModeRequests = [];
@@ -238,9 +241,11 @@ void main() {
         microInviteResponseAttempts++;
         expect(r.method, 'POST');
         expect(r.headers['authorization'], 'Bearer token');
-        expect(jsonDecode(r.body), {'id': 'micro-invite', 'accept': true});
+        final response = jsonDecode(r.body) as Map<String, dynamic>;
+        expect(response['id'], 'micro-invite');
+        microInviteResponses.add(response['accept'] as bool);
         if (rejectMicroInviteResponse) return http.Response('', 503);
-        role = 'SPEAKER';
+        if (response['accept'] == true) role = 'SPEAKER';
         return http.Response('', 204);
       }
       if (r.url.path.contains('/stage/micro-mic/extend/')) {
@@ -276,11 +281,12 @@ void main() {
               'hostId': role == 'HOST' ? 'speaker' : 'host',
               'targetLanguage': 'ar',
               'participantCount': role == 'HOST' ? 1 : 2,
-              'maxStageSeats': 4,
+              'maxStageSeats': fullStage ? 1 : 4,
             },
             'snapshot': {
               'hostMuted': [if (hostMuted) 'speaker'],
               'speakers': [
+                if (fullStage) {'userId': 'host', 'displayName': 'Host'},
                 if (role == 'HOST' || role == 'SPEAKER')
                   {'userId': 'speaker', 'displayName': 'Sam'},
                 if (role == 'HOST') {'userId': 'guest', 'displayName': 'Guest'},
@@ -552,8 +558,80 @@ void main() {
     rejectMicroInviteResponse = false;
     expect(await voice.respondToMicroMicInvite(true), isTrue);
     expect(microInviteResponseAttempts, 2);
+    expect(microInviteResponses, [true, true]);
     expect(voice.microMicInvite, isNull);
     expect(voice.joined?.role, 'SPEAKER');
+  });
+
+  test('Micro-Mic countdown rounds up while the invitation is valid', () {
+    final now = DateTime.utc(2026, 12, 22);
+    final invite = MicroMicInvite(
+      id: 'micro-invite',
+      inviterId: 'host',
+      expiresAt: now.add(const Duration(milliseconds: 1250)),
+    );
+    expect(invite.secondsRemaining(now), 2);
+    expect(
+      invite.secondsRemaining(now.add(const Duration(milliseconds: 250))),
+      1,
+    );
+    expect(
+      invite.secondsRemaining(now.add(const Duration(microseconds: 1249999))),
+      1,
+    );
+    expect(
+      invite.secondsRemaining(now.add(const Duration(milliseconds: 1250))),
+      0,
+    );
+    expect(invite.secondsRemaining(now.add(const Duration(seconds: 2))), 0);
+  });
+
+  testWidgets('a full stage keeps invitation details and Pass available', (
+    tester,
+  ) async {
+    role = 'LISTENER';
+    fullStage = true;
+    await voice.refresh();
+    voice.microMicInvite = MicroMicInvite(
+      id: 'micro-invite',
+      inviterId: 'host',
+      expiresAt: DateTime.now().add(const Duration(minutes: 1)),
+    );
+    expect(voice.joined?.hasSeat, isFalse);
+    expect(await voice.respondToMicroMicInvite(true), isFalse);
+    expect(microInviteResponseAttempts, 0);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: MicroMicInvitePrompt(voice: voice)),
+      ),
+    );
+    expect(find.text('Stage is full'), findsOneWidget);
+    final accept = find.widgetWithText(FilledButton, 'Accept');
+    expect(tester.widget<FilledButton>(accept).onPressed, isNull);
+    await tester.tap(
+      find.byKey(const ValueKey('room-micro-mic-invite-details')),
+    );
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(
+      find.descendant(of: sheet, matching: find.text('Stage is full')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: sheet, matching: find.text('Pass')),
+      findsOneWidget,
+    );
+    await tester.tap(find.descendant(of: sheet, matching: find.text('Close')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pass'));
+    await tester.pumpAndSettle();
+    expect(microInviteResponseAttempts, 1);
+    expect(microInviteResponses, [false]);
+    expect(voice.microMicInvite, isNull);
+    expect(voice.joined?.role, 'LISTENER');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Micro-Mic invitation actions fit an Arabic RTL phone', (

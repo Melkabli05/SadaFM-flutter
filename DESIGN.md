@@ -480,9 +480,15 @@ the participant or disconnect audio based on a client timer. Keep the primary
 mic and Back to audience controls available; extension waits for the server.
 A short-turn invitation shows the known inviter, optional note and expiry,
 keeps both responses disabled while in flight, and retains the invitation for
-retry after a transient failure. The More menu provides the same room-scoped
-responses when the keyboard or short viewport hides the prompt. A stale
-response never accepts a replacement invitation. Natural expiry shows a brief
+retry after a transient failure. Inline and opened invitation details use the
+same absolute deadline, rounding up the last valid second; the details clock
+does not depend on room events. A full stage disables accepting, not passing
+or inspecting the invitation, and reconnecting explains temporarily unavailable
+responses. The compact prompt retains independently labeled 48dp controls
+for Details, Pass and Accept; the countdown is not a live region. The More
+menu provides the same room-scoped responses when the keyboard or short
+viewport hides the prompt. A stale response never accepts a replacement
+invitation. Natural expiry shows a brief
 non-blocking notice and leaves the listener in the audience. The solo-host idle notice
 keeps the Stay live action beside the warning when space allows. A compact
 pinned-comment spotlight jumps to the existing feed row and does not request

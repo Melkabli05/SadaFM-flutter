@@ -287,6 +287,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               context,
               seconds: sameRoom ? current.microMicInviteSeconds : null,
               inviter: current.room?.host,
+              availabilityMessage: sameRoom && !current.hasSeat
+                  ? context.l.stageAtCapacity
+                  : null,
               canAccept: sameRoom && current.hasSeat,
               canPass: sameRoom,
             );
@@ -531,6 +534,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         seconds: seconds,
         inviter: room.host,
         compact: compactMicroMic,
+        availabilityMessage: session.hasSeat ? null : context.l.stageAtCapacity,
         onDetails: _openPreviewMicroMicDetails,
         onAccept: session.hasSeat
             ? () => controller.respondToPreviewMicroMic(true)

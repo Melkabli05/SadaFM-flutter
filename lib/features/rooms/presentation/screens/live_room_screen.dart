@@ -281,7 +281,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         (
           label: context.l.microMicAcceptAction,
           icon: Icons.mic_external_on,
-          onPressed: voice.connected && voice.fresh && !voice.busy
+          onPressed:
+              voice.canRespondToMicroMicInvite(
+                true,
+                expectedInviteId: invite.id,
+              )
               ? () => voice.respondToMicroMicInvite(
                   true,
                   expectedInviteId: invite.id,
@@ -291,7 +295,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         (
           label: context.l.microMicPassAction,
           icon: Icons.close,
-          onPressed: voice.connected && voice.fresh && !voice.busy
+          onPressed:
+              voice.canRespondToMicroMicInvite(
+                false,
+                expectedInviteId: invite.id,
+              )
               ? () => voice.respondToMicroMicInvite(
                   false,
                   expectedInviteId: invite.id,
@@ -931,7 +939,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (room.role == 'LISTENER')
-                      MicroMicInvitePrompt(voice: voice),
+                      MicroMicInvitePrompt(
+                        voice: voice,
+                        compact:
+                            keyboardOpen ||
+                            height < 360 ||
+                            SadaLayout.stacksForLargeText(context),
+                      ),
                     if (!keyboardOpen)
                       if (distinctRoomTopic(
                             room.room.topic,

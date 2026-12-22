@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoActionSheet, CupertinoActionSheetAction;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
@@ -11,9 +12,14 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
 class MicroMicInvitePrompt extends StatefulWidget {
-  const MicroMicInvitePrompt({required this.voice, super.key});
+  const MicroMicInvitePrompt({
+    required this.voice,
+    this.compact = false,
+    super.key,
+  });
 
   final LiveVoice voice;
+  final bool compact;
 
   @override
   State<MicroMicInvitePrompt> createState() => _MicroMicInvitePromptState();
@@ -24,6 +30,16 @@ class _MicroMicInvitePromptState extends State<MicroMicInvitePrompt> {
   String? _roomId;
   Timer? _noticeTimer;
   bool _expired = false;
+  Object? _availability;
+
+  Object _visibleState(LiveVoice voice) => (
+    voice.connected,
+    voice.fresh,
+    voice.busy,
+    voice.joined?.role,
+    voice.joined?.hasSeat,
+    _inviterName(voice, voice.microMicInvite?.inviterId),
+  );
 
   @override
   void initState() {
@@ -34,6 +50,7 @@ class _MicroMicInvitePromptState extends State<MicroMicInvitePrompt> {
   void _attach() {
     _invite = widget.voice.microMicInvite;
     _roomId = widget.voice.roomId;
+    _availability = _visibleState(widget.voice);
     widget.voice.addListener(_onVoiceChanged);
   }
 
@@ -52,20 +69,27 @@ class _MicroMicInvitePromptState extends State<MicroMicInvitePrompt> {
     final voice = widget.voice;
     final next = voice.microMicInvite;
     final sameRoom = voice.roomId == _roomId;
+    final availability = _visibleState(voice);
+    if (sameRoom && next == _invite && availability == _availability) return;
+    _availability = availability;
     final expired =
         sameRoom &&
         next == null &&
         _invite != null &&
         !_invite!.expiresAt.isAfter(DateTime.now()) &&
         voice.joined?.role == 'LISTENER';
-    if (next != null || !sameRoom || expired) _noticeTimer?.cancel();
-    if (next != null || _invite != null || !sameRoom) {
-      setState(() {
-        _invite = next;
-        _roomId = voice.roomId;
-        _expired = expired;
-      });
-    }
+    final clearNotice =
+        next != null || !sameRoom || voice.joined?.role != 'LISTENER';
+    if (clearNotice || expired) _noticeTimer?.cancel();
+    setState(() {
+      _invite = next;
+      _roomId = voice.roomId;
+      if (expired) {
+        _expired = true;
+      } else if (clearNotice) {
+        _expired = false;
+      }
+    });
     if (expired) {
       _noticeTimer = Timer(const Duration(seconds: 5), () {
         if (mounted) setState(() => _expired = false);
@@ -88,6 +112,7 @@ class _MicroMicInvitePromptState extends State<MicroMicInvitePrompt> {
         key: ValueKey(invite.id),
         voice: widget.voice,
         invite: invite,
+        compact: widget.compact,
       );
     }
     if (_expired) {
@@ -107,10 +132,16 @@ class _MicroMicInvitePromptState extends State<MicroMicInvitePrompt> {
 }
 
 class _InviteCard extends StatefulWidget {
-  const _InviteCard({required this.voice, required this.invite, super.key});
+  const _InviteCard({
+    required this.voice,
+    required this.invite,
+    required this.compact,
+    super.key,
+  });
 
   final LiveVoice voice;
   final MicroMicInvite invite;
+  final bool compact;
 
   @override
   State<_InviteCard> createState() => _InviteCardState();
@@ -121,7 +152,13 @@ class _InviteCardState extends State<_InviteCard> {
   bool? _responding;
 
   Future<void> _respond(bool accept) async {
-    if (_responding != null || _seconds == 0) return;
+    if (_responding != null ||
+        !widget.voice.canRespondToMicroMicInvite(
+          accept,
+          expectedInviteId: widget.invite.id,
+        )) {
+      return;
+    }
     setState(() => _responding = accept);
     try {
       await widget.voice.respondToMicroMicInvite(
@@ -133,11 +170,10 @@ class _InviteCardState extends State<_InviteCard> {
     }
   }
 
-  Future<void> _openDetails(String? inviter) async {
+  Future<void> _openDetails() async {
     final voice = widget.voice;
     final id = voice.roomId;
-    final invitation = widget.invite;
-    final inviteId = invitation.id;
+    final inviteId = widget.invite.id;
     final cupertino = usesCupertinoRoomControls(context);
     final answer = await showRoomSessionSheet<bool>(
       context: context,
@@ -145,29 +181,8 @@ class _InviteCardState extends State<_InviteCard> {
       cupertinoBarrierLabel: cupertino ? context.l.close : null,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (context) => ListenableBuilder(
-        listenable: voice,
-        builder: (context, _) {
-          final seconds = invitation.expiresAt
-              .difference(DateTime.now())
-              .inSeconds
-              .clamp(0, 3600);
-          final current =
-              voice.microMicInvite?.id == inviteId &&
-              voice.joined?.role == 'LISTENER' &&
-              invitation.expiresAt.isAfter(DateTime.now());
-          final canRespond =
-              current && voice.connected && voice.fresh && !voice.busy;
-          return microMicInviteDetails(
-            context,
-            seconds: current ? seconds : null,
-            inviter: inviter,
-            note: invitation.note,
-            canAccept: canRespond,
-            canPass: canRespond,
-          );
-        },
-      ),
+      builder: (context) =>
+          _LiveMicroMicDetails(voice: voice, inviteId: inviteId),
     );
     if (!mounted ||
         answer == null ||
@@ -179,18 +194,29 @@ class _InviteCardState extends State<_InviteCard> {
     await _respond(answer);
   }
 
-  int get _seconds =>
-      (widget.invite.expiresAt.difference(DateTime.now()).inMilliseconds / 1000)
-          .ceil()
-          .clamp(0, 3600);
+  int get _seconds => widget.invite.secondsRemaining(DateTime.now());
 
-  @override
-  void initState() {
-    super.initState();
+  void _startCountdown() {
+    _countdown?.cancel();
+    if (_seconds == 0) return;
     _countdown = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_seconds == 0) timer.cancel();
       if (mounted) setState(() {});
     });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _startCountdown();
+  }
+
+  @override
+  void didUpdateWidget(covariant _InviteCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.invite.expiresAt != widget.invite.expiresAt) {
+      _startCountdown();
+    }
   }
 
   @override
@@ -203,28 +229,113 @@ class _InviteCardState extends State<_InviteCard> {
   Widget build(BuildContext context) {
     final voice = widget.voice;
     final invite = widget.invite;
-    final enabled =
-        voice.connected &&
-        voice.fresh &&
-        !voice.busy &&
-        _responding == null &&
-        _seconds > 0;
-    final inviter = voice.joined?.speakers
-        .where((speaker) => speaker.id == invite.inviterId)
-        .firstOrNull
-        ?.name;
+    final canRespond = _responding == null && _seconds > 0;
     return MicroMicInvitationCard(
       seconds: _seconds,
-      inviter: inviter,
+      inviter: _inviterName(voice, invite.inviterId),
       note: invite.note,
-      joining: _responding == true,
-      onDetails: enabled && voice.joined?.role == 'LISTENER'
-          ? () => _openDetails(inviter)
+      availabilityMessage: _seconds > 0
+          ? _availabilityMessage(context, voice)
           : null,
-      onAccept: enabled ? () => _respond(true) : null,
-      onPass: enabled ? () => _respond(false) : null,
+      compact: widget.compact,
+      joining: _responding == true,
+      passing: _responding == false,
+      onDetails: canRespond && voice.joined?.role == 'LISTENER'
+          ? _openDetails
+          : null,
+      onAccept:
+          canRespond &&
+              voice.canRespondToMicroMicInvite(
+                true,
+                expectedInviteId: invite.id,
+              )
+          ? () => _respond(true)
+          : null,
+      onPass:
+          canRespond &&
+              voice.canRespondToMicroMicInvite(
+                false,
+                expectedInviteId: invite.id,
+              )
+          ? () => _respond(false)
+          : null,
     );
   }
+}
+
+String? _inviterName(LiveVoice voice, String? id) {
+  if (id == null) return null;
+  final room = voice.joined;
+  return room?.speakers
+          .where((speaker) => speaker.id == id)
+          .firstOrNull
+          ?.name ??
+      (room?.hostId == id ? room?.room.host : null);
+}
+
+String? _availabilityMessage(BuildContext context, LiveVoice voice) {
+  if (!voice.connected || !voice.fresh) return context.l.reconnecting;
+  if (voice.joined?.hasSeat == false) return context.l.stageAtCapacity;
+  return null;
+}
+
+/// The details route has its own visible clock; it never relies on unrelated
+/// LiveVoice events or keeps accepting an invitation after expiry/replacement.
+class _LiveMicroMicDetails extends StatefulWidget {
+  const _LiveMicroMicDetails({required this.voice, required this.inviteId});
+  final LiveVoice voice;
+  final String inviteId;
+
+  @override
+  State<_LiveMicroMicDetails> createState() => _LiveMicroMicDetailsState();
+}
+
+class _LiveMicroMicDetailsState extends State<_LiveMicroMicDetails> {
+  Timer? _countdown;
+
+  @override
+  void initState() {
+    super.initState();
+    _countdown = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _countdown?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.voice,
+    builder: (context, _) {
+      final voice = widget.voice;
+      final invite = voice.microMicInvite;
+      final current =
+          invite?.id == widget.inviteId && voice.joined?.role == 'LISTENER';
+      final seconds = current ? invite!.secondsRemaining(DateTime.now()) : null;
+      if ((seconds ?? 0) <= 0) _countdown?.cancel();
+      return microMicInviteDetails(
+        context,
+        seconds: seconds,
+        inviter: current ? _inviterName(voice, invite!.inviterId) : null,
+        note: current ? invite!.note : null,
+        availabilityMessage: (seconds ?? 0) > 0
+            ? _availabilityMessage(context, voice)
+            : null,
+        canAccept: voice.canRespondToMicroMicInvite(
+          true,
+          expectedInviteId: widget.inviteId,
+        ),
+        canPass: voice.canRespondToMicroMicInvite(
+          false,
+          expectedInviteId: widget.inviteId,
+        ),
+      );
+    },
+  );
 }
 
 /// Keeps the tapped details identical to the inline invitation's actions.
@@ -235,6 +346,7 @@ Widget microMicInviteDetails(
   required bool canPass,
   String? inviter,
   String? note,
+  String? availabilityMessage,
 }) {
   final l = context.l;
   final current = seconds != null && seconds > 0;
@@ -246,6 +358,7 @@ Widget microMicInviteDetails(
         l.microMicInviteExpiresIn(seconds),
       ].join(' · '),
     if (current && note != null) note,
+    if (current && availabilityMessage != null) availabilityMessage,
   ].join('\n');
   if (usesCupertinoRoomControls(context)) {
     return roomCupertinoSheetTheme(
@@ -278,15 +391,31 @@ Widget microMicInviteDetails(
     top: false,
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(Space.md),
-      child: current
-          ? MicroMicInvitationCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        spacing: Space.sm,
+        children: [
+          if (current)
+            MicroMicInvitationCard(
               seconds: seconds,
               inviter: inviter,
               note: note,
+              availabilityMessage: availabilityMessage,
               onAccept: canAccept ? () => Navigator.pop(context, true) : null,
               onPass: canPass ? () => Navigator.pop(context, false) : null,
             )
-          : Text(title),
+          else
+            Semantics(liveRegion: true, child: Text(title)),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.close),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -301,13 +430,15 @@ class MicroMicInvitationCard extends StatelessWidget {
     this.note,
     this.onDetails,
     this.joining = false,
+    this.passing = false,
+    this.availabilityMessage,
     this.compact = false,
     super.key,
   });
 
   final int seconds;
-  final String? inviter, note;
-  final bool joining, compact;
+  final String? inviter, note, availabilityMessage;
+  final bool joining, passing, compact;
   final VoidCallback? onAccept, onPass, onDetails;
 
   @override
@@ -321,32 +452,71 @@ class MicroMicInvitationCard extends StatelessWidget {
         color: tone.container,
         shape: SadaShapes.large,
         child: Padding(
-          padding: const EdgeInsetsDirectional.only(
-            start: Space.sm,
-            end: Space.xxs,
+          padding: const EdgeInsetsDirectional.fromSTEB(
+            Space.sm,
+            Space.xs,
+            Space.xxs,
+            Space.xs,
           ),
           child: Row(
             children: [
               Expanded(
-                child: Text(
-                  '${context.l.microMicInviteTitle} · $countdown',
-                  style: context.text.labelMedium?.copyWith(
-                    color: tone.onContainer,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        context.l.microMicInviteTitle,
+                        style: context.text.labelMedium?.copyWith(
+                          color: tone.onContainer,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      countdown,
+                      style: context.text.bodySmall?.copyWith(
+                        color: tone.onContainer,
+                      ),
+                    ),
+                    if (availabilityMessage != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          availabilityMessage!,
+                          style: context.text.bodySmall?.copyWith(
+                            color: tone.onContainer,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
+              if (onDetails != null)
+                IconButton(
+                  key: const ValueKey('room-micro-mic-invite-details'),
+                  tooltip: context.l.microMicInviteDetails,
+                  onPressed: onDetails,
+                  icon: const Icon(Icons.info_outline),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(48),
+                  ),
+                ),
               IconButton(
                 tooltip: context.l.microMicPassAction,
                 onPressed: onPass,
-                icon: const Icon(Icons.close),
+                icon: passing
+                    ? const SadaLoadingIndicator(strokeWidth: 2)
+                    : const Icon(Icons.close),
                 style: IconButton.styleFrom(minimumSize: const Size.square(48)),
               ),
               IconButton.filled(
                 tooltip: context.l.microMicAcceptAction,
                 onPressed: onAccept,
-                icon: const Icon(Icons.mic_none_outlined),
+                icon: joining
+                    ? const SadaLoadingIndicator(strokeWidth: 2)
+                    : const Icon(Icons.mic_none_outlined),
                 style: IconButton.styleFrom(minimumSize: const Size.square(48)),
               ),
             ],
@@ -381,6 +551,16 @@ class MicroMicInvitationCard extends StatelessWidget {
                 color: tone.onContainer,
               ),
             ),
+            if (availabilityMessage != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  availabilityMessage!,
+                  style: context.text.bodySmall?.copyWith(
+                    color: tone.onContainer,
+                  ),
+                ),
+              ),
             if (note case final text?) ...[
               const SizedBox(height: Space.xs),
               Text(
@@ -409,8 +589,14 @@ class MicroMicInvitationCard extends StatelessWidget {
                     ),
                   ),
                 TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    visualDensity: VisualDensity.standard,
+                  ),
                   onPressed: onPass,
-                  child: Text(context.l.passMicroMicInvite),
+                  child: passing
+                      ? const SadaLoadingIndicator(strokeWidth: 2)
+                      : Text(context.l.passMicroMicInvite),
                 ),
                 FilledButton.tonal(
                   style: FilledButton.styleFrom(

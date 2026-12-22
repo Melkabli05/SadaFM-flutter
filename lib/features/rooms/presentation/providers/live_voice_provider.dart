@@ -120,6 +120,13 @@ class MicroMicInvite {
   final String inviterId;
   final DateTime expiresAt;
   final String? note;
+
+  /// Round up so the UI never announces expiry during the last valid second.
+  int secondsRemaining(DateTime now) =>
+      (expiresAt.difference(now).inMicroseconds /
+              Duration.microsecondsPerSecond)
+          .ceil()
+          .clamp(0, 3600);
 }
 
 class LiveVoice extends ChangeNotifier {
@@ -756,22 +763,33 @@ class LiveVoice extends ChangeNotifier {
     return keptAlive;
   }
 
+  bool canRespondToMicroMicInvite(bool accept, {String? expectedInviteId}) {
+    final id = roomId, invite = microMicInvite, current = joined;
+    return !_closed &&
+        !busy &&
+        id != null &&
+        connected &&
+        fresh &&
+        current != null &&
+        current.room.id == id &&
+        current.role == 'LISTENER' &&
+        (!accept || current.hasSeat) &&
+        invite != null &&
+        (expectedInviteId == null || invite.id == expectedInviteId) &&
+        invite.expiresAt.isAfter(DateTime.now());
+  }
+
   Future<bool> respondToMicroMicInvite(
     bool accept, {
     String? expectedInviteId,
   }) async {
-    final id = roomId, invite = microMicInvite;
-    if (_closed ||
-        busy ||
-        id == null ||
-        !connected ||
-        !fresh ||
-        joined?.role != 'LISTENER' ||
-        invite == null ||
-        (expectedInviteId != null && invite.id != expectedInviteId) ||
-        !invite.expiresAt.isAfter(DateTime.now())) {
+    if (!canRespondToMicroMicInvite(
+      accept,
+      expectedInviteId: expectedInviteId,
+    )) {
       return false;
     }
+    final invite = microMicInvite!;
     final accepted = await perform(
       (roomId) => api.respondToMicroMicInvite(roomId, invite.id, accept),
     );
