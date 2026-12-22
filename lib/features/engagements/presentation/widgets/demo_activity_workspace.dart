@@ -6,26 +6,9 @@ import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_answer_option.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
-extension DemoActivityPresentation on DemoActivity {
-  String get code => switch (this) {
-    DemoActivity.quiz => 'QUIZ_ROUND',
-    DemoActivity.wordClue => 'WORD_CHALLENGE',
-    DemoActivity.hotSeat => 'HOT_SEAT',
-    DemoActivity.twoTruths => 'TWO_TRUTHS',
-    DemoActivity.storyChain => 'FINISH_SENTENCE',
-    DemoActivity.poll => 'POLL',
-  };
-
-  String label(BuildContext context) => switch (this) {
-    DemoActivity.quiz => context.l.quiz,
-    DemoActivity.wordClue => context.l.wordClue,
-    DemoActivity.hotSeat => context.l.hotSeat,
-    DemoActivity.twoTruths => context.l.twoTruths,
-    DemoActivity.storyChain => context.l.storyChain,
-    DemoActivity.poll => context.l.poll,
-  };
-
+extension DemoActivityPrompt on DemoActivity {
   String prompt(BuildContext context) => switch (this) {
     DemoActivity.quiz => context.l.demoQuizPrompt,
     DemoActivity.wordClue => context.l.demoWordPrompt,
@@ -63,13 +46,11 @@ Future<void> showDemoActivityWorkspace(
   BuildContext context,
   String roomId,
   DemoActivity activity,
-) => showModalBottomSheet<void>(
+) => showPreviewRoomContentSheet<void>(
   context: context,
-  useSafeArea: true,
-  showDragHandle: true,
-  isScrollControlled: true,
-  shape: SadaShapes.sheet,
-  sheetAnimationStyle: SadaMotion.controlSheet(context),
+  roomId: roomId,
+  available: (session) => session.activities.isNotEmpty,
+  wideDialog: true,
   builder: (_) => DemoActivityWorkspace(roomId: roomId, activity: activity),
 );
 
@@ -116,6 +97,8 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
           bottom: MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: SingleChildScrollView(
+          controller: roomSheetScrollController(context),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

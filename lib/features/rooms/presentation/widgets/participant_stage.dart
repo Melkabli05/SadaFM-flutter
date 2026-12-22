@@ -248,27 +248,13 @@ Future<void> showPreviewRoomRoster(
   BuildContext context,
   String roomId, {
   bool stage = false,
-}) => showRoomContentSheet<void>(
+}) => showPreviewRoomContentSheet<void>(
   context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  shape: SadaShapes.sheet,
+  roomId: roomId,
   builder: (context) => Consumer(
     builder: (context, ref, _) {
       final session = ref.watch(roomSessionProvider);
       final room = session.room;
-      ref.listen(roomSessionProvider.select((value) => value.room?.id), (
-        _,
-        next,
-      ) {
-        if (next == roomId) return;
-        final route = ModalRoute.of(context);
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (route != null && route.isActive) {
-            route.navigator?.removeRoute(route);
-          }
-        });
-      });
       if (room == null || room.id != roomId) return const SizedBox.shrink();
       return FractionallySizedBox(
         heightFactor: roomSheetScrollController(context) == null ? .82 : 1,

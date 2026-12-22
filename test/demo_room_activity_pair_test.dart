@@ -1,4 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSheetRoute;
+import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_launcher.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/demo_activity_workspace.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
@@ -6,6 +12,79 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session
 import 'demo_room_scenarios_test.dart' show openPreviewRoom;
 
 void main() {
+  test('starting an occupied game or poll never resets its response', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(roomSessionProvider.notifier);
+    controller.join(demoRooms.singleWhere((room) => room.id == 'host-topic'));
+    controller.preview(DemoActivity.wordClue);
+    controller.saveActivityDraft(DemoActivity.wordClue, 'banana');
+    expect(container.read(roomSessionProvider).startableActivities, [
+      DemoActivity.poll,
+    ]);
+    controller.preview(DemoActivity.quiz);
+    controller.preview(DemoActivity.wordClue);
+    controller.preview(DemoActivity.poll);
+    controller.chooseActivityAnswer(DemoActivity.poll, 1);
+    controller.preview(DemoActivity.poll);
+    final session = container.read(roomSessionProvider);
+    expect(session.activities, [DemoActivity.poll, DemoActivity.wordClue]);
+    expect(session.responseFor(DemoActivity.wordClue).draft, 'banana');
+    expect(session.responseFor(DemoActivity.poll).choice, 1);
+    expect(session.startableActivities, isEmpty);
+    controller.endPreview(DemoActivity.wordClue);
+    expect(
+      container.read(roomSessionProvider).startableActivities,
+      contains(DemoActivity.quiz),
+    );
+  });
+
+  for (final size in [const Size(320, 568), const Size(840, 800)]) {
+    testWidgets('preview activity closes with its room at ${size.width}dp', (
+      tester,
+    ) async {
+      final container = await openPreviewRoom(tester, 'host-topic', size: size);
+      final controller = container.read(roomSessionProvider.notifier);
+      controller.preview(DemoActivity.wordClue);
+      await tester.pumpAndSettle();
+      final peek = find.byKey(const ValueKey('demo-room-activity-peek'));
+      final context = tester.element(peek);
+      final launcher = showActivityLauncher(context, roomId: 'host-topic');
+      await tester.pumpAndSettle();
+      final poll = find.text(DemoActivity.poll.label(context));
+      expect(poll, findsOneWidget);
+      expect(find.text(DemoActivity.quiz.label(context)), findsNothing);
+      await tester.tap(poll);
+      await tester.pumpAndSettle();
+      expect(await launcher, DemoActivity.poll);
+      expect(
+        container.read(roomSessionProvider).activity,
+        DemoActivity.wordClue,
+      );
+
+      final opened = showDemoActivityWorkspace(
+        context,
+        'host-topic',
+        DemoActivity.wordClue,
+      );
+      await tester.pumpAndSettle();
+      final workspace = find.byType(DemoActivityWorkspace);
+      expect(workspace, findsOneWidget);
+      final route = ModalRoute.of(tester.element(workspace));
+      if (size.width >= 600) {
+        expect(route, isA<DialogRoute>());
+        expect(tester.getSize(workspace).width, lessThanOrEqualTo(560));
+      } else {
+        expect(route, isA<CupertinoSheetRoute>());
+      }
+      controller.leave();
+      await tester.pumpAndSettle();
+      await opened;
+      expect(workspace, findsNothing);
+      expect(tester.takeException(), isNull);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  }
+
   testWidgets('a crowded preview room can switch between poll and quiz', (
     tester,
   ) async {

@@ -222,6 +222,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     if (room == null || !room.owned || room.id != widget.id) return;
     final selected = await showActivityLauncher(
       context,
+      roomId: room.id,
       language: room.language,
     );
     if (mounted &&
@@ -500,6 +501,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final tightKeyboard = !roomHeaderFitsWithKeyboard(context);
     final compactStage = SadaLayout.stacksForLargeText(context);
     final canHost = room.owned;
+    final canStartActivity = session.startableActivities.isNotEmpty;
     final inviteSeconds = session.microMicInviteSeconds;
     final regularInvite =
         session.invited && !session.onStage && !session.hasMicroMicInvitation;
@@ -588,7 +590,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         compactStage ||
         (hasActivity && session.draft.trim().isNotEmpty);
     final activityInMenu =
-        canHost && (keyboard || session.draft.trim().isNotEmpty);
+        canStartActivity && (keyboard || session.draft.trim().isNotEmpty);
 
     final stageSummary = ParticipantStage(
       room: room,
@@ -751,7 +753,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           onAccentSurface: true,
                         ),
                       ),
-                onOpenGames: canHost && !keyboard ? chooseActivity : null,
+                onOpenGames: canStartActivity && !keyboard
+                    ? chooseActivity
+                    : null,
                 onOpenReactions: _toggleReactions,
                 reactionsOpen: _reactionsOpen,
                 onOpenGif: _showPreviewGifPicker,

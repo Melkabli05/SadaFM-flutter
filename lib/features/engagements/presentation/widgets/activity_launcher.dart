@@ -1,97 +1,79 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
 Future<DemoActivity?> showActivityLauncher(
   BuildContext context, {
+  required String roomId,
   String? language,
-}) {
-  return showModalBottomSheet<DemoActivity>(
-    context: context,
-    isScrollControlled: true,
-    builder: (c) {
-      final choices = [
-        (
-          DemoActivity.hotSeat,
-          c.l.hotSeat,
-          activityIcon('HOT_SEAT'),
-          activityAccent('HOT_SEAT'),
-        ),
-        (
-          DemoActivity.quiz,
-          c.l.quiz,
-          activityIcon('QUIZ_ROUND'),
-          activityAccent('QUIZ_ROUND'),
-        ),
-        (
-          DemoActivity.wordClue,
-          c.l.wordClue,
-          activityIcon('WORD_CHALLENGE'),
-          activityAccent('WORD_CHALLENGE'),
-        ),
-        (
-          DemoActivity.twoTruths,
-          c.l.twoTruths,
-          activityIcon('TWO_TRUTHS'),
-          activityAccent('TWO_TRUTHS'),
-        ),
-        (
-          DemoActivity.storyChain,
-          c.l.storyChain,
-          activityIcon('FINISH_SENTENCE'),
-          activityAccent('FINISH_SENTENCE'),
-        ),
-        (
-          DemoActivity.poll,
-          c.l.poll,
-          activityIcon('POLL'),
-          activityAccent('POLL'),
-        ),
+}) => showPreviewRoomContentSheet<DemoActivity>(
+  context: context,
+  roomId: roomId,
+  available: (session) => session.startableActivities.isNotEmpty,
+  wideDialog: true,
+  builder: (context) => Consumer(
+    builder: (context, ref, _) {
+      final choices = ref.watch(roomSessionProvider).startableActivities;
+      final gutter =
+          MediaQuery.sizeOf(context).width < SadaBreakpoints.extraCompact
+          ? Space.sm
+          : Space.md;
+      const ordered = [
+        DemoActivity.hotSeat,
+        DemoActivity.quiz,
+        DemoActivity.wordClue,
+        DemoActivity.twoTruths,
+        DemoActivity.storyChain,
+        DemoActivity.poll,
       ];
       return SafeArea(
+        top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Space.lg),
+          controller: roomSheetScrollController(context),
+          padding: EdgeInsets.fromLTRB(gutter, Space.sm, gutter, Space.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              SectionHeading(c.l.startActivity),
+              SectionHeading(context.l.startActivity),
               const SizedBox(height: Space.xs),
-              Text(c.l.activityDemo, style: c.text.bodySmall),
+              Text(context.l.activityDemo, style: context.text.bodySmall),
               if (language != null) ...[
                 const SizedBox(height: Space.xs),
-                Text(languageLabel(c, language)),
+                Text(
+                  languageLabel(context, language),
+                  style: context.text.bodySmall,
+                ),
               ],
-              const SizedBox(height: Space.md),
-              for (final (index, choice) in choices.indexed) ...[
+              const SizedBox(height: Space.sm),
+              for (final choice in ordered.where(choices.contains))
                 ListTile(
-                  minTileHeight: 64,
+                  minTileHeight: 56,
                   contentPadding: const EdgeInsetsDirectional.symmetric(
                     horizontal: Space.xs,
                   ),
                   leading: SadaAccentIcon(
-                    icon: choice.$3,
-                    accent: choice.$4,
-                    extent: Space.xxxxl,
+                    icon: activityIcon(choice.code),
+                    accent: activityAccent(choice.code),
+                    extent: Space.xxxl,
                   ),
                   title: Text(
-                    choice.$2,
-                    style: c.text.roomSectionTitle?.copyWith(
-                      color: c.colors.onSurface,
-                    ),
+                    choice.label(context),
+                    style: context.text.roomSectionTitle,
                   ),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pop(c, choice.$1),
+                  onTap: () => Navigator.pop(context, choice),
                 ),
-                if (index < choices.length - 1) const Divider(indent: 64),
-              ],
             ],
           ),
         ),
       );
     },
-  );
-}
+  ),
+);

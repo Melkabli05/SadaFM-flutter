@@ -261,18 +261,8 @@ class RoomController extends Notifier<RoomSession> {
   }
 
   void preview(DemoActivity activity) {
-    if (state.room?.owned != true) return;
-    final isPoll = activity == DemoActivity.poll;
-    final others = [
-      for (final active in state.activities)
-        if ((active == DemoActivity.poll) != isPoll) active,
-    ];
-    state = state.copyWith(
-      activities: [activity, ...others],
-      activityResponses: {
-        for (final other in others) other: ?state.activityResponses[other],
-      },
-    );
+    if (!state.startableActivities.contains(activity)) return;
+    state = state.copyWith(activities: [activity, ...state.activities]);
   }
 
   // These responses are local preview state only, not service submissions.

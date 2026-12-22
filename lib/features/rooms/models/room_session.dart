@@ -84,6 +84,19 @@ class RoomSession {
   final List<DemoActivity> activities;
   final Map<DemoActivity, DemoActivityResponse> activityResponses;
 
+  /// A poll and a game can coexist; neither may silently replace an active one.
+  List<DemoActivity> get startableActivities => room?.owned != true
+      ? const []
+      : [
+          for (final candidate in DemoActivity.values)
+            if (!activities.any(
+              (active) =>
+                  (active == DemoActivity.poll) ==
+                  (candidate == DemoActivity.poll),
+            ))
+              candidate,
+        ];
+
   DemoActivity? get activity => activities.firstOrNull;
   int? get activityChoice => activityResponses[activity]?.choice;
   String get activityAnswer => activityResponses[activity]?.answer ?? '';
