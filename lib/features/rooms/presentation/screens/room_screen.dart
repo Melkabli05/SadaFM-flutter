@@ -583,9 +583,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final hasActivity = activity != null;
     final compactTools =
         keyboard ||
-        MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.sizeOf(context).width < SadaBreakpoints.extraCompact ||
         MediaQuery.sizeOf(context).height < 700 ||
-        compactStage;
+        compactStage ||
+        (hasActivity && session.draft.trim().isNotEmpty);
     final activityInMenu =
         canHost && (keyboard || session.draft.trim().isNotEmpty);
 
@@ -628,14 +629,28 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             compact: keyboard,
             onClear: () => controller.selectReply(null),
           );
-    final commentsList = [
-      if (visibleComments.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: Space.sm),
-          child: Text(context.l.noComments, style: context.text.bodySmall),
-        ),
-      for (final comment in visibleComments)
-        DemoRoomCommentTile(
+    final commentIndices = {
+      for (var index = 0; index < visibleComments.length; index++)
+        ValueKey('preview-room-comment-item-${visibleComments[index].id}'):
+            index,
+    };
+    final commentsPane = ListView.builder(
+      key: const ValueKey('preview-room-comments-scroll'),
+      controller: commentsScroll,
+      scrollCacheExtent: _commentJump.scrollCacheExtent,
+      keyboardDismissBehavior: roomCommentKeyboardDismissBehavior(context),
+      padding: const EdgeInsets.symmetric(vertical: Space.xs),
+      itemCount: visibleComments.isEmpty ? 1 : visibleComments.length,
+      findChildIndexCallback: (key) => commentIndices[key],
+      itemBuilder: (_, index) {
+        if (visibleComments.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.sm),
+            child: Text(context.l.noComments, style: context.text.bodySmall),
+          );
+        }
+        final comment = visibleComments[index];
+        return DemoRoomCommentTile(
           comment,
           key: ValueKey('preview-room-comment-item-${comment.id}'),
           original: byId[comment.replyTo],
@@ -656,15 +671,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           onReaction: (reaction) =>
               controller.reactToComment(comment.id!, reaction),
           myReaction: session.myReactions[comment.id],
-        ),
-    ];
-    final commentsPane = ListView(
-      key: const ValueKey('preview-room-comments-scroll'),
-      controller: commentsScroll,
-      scrollCacheExtent: _commentJump.scrollCacheExtent,
-      keyboardDismissBehavior: roomCommentKeyboardDismissBehavior(context),
-      padding: const EdgeInsets.symmetric(vertical: Space.xs),
-      children: commentsList,
+        );
+      },
     );
 
     final inviter = room.stageInviter;

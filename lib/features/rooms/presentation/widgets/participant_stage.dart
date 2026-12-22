@@ -64,12 +64,14 @@ class _ParticipantStageState extends State<ParticipantStage> {
               child: Row(
                 children: [
                   if (featured != null) ...[
-                    RoomSpeakingRing(
-                      speaking: featured == active,
-                      child: PersonAvatar(
-                        featured,
-                        radius: 20,
-                        imageUrl: demoAvatarFor(featured),
+                    ExcludeSemantics(
+                      child: RoomSpeakingRing(
+                        speaking: featured == active,
+                        child: PersonAvatar(
+                          featured,
+                          radius: 20,
+                          imageUrl: demoAvatarFor(featured),
+                        ),
                       ),
                     ),
                     const SizedBox(width: Space.sm),
@@ -338,49 +340,57 @@ class _SpeakerTile extends StatelessWidget {
   final int? microMicSeconds;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: Space.xs),
-    child: Column(
-      children: [
-        Semantics(
-          label: muted == true
-              ? context.l.micOff
-              : speaking
-              ? context.l.speaking
-              : muted == false
-              ? context.l.micOn
-              : null,
-          child: RoomSpeakerAvatar(
-            speaking: speaking,
-            muted: muted,
-            seconds: microMicSeconds,
-            avatar: PersonAvatar(
-              name,
-              radius: radius,
-              imageUrl: demoAvatarFor(name),
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: [
+      name,
+      if (host) context.l.host else if (moderator) context.l.moderatorRole,
+      if (muted == true)
+        context.l.micOff
+      else if (speaking)
+        context.l.speaking
+      else if (muted == false)
+        context.l.micOn,
+      if (microMicSeconds case final seconds?)
+        context.l.microMicSecondsLeft(seconds),
+    ].join(', '),
+    child: ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.xs),
+        child: Column(
+          children: [
+            RoomSpeakerAvatar(
+              speaking: speaking,
+              muted: muted,
+              seconds: microMicSeconds,
+              avatar: PersonAvatar(
+                name,
+                radius: radius,
+                imageUrl: demoAvatarFor(name),
+              ),
             ),
-          ),
+            const SizedBox(height: Space.xs),
+            if (host)
+              RoomHostName(name)
+            else
+              Text(
+                name,
+                style: context.text.labelLarge,
+                textAlign: TextAlign.center,
+                maxLines: SadaLayout.stacksForLargeText(context) ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            if (moderator && !host)
+              Text(
+                context.l.moderatorRole,
+                style: context.text.labelSmall?.copyWith(
+                  color: context.colors.primary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+          ],
         ),
-        const SizedBox(height: Space.xs),
-        if (host)
-          RoomHostName(name)
-        else
-          Text(
-            name,
-            style: context.text.labelLarge,
-            textAlign: TextAlign.center,
-            maxLines: SadaLayout.stacksForLargeText(context) ? 2 : 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        if (moderator && !host)
-          Text(
-            context.l.moderatorRole,
-            style: context.text.labelSmall?.copyWith(
-              color: context.colors.primary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-      ],
+      ),
     ),
   );
 }

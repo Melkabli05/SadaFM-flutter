@@ -126,4 +126,67 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    '320dp speaking moderator keeps mic and draft when return moves into tools',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      final container = await openPreviewRoom(
+        tester,
+        'arabic-topic',
+        size: const Size(320, 568),
+      );
+      await tester.tap(find.byTooltip('Join the stage'));
+      await tester.pumpAndSettle();
+      expect(container.read(roomSessionProvider).onStage, isTrue);
+      final field = find.byKey(
+        const ValueKey('preview-room-comment-arabic-topic'),
+      );
+      final editor = tester.widget<TextField>(field).controller;
+      await tester.enterText(field, 'My unsent book recommendation');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 260);
+      await tester.pumpAndSettle();
+
+      expect(find.byTooltip('Unmute').hitTestable(), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('room-send-comment')).hitTestable(),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Back to audience'), findsNothing);
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('See all speakers'));
+      await tester.tap(find.text('See all speakers'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('preview-stage-speaker-Adam')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel(RegExp(r'Adam, Host')), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('preview-stage-speaker-Jilali')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel(RegExp(r'Jilali, Moderator')),
+        findsOneWidget,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('More actions'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Back to audience'));
+      await tester.tap(find.text('Back to audience'));
+      await tester.pumpAndSettle();
+      expect(container.read(roomSessionProvider).onStage, isFalse);
+      expect(
+        container.read(roomSessionProvider).draft,
+        'My unsent book recommendation',
+      );
+      expect(tester.widget<TextField>(field).controller, same(editor));
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

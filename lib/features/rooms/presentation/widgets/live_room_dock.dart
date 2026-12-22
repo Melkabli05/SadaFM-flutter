@@ -85,19 +85,29 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
     final ocean = SadaAccent.ocean.colors(colors);
     final veryNarrow = availableWidth <= 384;
     final chatMuted = widget.chatMutedReason != null;
-    // Reserve room for writing after GIFs, reactions, Send, the keyboard and stage
-    // controls. Move only Hide keyboard when the direct shortcut would crowd it.
+    // On the smallest keyboard viewports, microphone and send stay direct.
+    // The existing tools menu can carry the less frequent return action.
+    final returnInTools =
+        widget.keyboardOpen &&
+        !chatMuted &&
+        widget.onOpenGif != null &&
+        widget.onReturnToAudience != null &&
+        availableWidth < SadaBreakpoints.extraCompact - 2 * Space.sm;
+    // Reserve room for writing after GIFs, reactions, Send, the keyboard and
+    // stage controls. Fold Hide keyboard if the direct shortcut crowds it.
     final actionSlots =
         3 +
         (widget.onOpenReactions == null ? 0 : 1) +
         (widget.showStartAction ? 1 : 0) +
-        (widget.onReturnToAudience == null ? 0 : 1);
+        (widget.onReturnToAudience == null || returnInTools ? 0 : 1);
     final writingWidth = MediaQuery.textScalerOf(context).scale(16) * 7.5;
     final hideKeyboardInTools =
         widget.keyboardOpen &&
         !chatMuted &&
         widget.onOpenGif != null &&
-        availableWidth < writingWidth + actionSlots * Space.xxxxl + Space.sm;
+        (returnInTools ||
+            availableWidth <
+                writingWidth + actionSlots * Space.xxxxl + Space.sm);
 
     final Widget startAction;
     if (widget.participationOverride case final control?) {
@@ -262,12 +272,14 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                 spacing: 2,
                 children: [
                   if (widget.showStartAction && !widget.onStage) startAction,
-                  if (widget.onReturnToAudience case final onReturn?)
-                    RoomReturnToAudienceButton(
-                      onPressed: onReturn,
-                      compact: true,
-                    ),
+                  if (!returnInTools)
+                    if (widget.onReturnToAudience case final onReturn?)
+                      RoomReturnToAudienceButton(
+                        onPressed: onReturn,
+                        compact: true,
+                      ),
                   Expanded(
+                    key: const ValueKey('room-dock-composer-slot'),
                     child: RoomCommentInput(
                       fieldKey: widget.fieldKey,
                       controller: widget.controller,
@@ -282,7 +294,15 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                           ? RoomCommentTools(
                               onOpenGif: widget.onOpenGif!,
                               offerKeyboardDismiss: hideKeyboardInTools,
-                              additionalActions: widget.roomActions,
+                              additionalActions: [
+                                if (returnInTools)
+                                  SadaMenuAction(
+                                    label: context.l.roomBackToAudience,
+                                    icon: roomBackToAudienceIcon,
+                                    onPressed: widget.onReturnToAudience,
+                                  ),
+                                ...widget.roomActions,
+                              ],
                             )
                           : null,
                       reactionAction: widget.onOpenReactions == null
