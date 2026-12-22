@@ -44,7 +44,10 @@ class RoomCommentBubble extends StatelessWidget {
               excludeFromSemantics: true,
               borderRadius: corners,
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: Space.xxxxl),
+                constraints: const BoxConstraints(
+                  minWidth: Space.xxxxl,
+                  minHeight: Space.xxxxl,
+                ),
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   widthFactor: 1,
@@ -71,13 +74,15 @@ class RoomCommentQuoteButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final largeText = SadaLayout.stacksForLargeText(context);
+    final largeText = SadaLayout.stacksForLargeText(context, at: 12);
     return Tooltip(
       message: context.l.roomJumpToOriginal,
       child: TextButton.icon(
         onPressed: onPressed,
         style: TextButton.styleFrom(
-          minimumSize: const Size(0, Space.xxxxl),
+          minimumSize: const Size.square(Space.xxxxl),
+          visualDensity: VisualDensity.standard,
+          tapTargetSize: MaterialTapTargetSize.padded,
           padding: const EdgeInsetsDirectional.symmetric(horizontal: Space.sm),
           alignment: AlignmentDirectional.centerStart,
           backgroundColor: colors.primaryContainer,

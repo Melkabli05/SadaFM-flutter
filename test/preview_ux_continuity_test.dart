@@ -119,6 +119,54 @@ void main() {
     },
   );
 
+  testWidgets('opening an offscreen original retains the preview draft', (
+    tester,
+  ) async {
+    final container = await render(
+      tester,
+      const ConversationScreen(id: 'chadia'),
+    );
+    final original = container.read(chatProvider).messages['chadia']!.first;
+    expect(
+      container
+          .read(chatProvider.notifier)
+          .send('chadia', 'A new reply', reply: original),
+      isTrue,
+    );
+    await tester.pumpAndSettle();
+    MessageComposer composer() =>
+        tester.widget<MessageComposer>(find.byType(MessageComposer));
+    composer().draft.text = 'Unsent text';
+    await tester.pump();
+    final quote = find.descendant(
+      of: find.byWidgetPredicate(
+        (widget) => widget is MessageBubble && widget.m.text == 'A new reply',
+      ),
+      matching: find.byTooltip('Open original message'),
+    );
+    await tester.ensureVisible(quote);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(quote).shortestSide, greaterThanOrEqualTo(48));
+    await tester.tap(quote);
+    await tester.pumpAndSettle();
+    expect(find.text('Original message'), findsOneWidget);
+    expect(find.text(original.text), findsWidgets);
+    await tester.tap(find.widgetWithText(TextButton, 'Close'));
+    await tester.pumpAndSettle();
+    expect(composer().draft.text, 'Unsent text');
+
+    container.read(chatProvider.notifier).deleteMessage('chadia', original);
+    await tester.pumpAndSettle();
+    await tester.tap(quote);
+    await tester.pumpAndSettle();
+    expect(find.text('Original message'), findsOneWidget);
+    expect(find.text('Message removed'), findsWidgets);
+    await tester.tap(find.widgetWithText(TextButton, 'Close'));
+    await tester.pumpAndSettle();
+    expect(composer().draft.text, 'Unsent text');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'clear chat requires confirmation and preserves the unsent text',
     (tester) async {

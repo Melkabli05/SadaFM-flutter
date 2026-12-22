@@ -670,10 +670,44 @@ class _CommentItem extends StatelessWidget {
         MediaQuery.sizeOf(context).width < 600 &&
         !message.pinned &&
         authorRole == null;
+    final profileLabel = context.l.roomParticipantDetails(author);
+    final avatar = PersonAvatar(
+      author,
+      radius: 16,
+      imageUrl: participant?.avatarUrl,
+      imageOrigin: imageOrigin,
+    );
+    // Keep both familiar pointer targets, but a single accessible profile
+    // action when the author is also presented as a separate name button.
+    final authorAvatar = onAuthorTap == null
+        ? Center(child: avatar)
+        : Semantics(
+            label: inlineAuthor ? profileLabel : null,
+            button: inlineAuthor ? true : null,
+            child: Tooltip(
+              message: profileLabel,
+              excludeFromSemantics: true,
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  key: ValueKey('comment-author-avatar-${message.id}'),
+                  onTap: onAuthorTap,
+                  excludeFromSemantics: !inlineAuthor,
+                  canRequestFocus: inlineAuthor,
+                  customBorder: const CircleBorder(),
+                  child: Center(child: avatar),
+                ),
+              ),
+            ),
+          );
     return RoomCommentGesture(
       key: jumpAnchor,
       jumpHighlighted: jumpHighlighted,
-      label: '$spokenAuthor. $content',
+      label: [
+        spokenAuthor,
+        if (message.pinned) context.l.roomPinnedComment,
+        content,
+      ].join('. '),
       onOpenActions: () => onOpenActions(context),
       onReplySelected: onReplySelected,
       selected: selected,
@@ -685,24 +719,7 @@ class _CommentItem extends StatelessWidget {
             SizedBox(
               width: 48,
               height: showAuthor ? 48 : 0,
-              child: showAuthor
-                  ? Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        key: ValueKey('comment-author-avatar-${message.id}'),
-                        onTap: onAuthorTap,
-                        customBorder: const CircleBorder(),
-                        child: Center(
-                          child: PersonAvatar(
-                            author,
-                            radius: 16,
-                            imageUrl: participant?.avatarUrl,
-                            imageOrigin: imageOrigin,
-                          ),
-                        ),
-                      ),
-                    )
-                  : null,
+              child: showAuthor ? authorAvatar : null,
             ),
             const SizedBox(width: Space.xs),
             Expanded(
@@ -710,50 +727,58 @@ class _CommentItem extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (showAuthor && !inlineAuthor)
-                    Row(
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: Space.xs,
+                      runSpacing: Space.xxs,
                       children: [
-                        Flexible(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: 48),
+                        if (onAuthorTap == null)
+                          Text(
+                            author,
+                            style: context.text.roomPersonName?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          )
+                        else
+                          Tooltip(
+                            message: profileLabel,
                             child: TextButton(
                               key: ValueKey(
                                 'comment-author-name-${message.id}',
                               ),
                               onPressed: onAuthorTap,
                               style: TextButton.styleFrom(
-                                minimumSize: const Size(0, 48),
-                                padding: EdgeInsets.zero,
+                                minimumSize: const Size.square(Space.xxxxl),
+                                padding: const EdgeInsetsDirectional.only(
+                                  end: Space.xs,
+                                ),
                                 alignment: AlignmentDirectional.centerStart,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                tapTargetSize: MaterialTapTargetSize.padded,
+                                visualDensity: VisualDensity.standard,
                               ),
                               child: Text(
                                 author,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: context.text.roomPersonName?.copyWith(
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        if (authorRole != null) ...[
-                          const SizedBox(width: Space.xs),
+                        if (authorRole != null)
                           Text(
                             authorRole!,
                             style: context.text.labelSmall?.copyWith(
                               color: context.colors.primary,
                             ),
                           ),
-                        ],
-                        if (message.pinned) ...[
-                          const SizedBox(width: Space.xs),
-                          Icon(
-                            Icons.push_pin_outlined,
-                            size: 14,
-                            color: context.colors.onSurfaceVariant,
+                        if (message.pinned)
+                          ExcludeSemantics(
+                            child: Icon(
+                              Icons.push_pin_outlined,
+                              size: 14,
+                              color: context.colors.onSurfaceVariant,
+                            ),
                           ),
-                        ],
                       ],
                     ),
                   if (message.replyTo != null)

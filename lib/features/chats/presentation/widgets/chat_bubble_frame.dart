@@ -146,36 +146,56 @@ class ChatReplyQuote extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
-    color: context.colors.surfaceContainerLow,
-    shape: SadaShapes.medium,
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: onTap != null ? Space.xxxxl : 0),
-        child: Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            Space.sm,
-            Space.xs,
-            Space.sm,
-            Space.xs,
-          ),
-          decoration: BoxDecoration(
-            border: BorderDirectional(
-              start: BorderSide(color: context.colors.primary, width: 2),
-            ),
-          ),
-          child: Text(
-            text,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.bodySmall?.copyWith(
-              color: context.colors.onSurface,
-            ),
-          ),
+  Widget build(BuildContext context) {
+    final largeText = SadaLayout.stacksForLargeText(context, at: 12);
+    final content = Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(
+        Space.sm,
+        Space.xs,
+        Space.sm,
+        Space.xs,
+      ),
+      decoration: BoxDecoration(
+        border: BorderDirectional(
+          start: BorderSide(color: context.colors.primary, width: 2),
         ),
       ),
-    ),
-  );
+      child: Text(
+        text,
+        maxLines: largeText ? null : 2,
+        overflow: largeText ? null : TextOverflow.ellipsis,
+        style: context.text.bodySmall?.copyWith(
+          color: context.colors.onSurface,
+        ),
+      ),
+    );
+    return Material(
+      color: context.colors.surfaceContainerLow,
+      shape: SadaShapes.medium,
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? content
+          : Tooltip(
+              message: context.l.dmOpenOriginal,
+              child: Semantics(
+                button: true,
+                child: InkWell(
+                  onTap: onTap,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: Space.xxxxl,
+                      minHeight: Space.xxxxl,
+                    ),
+                    child: Align(
+                      widthFactor: 1,
+                      heightFactor: 1,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: content,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
 }

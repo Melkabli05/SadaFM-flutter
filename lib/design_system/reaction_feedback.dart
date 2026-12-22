@@ -102,6 +102,7 @@ class SadaReactionChip extends StatelessWidget {
               selected: selected,
               showCheckmark: false,
               materialTapTargetSize: MaterialTapTargetSize.padded,
+              visualDensity: VisualDensity.standard,
               label: label,
               onPressed: onPressed,
             ),

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_avatars.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
@@ -55,7 +56,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   ChatMessage? replying;
   ChatMessage? editing;
   ChatMessage? correcting;
-  String? highlightedId;
   bool showScrollToBottom = false;
 
   @override
@@ -155,7 +155,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     setState(() {
       _restoreComposeDraft();
       replying = null;
-      highlightedId = null;
     });
     saveDraft();
     ref.read(chatProvider.notifier).clearChat(widget.id);
@@ -184,14 +183,42 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     }
   }
 
-  void _highlightReply(String? replyId) {
-    if (replyId == null) return;
-    setState(() => highlightedId = replyId);
-    Future<void>.delayed(const Duration(milliseconds: 1400), () {
-      if (mounted && highlightedId == replyId) {
-        setState(() => highlightedId = null);
-      }
-    });
+  Future<void> _openOriginal(String replyId) async {
+    final messages = ref.read(chatProvider).messages[widget.id] ?? [];
+    final original = messages
+        .where((message) => message.id == replyId)
+        .firstOrNull;
+    final content = original == null
+        ? context.l.dmOriginalUnavailable
+        : original.deleted
+        ? context.l.dmDeleted
+        : original.text;
+    // The production app opens a separate authorized message window. The
+    // preview likewise reveals the actual local original, including offscreen
+    // messages, without fetching or disturbing the current draft/history.
+    await showAdaptiveDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final platform = Theme.of(dialogContext).platform;
+        final apple =
+            platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
+        void close() => Navigator.of(dialogContext).pop();
+        return AlertDialog.adaptive(
+          title: Text(dialogContext.l.originalMessage),
+          content: Text(content),
+          scrollable: true,
+          actions: [
+            if (apple)
+              CupertinoDialogAction(
+                onPressed: close,
+                child: Text(dialogContext.l.close),
+              )
+            else
+              TextButton(onPressed: close, child: Text(dialogContext.l.close)),
+          ],
+        );
+      },
+    );
   }
 
   void send() {
@@ -566,9 +593,6 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                             MessageBubble(
                               key: ObjectKey(message),
                               m: message,
-                              highlighted:
-                                  message.id != null &&
-                                  message.id == highlightedId,
                               connectedBefore:
                                   !showDateHeader &&
                                   prev != null &&
@@ -611,8 +635,9 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                                         )
                                   : null,
                               onJoinRoom: _joinSharedRoom,
-                              onReplyTap: () =>
-                                  _highlightReply(message.replyId),
+                              onReplyTap: message.replyId == null
+                                  ? null
+                                  : () => _openOriginal(message.replyId!),
                               onAcceptCorrection: canCompose
                                   ? () => ref
                                         .read(chatProvider.notifier)

@@ -283,10 +283,7 @@ class _BubbleContent extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (message.reply case final quote?) ...[
-                  GestureDetector(
-                    onTap: onReplyTap,
-                    child: ChatReplyQuote(text: quote),
-                  ),
+                  ChatReplyQuote(text: quote, onTap: onReplyTap),
                   const SizedBox(height: Space.xs),
                 ],
                 if (isInvite)

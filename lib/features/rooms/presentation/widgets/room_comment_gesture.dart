@@ -99,6 +99,7 @@ class _RoomCommentGestureState extends State<RoomCommentGesture> {
           widget.onOpenActions,
       CustomSemanticsAction(label: context.l.reply): ?widget.onReplySelected,
     },
+    onTap: widget.onOpenActions,
     onLongPress: widget.onOpenActions,
     child: Focus(
       debugLabel: 'Room comment actions',

@@ -199,7 +199,8 @@ class LanguageCorrectionCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                             horizontal: Space.sm,
                           ),
-                          visualDensity: VisualDensity.compact,
+                          visualDensity: VisualDensity.standard,
+                          tapTargetSize: MaterialTapTargetSize.padded,
                         ),
                         onPressed: () {
                           HapticFeedback.lightImpact();
@@ -215,7 +216,8 @@ class LanguageCorrectionCard extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                             horizontal: Space.sm,
                           ),
-                          visualDensity: VisualDensity.compact,
+                          visualDensity: VisualDensity.standard,
+                          tapTargetSize: MaterialTapTargetSize.padded,
                         ),
                         onPressed: () {
                           HapticFeedback.selectionClick();
