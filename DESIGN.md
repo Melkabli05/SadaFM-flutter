@@ -16,6 +16,29 @@ The system follows five Material 3 Expressive techniques:
 
 These are design hypotheses for SadaFM. The Google studies report faster discovery and stronger preference for some tested expressive designs, but SadaFM has not run a comparative usability study. Do not promise a measured usability improvement without SadaFM evidence.
 
+## Cross-platform widget acceptance gate
+
+Every new or modified widget, whether shared, feature-specific, demo or authenticated, must be reviewed against the relevant current Google and Apple component guidance. SadaFM's identity is shared; behavior should feel native on the host platform. This is a review requirement, not a claim that every existing widget has passed a device audit.
+
+| Component or concern | Required behavior |
+| --- | --- |
+| Navigation and toolbars | Follow Android system back / predictive back and iOS interactive back conventions; use the available width for bottom navigation, rail or larger composition. Keep room continuity and the principal action intact. |
+| Buttons, icon actions, chips and menus | Use recognizable native component roles, one visually dominant action, distinct destructive treatment, localized labels/tooltips and selected, disabled, pressed and focus states. Secondary actions stay discoverable without a required gesture. |
+| Text fields, search, selection and settings | Prefer native fields and adaptive switches, sliders, pickers and dialogs when supported by the installed Flutter SDK. Preserve input, selection, keyboard visibility, validation and focus. Avoid duplicating operating-system behavior. |
+| Lists, cards and loading | Respect familiar reading order, flexible content height, meaningful empty/error recovery and stable scroll position. Use lazily built collections when appropriate; avoid redundant headings, repeated actions and purely decorative cards. |
+| Sheets, dialogs and overlays | Use platform-appropriate presentation and dismissal, safe areas, focus return, readable content at enlarged text sizes, and explicit confirmation for consequential destructive actions. |
+| Typography and spacing | Choose compact semantic SadaTheme roles before custom sizing. Honor the user's full nonlinear TextScaler / Dynamic Type preferences; reflow instead of clipping, shrinking or capping. Keep visible controls and touch areas separate where useful. |
+| Accessibility and motion | Use at least 48 × 48 logical pixels for actionable controls across SadaFM (Material recommends 48 dp; Apple's standard minimum is 44 pt). Maintain text contrast, meaningful labels and state, traversal and keyboard support; honor Reduce Motion and high contrast. Do not rely on color, animation or swipes alone. |
+| Voice-room and realtime widgets | Prefer recognizable microphone, speaker, audience, activity and comment interactions. Preserve sessions/drafts across adaptive changes; explicitly present permission, reconnect, muted and ended states. Announce only meaningful changes to avoid noisy screen readers. |
+
+**Review procedure:** identify the actual widget and intended platform behavior, check the relevant official component page and installed SDK, reuse the existing themed/native implementation first, and record any necessary departure. Verify supported small/large window layouts, keyboard, English/French/Arabic RTL, enlarged text, dark/high-contrast themes, reduced motion, focus, and applicable loading/error/permission states. Add focused widget tests for changed behavior and verify VoiceOver/TalkBack and native interactions on devices before claiming platform compliance. Preview and live use the same acceptance criteria.
+
+Official references:
+
+- [Google Material Design 3](https://m3.material.io/) and [accessible component structure and targets](https://m3.material.io/foundations/designing/structure).
+- [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/), [designing for iOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-ios), [layout](https://developer.apple.com/design/human-interface-guidelines/layout), and [buttons](https://developer.apple.com/design/human-interface-guidelines/buttons).
+- [Flutter adaptive and responsive design](https://docs.flutter.dev/ui/adaptive-responsive), [automatic platform adaptations](https://docs.flutter.dev/ui/adaptive-responsive/platform-adaptations), and [accessible UI design](https://docs.flutter.dev/ui/accessibility/ui-design-and-styling).
+
 ## Brand and themes
 
 Deep Ocean, Warm Coral and Soft Iris form the shared Flutter identity, over quiet light and deep cool-neutral dark surfaces. Ocean leads everyday communication and selection; Coral is voice-room and social energy; Iris marks learning and corrections. Keep the existing mark, domain and native layout. This changes Flutter and its native launch surfaces, not the web theme or any backend behavior. Default to Light without an explicit preference; retain Light, Dark and System choices.
