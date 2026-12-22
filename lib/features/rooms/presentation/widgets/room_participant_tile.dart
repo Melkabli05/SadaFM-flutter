@@ -25,10 +25,12 @@ class RoomParticipantTile extends StatelessWidget {
     final name = participant.name ?? context.l.participant;
     return ListTile(
       contentPadding: contentPadding,
-      leading: PersonAvatar(
-        name,
-        imageUrl: participant.avatarUrl,
-        imageOrigin: imageOrigin,
+      leading: ExcludeSemantics(
+        child: PersonAvatar(
+          name,
+          imageUrl: participant.avatarUrl,
+          imageOrigin: imageOrigin,
+        ),
       ),
       title: Text(name),
       titleTextStyle: context.text.bodyMedium,

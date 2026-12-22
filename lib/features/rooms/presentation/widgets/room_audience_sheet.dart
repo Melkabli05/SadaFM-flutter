@@ -37,27 +37,103 @@ class RoomAudienceSheet extends StatefulWidget {
 }
 
 class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
-  late final List<RoomSpeaker> _audienceMembers;
+  late JoinedRoom _snapshot;
+  final _loadedMembers = <String, RoomSpeaker>{};
+  final _removedMembers = <String>{};
+  bool _hasLoadedPage = false;
   late bool _hasMoreMembers;
+  late ({bool connected, bool fresh, bool busy}) _availability;
   String? _nextCursor;
   String? _failedCursor;
   Object? _loadError;
   bool _isLoading = false;
-  late String _query = widget.initialQuery;
+  late bool _showSearch;
+  late final _search = TextEditingController(text: widget.initialQuery);
+
+  ({bool connected, bool fresh, bool busy}) get _currentAvailability => (
+    connected: widget.voice.connected,
+    fresh: widget.voice.fresh,
+    busy: widget.voice.busy,
+  );
+
+  List<RoomSpeaker> get _audienceMembers {
+    final onStage = _snapshot.speakers.map((speaker) => speaker.id).toSet();
+    final combined = {
+      for (final member in _snapshot.audience) member.id: member,
+    };
+    for (final member in _loadedMembers.values) {
+      combined.putIfAbsent(member.id, () => member);
+    }
+    return combined.values
+        .where(
+          (member) =>
+              !onStage.contains(member.id) &&
+              !_removedMembers.contains(member.id),
+        )
+        .toList();
+  }
 
   @override
   void initState() {
     super.initState();
-    _audienceMembers = [...widget.room.audience];
-    _hasMoreMembers = widget.room.hasMoreAudience;
-    _nextCursor = widget.room.nextAudienceCursor;
-    if (_audienceMembers.isEmpty && widget.room.audienceCount > 0) {
+    _snapshot = widget.room;
+    _availability = _currentAvailability;
+    _showSearch =
+        widget.pickingMention ||
+        _snapshot.audienceCount >= 8 ||
+        _snapshot.hasMoreAudience;
+    _hasMoreMembers = _snapshot.hasMoreAudience;
+    _nextCursor = _snapshot.nextAudienceCursor;
+    widget.voice.addListener(_onRoomChanged);
+    if (_audienceMembers.isEmpty && _snapshot.audienceCount > 0) {
       unawaited(_loadPage(null));
     }
   }
 
+  void _onRoomChanged() {
+    final next = widget.voice.joined;
+    final availability = _currentAvailability;
+    if (next == null ||
+        next.room.id != widget.room.room.id ||
+        (identical(next, _snapshot) && availability == _availability)) {
+      return;
+    }
+    setState(() {
+      _availability = availability;
+      if (identical(next, _snapshot)) return;
+      _snapshot = next;
+      _showSearch =
+          _showSearch || next.audienceCount >= 8 || next.hasMoreAudience;
+      _removedMembers.clear();
+      // A complete snapshot is authoritative. With a partial preview keep
+      // separately loaded pages, removing only confirmed stage members.
+      if (!next.hasMoreAudience) {
+        _loadedMembers.clear();
+        _hasLoadedPage = false;
+        _loadError = null;
+        _failedCursor = null;
+      } else {
+        for (final speaker in next.speakers) {
+          _loadedMembers.remove(speaker.id);
+        }
+      }
+      if (!_hasLoadedPage) {
+        _hasMoreMembers = next.hasMoreAudience;
+        _nextCursor = next.nextAudienceCursor;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    widget.voice.removeListener(_onRoomChanged);
+    _search.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadPage(String? cursor) async {
-    if (_isLoading) return;
+    if (_isLoading || widget.voice.roomId != widget.room.room.id) return;
+    final requestedSnapshot = _snapshot;
     setState(() {
       _isLoading = true;
       _loadError = null;
@@ -72,21 +148,32 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
       final page = RoomAudiencePage.fromJson(
         response.data as Map<String, dynamic>,
       );
-      if (!mounted) return;
+      if (!mounted || widget.voice.roomId != widget.room.room.id) return;
+      // Do not reinsert rows after a newer complete snapshot.
+      if (!identical(requestedSnapshot, _snapshot) &&
+          !_snapshot.hasMoreAudience) {
+        return;
+      }
 
       setState(() {
-        final knownMemberIds = _audienceMembers
-            .map((member) => member.id)
-            .toSet();
-        _audienceMembers.addAll(
-          page.audiencePreview.where((member) => knownMemberIds.add(member.id)),
-        );
-        _hasMoreMembers = page.hasMoreAudience && page.nextCursor != null;
+        final onStage = _snapshot.speakers.map((member) => member.id).toSet();
+        for (final member in page.audiencePreview) {
+          if (!onStage.contains(member.id)) _loadedMembers[member.id] = member;
+        }
+        _hasLoadedPage = true;
+        _hasMoreMembers =
+            page.hasMoreAudience &&
+            page.nextCursor != null &&
+            page.nextCursor != cursor;
         _nextCursor = page.nextCursor;
         _failedCursor = null;
       });
     } catch (error) {
-      if (mounted) setState(() => _loadError = error);
+      if (mounted &&
+          (identical(requestedSnapshot, _snapshot) ||
+              _snapshot.hasMoreAudience)) {
+        setState(() => _loadError = error);
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -94,53 +181,72 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     final availableHeight =
-        MediaQuery.sizeOf(context).height -
-        MediaQuery.viewInsetsOf(context).bottom -
-        24;
-    final sheetHeight = (availableHeight * .86).clamp(240.0, 720.0).toDouble();
-
+        MediaQuery.sizeOf(context).height - bottomInset - 24;
+    final sheetHeight = (availableHeight * .86).clamp(0.0, 720.0).toDouble();
+    final members = _audienceMembers;
+    // One lazy scrolling surface keeps field focus and the native sheet
+    // controller stable across keyboard, width and text-scale changes.
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: widget.pickingMention
-              ? MediaQuery.viewInsetsOf(context).bottom
-              : 0,
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 680),
-            child: SizedBox(
-              height: sheetHeight,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
-                    child: Text(
-                      widget.pickingMention
-                          ? context.l.roomMentionParticipant
-                          : context.l.listeners,
-                      style: context.text.roomSheetTitle,
-                    ),
-                  ),
-                  if (widget.pickingMention)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-                      child: TextFormField(
-                        initialValue: _query,
-                        onChanged: (value) => setState(() => _query = value),
-                        decoration: InputDecoration(
-                          labelText: context.l.roomMentionSearchListeners,
+      child: LayoutBuilder(
+        builder: (context, bounds) => Padding(
+          // A resized parent already excludes the keyboard. Modal sheets on
+          // Android may instead receive the full height and need this inset.
+          padding: EdgeInsets.only(
+            bottom: bounds.maxHeight <= availableHeight + 24 ? 0 : bottomInset,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 680),
+              child: SizedBox(
+                height: sheetHeight,
+                child: _buildAudienceList(
+                  context,
+                  members,
+                  leading: [
+                    Semantics(
+                      header: true,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          Space.md,
+                          Space.sm,
+                          Space.md,
+                          Space.sm,
+                        ),
+                        child: Text(
+                          widget.pickingMention
+                              ? context.l.roomMentionParticipant
+                              : context.l.listeners,
+                          style: context.text.roomSheetTitle,
                         ),
                       ),
                     ),
-                  Expanded(child: _buildAudienceList(context)),
-                  if (_loadError != null) _buildLoadError(context),
-                  if (_loadError != null || _hasMoreMembers)
-                    _buildPaginationControl(context),
-                ],
+                    if (_showSearch)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          Space.md,
+                          0,
+                          Space.md,
+                          Space.sm,
+                        ),
+                        child: TextFormField(
+                          controller: _search,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            labelText: context.l.roomMentionSearchListeners,
+                            prefixIcon: const Icon(Icons.search),
+                          ),
+                        ),
+                      ),
+                  ],
+                  trailing: [
+                    if (_loadError != null) _buildLoadError(context),
+                    if (_loadError != null || _hasMoreMembers)
+                      _buildPaginationControl(context),
+                  ],
+                ),
               ),
             ),
           ),
@@ -149,36 +255,47 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
     );
   }
 
-  Widget _buildAudienceList(BuildContext context) {
-    final query = _query.trim().toLowerCase();
-    final visible = !widget.pickingMention
-        ? _audienceMembers
-        : _audienceMembers
-              .where(
-                (member) =>
-                    member.id != widget.currentUserId &&
-                    roomMentionName(member).isNotEmpty &&
-                    (roomMentionName(member).toLowerCase().contains(query) ||
-                        (member.name?.toLowerCase().contains(query) ?? false)),
-              )
-              .toList();
-    if (visible.isEmpty && _isLoading) {
-      return const Center(child: SadaLoadingIndicator(showLabel: true));
-    }
-    if (visible.isEmpty && _loadError == null) {
-      return EmptyContent(
-        icon: Icons.groups_outlined,
-        text: widget.pickingMention
-            ? context.l.roomMentionNoMatches
-            : context.l.noListeners,
-      );
-    }
+  Widget _buildAudienceList(
+    BuildContext context,
+    List<RoomSpeaker> members, {
+    required List<Widget> leading,
+    required List<Widget> trailing,
+  }) {
+    final query = _search.text.trim().toLowerCase();
+    final visible = members.where((member) {
+      if (widget.pickingMention &&
+          (member.id == widget.currentUserId ||
+              roomMentionName(member).isEmpty)) {
+        return false;
+      }
+      return query.isEmpty ||
+          roomMentionName(member).toLowerCase().contains(query) ||
+          (member.name?.toLowerCase().contains(query) ?? false);
+    }).toList();
+    final empty = visible.isEmpty && (_isLoading || _loadError == null);
+    final emptyContent = _isLoading
+        ? const Center(child: SadaLoadingIndicator(showLabel: true))
+        : EmptyContent(
+            icon: Icons.groups_outlined,
+            text: widget.pickingMention || query.isNotEmpty
+                ? context.l.roomMentionNoMatches
+                : context.l.noListeners,
+          );
 
     return ListView.builder(
       controller: roomSheetScrollController(context),
-      itemCount: visible.length,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      itemCount:
+          leading.length + (empty ? 1 : visible.length) + trailing.length,
       itemBuilder: (context, index) {
+        if (index < leading.length) return leading[index];
+        index -= leading.length;
+        if (empty) {
+          return index == 0 ? emptyContent : trailing[index - 1];
+        }
+        if (index >= visible.length) return trailing[index - visible.length];
         final member = visible[index];
+        final loaded = _loadedMembers.containsKey(member.id);
         return RoomParticipantTile(
           key: ValueKey('room-audience-member-${member.id}'),
           participant: member,
@@ -189,20 +306,21 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
               : () => showRoomParticipantQuickSheet(
                   context,
                   voice: widget.voice,
-                  room: widget.room,
+                  room: _snapshot,
                   participant: member,
                   currentUserId: widget.currentUserId,
                   imageOrigin: widget.imageOrigin,
-                  onStage: false,
+                  loadedAudienceMember: loaded,
+                  onKicked: _removeMember,
                 ),
           trailing: widget.pickingMention
               ? null
               : RoomMemberActions(
                   voice: widget.voice,
-                  room: widget.room,
+                  room: _snapshot,
                   currentUserId: widget.currentUserId,
                   member: member,
-                  onStage: false,
+                  loadedAudienceMember: loaded,
                   onKicked: _removeMember,
                 ),
         );
@@ -239,8 +357,11 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
   );
 
   void _removeMember(String userId) {
-    setState(
-      () => _audienceMembers.removeWhere((member) => member.id == userId),
-    );
+    if (mounted) {
+      setState(() {
+        _loadedMembers.remove(userId);
+        _removedMembers.add(userId);
+      });
+    }
   }
 }

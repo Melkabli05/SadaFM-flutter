@@ -436,7 +436,10 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               builder: (context, _) {
                 final room = voice.joined;
                 if (room == null || !room.canManage) {
-                  return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.all(Space.md),
+                    child: Text(context.l.roomParticipantActionUnavailable),
+                  );
                 }
                 return RoomRaisedHands(
                   voice: voice,

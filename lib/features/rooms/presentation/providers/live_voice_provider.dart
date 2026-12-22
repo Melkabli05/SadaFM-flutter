@@ -1004,6 +1004,44 @@ class LiveVoice extends ChangeNotifier {
     return perform(api.acceptInvite);
   }
 
+  bool canRespondToRaisedHand(
+    String expectedRoomId,
+    String targetUserId, {
+    required bool approve,
+  }) {
+    final current = joined;
+    return !_closed &&
+        roomId == expectedRoomId &&
+        current != null &&
+        current.room.id == expectedRoomId &&
+        connected &&
+        fresh &&
+        !busy &&
+        current.canManage &&
+        current.raised(targetUserId) &&
+        (!approve || current.hasSeat) &&
+        !current.speakers.any((speaker) => speaker.id == targetUserId);
+  }
+
+  Future<bool> respondToRaisedHand(
+    String expectedRoomId,
+    String targetUserId, {
+    required bool approve,
+  }) {
+    if (!canRespondToRaisedHand(
+      expectedRoomId,
+      targetUserId,
+      approve: approve,
+    )) {
+      return Future.value(false);
+    }
+    return perform(
+      (id) => approve
+          ? api.approve(id, targetUserId)
+          : api.lowerHand(id, targetUserId),
+    );
+  }
+
   Future<bool> perform(Future<void> Function(String) action) async {
     final id = roomId;
     if (_closed || busy || id == null || !connected || !fresh) return false;

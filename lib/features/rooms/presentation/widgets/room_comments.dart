@@ -547,9 +547,6 @@ class _RoomCommentsState extends State<RoomComments> {
               participant: participant,
               currentUserId: widget.myId,
               imageOrigin: widget.imageOrigin,
-              onStage: room.speakers.any(
-                (speaker) => speaker.id == participant.id,
-              ),
             ),
       onReplySelected: widget.onReplySelected == null
           ? null

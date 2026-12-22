@@ -15,7 +15,8 @@ Future<void> showRoomParticipantQuickSheet(
   required RoomSpeaker participant,
   required String currentUserId,
   required Uri? imageOrigin,
-  required bool onStage,
+  bool loadedAudienceMember = false,
+  void Function(String)? onKicked,
 }) => showRoomSessionSheet<void>(
   context: context,
   voice: voice,
@@ -27,7 +28,8 @@ Future<void> showRoomParticipantQuickSheet(
     participant: participant,
     currentUserId: currentUserId,
     imageOrigin: imageOrigin,
-    onStage: onStage,
+    loadedAudienceMember: loadedAudienceMember,
+    onKicked: onKicked,
     onOpenProfile: () {
       Navigator.pop(sheetContext);
       context.push('/people/${Uri.encodeComponent(participant.id)}');
@@ -42,7 +44,8 @@ class RoomParticipantQuickSheet extends StatelessWidget {
     required this.participant,
     required this.currentUserId,
     required this.imageOrigin,
-    required this.onStage,
+    this.loadedAudienceMember = false,
+    this.onKicked,
     required this.onOpenProfile,
     super.key,
   });
@@ -52,7 +55,8 @@ class RoomParticipantQuickSheet extends StatelessWidget {
   final RoomSpeaker participant;
   final String currentUserId;
   final Uri? imageOrigin;
-  final bool onStage;
+  final bool loadedAudienceMember;
+  final void Function(String)? onKicked;
   final VoidCallback onOpenProfile;
 
   @override
@@ -60,10 +64,16 @@ class RoomParticipantQuickSheet extends StatelessWidget {
     listenable: voice,
     builder: (context, _) {
       final name = participant.name ?? context.l.participant;
-      final currentRoom = voice.joined ?? room;
-      final role = participant.id == currentRoom.hostId
+      final currentRoom = voice.joined;
+      final onStage = currentRoom?.participantOnStage(
+        participant.id,
+        loadedAudienceMember: loadedAudienceMember,
+      );
+      final role = onStage == null
+          ? context.l.participant
+          : participant.id == currentRoom?.hostId
           ? context.l.host
-          : currentRoom.moderators.contains(participant.id)
+          : currentRoom!.moderators.contains(participant.id)
           ? context.l.moderatorRole
           : onStage
           ? context.l.stage
@@ -84,11 +94,13 @@ class RoomParticipantQuickSheet extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  PersonAvatar(
-                    name,
-                    radius: 28,
-                    imageUrl: participant.avatarUrl,
-                    imageOrigin: imageOrigin,
+                  ExcludeSemantics(
+                    child: PersonAvatar(
+                      name,
+                      radius: 24,
+                      imageUrl: participant.avatarUrl,
+                      imageOrigin: imageOrigin,
+                    ),
                   ),
                   const SizedBox(width: Space.md),
                   Expanded(
@@ -107,10 +119,11 @@ class RoomParticipantQuickSheet extends StatelessWidget {
                   ),
                   RoomMemberActions(
                     voice: voice,
-                    room: currentRoom,
+                    room: room,
                     currentUserId: currentUserId,
                     member: participant,
-                    onStage: onStage,
+                    loadedAudienceMember: loadedAudienceMember,
+                    onKicked: onKicked,
                   ),
                 ],
               ),

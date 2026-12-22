@@ -231,6 +231,100 @@ void main() {
     },
   );
 
+  testWidgets('open audience follows stage movement, search and role changes', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+
+    var listeners = List.generate(12, (index) => 'listener-${index + 1}');
+    var onStage = <String>[];
+    var role = 'HOST';
+    var audienceRequests = 0;
+    final voice = _ConnectedVoice(
+      RoomApi(
+        ApiClient(
+          origin: Uri.https('rooms.test'),
+          client: MockClient((request) async {
+            if (request.url.path.endsWith('/snapshot')) {
+              final data = _snapshot(listeners: listeners, role: role);
+              data['snapshot']['speakers'] = [
+                _speaker('host', 'Host'),
+                for (final id in onStage) _speaker(id, 'Moved to stage'),
+              ];
+              return http.Response(jsonEncode(data), 200);
+            }
+            audienceRequests++;
+            return http.Response('', 503);
+          }),
+          accessToken: () async => 'token',
+        ),
+      ),
+    )..roomId = 'room-1';
+    addTearDown(voice.dispose);
+    await voice.refresh();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        theme: ThemeData.dark(),
+        home: Scaffold(
+          body: RoomAudienceSheet(
+            voice: voice,
+            room: voice.joined!,
+            currentUserId: 'host',
+            imageOrigin: null,
+          ),
+        ),
+      ),
+    );
+    final field = find.byType(TextFormField);
+    expect(field, findsOneWidget);
+    await tester.enterText(field, 'Listener 1');
+    await tester.pumpAndSettle();
+    final editor = tester.widget<EditableText>(find.byType(EditableText));
+    expect(
+      find.byKey(const ValueKey('room-audience-member-listener-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('room-audience-member-listener-2')),
+      findsNothing,
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller,
+      same(editor.controller),
+    );
+    expect(editor.focusNode.hasFocus, isTrue);
+    expect(editor.controller.text, 'Listener 1');
+    expect(tester.takeException(), isNull);
+
+    tester.view.viewInsets = FakeViewPadding.zero;
+    listeners = listeners.where((id) => id != 'listener-1').toList();
+    onStage = ['listener-1'];
+    role = 'LISTENER';
+    await voice.refresh();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('room-audience-member-listener-1')),
+      findsNothing,
+    );
+    expect(find.byTooltip('Manage Listener 1'), findsNothing);
+    expect(editor.controller.text, 'Listener 1');
+    expect(
+      audienceRequests,
+      0,
+      reason: 'snapshot updates must not reload pages',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('audience pagination fits a small Arabic dark sheet', (
     tester,
   ) async {

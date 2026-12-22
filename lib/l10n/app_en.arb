@@ -913,6 +913,7 @@
   "roomMentionSearching": "Searching room participants",
   "roomMentionMoreMatches": "More matches",
   "roomMentionMoreListeners": "More listeners",
+  "roomParticipantActionUnavailable": "This action is no longer available. Check the current room.",
   "roomMentionSearchListeners": "Search loaded listeners",
   "roomHideKeyboard": "Hide keyboard",
   "roomSendComment": "Send comment",

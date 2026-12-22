@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -56,8 +57,25 @@ class RoomRaisedHands extends StatelessWidget {
     children: [
       ListTile(
         title: Text(context.l.raisedHands),
-        trailing: Badge.count(count: members.length),
+        titleTextStyle: context.text.roomSheetTitle,
+        trailing: members.isEmpty ? null : Badge.count(count: members.length),
       ),
+      if (members.isEmpty)
+        Padding(
+          padding: const EdgeInsets.all(Space.md),
+          child: Text(context.l.noRequests, style: context.text.bodyMedium),
+        )
+      else if (!room.hasSeat)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: Space.md),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              context.l.stageAtCapacity,
+              style: context.text.bodySmall,
+            ),
+          ),
+        ),
       for (final member in members)
         RoomParticipantTile(
           participant: member,
@@ -69,17 +87,33 @@ class RoomRaisedHands extends StatelessWidget {
               Wrap(
                 children: [
                   TextButton(
-                    onPressed: canManageRoom && room.hasSeat
-                        ? () => voice.perform(
-                            (roomId) => voice.api.approve(roomId, member.id),
+                    onPressed:
+                        canManageRoom &&
+                            voice.canRespondToRaisedHand(
+                              room.room.id,
+                              member.id,
+                              approve: true,
+                            )
+                        ? () => voice.respondToRaisedHand(
+                            room.room.id,
+                            member.id,
+                            approve: true,
                           )
                         : null,
                     child: Text(context.l.bringToStage),
                   ),
                   TextButton(
-                    onPressed: canManageRoom
-                        ? () => voice.perform(
-                            (roomId) => voice.api.lowerHand(roomId, member.id),
+                    onPressed:
+                        canManageRoom &&
+                            voice.canRespondToRaisedHand(
+                              room.room.id,
+                              member.id,
+                              approve: false,
+                            )
+                        ? () => voice.respondToRaisedHand(
+                            room.room.id,
+                            member.id,
+                            approve: false,
                           )
                         : null,
                     child: Text(context.l.decline),
@@ -134,7 +168,6 @@ class _AudiencePreview extends StatelessWidget {
             participant: member,
             currentUserId: currentUserId,
             imageOrigin: imageOrigin,
-            onStage: false,
           ),
         );
       },

@@ -741,6 +741,7 @@
   "roomMentionSearching": "جارٍ البحث عن المشاركين في الغرفة",
   "roomMentionMoreMatches": "المزيد من النتائج",
   "roomMentionMoreListeners": "المزيد من المستمعين",
+  "roomParticipantActionUnavailable": "هذا الإجراء غير متاح الآن. تحقّق من حالة الغرفة الحالية.",
   "roomMentionSearchListeners": "البحث في قائمة المستمعين المعروضة",
   "roomHideKeyboard": "إخفاء لوحة المفاتيح",
   "roomSendComment": "أرسل التعليق",

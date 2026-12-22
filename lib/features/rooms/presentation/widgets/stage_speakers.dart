@@ -323,7 +323,6 @@ class _CompactStageSummary extends StatelessWidget {
             participant: speaker,
             currentUserId: currentUserId,
             imageOrigin: imageOrigin,
-            onStage: true,
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: Space.sm),
@@ -488,7 +487,6 @@ class _StagePreview extends StatelessWidget {
                 participant: speaker,
                 currentUserId: currentUserId,
                 imageOrigin: imageOrigin,
-                onStage: true,
               ),
             );
           },
@@ -566,7 +564,6 @@ class _StageParticipant extends StatelessWidget {
                 participant: speaker,
                 currentUserId: currentUserId,
                 imageOrigin: imageOrigin,
-                onStage: true,
               ),
               child: ExcludeSemantics(
                 child: Padding(

@@ -198,6 +198,18 @@ class JoinedRoom {
       snapshot['audience']['hasMoreAudience'] as bool? ?? false;
   String? get nextAudienceCursor =>
       snapshot['audience']['nextCursor'] as String?;
+
+  /// Null means the current snapshot cannot establish the participant's role.
+  /// A locally loaded audience page is usable only while the preview is partial.
+  bool? participantOnStage(String id, {bool loadedAudienceMember = false}) {
+    if (speakers.any((speaker) => speaker.id == id)) return true;
+    if (audience.any((member) => member.id == id) ||
+        (hasMoreAudience && loadedAudienceMember)) {
+      return false;
+    }
+    return null;
+  }
+
   bool raised(String id) => (snapshot['handRaiseQueue'] as List).contains(id);
   bool hostMuted(String id) => (snapshot['hostMuted'] as List).contains(id);
   bool invited(String id) =>

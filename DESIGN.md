@@ -498,6 +498,17 @@ history; omit it when the viewport cannot preserve useful comment space.
 
 Audience, speaker and moderation lists use a draggable Cupertino sheet on iOS and a Material bottom sheet on Android. Speak-invitation details open only on request, leaving the inline decision and countdown visible until then. Both platforms use the same permission checks and session-scoped confirmations. Losing the room dismisses its own sheet; reconnecting does not. An expired invitation, lost seat permission, or a room that has already ended cannot be acted on from a sheet.
 
+The audience sheet observes fresh room snapshots while open. Do not replace
+loaded pages on every audio event. A complete audience snapshot replaces the
+list; a partial one merges the current preview with separately loaded pages
+and removes members confirmed on stage. Search is explicitly over loaded
+listeners, preserving the native text editor and scroll surface during keyboard
+changes. A participant's menu follows their current role; stale permissions,
+capacity or room identity must be checked again after any confirmation. Raised
+hands show a capacity explanation when full; decline remains available. A
+completed or no-longer-authorized queue has a readable state rather than a
+blank sheet.
+
 
 ### Voice-room audio output
 
