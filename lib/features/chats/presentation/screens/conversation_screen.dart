@@ -619,37 +619,12 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
                 ),
               )
             else if (s.requests.contains(p.id))
-              Padding(
-                padding: const EdgeInsets.all(Space.lg),
-                child: Column(
-                  spacing: Space.sm,
-                  children: [
-                    Text(context.l.requestText),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () {
-                              ref.read(chatProvider.notifier).decline(p.id);
-                              context.canPop()
-                                  ? context.pop()
-                                  : context.go('/chats');
-                            },
-                            child: Text(context.l.decline),
-                          ),
-                        ),
-                        const SizedBox(width: Space.sm),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: () =>
-                                ref.read(chatProvider.notifier).accept(p.id),
-                            child: Text(context.l.accept),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+              ChatRequestDecision(
+                onDecline: () {
+                  ref.read(chatProvider.notifier).decline(p.id);
+                  context.canPop() ? context.pop() : context.go('/chats');
+                },
+                onAccept: () => ref.read(chatProvider.notifier).accept(p.id),
               )
             else if (firstDemoRequest || savedDemoRequest) ...[
               Material(

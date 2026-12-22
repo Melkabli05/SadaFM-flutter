@@ -100,10 +100,7 @@ class _ContextState extends ConsumerState<DmMessageContextScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (value.hasOlder)
-                        Text(
-                          context.l.dmEarlierMessages,
-                          textAlign: TextAlign.center,
-                        ),
+                        _HistoryBoundary(label: context.l.dmEarlierMessages),
                       for (final message in value.items) ...[
                         if (message.id == value.anchorId)
                           Padding(
@@ -111,10 +108,23 @@ class _ContextState extends ConsumerState<DmMessageContextScreen> {
                             padding: const EdgeInsets.symmetric(
                               vertical: Space.sm,
                             ),
-                            child: Text(
-                              context.l.dmSelectedMessage,
-                              style: context.text.labelLarge,
-                              textAlign: TextAlign.center,
+                            child: Semantics(
+                              header: true,
+                              child: Card.filled(
+                                margin: EdgeInsets.zero,
+                                color: context.colors.tertiaryContainer,
+                                shape: SadaShapes.medium,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(Space.sm),
+                                  child: Text(
+                                    context.l.dmSelectedMessage,
+                                    style: context.text.labelLarge?.copyWith(
+                                      color: context.colors.onTertiaryContainer,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         DmMessageBubble(
@@ -129,10 +139,7 @@ class _ContextState extends ConsumerState<DmMessageContextScreen> {
                         ),
                       ],
                       if (value.hasNewer)
-                        Text(
-                          context.l.dmLaterMessages,
-                          textAlign: TextAlign.center,
-                        ),
+                        _HistoryBoundary(label: context.l.dmLaterMessages),
                     ],
                   ),
                 ),
@@ -162,4 +169,32 @@ class _ContextState extends ConsumerState<DmMessageContextScreen> {
       ),
     );
   }
+}
+
+/// A noninteractive boundary between the authorized window and other history.
+class _HistoryBoundary extends StatelessWidget {
+  const _HistoryBoundary({required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Space.sm),
+    child: Row(
+      spacing: Space.sm,
+      children: [
+        const Expanded(child: Divider()),
+        Flexible(
+          flex: 3,
+          child: Text(
+            label,
+            style: context.text.labelSmall?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+        const Expanded(child: Divider()),
+      ],
+    ),
+  );
 }

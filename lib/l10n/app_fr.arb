@@ -819,6 +819,7 @@
   "dmDeleteForMe": "Supprimer pour moi",
   "dmDeleteEveryone": "Supprimer pour tous",
   "dmReport": "Signaler le message",
+  "dmReportReason": "Motif",
   "dmReportSent": "Signalement envoyé",
   "dmRoomInvite": "Invitation à un salon",
   "dmAvailabilityUnknown": "Disponibilité du salon non confirmée",

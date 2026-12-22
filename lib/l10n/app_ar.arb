@@ -819,6 +819,7 @@
   "dmDeleteForMe": "حذف لدي",
   "dmDeleteEveryone": "حذف لدى الجميع",
   "dmReport": "الإبلاغ عن الرسالة",
+  "dmReportReason": "السبب",
   "dmReportSent": "تم إرسال البلاغ",
   "dmRoomInvite": "دعوة إلى غرفة",
   "dmAvailabilityUnknown": "لم يتم تأكيد توفر الغرفة",

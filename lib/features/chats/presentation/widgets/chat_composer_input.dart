@@ -240,3 +240,184 @@ class ChatReplyBanner extends StatelessWidget {
     ),
   );
 }
+
+/// Message requests require an explicit decision before ordinary messaging
+/// becomes available. Both inbox implementations use the same contained dock.
+class ChatRequestDecision extends StatelessWidget {
+  const ChatRequestDecision({
+    required this.onAccept,
+    required this.onDecline,
+    super.key,
+  });
+
+  final VoidCallback? onAccept, onDecline;
+
+  @override
+  Widget build(BuildContext context) => Card.filled(
+    key: const ValueKey('dm-incoming-request-dock'),
+    margin: const EdgeInsets.all(Space.sm),
+    color: context.colors.surfaceContainer,
+    shape: SadaShapes.large,
+    child: Padding(
+      padding: const EdgeInsets.all(Space.md),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Space.sm,
+        children: [
+          Text(context.l.requestText, style: context.text.bodyMedium),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final stack =
+                  constraints.maxWidth < 260 ||
+                  SadaLayout.stacksForLargeText(context, at: 14);
+              final decline = OutlinedButton(
+                onPressed: onDecline,
+                child: Text(context.l.decline),
+              );
+              final accept = FilledButton(
+                onPressed: onAccept,
+                child: Text(context.l.accept),
+              );
+              return stack
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: Space.xs,
+                      children: [accept, decline],
+                    )
+                  : Row(
+                      spacing: Space.sm,
+                      children: [
+                        Expanded(child: decline),
+                        Expanded(child: accept),
+                      ],
+                    );
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Inline recovery is persistent, unlike a transient snackbar. It does not
+/// replace history or steal focus from the composer.
+class ChatRecoveryNotice extends StatelessWidget {
+  const ChatRecoveryNotice({
+    required this.message,
+    required this.actionLabel,
+    required this.onAction,
+    super.key,
+  });
+
+  final String message, actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Card.filled(
+      margin: const EdgeInsets.symmetric(
+        horizontal: Space.sm,
+        vertical: Space.xs,
+      ),
+      shape: SadaShapes.medium,
+      color: context.colors.errorContainer,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          Space.sm,
+          Space.xs,
+          Space.xs,
+          Space.xs,
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final text = Text(
+              message,
+              style: context.text.bodySmall?.copyWith(
+                color: context.colors.onErrorContainer,
+              ),
+            );
+            final action = TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.onErrorContainer,
+              ),
+              child: Text(actionLabel),
+            );
+            return constraints.maxWidth < 240 ||
+                    SadaLayout.stacksForLargeText(context, at: 14)
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [text, action],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: text),
+                      action,
+                    ],
+                  );
+          },
+        ),
+      ),
+    ),
+  );
+}
+
+/// Native scrollable edit/correction/report form. The controller belongs to
+/// the dialog route, so it remains valid throughout its dismissal transition.
+class ChatTextDialog extends StatefulWidget {
+  const ChatTextDialog({
+    required this.title,
+    required this.fieldLabel,
+    required this.actionLabel,
+    required this.initial,
+    required this.maxLength,
+    super.key,
+  });
+  final String title, fieldLabel, actionLabel, initial;
+  final int maxLength;
+
+  @override
+  State<ChatTextDialog> createState() => _ChatTextDialogState();
+}
+
+class _ChatTextDialogState extends State<ChatTextDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: Text(widget.title),
+    content: TextField(
+      controller: _controller,
+      maxLength: widget.maxLength,
+      minLines: 2,
+      maxLines: 4,
+      autofocus: true,
+      decoration: InputDecoration(labelText: widget.fieldLabel),
+      textCapitalization: TextCapitalization.sentences,
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.l.cancel),
+      ),
+      ValueListenableBuilder<TextEditingValue>(
+        valueListenable: _controller,
+        builder: (context, value, _) => FilledButton(
+          onPressed: value.text.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, value.text.trim()),
+          child: Text(widget.actionLabel),
+        ),
+      ),
+    ],
+  );
+}

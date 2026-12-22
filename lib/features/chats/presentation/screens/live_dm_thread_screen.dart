@@ -176,6 +176,7 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
         if (_draft.hasContent || _draft.needsRetry) return;
         final corrected = await _textDialog(
           context.l.dmCorrection,
+          fieldLabel: context.l.correctedSentence,
           initial: message.body ?? '',
           max: 300,
         );
@@ -194,6 +195,7 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
       case DmMessageAction.edit:
         final edited = await _textDialog(
           context.l.dmEdit,
+          fieldLabel: context.l.message,
           initial: message.body ?? '',
           max: 1000,
         );
@@ -209,7 +211,12 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
         );
         if (confirmed && mounted) await thread.remove(message, everyone);
       case DmMessageAction.report:
-        final reason = await _textDialog(context.l.dmReport, max: 64);
+        final reason = await _textDialog(
+          context.l.dmReport,
+          fieldLabel: context.l.dmReportReason,
+          actionLabel: context.l.send,
+          max: 64,
+        );
         if (reason != null &&
             mounted &&
             await thread.report(message, reason) &&
@@ -223,39 +230,19 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
   Future<String?> _textDialog(
     String title, {
     String initial = '',
+    required String fieldLabel,
+    String? actionLabel,
     required int max,
-  }) async {
-    final controller = TextEditingController(text: initial);
-    try {
-      return await showDialog<String>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: TextField(
-            controller: controller,
-            maxLength: max,
-            maxLines: 3,
-            autofocus: true,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.l.cancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                final text = controller.text.trim();
-                if (text.isNotEmpty) Navigator.pop(context, text);
-              },
-              child: Text(context.l.save),
-            ),
-          ],
-        ),
-      );
-    } finally {
-      controller.dispose();
-    }
-  }
+  }) => showDialog<String>(
+    context: context,
+    builder: (_) => ChatTextDialog(
+      title: title,
+      fieldLabel: fieldLabel,
+      actionLabel: actionLabel ?? context.l.save,
+      initial: initial,
+      maxLength: max,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -442,24 +429,15 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                 constraints: const BoxConstraints(maxWidth: 720),
                 child: Column(
                   children: [
-                    if (thread.loading) const LinearProgressIndicator(),
+                    if (thread.loading)
+                      LinearProgressIndicator(
+                        semanticsLabel: context.l.loading,
+                      ),
                     if (thread.error case final error?)
-                      Semantics(
-                        liveRegion: true,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.all(Space.sm),
-                                child: Text(requestMessage(context, error)),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () => unawaited(thread.sync()),
-                              child: Text(context.l.tryAgain),
-                            ),
-                          ],
-                        ),
+                      ChatRecoveryNotice(
+                        message: requestMessage(context, error),
+                        actionLabel: context.l.tryAgain,
+                        onAction: () => unawaited(thread.sync()),
                       ),
                     if (chat == null && !thread.loading && thread.error == null)
                       Expanded(
@@ -576,30 +554,13 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                         child: Text(context.l.dmTyping),
                       ),
                     if (chat?.pending == true && chat!.incomingRequest)
-                      Padding(
-                        padding: const EdgeInsets.all(Space.md),
-                        child: Column(
-                          children: [
-                            Text(context.l.requestText),
-                            Wrap(
-                              spacing: Space.sm,
-                              children: [
-                                OutlinedButton(
-                                  onPressed: thread.busy
-                                      ? null
-                                      : () => thread.decision(false),
-                                  child: Text(context.l.decline),
-                                ),
-                                FilledButton(
-                                  onPressed: thread.busy
-                                      ? null
-                                      : () => thread.decision(true),
-                                  child: Text(context.l.accept),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+                      ChatRequestDecision(
+                        onDecline: thread.busy
+                            ? null
+                            : () => thread.decision(false),
+                        onAccept: thread.busy
+                            ? null
+                            : () => thread.decision(true),
                       ),
                     if (chat?.canCompose == true)
                       Material(
@@ -624,16 +585,10 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                       : () => _store(DmDraft(text: draft.text)),
                                 ),
                               if (draft.needsRetry && !thread.busy)
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(context.l.dmRetryUnconfirmed),
-                                    ),
-                                    TextButton(
-                                      onPressed: _discard,
-                                      child: Text(context.l.remove),
-                                    ),
-                                  ],
+                                ChatRecoveryNotice(
+                                  message: context.l.dmRetryUnconfirmed,
+                                  actionLabel: context.l.remove,
+                                  onAction: _discard,
                                 ),
                               ChatComposerInput(
                                 attachment:

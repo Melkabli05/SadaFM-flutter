@@ -586,3 +586,13 @@ Use the official [Flutter implementation guide](https://m3.material.io/develop/f
 - Voice review: native progress indicator represents preview time only, not an invented waveform; capture/send remain separate. Signed-in recording still uses existing real native audio controller. Room shares and starter suggestions use native filled cards and buttons with existing theme tokens, no new palette or dependencies.
 
 Flutter Material 3 baseline is used where newer Expressive patterns are not implemented by the locked Flutter-team package. Apple text editing and Android/iOS navigation conventions remain platform-adaptive; this is not a claim of UIKit-native rendering or physical-device verification.
+
+#### Remaining chat interaction states
+
+- Incoming request: shared native `Card.filled` with outlined Decline and filled Accept; actions stack on compact or enlarged-text layouts. Accept/decline remain explicit and disabled while a server decision is pending. No new request or authorization rule.
+- Recovery: persistent inline error-container card with matching foreground roles, live-region status and one native text action. Keep history and draft visible; do not make a delivery failure disappear in a transient snackbar. Retry and discard retain their existing semantics.
+- Edit, correction and report use a native scrollable `AlertDialog`, labeled multiline `TextField`, real bounded input and disabled empty submission. The form owns its controller until route disposal. Report uses Send, not Save; correction still returns a draft.
+- Read-only original-message context uses semantic heading, native tonal card and dividers for window boundaries. It stays server-authorized and never advances the read cursor.
+- Voice-note recording uses the measured elapsed duration in the native determinate progress indicator; failure is announced once as actionable status, not a repeatedly announced countdown. No simulated playback state is introduced on authenticated routes.
+
+References: [Material 3 dialogs accessibility](https://m3.material.io/components/dialogs/accessibility), [cards accessibility](https://m3.material.io/components/cards/accessibility), [snackbar behavior](https://m3.material.io/components/snackbar/overview), [progress indicators](https://m3.material.io/components/progress-indicators/overview), [Apple feedback](https://developer.apple.com/design/human-interface-guidelines/feedback/), [Apple alerts](https://developer.apple.com/design/human-interface-guidelines/alerts), and [Flutter platform adaptations](https://docs.flutter.dev/ui/adaptive-responsive/platform-adaptations).

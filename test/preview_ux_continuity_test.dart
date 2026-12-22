@@ -148,6 +148,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(quote).shortestSide, greaterThanOrEqualTo(48));
     await tester.tap(quote);
+    // The surrounding bubble also supports a double-tap reaction. Let the
+    // platform's single-tap arbitration finish before asserting the dialog.
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.text('Original message'), findsOneWidget);
     expect(find.text(original.text), findsWidgets);
@@ -158,6 +161,9 @@ void main() {
     container.read(chatProvider.notifier).deleteMessage('chadia', original);
     await tester.pumpAndSettle();
     await tester.tap(quote);
+    // The surrounding bubble also supports a double-tap reaction. Let the
+    // platform's single-tap arbitration finish before asserting the dialog.
+    await tester.pump(const Duration(milliseconds: 350));
     await tester.pumpAndSettle();
     expect(find.text('Original message'), findsOneWidget);
     expect(find.text('Message removed'), findsWidgets);

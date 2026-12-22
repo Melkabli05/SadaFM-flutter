@@ -1041,6 +1041,7 @@
   "dmDeleteForMe": "Remove for me",
   "dmDeleteEveryone": "Remove for everyone",
   "dmReport": "Report message",
+  "dmReportReason": "Reason",
   "dmReportSent": "Report submitted",
   "dmRoomInvite": "Room invitation",
   "dmAvailabilityUnknown": "Room availability not confirmed",

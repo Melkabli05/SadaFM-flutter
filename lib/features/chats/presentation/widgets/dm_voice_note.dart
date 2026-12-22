@@ -98,9 +98,14 @@ class _VoiceMessageState extends ConsumerState<DmVoiceMessage> {
               ],
             ),
             if (_failed)
-              Text(
-                context.l.dmVoicePlaybackFailed,
-                style: context.text.bodySmall,
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  context.l.dmVoicePlaybackFailed,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.error,
+                  ),
+                ),
               ),
             if (!audio.available)
               Text(context.l.dmVoiceRoomActive, style: context.text.bodySmall),
@@ -198,7 +203,8 @@ class _CaptureState extends ConsumerState<DmVoiceCaptureSheet> {
                         1.0,
                       ),
                       color: context.colors.secondary,
-                      semanticsLabel: context.l.dmStopRecording,
+                      semanticsLabel: context.l.dmVoiceNote,
+                      semanticsValue: _duration(_clock.elapsedMilliseconds),
                     ),
                   ],
                   const SizedBox(height: Space.md),
@@ -244,11 +250,17 @@ class _CaptureState extends ConsumerState<DmVoiceCaptureSheet> {
                 if (audio.error case final error?)
                   Padding(
                     padding: const EdgeInsets.all(Space.sm),
-                    child: Text(
-                      error is PlatformException &&
-                              error.code == 'microphone_denied'
-                          ? context.l.dmMicrophoneDenied
-                          : context.l.dmVoicePlaybackFailed,
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        error is PlatformException &&
+                                error.code == 'microphone_denied'
+                            ? context.l.dmMicrophoneDenied
+                            : context.l.dmVoicePlaybackFailed,
+                        style: context.text.bodySmall?.copyWith(
+                          color: context.colors.error,
+                        ),
+                      ),
                     ),
                   ),
                 TextButton(

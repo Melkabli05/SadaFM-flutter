@@ -24,11 +24,19 @@ void main() {
     final c = ProviderContainer();
     addTearDown(c.dispose);
     final ctrl = c.read(chatProvider.notifier);
-    ctrl.send('adam', 'Hello');
-    expect(c.read(chatProvider).messages['adam']!.length, 1);
+    final before = List.of(c.read(chatProvider).messages['adam']!);
+    expect(before, isNotEmpty);
+    expect(ctrl.send('adam', 'Hello'), isFalse);
+    expect(c.read(chatProvider).messages['adam'], before);
+    expect(c.read(chatProvider).requests, contains('adam'));
     ctrl.accept('adam');
-    ctrl.send('adam', 'Hello');
-    expect(c.read(chatProvider).messages['adam']!.length, 2);
+    expect(c.read(chatProvider).requests, isNot(contains('adam')));
+    expect(ctrl.send('adam', 'Hello'), isTrue);
+    final after = c.read(chatProvider).messages['adam']!;
+    expect(after.length, before.length + 1);
+    expect(after.take(before.length), before);
+    expect(after.last.text, 'Hello');
+    expect(after.last.mine, isTrue);
   });
   test('opening a chat clears demo unread state', () {
     final c = ProviderContainer();
