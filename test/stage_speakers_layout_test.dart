@@ -13,6 +13,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_st
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_speakers.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_speaker_tile.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 Map<String, dynamic> _speaker(String id, String name) => {
@@ -97,6 +98,113 @@ class _SpeakingVoice extends LiveVoice {
 }
 
 void main() {
+  testWidgets(
+    'shared preview and live tiles keep large-text timers out of avatars',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 720);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final voice = _SpeakingVoice(
+        RoomApi(
+          ApiClient(
+            origin: Uri.https('rooms.test'),
+            client: MockClient(
+              (_) async => throw StateError('Unexpected call'),
+            ),
+            accessToken: () async => 'token',
+          ),
+        ),
+      )..timeLeft = 25;
+      addTearDown(voice.dispose);
+      final semantics = tester.ensureSemantics();
+      addTearDown(semantics.dispose);
+      const preview = DemoRoom(
+        'english',
+        'Practice',
+        'en',
+        'Adam',
+        4,
+        entry: DemoRoomEntry.moderator,
+        previewSpeaker: 'Jilali',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          theme: SadaTheme.highContrastDark,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  StageSpeakers(
+                    voice: voice,
+                    room: _room(hostMuted: ['speaker-2']),
+                    currentUserId: 'listener',
+                    allSpeakers: true,
+                  ),
+                  ParticipantStage(
+                    room: preview,
+                    session: const RoomSession(
+                      room: preview,
+                      microMicTurnSeconds: 25,
+                    ),
+                    allSpeakers: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final live = find.byKey(const ValueKey('room-speaker-status-speaker-2'));
+      final demo = find.byKey(const ValueKey('preview-stage-speaker-Jilali'));
+      expect(tester.widget<RoomStageSpeakerTile>(live).seconds, 25);
+      expect(tester.widget<RoomStageSpeakerTile>(demo).seconds, 25);
+      final localizations = AppLocalizations.of(tester.element(live))!;
+      for (final tile in [live, demo]) {
+        expect(
+          find.descendant(of: tile, matching: find.byType(RoomShortTurnBadge)),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: tile,
+            matching: find.text(localizations.microMicSecondsLeft(25)),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester.getSemantics(tile).label,
+          contains(localizations.microMicSecondsLeft(25)),
+        );
+      }
+      expect(
+        tester
+            .widget<RoomSpeakingRing>(
+              find.byKey(const ValueKey('room-speaking-ring-speaker-2')),
+            )
+            .speaking,
+        isFalse,
+      );
+      expect(
+        tester.getSemantics(live).label,
+        contains(localizations.roomBannerMutedByHost),
+      );
+      expect(
+        tester.getSemantics(demo).label,
+        contains(localizations.moderatorRole),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('compact stage follows active speaker and host mute wins', (
     tester,
   ) async {

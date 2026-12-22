@@ -9,9 +9,9 @@ import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_audience_rail.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_overflow.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_speaker_tile.dart';
 
 class ParticipantStage extends StatefulWidget {
   const ParticipantStage({
@@ -34,6 +34,12 @@ class ParticipantStage extends StatefulWidget {
 
 class _ParticipantStageState extends State<ParticipantStage> {
   bool showAll = false;
+
+  @override
+  void didUpdateWidget(covariant ParticipantStage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.room.id != widget.room.id) showAll = false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -163,19 +169,14 @@ class _ParticipantStageState extends State<ParticipantStage> {
         LayoutBuilder(
           builder: (context, bounds) {
             final largeText = SadaLayout.stacksForLargeText(context);
-            final columns = stageColumnCount(
+            final metrics = stageTileMetrics(
               bounds.maxWidth,
               speakers.length,
               largeText,
+              compact: widget.compact,
             );
             const spacing = Space.xs;
-            final width = (bounds.maxWidth - spacing * (columns - 1)) / columns;
-            final previewLimit = widget.compact ? columns : columns * 2;
-            final radius = stageAvatarRadius(
-              bounds.maxWidth,
-              width,
-              speakers.length,
-            );
+            final previewLimit = metrics.previewLimit;
             return Column(
               children: [
                 Wrap(
@@ -189,15 +190,16 @@ class _ParticipantStageState extends State<ParticipantStage> {
                           : previewLimit,
                     ))
                       SizedBox(
-                        width: width,
-                        child: _SpeakerTile(
+                        width: metrics.width,
+                        child: RoomStageSpeakerTile(
                           key: ValueKey('preview-stage-speaker-$name'),
                           name: name,
-                          radius: radius,
+                          radius: metrics.radius,
                           host: name == room.host,
                           speaking: name == active,
                           muted: name == room.viewer ? session.muted : null,
-                          microMicSeconds: name == room.viewer
+                          imageUrl: demoAvatarFor(name),
+                          seconds: name == room.viewer
                               ? session.microMicTurnSeconds
                               : null,
                           moderator:
@@ -308,77 +310,3 @@ Future<void> showPreviewRoomRoster(
     },
   ),
 );
-
-class _SpeakerTile extends StatelessWidget {
-  const _SpeakerTile({
-    required this.name,
-    required this.radius,
-    required this.host,
-    required this.moderator,
-    required this.muted,
-    required this.speaking,
-    this.microMicSeconds,
-    super.key,
-  });
-
-  final String name;
-  final double radius;
-  final bool host, moderator, speaking;
-  final bool? muted;
-  final int? microMicSeconds;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    label: [
-      name,
-      if (host) context.l.host else if (moderator) context.l.moderatorRole,
-      if (muted == true)
-        context.l.micOff
-      else if (speaking)
-        context.l.speaking
-      else if (muted == false)
-        context.l.micOn,
-      if (microMicSeconds case final seconds?)
-        context.l.microMicSecondsLeft(seconds),
-    ].join(', '),
-    child: ExcludeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.xs),
-        child: Column(
-          children: [
-            RoomSpeakerAvatar(
-              speaking: speaking,
-              muted: muted,
-              seconds: microMicSeconds,
-              avatar: PersonAvatar(
-                name,
-                radius: radius,
-                imageUrl: demoAvatarFor(name),
-              ),
-            ),
-            const SizedBox(height: Space.xs),
-            if (host)
-              RoomHostName(name)
-            else
-              Text(
-                name,
-                style: context.text.roomPersonName,
-                textAlign: TextAlign.center,
-                maxLines: SadaLayout.stacksForLargeText(context) ? 2 : 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            if (moderator && !host)
-              Text(
-                context.l.moderatorRole,
-                style: context.text.labelSmall?.copyWith(
-                  color: context.colors.primary,
-                ),
-                textAlign: TextAlign.center,
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-}

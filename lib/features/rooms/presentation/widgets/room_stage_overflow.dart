@@ -18,31 +18,42 @@ class RoomStageOverflow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton(
-    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+    style: TextButton.styleFrom(
+      minimumSize: const Size(48, 56),
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.sm,
+        vertical: Space.xs,
+      ),
+      visualDensity: VisualDensity.standard,
+    ),
     onPressed: onPressed,
     child: Row(
+      spacing: Space.sm,
       children: [
-        Icon(expanded ? Icons.expand_less : Icons.groups_outlined),
-        const SizedBox(width: Space.xs),
+        ExcludeSemantics(
+          child: Icon(expanded ? Icons.expand_less : Icons.groups_outlined),
+        ),
         Expanded(
-          child: Text(
-            expanded
-                ? context.l.roomShowFewerSpeakers
-                : '${context.l.roomSeeAllSpeakers} · +${MaterialLocalizations.of(context).formatDecimal(hiddenCount)}',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                expanded
+                    ? context.l.roomShowFewerSpeakers
+                    : '${context.l.roomSeeAllSpeakers} · +${MaterialLocalizations.of(context).formatDecimal(hiddenCount)}',
+              ),
+              if (activeName case final name? when !expanded)
+                Text(
+                  '$name · ${context.l.speaking}',
+                  key: const ValueKey('room-hidden-active-speaker'),
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: context.text.bodySmall,
+                ),
+            ],
           ),
         ),
-        if (activeName case final name? when !expanded) ...[
-          const SizedBox(width: Space.xs),
-          Flexible(
-            child: Text(
-              '$name · ${context.l.speaking}',
-              key: const ValueKey('room-hidden-active-speaker'),
-              overflow: TextOverflow.ellipsis,
-              maxLines: 1,
-              style: context.text.labelSmall,
-            ),
-          ),
-        ],
       ],
     ),
   );

@@ -40,6 +40,27 @@ void main() {
     },
   );
 
+  test('shared stage metrics keep one to twelve seats within a local pane', () {
+    for (final width in [96.0, 244.0, 304.0, 366.0, 632.0]) {
+      for (final count in [1, 2, 3, 4, 5, 6, 8, 10, 12]) {
+        for (final largeText in [false, true]) {
+          final grid = stageTileMetrics(width, count, largeText);
+          final compact = stageTileMetrics(
+            width,
+            count,
+            largeText,
+            compact: true,
+          );
+          expect(grid.width, lessThanOrEqualTo(width));
+          expect(grid.radius * 2, lessThanOrEqualTo(grid.width));
+          expect(grid.previewLimit, compact.previewLimit * 2);
+          expect(grid.width, compact.width);
+          expect(grid.radius, compact.radius);
+        }
+      }
+    }
+  });
+
   test(
     'prioritizes both readable comments and a speaker over an activity peek',
     () {

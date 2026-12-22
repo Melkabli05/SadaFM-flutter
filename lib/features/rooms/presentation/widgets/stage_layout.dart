@@ -3,7 +3,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 /// Stable seat geometry shared by the live and preview stages.
 /// Width is the available pane width, not the device width.
 int stageColumnCount(double width, int count, bool largeText) {
-  if (count <= 1) return 1;
+  if (count <= 1 || width < 120) return 1;
   if (largeText) return width < 260 ? 1 : 2;
   if (count == 2) return 2;
   if (width < 260) return 2;
@@ -23,6 +23,33 @@ double stageAvatarRadius(double paneWidth, double tileWidth, int count) {
   return count == 1
       ? (phone ? 28.0 : 38.0)
       : (tileWidth * .33).clamp(20.0, phone ? 28.0 : 30.0);
+}
+
+typedef StageTileMetrics = ({double width, double radius, int previewLimit});
+
+/// Keep the geometry calculation identical for the demo, live grid and
+/// full roster. A compact preview has one row; the normal preview has two.
+StageTileMetrics stageTileMetrics(
+  double paneWidth,
+  int count,
+  bool largeText, {
+  bool compact = false,
+}) {
+  final columns = stageColumnCount(paneWidth, count, largeText);
+  final width = ((paneWidth - Space.xs * (columns - 1)) / columns).clamp(
+    0.0,
+    double.infinity,
+  );
+  final radius = stageAvatarRadius(
+    paneWidth,
+    width,
+    count,
+  ).clamp(0.0, ((width - Space.md) / 2).clamp(0.0, double.infinity));
+  return (
+    width: width,
+    radius: radius,
+    previewLimit: columns * (compact ? 1 : 2),
+  );
 }
 
 /// Conservative two-row budget including capacity heading, overflow and audience rail.

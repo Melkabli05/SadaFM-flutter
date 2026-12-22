@@ -471,7 +471,13 @@ paginated listener roster whenever listeners are present; compact presence
 retains occupied/capacity and listener counts. On short viewports feature an
 actual active speaker, with a stable fallback and access to the stage roster. Show occupied/capacity counts, compact host/moderator
 identity cues and a distinct microphone-state icon; confirmed host mute takes
-precedence over audio activity. Coral timer badges reflect the existing
+precedence over audio activity. Live and offline tiles share the same local
+geometry, compact name line and role/status rendering. A hidden speaker's
+name appears below the See all speakers label rather than squeezing the action
+horizontally. At large system text sizes move the short-turn timer below the
+avatar into the seat's normal content flow; do not clip the scaled badge or
+suppress the accessible deadline. Preview tiles are read-only, while live
+tiles expose one named participant action. Coral timer badges reflect the existing
 server-clock-adjusted Micro-Mic seat deadline; countdowns are readable on
 focus without announcing every tick. The local turn uses a calm timer surface
 until the final five seconds; Coral and a visible +30s action then make the

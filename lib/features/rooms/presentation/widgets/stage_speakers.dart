@@ -9,6 +9,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_host_name
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_overflow.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_speaker_tile.dart';
 
 class StageSpeakers extends StatefulWidget {
   const StageSpeakers({
@@ -114,19 +115,13 @@ class _StageSpeakersState extends State<StageSpeakers> {
       }
 
       final largeText = SadaLayout.stacksForLargeText(context);
-      final columns = stageColumnCount(
+      final metrics = stageTileMetrics(
         constraints.maxWidth,
         speakers.length,
         largeText,
       );
       const spacing = Space.xs;
-      final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
-      final avatarRadius = stageAvatarRadius(
-        constraints.maxWidth,
-        width,
-        speakers.length,
-      );
-      final previewLimit = columns * 2;
+      final previewLimit = metrics.previewLimit;
 
       Widget tiles(Iterable<RoomSpeaker> visible) => Wrap(
         alignment: WrapAlignment.center,
@@ -135,7 +130,7 @@ class _StageSpeakersState extends State<StageSpeakers> {
         children: [
           for (final speaker in visible)
             SizedBox(
-              width: width,
+              width: metrics.width,
               child: _StageParticipant(
                 key: ValueKey('room-speaker-${speaker.id}'),
                 voice: widget.voice,
@@ -143,7 +138,7 @@ class _StageSpeakersState extends State<StageSpeakers> {
                 speaker: speaker,
                 currentUserId: widget.currentUserId,
                 imageOrigin: widget.imageOrigin,
-                avatarRadius: avatarRadius,
+                avatarRadius: metrics.radius,
               ),
             ),
         ],
@@ -517,117 +512,38 @@ class _StageParticipant extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: voice.participantListenable(speaker.id) ?? voice,
     builder: (context, _) {
-      final hostMuted = room.hostMuted(speaker.id);
-      final microphoneMuted = hostMuted
-          ? true
-          : voice.participantIsMuted(speaker.id);
-      final speaking =
-          !voice.reconnecting &&
-          microphoneMuted != true &&
-          voice.participantIsSpeaking(speaker.id) == true;
-      final seconds = voice.microMicSecondsRemaining(speaker.id);
-      final shortTurn = seconds == null
-          ? null
-          : context.l.microMicSecondsLeft(seconds);
-      final role = _roleLabel(context);
-      final status = hostMuted
-          ? context.l.roomBannerMutedByHost
-          : speaking
-          ? context.l.speaking
-          : microphoneMuted == null
-          ? null
-          : microphoneMuted
-          ? context.l.micOff
-          : context.l.micOn;
-      final name = speaker.name ?? context.l.participant;
       final hasTurn = speaker.id == room.activityTurnUserId;
-      final turn = hasTurn
-          ? (speaker.id == currentUserId
-                ? context.l.activityYourTurn
-                : context.l.activityTurn)
-          : null;
-
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            key: ValueKey('room-speaker-status-${speaker.id}'),
-            button: true,
-            label: [name, ?role, ?status, ?turn, ?shortTurn].join(', '),
-            child: InkWell(
-              key: ValueKey('room-speaker-profile-${speaker.id}'),
-              borderRadius: BorderRadius.circular(avatarRadius + Space.sm),
-              onTap: () => showRoomParticipantQuickSheet(
-                context,
-                voice: voice,
-                room: room,
-                participant: speaker,
-                currentUserId: currentUserId,
-                imageOrigin: imageOrigin,
-              ),
-              child: ExcludeSemantics(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: Space.xs,
-                    vertical: Space.xs,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      RoomSpeakerAvatar(
-                        ringKey: ValueKey('room-speaking-ring-${speaker.id}'),
-                        speaking: speaking,
-                        muted: microphoneMuted,
-                        seconds: seconds,
-                        turnMark: hasTurn ? const _StageTurnMark() : null,
-                        avatar: PersonAvatar(
-                          name,
-                          radius: avatarRadius,
-                          imageUrl: speaker.avatarUrl,
-                          imageOrigin: imageOrigin,
-                        ),
-                      ),
-                      const SizedBox(height: Space.xs),
-                      if (speaker.id == room.hostId)
-                        RoomHostName(name)
-                      else
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: Space.xxs,
-                          children: [
-                            if (role != null)
-                              Icon(
-                                Icons.verified_user_outlined,
-                                size: 14,
-                                color: context.colors.primary,
-                              ),
-                            Flexible(
-                              child: Text(
-                                name,
-                                textAlign: TextAlign.center,
-                                maxLines: SadaLayout.stacksForLargeText(context)
-                                    ? 2
-                                    : 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.text.roomPersonName,
-                              ),
-                            ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+      return RoomStageSpeakerTile(
+        key: ValueKey('room-speaker-status-${speaker.id}'),
+        profileKey: ValueKey('room-speaker-profile-${speaker.id}'),
+        ringKey: ValueKey('room-speaking-ring-${speaker.id}'),
+        name: speaker.name ?? context.l.participant,
+        radius: avatarRadius,
+        host: speaker.id == room.hostId,
+        moderator: room.moderators.contains(speaker.id),
+        speaking:
+            !voice.reconnecting &&
+            voice.participantIsSpeaking(speaker.id) == true,
+        muted: voice.participantIsMuted(speaker.id),
+        hostMuted: room.hostMuted(speaker.id),
+        seconds: voice.microMicSecondsRemaining(speaker.id),
+        imageUrl: speaker.avatarUrl,
+        imageOrigin: imageOrigin,
+        turnLabel: hasTurn
+            ? (speaker.id == currentUserId
+                  ? context.l.activityYourTurn
+                  : context.l.activityTurn)
+            : null,
+        turnMark: hasTurn ? const _StageTurnMark() : null,
+        onTap: () => showRoomParticipantQuickSheet(
+          context,
+          voice: voice,
+          room: room,
+          participant: speaker,
+          currentUserId: currentUserId,
+          imageOrigin: imageOrigin,
+        ),
       );
     },
   );
-
-  String? _roleLabel(BuildContext context) {
-    if (speaker.id == room.hostId) return context.l.host;
-    if (room.moderators.contains(speaker.id)) return context.l.moderatorRole;
-    return null;
-  }
 }
