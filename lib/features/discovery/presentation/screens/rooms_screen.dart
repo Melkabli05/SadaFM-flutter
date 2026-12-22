@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/rooms_nav_tuck_provider.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/providers/preview_discovery_language.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/profile_provider.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/create_room_sheet.dart';
@@ -34,7 +35,6 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
   static const _tuckTravel = 56.0;
   static const _revealTravel = 20.0;
 
-  String? filter;
   int promptRotation = 0;
   double _travel = 0;
   int _direction = 0;
@@ -87,36 +87,35 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
     ref.read(roomsNavTuckProvider.notifier).reveal();
     await showDiscoveryLanguagePicker(
       context,
-      selectedLanguage: filter,
+      selectedLanguage: ref.read(previewDiscoveryLanguageProvider),
       preferredLanguages: preferredLanguages,
-      onSelected: (value) => setState(() => filter = value),
+      onSelected: ref.read(previewDiscoveryLanguageProvider.notifier).select,
     );
     _suspended = false;
   }
 
   @override
   Widget build(BuildContext context) {
+    final filter = ref.watch(previewDiscoveryLanguageProvider);
+    final selectLanguage = ref
+        .read(previewDiscoveryLanguageProvider.notifier)
+        .select;
     final local = ref.watch(roomSessionProvider).room;
     final learning = ref.watch(profileProvider).learning;
     final roomsById = {for (final room in demoRooms) room.id: room};
     if (local != null) roomsById[local.id] = local;
-    final rooms = roomsById.values
-        .where((r) => filter == null || r.language == filter)
-        .toList();
-    if (filter == null) {
-      final original = List.of(rooms);
-      rooms.sort((a, b) {
-        int rank(DemoRoom room) => room.id == local?.id
-            ? 0
-            : learning.containsKey(room.language)
-            ? 1
-            : 2;
-        final order = rank(a).compareTo(rank(b));
-        return order == 0
-            ? original.indexOf(a).compareTo(original.indexOf(b))
-            : order;
-      });
-    }
+    final rooms = <DemoRoom>[
+      if (filter != null)
+        ...roomsById.values.where((room) => room.language == filter)
+      else ...[
+        ?local,
+        for (final room in roomsById.values)
+          if (room.id != local?.id && learning.containsKey(room.language)) room,
+        for (final room in roomsById.values)
+          if (room.id != local?.id && !learning.containsKey(room.language))
+            room,
+      ],
+    ];
     final prompt = DailyConversationPrompt.forLanguage(
       filter ?? learning.keys.firstOrNull ?? 'en',
       rotation: promptRotation,
@@ -164,12 +163,21 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
                 DiscoveryLanguageFilters(
                   languages: {'en', 'fr', 'ar', ?local?.language}.toList(),
                   selectedLanguage: filter,
-                  onSelected: (value) => setState(() => filter = value),
+                  onSelected: selectLanguage,
                   onMore: () => _openFilterSheet(learning.keys),
                 ),
                 const SizedBox(height: Space.md),
                 if (rooms.isEmpty)
-                  EmptyContent(icon: Icons.search_off, text: context.l.noRooms),
+                  EmptyContent(
+                    icon: Icons.search_off,
+                    text: context.l.noRooms,
+                    action: filter == null
+                        ? null
+                        : TextButton(
+                            onPressed: () => selectLanguage(null),
+                            child: Text(context.l.allLanguages),
+                          ),
+                  ),
                 for (final room in rooms)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -224,7 +232,8 @@ Future<void> createDemoRoom(
     context,
     allowRoomSwitch: true,
     initialTitle: prompt?.topic,
-    initialLanguage: prompt?.practiceLanguage,
+    initialLanguage:
+        prompt?.practiceLanguage ?? ref.read(previewDiscoveryLanguageProvider),
     preview: (
       profile: MemberProfile(
         'preview-self',

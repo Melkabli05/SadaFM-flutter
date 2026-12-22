@@ -290,7 +290,16 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
     if (_creating || voice.busy) return;
     setState(() => _creating = true);
     try {
-      final id = await showCreateRoomSheet(context, allowRoomSwitch: true);
+      final id = await showCreateRoomSheet(
+        context,
+        allowRoomSwitch: true,
+        initialLanguage: ref
+            .read(accountPreferencesProvider)
+            .asData
+            ?.value
+            .roomLanguages
+            ?.firstOrNull,
+      );
       if (id != null && context.mounted) {
         // Restore the original branch underneath the immersive room route.
         unawaited(context.push<void>('/room/${Uri.encodeComponent(id)}'));

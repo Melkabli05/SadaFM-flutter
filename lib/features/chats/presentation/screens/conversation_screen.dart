@@ -97,14 +97,14 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
 
   void setReply(ChatMessage? message) {
     setState(() {
-      editing = null;
-      correcting = null;
+      _restoreComposeDraft();
       replying = message;
     });
     saveDraft();
   }
 
   void startEdit(ChatMessage message) {
+    saveDraft();
     setState(() {
       replying = null;
       correcting = null;
@@ -115,6 +115,7 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   }
 
   void startCorrect(ChatMessage message) {
+    saveDraft();
     setState(() {
       replying = null;
       editing = null;
@@ -124,12 +125,23 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
     });
   }
 
+  // The text controller is also used for edit/correction mode. Restore the
+  // ordinary compose draft while that mode still suppresses draft writes.
+  void _restoreComposeDraft() {
+    if (editing == null && correcting == null) return;
+    final saved = ref.read(chatDraftProvider)[widget.id];
+    final text = saved?.text ?? '';
+    draft.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    replying = saved?.reply;
+    editing = null;
+    correcting = null;
+  }
+
   void cancelMode() {
-    setState(() {
-      editing = null;
-      correcting = null;
-      draft.clear();
-    });
+    setState(_restoreComposeDraft);
     saveDraft();
   }
 

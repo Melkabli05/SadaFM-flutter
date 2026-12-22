@@ -471,7 +471,7 @@ class _DiscoveryState extends ConsumerState<LiveDiscoveryScreen>
       final id = await showCreateRoomSheet(
         context,
         initialTitle: title,
-        initialLanguage: language,
+        initialLanguage: language ?? _selectedLanguage.value,
         allowRoomSwitch: allowRoomSwitch,
       );
       if (id != null && mounted) {
