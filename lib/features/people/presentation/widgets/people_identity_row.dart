@@ -59,7 +59,12 @@ class PeopleIdentityRow extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       spacing: Space.xs,
                       children: [
-                        Text(name, style: context.text.titleMedium),
+                        Text(
+                          name,
+                          style: context.text.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         if (username != null || country != null)
                           Wrap(
                             spacing: Space.sm,

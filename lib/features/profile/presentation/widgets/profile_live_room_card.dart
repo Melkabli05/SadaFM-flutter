@@ -26,7 +26,7 @@ class ProfileLiveRoomCard extends StatelessWidget {
       color: tone.container,
       shape: SadaShapes.surface,
       child: Padding(
-        padding: const EdgeInsets.all(Space.lg),
+        padding: const EdgeInsets.all(Space.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
@@ -41,7 +41,7 @@ class ProfileLiveRoomCard extends StatelessWidget {
             const SizedBox(height: Space.xs),
             Text(
               title,
-              style: context.text.titleMedium?.copyWith(
+              style: context.text.sectionTitle?.copyWith(
                 color: tone.onContainer,
               ),
             ),

@@ -110,7 +110,8 @@ class ProfileLanguageTile extends StatelessWidget {
               ),
               Text(
                 languageLabel(context, code),
-                style: context.text.titleMedium?.copyWith(
+                style: context.text.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
                   color: tone.onContainer,
                 ),
               ),

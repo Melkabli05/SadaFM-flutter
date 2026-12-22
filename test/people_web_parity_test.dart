@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/screens/people_screen.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_item.dart';
@@ -90,13 +91,13 @@ void main() {
     await show(followed: true);
     expect(follow, findsNothing);
     expect(find.text('Message'), findsOneWidget);
-    await tester.tap(find.byType(PopupMenuButton<String>));
+    expect(find.byTooltip('Live alerts'), findsNothing);
+    await tester.tap(find.byTooltip('More actions'));
     await tester.pumpAndSettle();
-    final menu = find.byType(PopupMenuItem<String>);
-    expect(menu, findsNWidgets(2));
-    await tester.binding.handlePopRoute();
+    final menu = find.byType(MenuItemButton);
+    expect(menu, findsNWidgets(3));
+    await tester.tap(find.widgetWithText(MenuItemButton, 'Live alerts'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Live alerts'));
     expect(changesAlerts, 1);
 
     await show(followed: true, enlarged: true);
@@ -171,7 +172,7 @@ void main() {
         find.text(labels.peopleLearningLabel(languageLabel(context, 'ar'))),
         findsOneWidget,
       );
-      expect(find.byType(PopupMenuButton<String>), findsNothing);
+      expect(find.byType(SadaContextMenu), findsNothing);
       expect(find.text(labels.partnerMatchDetails), findsNothing);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));

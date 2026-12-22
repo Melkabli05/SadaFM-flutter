@@ -27,7 +27,12 @@ class AlertsInbox<T> extends StatelessWidget {
       builder: (context, bounds) {
         final inset = SadaLayout.pageInset(bounds.maxWidth);
         final large = SadaLayout.stacksForLargeText(context, at: 14);
-        final pinned = !large && bounds.maxHeight >= 320;
+        // A filter row may wrap on compact phones or in French/Arabic.
+        // In a short viewport, leave the entire inbox scrollable.
+        final pinHeight = bounds.maxWidth < SadaBreakpoints.extraCompact
+            ? 480.0
+            : 360.0;
+        final pinned = !large && bounds.maxHeight >= pinHeight;
         final filters = Material(
           color: context.colors.surfaceContainer,
           shape: large ? SadaShapes.surface : SadaShapes.pill,

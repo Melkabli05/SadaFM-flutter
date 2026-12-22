@@ -143,7 +143,7 @@ class _SettingsDestination extends StatelessWidget {
         key: ValueKey('settings-category-${category.name}'),
         contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
         horizontalTitleGap: Space.sm,
-        minTileHeight: featured ? 80 : 64,
+        minTileHeight: featured ? 72 : 60,
         leading: tight
             ? null
             : ExcludeSemantics(
@@ -163,12 +163,13 @@ class _SettingsDestination extends StatelessWidget {
               ),
         title: Text(
           category.title(context),
-          style: (featured ? context.text.titleLarge : context.text.titleMedium)
-              ?.copyWith(color: ink),
+          style:
+              (featured ? context.text.sectionTitle : context.text.titleSmall)
+                  ?.copyWith(color: ink),
         ),
         subtitle: Text(
           subtitle,
-          style: context.text.bodyMedium?.copyWith(
+          style: context.text.bodySmall?.copyWith(
             color: strong ? ink : colors.onSurfaceVariant,
           ),
         ),

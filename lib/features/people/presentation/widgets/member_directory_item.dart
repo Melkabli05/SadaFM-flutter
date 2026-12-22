@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_open_button.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/people_identity_row.dart';
@@ -95,14 +96,7 @@ class MemberDirectoryItem extends StatelessWidget {
                   message: context.l.peopleMessagePerson(member.name),
                   child: DmOpenButton(peerId: member.id),
                 ),
-              if (showLiveNotifications)
-                IconButton(
-                  tooltip: context.l.liveNotifications,
-                  onPressed: isBusy ? null : onOpenLiveNotifications,
-                  icon: const Icon(Icons.notifications_active_outlined),
-                ),
-              if (showConnectionActions || showLiveNotifications)
-                _menu(context),
+              _menu(context),
             ],
           );
     final matchReason = member.matchExplanation?.reasons
@@ -184,17 +178,27 @@ class MemberDirectoryItem extends StatelessWidget {
     );
   }
 
-  Widget _menu(BuildContext context) => PopupMenuButton<String>(
-    tooltip: context.l.moreActions,
+  Widget _menu(BuildContext context) => SadaContextMenu(
     enabled: !isBusy,
-    onSelected: (value) {
-      if (value == 'block') onBlock();
-      if (value == 'unfollow') onToggleFollow();
-    },
-    itemBuilder: (context) => [
+    items: [
+      if (showLiveNotifications)
+        SadaMenuAction(
+          icon: Icons.notifications_active_outlined,
+          label: context.l.liveNotifications,
+          onPressed: onOpenLiveNotifications,
+        ),
       if (member.following)
-        PopupMenuItem(value: 'unfollow', child: Text(context.l.unfollow)),
-      PopupMenuItem(value: 'block', child: Text(context.l.block)),
+        SadaMenuAction(
+          icon: Icons.person_remove_outlined,
+          label: context.l.unfollow,
+          onPressed: onToggleFollow,
+        ),
+      SadaMenuAction(
+        icon: Icons.block,
+        label: context.l.block,
+        onPressed: onBlock,
+        destructive: true,
+      ),
     ],
   );
 }

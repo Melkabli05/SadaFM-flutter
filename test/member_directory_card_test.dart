@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_item.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
@@ -66,7 +67,7 @@ void main() {
       expect(find.text('55% fit'), findsNothing);
 
       expect(find.text('Match details'), findsNothing);
-      expect(find.byType(PopupMenuButton<String>), findsNothing);
+      expect(find.byType(SadaContextMenu), findsNothing);
       await tester.tap(find.text('Alex'));
       expect(opens, 1);
     },
