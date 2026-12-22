@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/features/engagements/data/quiz_rotation.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
@@ -40,9 +41,9 @@ enum RoomActivity {
 }
 
 List<RoomActivity> availableRoomActivities(JoinedRoom room) => [
-  if (room.isHost && room.activity == null)
+  if (room.canStartGame)
     ...RoomActivity.values.where((value) => value != RoomActivity.poll),
-  if (room.isHost && room.poll?['status'] != 'OPEN') RoomActivity.poll,
+  if (room.canOpenPoll) RoomActivity.poll,
 ];
 
 Future<void> showRoomActivityPicker(
@@ -54,6 +55,7 @@ Future<void> showRoomActivityPicker(
   if (current == null ||
       voice.roomId != room.room.id ||
       current.room.id != room.room.id ||
+      !voice.connected ||
       !voice.fresh ||
       voice.busy) {
     return;
@@ -111,6 +113,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
   @override
   void initState() {
     super.initState();
+    _roomId = widget.voice.roomId;
     if (widget.modes.contains(RoomActivity.quiz)) unawaited(_loadRotation());
   }
 
@@ -179,7 +182,16 @@ class _EditState extends ConsumerState<ActivityEditor> {
 
   ReadyQuizPack? get _activePack =>
       mode == RoomActivity.quiz && !_customQuiz ? _selectedPack : null;
-  GamePackSelection? _gameSelection;
+  final _gameSelections = <RoomActivity, GamePackSelection>{};
+  GamePackSelection? get _gameSelection => _gameSelections[mode];
+  set _gameSelection(GamePackSelection? selection) {
+    if (selection == null) {
+      _gameSelections.remove(mode);
+    } else {
+      _gameSelections[mode] = selection;
+    }
+  }
+
   int _draftRevision = 0;
 
   bool get _hasGamePacks =>
@@ -224,8 +236,9 @@ class _EditState extends ConsumerState<ActivityEditor> {
                   clue.answer.text.trim().isNotEmpty,
             ));
     if (hasDraft) {
-      final replace = await confirmAction(
+      final replace = await confirmRoomSessionAction(
         context,
+        widget.voice,
         selected.pack.title,
         description: context.l.replaceActivityDraft,
         action: context.l.useActivityPack,
@@ -288,18 +301,46 @@ class _EditState extends ConsumerState<ActivityEditor> {
     };
   }
 
-  final fields = List.generate(4, (_) => TextEditingController());
+  final _fields = <RoomActivity, List<TextEditingController>>{};
+  List<TextEditingController> get fields => _fields.putIfAbsent(
+    mode,
+    () => List.generate(4, (_) => TextEditingController()),
+  );
   final queuedWordClues = <_WordClueDraft>[];
   static const _quizQuestionLimit = 20;
   final _quizQuestions = [_QuizQuestionDraft()];
   final form = GlobalKey<FormState>();
-  int? answer;
+  final _answers = <RoomActivity, int?>{};
+  int? get answer => _answers[mode];
+  set answer(int? value) => _answers[mode] = value;
+  late final String? _roomId;
+
+  bool get _eligible {
+    final voice = widget.voice;
+    final room = voice.joined;
+    return _roomId != null &&
+        voice.roomId == _roomId &&
+        room?.room.id == _roomId &&
+        room != null &&
+        (mode == RoomActivity.poll ? room.canOpenPoll : room.canStartGame);
+  }
+
+  bool get _canStart =>
+      _eligible &&
+      widget.voice.connected &&
+      widget.voice.fresh &&
+      !widget.voice.busy &&
+      !busy &&
+      !(_activePack != null && _rotationLoading);
+
   Object? error;
   bool busy = false, wordChainEnabled = false;
   @override
   void dispose() {
-    for (final f in fields) {
-      f.dispose();
+    for (final group in _fields.values) {
+      for (final field in group) {
+        field.dispose();
+      }
     }
     for (final clue in queuedWordClues) {
       clue.dispose();
@@ -311,7 +352,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
   }
 
   Future<void> start() async {
-    if (busy || (_activePack != null && _rotationLoading)) return;
+    if (!_canStart) return;
     final invalid = form.currentState!.validateGranularly();
     if (invalid.isNotEmpty) {
       // The fixed action can be pressed while an invalid field is off screen.
@@ -400,17 +441,25 @@ class _EditState extends ConsumerState<ActivityEditor> {
         : null;
   }
 
-  void _selectMode(RoomActivity next, {String? prompt}) {
-    setState(() {
-      if (next != mode) {
-        mode = next;
-        _gameSelection = null;
-        answer = null;
-        error = null;
-        for (final field in fields) {
-          field.clear();
-        }
+  Future<void> _selectMode(RoomActivity next, {String? prompt}) async {
+    if (busy) return;
+    if (prompt != null) {
+      final previous = _fields[next]?.first.text.trim();
+      if (previous != null && previous.isNotEmpty && previous != prompt) {
+        final replace = await confirmRoomSessionAction(
+          context,
+          widget.voice,
+          context.l.activityUseRoomTopic,
+          description: context.l.replaceActivityDraft,
+          action: context.l.activityUseRoomTopic,
+        );
+        if (!replace || !mounted || busy) return;
       }
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      mode = next;
+      error = null;
       if (prompt != null) {
         _gameSelection = null;
         fields.first.text = prompt;
@@ -470,6 +519,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
                 label: Text(option.label(c)),
                 selected: mode == option,
                 materialTapTargetSize: MaterialTapTargetSize.padded,
+                visualDensity: VisualDensity.standard,
                 onSelected: busy
                     ? null
                     : (selected) {
@@ -511,6 +561,8 @@ class _EditState extends ConsumerState<ActivityEditor> {
           children: [
             ChoiceChip(
               label: Text(c.l.readyQuizPacks),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              visualDensity: VisualDensity.standard,
               selected: !_customQuiz,
               onSelected: busy
                   ? null
@@ -518,6 +570,8 @@ class _EditState extends ConsumerState<ActivityEditor> {
             ),
             ChoiceChip(
               label: Text(c.l.writeQuiz),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              visualDensity: VisualDensity.standard,
               selected: _customQuiz,
               onSelected: busy
                   ? null
@@ -571,6 +625,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
       ],
       for (var i = 0; mode != RoomActivity.quiz && i < labels.length; i++)
         TextFormField(
+          key: ValueKey((mode, i)),
           style: c.text.bodyMedium,
           controller: fields[i],
           enabled: !busy,
@@ -629,17 +684,44 @@ class _EditState extends ConsumerState<ActivityEditor> {
           onChanged: (value) => answer = value,
         ),
     ];
-    final submit = FilledButton(
-      onPressed: busy || (_activePack != null && _rotationLoading)
-          ? null
-          : start,
-      child: Text(c.l.startActivity),
-    );
-    final footer = Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: Space.xs,
-      children: [if (error != null) Text(requestMessage(c, error!)), submit],
+    final footer = ListenableBuilder(
+      listenable: widget.voice,
+      builder: (context, _) {
+        final voice = widget.voice;
+        final status = busy
+            ? null
+            : !_eligible
+            ? c.l.activityStartUnavailable
+            : !voice.connected || !voice.fresh
+            ? c.l.reconnecting
+            : null;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Space.xs,
+          children: [
+            if (status != null)
+              Semantics(
+                liveRegion: true,
+                child: Text(status, style: c.text.bodySmall),
+              ),
+            if (error != null) Text(requestMessage(c, error!)),
+            FilledButton(
+              onPressed: _canStart ? start : null,
+              child: busy
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: Space.sm,
+                      children: [
+                        const SadaLoadingIndicator(strokeWidth: 2),
+                        Flexible(child: Text(c.l.startActivity)),
+                      ],
+                    )
+                  : Text(c.l.startActivity),
+            ),
+          ],
+        );
+      },
     );
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),

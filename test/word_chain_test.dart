@@ -16,6 +16,8 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
 import 'package:sadafm_mobile/features/engagements/models/ready_quiz_pack.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
+import 'package:sadafm_mobile/features/engagements/data/engagement_api.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
@@ -107,6 +109,12 @@ class _ConnectedVoice extends LiveVoice {
 
   @override
   bool get connected => true;
+
+  void signalSnapshot(Map<String, dynamic> snapshot, {bool isFresh = true}) {
+    joined = JoinedRoom.fromJson(snapshot);
+    fresh = isFresh;
+    notifyListeners();
+  }
 }
 
 Widget _app(Widget child, {Locale locale = const Locale('en')}) =>
@@ -134,6 +142,90 @@ class _ReadyGameTestBundle extends CachingAssetBundle {
 }
 
 void main() {
+  testWidgets('activity editor retains mode drafts and gates stale starts', (
+    tester,
+  ) async {
+    final requests = <http.Request>[];
+    final transport = MockClient((request) async {
+      requests.add(request);
+      return http.Response(jsonEncode(_snapshot()), 200);
+    });
+    addTearDown(transport.close);
+    final api = _api(transport);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room-1'
+      ..signalSnapshot(_snapshot());
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(
+      _app(
+        ActivityEditor(voice, [
+          RoomActivity.hotSeat,
+          RoomActivity.word,
+          RoomActivity.poll,
+        ], roomTopic: 'Daily life'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> select(String label) async {
+      final chip = find.widgetWithText(ChoiceChip, label);
+      await tester.ensureVisible(chip);
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+    }
+
+    Finder field(RoomActivity mode, int index) =>
+        find.byKey(ValueKey((mode, index)));
+    String text(RoomActivity mode, int index) =>
+        tester.widget<TextFormField>(field(mode, index)).controller!.text;
+    Future<void> enter(RoomActivity mode, int index, String value) async {
+      await tester.ensureVisible(field(mode, index));
+      await tester.enterText(field(mode, index), value);
+    }
+
+    await enter(RoomActivity.hotSeat, 0, 'My own opening question');
+    await select('Word clue');
+    await enter(RoomActivity.word, 0, 'A yellow fruit');
+    await enter(RoomActivity.word, 1, 'banana');
+    await select('Poll');
+    await enter(RoomActivity.poll, 0, 'Where should we go?');
+    await select('Hot seat');
+    expect(text(RoomActivity.hotSeat, 0), 'My own opening question');
+    await select('Word clue');
+    expect(text(RoomActivity.word, 0), 'A yellow fruit');
+    expect(text(RoomActivity.word, 1), 'banana');
+
+    final start = find.widgetWithText(FilledButton, 'Start an activity');
+    expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+    voice.signalSnapshot(_snapshot(), isFresh: false);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(start).onPressed, isNull);
+    expect(find.text('Reconnecting…'), findsOneWidget);
+    expect(text(RoomActivity.word, 1), 'banana');
+
+    voice.signalSnapshot(_snapshot(activity: _activity()));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(start).onPressed, isNull);
+    expect(
+      find.text('This activity cannot be started right now.'),
+      findsOneWidget,
+    );
+    final actions = LiveActivityActions(voice, EngagementApi(api));
+    expect(await actions.start({'type': 'WORD_CHALLENGE'}), isFalse);
+
+    await select('Poll');
+    expect(text(RoomActivity.poll, 0), 'Where should we go?');
+    expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
+    final occupied = _snapshot(activity: _activity());
+    occupied['snapshot']['engagement']['poll'] = {'status': 'OPEN'};
+    voice.signalSnapshot(occupied);
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilledButton>(start).onPressed, isNull);
+    expect(await actions.openPoll('Vote?', 'Yes', 'No'), isFalse);
+    expect(requests, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
   test(
     'ready-made quiz packs match the practice language without fallback',
     () {

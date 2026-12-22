@@ -156,6 +156,10 @@ class JoinedRoom {
   final ListedRoom room;
   final String role, hostId;
   bool get isHost => role == 'HOST';
+  // UI eligibility follows the latest authoritative room snapshot.
+  bool get canStartGame => isHost && activity == null;
+  bool get canOpenPoll => isHost && poll?['status'] != 'OPEN';
+
   final int maxStageSeats;
   bool get hasSeat => speakers.length < maxStageSeats;
   List<String> get moderators =>

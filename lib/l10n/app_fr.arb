@@ -130,6 +130,7 @@
   "demoTruthOne": "Je parle trois langues.",
   "demoTruthTwo": "J’aime la randonnée.",
   "demoTruthThree": "Je n’ai jamais vu l’océan.",
+  "activityStartUnavailable": "Cette activité ne peut pas être lancée pour le moment.",
   "activityDemo": "Aperçu de l’activité",
   "searchChats": "Rechercher des messages",
   "today": "Aujourd’hui",

@@ -411,7 +411,7 @@ For UI changes, read this file, inspect the existing feature and tests, then imp
 Offer a small ready-made selection for the room's practice language with one
 start action. Keep writing a quiz available in the same sheet. Start with one
 question, add or remove rounds as needed, and preserve the draft when switching
-between ready-made and custom setup. If there are no verified packs in the
+between ready-made and custom setup. Keep a separate local form draft for each activity type during setup, including its chosen pack, entered options and word-chain draft. Using a room topic requires confirmation before replacing a different typed prompt. Retain drafts during reconnection or an eligibility change; disable Start and explain why until the current server snapshot permits the selected type again. Show inline native progress while a start is pending. If there are no verified packs in the
 room's language, show custom entry directly rather than substituting another
 language. During a chain, show the server's current and total question counts
 without duplicating scores or exposing answers before reveal. Flag quizzes show
