@@ -33,7 +33,7 @@ class DailyConversationCard extends StatelessWidget {
         languageLabel(context, prompt.practiceLanguage),
       ),
     };
-    return Card(
+    return Card.filled(
       margin: EdgeInsets.zero,
       elevation: 0,
       color: tone.container,

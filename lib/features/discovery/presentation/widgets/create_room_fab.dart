@@ -36,8 +36,6 @@ class CreateRoomFab extends StatelessWidget {
       onPressed: onPressed,
       shape: WidgetStateOutlinedBorder.resolveWith(pressShape.resolve),
       clipBehavior: Clip.antiAlias,
-      elevation: 3,
-      highlightElevation: 1,
       disabledElevation: 0,
       backgroundColor: onPressed == null
           ? colors.surfaceContainerHigh

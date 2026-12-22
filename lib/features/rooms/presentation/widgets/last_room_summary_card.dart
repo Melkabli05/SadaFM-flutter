@@ -26,7 +26,7 @@ class LastRoomSummaryCard extends ConsumerWidget {
             : context.l.roomRecapMinutes(duration.inMinutes);
         return Padding(
           padding: const EdgeInsets.only(bottom: Space.sm),
-          child: Card(
+          child: Card.filled(
             color: colors.tertiaryContainer,
             child: ListTile(
               title: Text(

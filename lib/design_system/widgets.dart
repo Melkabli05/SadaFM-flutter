@@ -1,6 +1,4 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
-import 'package:flag/flag.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -390,98 +388,6 @@ class SadaFilterRow extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(spacing: Space.sm, children: children),
-    );
-  }
-}
-
-/// Morphing M3 Expressive filter chip shared by People and Rooms screens.
-class SadaExpressiveFilterChip extends StatelessWidget {
-  const SadaExpressiveFilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.flagCountryCode,
-    super.key,
-  });
-
-  final String label;
-  final String? flagCountryCode;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final reduceMotion = SadaMotion.shouldReduceMotion(context);
-    final shape = selected ? SadaShapes.pill : SadaShapes.large;
-    final flagCode = flagCountryCode;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: AnimatedContainer(
-        duration: reduceMotion ? Duration.zero : SadaMotion.standard,
-        curve: SadaMotion.spatialCurve,
-        decoration: ShapeDecoration(
-          color: selected
-              ? colors.primaryContainer
-              : colors.surfaceContainerLowest,
-          shape: shape,
-        ),
-        child: Material(
-          color: Colors.transparent,
-          shape: shape,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            customBorder: shape,
-            onTap: () {
-              HapticFeedback.selectionClick();
-              onTap();
-            },
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: Space.xxxxl),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.md,
-                  vertical: Space.compact,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: Space.xs,
-                  children: [
-                    if (selected && flagCode == null)
-                      Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: colors.onPrimaryContainer,
-                      )
-                    else if (flagCode != null)
-                      Flag.fromString(
-                        flagCode.toLowerCase(),
-                        width: 15,
-                        height: 11,
-                        fit: BoxFit.fill,
-                        borderRadius: 2,
-                      ),
-                    Flexible(
-                      child: Text(
-                        label,
-                        style: context.text.labelLarge?.copyWith(
-                          color: selected
-                              ? colors.onPrimaryContainer
-                              : colors.onSurfaceVariant,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

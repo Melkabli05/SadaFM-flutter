@@ -17,6 +17,7 @@ import 'package:sadafm_mobile/features/discovery/models/listed_room.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/daily_conversation_card.dart';
+import 'package:sadafm_mobile/features/discovery/presentation/widgets/discovery_language_filters.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/widgets/room_discovery_card.dart';
 import 'package:sadafm_mobile/features/profile/models/daily_discovery.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
@@ -116,6 +117,48 @@ class _LegacyPreferences extends AccountPreferenceController {
 }
 
 void main() {
+  testWidgets('language filters use native single-select choices', (
+    tester,
+  ) async {
+    String? selected;
+    final semantics = tester.ensureSemantics();
+    try {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => DiscoveryLanguageFilters(
+                languages: const ['en', 'fr'],
+                selectedLanguage: selected,
+                onSelected: (value) => setState(() => selected = value),
+                onMore: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final french = find.widgetWithText(ChoiceChip, 'French');
+      final all = find.widgetWithText(ChoiceChip, 'All');
+      expect(tester.widget<ChoiceChip>(all).selected, isTrue);
+      expect(tester.widget<ChoiceChip>(french).selected, isFalse);
+      await tester.tap(french);
+      await tester.pumpAndSettle();
+      expect(selected, 'fr');
+      expect(tester.widget<ChoiceChip>(french).selected, isTrue);
+      expect(tester.widget<ChoiceChip>(french).showCheckmark, isTrue);
+      expect(tester.widget<ChoiceChip>(all).selected, isFalse);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      expect(tester.takeException(), isNull);
+    } finally {
+      semantics.dispose();
+    }
+  });
+
   testWidgets(
     'rooms stays accessible at 320 dp in Arabic dark mode at 200% text',
     (tester) async {
@@ -152,11 +195,14 @@ void main() {
       expect(tester.takeException(), isNull);
 
       final semantics = tester.ensureSemantics();
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
-      semantics.dispose();
+      try {
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+      } finally {
+        semantics.dispose();
+      }
     },
   );
 
@@ -287,7 +333,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Search loaded rooms'));
     await tester.pumpAndSettle();
-    final search = find.byKey(const ValueKey('rooms-loaded-search'));
+    final bar = find.byKey(const ValueKey('rooms-loaded-search'));
+    expect(tester.widget(bar), isA<SearchBar>());
+    final search = find.descendant(of: bar, matching: find.byType(TextField));
     await tester.enterText(search, 'COFFEE');
     await tester.pumpAndSettle();
     expect(find.text('French over coffee'), findsOneWidget);
@@ -324,11 +372,21 @@ void main() {
     addTearDown(api.client.close);
     await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'For you'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SegmentedButton<bool>),
+        matching: find.text('For you'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('French for beginners'), findsOneWidget);
     expect(find.text('English for beginners'), findsNothing);
-    await tester.tap(find.widgetWithText(ChoiceChip, 'All rooms'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(SegmentedButton<bool>),
+        matching: find.text('All rooms'),
+      ),
+    );
     await tester.pumpAndSettle();
     final scrollable = find
         .descendant(

@@ -1,3 +1,4 @@
+import 'package:flag/flag.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -33,27 +34,26 @@ class DiscoveryLanguageFilters extends StatelessWidget {
             child: Row(
               spacing: Space.sm,
               children: [
-                SadaExpressiveFilterChip(
+                _LanguageChoice(
                   label: context.l.all,
                   selected: selectedLanguage == null,
-                  onTap: () => onSelected(null),
+                  onSelected: () => onSelected(null),
                 ),
                 for (final code in visibleLanguages)
-                  SadaExpressiveFilterChip(
+                  _LanguageChoice(
                     label: languageLabel(context, code),
                     flagCountryCode: languageFlagCountryCodeFor(code),
                     selected: selectedLanguage == code,
-                    onTap: () => onSelected(code),
+                    onSelected: () => onSelected(code),
                   ),
               ],
             ),
           ),
         ),
         const SizedBox(width: Space.sm),
-        IconButton.filledTonal(
+        IconButton(
           onPressed: onMore,
           tooltip: context.l.moreLanguages,
-          style: context.tonalActionStyle,
           constraints: const BoxConstraints(
             minWidth: Space.xxxxl,
             minHeight: Space.xxxxl,
@@ -61,6 +61,55 @@ class DiscoveryLanguageFilters extends StatelessWidget {
           icon: const Icon(Icons.translate),
         ),
       ],
+    );
+  }
+}
+
+/// Flutter documents ChoiceChip as the single-select filter chip. Keep the
+/// SDK's keyboard focus, checked state, touch target and interaction feedback.
+class _LanguageChoice extends StatelessWidget {
+  const _LanguageChoice({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    this.flagCountryCode,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+  final String? flagCountryCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final flagCode = flagCountryCode;
+    final reduceMotion = SadaMotion.shouldReduceMotion(context);
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onSelected(),
+      showCheckmark: true,
+      // Material 3 Expressive uses distinct selected and unselected shapes.
+      shape: selected ? SadaShapes.pill : SadaShapes.small,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      avatar: flagCode == null || selected
+          ? null
+          : ExcludeSemantics(
+              child: Flag.fromString(
+                flagCode.toLowerCase(),
+                width: 16,
+                height: 12,
+                fit: BoxFit.fill,
+                borderRadius: 2,
+              ),
+            ),
+      chipAnimationStyle: reduceMotion
+          ? ChipAnimationStyle(
+              enableAnimation: AnimationStyle.noAnimation,
+              selectAnimation: AnimationStyle.noAnimation,
+              avatarDrawerAnimation: AnimationStyle.noAnimation,
+            )
+          : null,
     );
   }
 }

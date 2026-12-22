@@ -12,6 +12,7 @@ class SadaLoadingIndicator extends StatelessWidget {
     this.strokeWidth,
     this.semanticsLabel,
     this.showLabel = false,
+    this.expressive = false,
     super.key,
   });
 
@@ -19,6 +20,7 @@ class SadaLoadingIndicator extends StatelessWidget {
   final double? strokeWidth;
   final String? semanticsLabel;
   final bool showLabel;
+  final bool expressive;
 
   @override
   Widget build(BuildContext context) {
@@ -38,6 +40,11 @@ class SadaLoadingIndicator extends StatelessWidget {
             ? Icon(Icons.hourglass_empty, color: ink, size: size)
             : apple
             ? CupertinoActivityIndicator(color: ink, radius: size / 2)
+            : expressive
+            ? LoadingIndicator(
+                color: ink,
+                constraints: BoxConstraints.tightFor(width: size, height: size),
+              )
             : CircularProgressIndicator(color: ink, strokeWidth: strokeWidth),
       ),
     );

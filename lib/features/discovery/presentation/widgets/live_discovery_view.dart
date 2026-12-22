@@ -201,52 +201,63 @@ class LiveDiscoveryView extends StatelessWidget {
                           ),
                           if (searchOpen) ...[
                             const SizedBox(height: Space.sm),
-                            TextField(
+                            SearchBar(
                               key: const ValueKey('rooms-loaded-search'),
                               controller: searchController,
-                              autofocus: true,
+                              autoFocus: true,
                               textInputAction: TextInputAction.search,
-                              decoration: InputDecoration(
-                                hintText: context.l.searchLoadedRooms,
-                                isDense: true,
-                                prefixIcon: const Icon(Icons.search),
-                                suffixIcon: hasQuery
-                                    ? IconButton(
+                              hintText: context.l.searchLoadedRooms,
+                              leading: const Icon(Icons.search),
+                              trailing: hasQuery
+                                  ? [
+                                      IconButton(
                                         tooltip: context.l.clearSearch,
                                         onPressed: () {
                                           searchController.clear();
                                           onSearchChanged();
                                         },
                                         icon: const Icon(Icons.clear),
-                                      )
-                                    : null,
-                              ),
+                                      ),
+                                    ]
+                                  : null,
                               onChanged: (_) => onSearchChanged(),
                             ),
                           ],
                           if (preferredLanguages.isNotEmpty) ...[
                             const SizedBox(height: Space.sm),
-                            Wrap(
-                              spacing: Space.sm,
-                              runSpacing: Space.xs,
-                              children: [
-                                ChoiceChip(
-                                  label: Text(context.l.discoveryAllRooms),
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.padded,
-                                  selected: !forYouOnly,
-                                  onSelected: (_) =>
-                                      onDiscoveryModeChanged(false),
-                                ),
-                                ChoiceChip(
-                                  label: Text(context.l.forYou),
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.padded,
-                                  selected: forYouOnly,
-                                  onSelected: (_) =>
-                                      onDiscoveryModeChanged(true),
-                                ),
-                              ],
+                            LayoutBuilder(
+                              builder: (context, bounds) {
+                                final vertical =
+                                    bounds.maxWidth < 240 ||
+                                    SadaLayout.stacksForLargeText(
+                                      context,
+                                      at: 14,
+                                    );
+                                return SegmentedButton<bool>(
+                                  segments: [
+                                    ButtonSegment(
+                                      value: false,
+                                      label: Text(context.l.discoveryAllRooms),
+                                    ),
+                                    ButtonSegment(
+                                      value: true,
+                                      label: Text(context.l.forYou),
+                                    ),
+                                  ],
+                                  selected: {forYouOnly},
+                                  direction: vertical
+                                      ? Axis.vertical
+                                      : Axis.horizontal,
+                                  // An expanded vertical segment requires a
+                                  // finite height; slivers intentionally don't
+                                  // constrain their children's height.
+                                  expandedInsets: vertical
+                                      ? null
+                                      : EdgeInsets.zero,
+                                  onSelectionChanged: (selection) =>
+                                      onDiscoveryModeChanged(selection.single),
+                                );
+                              },
                             ),
                           ],
                         ],
@@ -341,7 +352,10 @@ class LiveDiscoveryView extends StatelessWidget {
                           ),
                           child: loadMoreError == null
                               ? const Center(
-                                  child: SadaLoadingIndicator(showLabel: true),
+                                  child: SadaLoadingIndicator(
+                                    showLabel: true,
+                                    expressive: true,
+                                  ),
                                 )
                               : RequestFeedback(loadMoreError!, onLoadMore),
                         ),
@@ -370,7 +384,7 @@ class LiveDiscoveryView extends StatelessWidget {
     required double horizontalPadding,
   }) {
     if (rooms.isEmpty) return const [];
-    final wide = contentWidth >= SadaBreakpoints.discoveryGrid;
+    final wide = RoomDiscoveryCard.useGrid(context, contentWidth);
     return [
       if (heading != null)
         SliverPadding(
@@ -427,7 +441,7 @@ class LiveDiscoveryView extends StatelessWidget {
     BuildContext context,
     String? language, {
     required bool hasHiddenRooms,
-  }) => Card(
+  }) => Card.filled(
     margin: EdgeInsets.zero,
     color: context.colors.surfaceContainerLow,
     shape: SadaShapes.large,
@@ -598,7 +612,7 @@ class _FeaturedRoomBanner extends StatelessWidget {
     final accent = joining ? SadaAccent.ocean : SadaAccent.featuredRoom;
     final tone = accent.colors(context.colors);
     final foreground = tone.onContainer;
-    return Card(
+    return Card.filled(
       key: const ValueKey('discovery-featured-room'),
       margin: EdgeInsets.zero,
       color: tone.container,
@@ -665,55 +679,15 @@ class _RoomsLoadingState extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
-    label: context.l.loadingRooms,
-    child: Column(
-      children: [
-        for (var index = 0; index < 2; index++) ...[
-          if (index > 0) const SizedBox(height: Space.sm),
-          Card(
-            margin: EdgeInsets.zero,
-            color: context.colors.surfaceContainerLow,
-            shape: SadaShapes.large,
-            child: Padding(
-              padding: const EdgeInsets.all(Space.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _SkeletonLine(width: index == 0 ? 116 : 88, height: 14),
-                  const SizedBox(height: Space.md),
-                  _SkeletonLine(width: double.infinity, height: 20),
-                  const SizedBox(height: Space.sm),
-                  Row(
-                    children: [
-                      const CircleAvatar(radius: 16),
-                      const SizedBox(width: Space.sm),
-                      const Expanded(child: _SkeletonLine(height: 14)),
-                      _SkeletonLine(width: 76, height: 38),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
-}
-
-class _SkeletonLine extends StatelessWidget {
-  const _SkeletonLine({this.width, required this.height});
-
-  final double? width;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: width,
-    height: height,
-    decoration: ShapeDecoration(
-      color: context.colors.surfaceContainerHigh,
-      shape: SadaShapes.small,
+    child: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(Space.xl),
+        child: SadaLoadingIndicator(
+          semanticsLabel: context.l.loadingRooms,
+          showLabel: true,
+          expressive: true,
+        ),
+      ),
     ),
   );
 }
