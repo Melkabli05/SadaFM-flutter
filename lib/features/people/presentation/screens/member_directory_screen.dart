@@ -1,10 +1,10 @@
 import 'dart:async';
 
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
-import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
@@ -492,25 +492,30 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
     }
   }
 
-  Future<void> _showMatchInfo(BuildContext context) =>
-      showModalBottomSheet<void>(
-        context: context,
-        useSafeArea: true,
-        builder: (context) => Padding(
-          padding: const EdgeInsets.all(Space.page),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                context.l.partnerMatchInfoTitle,
-                style: context.text.sectionTitle,
-              ),
-              const SizedBox(height: Space.md),
-              Text(context.l.partnerMatchInfo),
-              const SizedBox(height: Space.lg),
-            ],
-          ),
-        ),
+  Future<void> _showMatchInfo(BuildContext context) => showAdaptiveDialog<void>(
+    context: context,
+    builder: (context) {
+      final apple = switch (Theme.of(context).platform) {
+        TargetPlatform.iOS || TargetPlatform.macOS => true,
+        _ => false,
+      };
+      return AlertDialog.adaptive(
+        title: Text(context.l.partnerMatchInfoTitle),
+        content: Text(context.l.partnerMatchInfo),
+        scrollable: true,
+        actions: [
+          if (apple)
+            CupertinoDialogAction(
+              onPressed: () => Navigator.pop(context),
+              child: Text(context.l.close),
+            )
+          else
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(context.l.close),
+            ),
+        ],
       );
+    },
+  );
 }

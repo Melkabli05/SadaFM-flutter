@@ -3,6 +3,33 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
+abstract final class PeopleDirectoryLayout {
+  static int columns(
+    BuildContext context,
+    double width, {
+    required bool forYou,
+  }) =>
+      forYou &&
+          width >= SadaBreakpoints.discoveryGrid &&
+          !SadaLayout.stacksForLargeText(context, at: 16)
+      ? 2
+      : 1;
+
+  static ShapeBorder shape(int index, int count, {required int columns}) =>
+      columns > 1
+      ? SadaShapes.surface
+      : RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(
+              index == 0 ? SadaRadii.surface : SadaRadii.extraSmall,
+            ),
+            bottom: Radius.circular(
+              index == count - 1 ? SadaRadii.surface : SadaRadii.extraSmall,
+            ),
+          ),
+        );
+}
+
 /// One readable profile target with an independent, trailing social action.
 class PeopleIdentityRow extends StatelessWidget {
   const PeopleIdentityRow({
@@ -31,76 +58,65 @@ class PeopleIdentityRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final subtitle = [
+      if (username != null || country != null)
+        Wrap(
+          spacing: Space.sm,
+          runSpacing: Space.xs,
+          children: [
+            if (username case final handle?)
+              Text(
+                '@$handle',
+                textDirection: TextDirection.ltr,
+                style: context.text.bodySmall?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+            if (country case final name?)
+              Text(name, style: context.text.bodySmall),
+          ],
+        ),
+      ?supporting,
+      if (relationship case final label?)
+        SadaStatusCue(
+          icon: relationshipIcon ?? Icons.person_outline,
+          label: label,
+        ),
+      if (badge case final label?)
+        SadaStatusCue(
+          icon: Icons.circle,
+          label: label,
+          color: SadaAccent.coral.colors(context.colors).ink,
+        ),
+    ];
     final identity = MergeSemantics(
       child: Semantics(
-        button: true,
         label: context.l.roomBannerHostProfile(name),
-        child: InkWell(
-          borderRadius: const BorderRadius.all(
-            Radius.circular(SadaRadii.medium),
-          ),
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          minVerticalPadding: Space.xs,
+          horizontalTitleGap: Space.sm,
+          titleAlignment: ListTileTitleAlignment.center,
           onTap: onOpenProfile,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.xxxxl),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.xs),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: Space.sm,
-                children: [
-                  PersonAvatar(
-                    name,
-                    imageUrl: avatarUrl,
-                    imageOrigin: imageOrigin,
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: Space.xs,
-                      children: [
-                        Text(
-                          name,
-                          style: context.text.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        if (username != null || country != null)
-                          Wrap(
-                            spacing: Space.sm,
-                            runSpacing: Space.xs,
-                            children: [
-                              if (username case final handle?)
-                                Text(
-                                  '@$handle',
-                                  textDirection: TextDirection.ltr,
-                                  style: context.text.bodySmall?.copyWith(
-                                    color: context.colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              if (country case final name?)
-                                Text(name, style: context.text.bodySmall),
-                            ],
-                          ),
-                        ?supporting,
-                        if (relationship case final label?)
-                          SadaStatusCue(
-                            icon: relationshipIcon ?? Icons.person_outline,
-                            label: label,
-                          ),
-                        if (badge case final label?)
-                          SadaStatusCue(
-                            icon: Icons.circle,
-                            label: label,
-                            color: SadaAccent.coral.colors(context.colors).ink,
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+          leading: PersonAvatar(
+            name,
+            imageUrl: avatarUrl,
+            imageOrigin: imageOrigin,
+          ),
+          title: Text(
+            name,
+            style: context.text.titleSmall?.copyWith(
+              fontWeight: FontWeight.w600,
             ),
           ),
+          subtitle: subtitle.isEmpty
+              ? null
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: Space.xxs,
+                  children: subtitle,
+                ),
         ),
       ),
     );

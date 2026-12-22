@@ -147,7 +147,7 @@ class MemberDirectoryItem extends StatelessWidget {
       ),
       actions: actions,
     );
-    return Material(
+    return Card.filled(
       color: colors.surfaceContainerLow,
       shape: shape,
       clipBehavior: Clip.antiAlias,

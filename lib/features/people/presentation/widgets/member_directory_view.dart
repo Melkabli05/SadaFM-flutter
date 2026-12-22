@@ -10,6 +10,7 @@ import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_item.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/people_browse_header.dart';
+import 'package:sadafm_mobile/features/people/presentation/widgets/people_identity_row.dart';
 
 class MemberDirectoryView extends StatelessWidget {
   const MemberDirectoryView({
@@ -101,13 +102,11 @@ class MemberDirectoryView extends StatelessWidget {
         builder: (context, bounds) {
           final contentWidth =
               bounds.maxWidth - 2 * SadaLayout.pageInset(bounds.maxWidth);
-          final columns =
-              _isDirectory &&
-                  _isForYou &&
-                  contentWidth >= SadaBreakpoints.discoveryGrid &&
-                  !SadaLayout.stacksForLargeText(context, at: 16)
-              ? 2
-              : 1;
+          final columns = PeopleDirectoryLayout.columns(
+            context,
+            contentWidth,
+            forYou: _isDirectory && _isForYou,
+          );
           final resultRows = (members.length + columns - 1) ~/ columns;
           final footer = _buildFooter(context);
           return RefreshIndicator.adaptive(
@@ -121,15 +120,15 @@ class MemberDirectoryView extends StatelessWidget {
                 final row = index - 1;
                 if (row >= resultRows) return footer[row - resultRows];
                 final first = row * columns;
-                if (columns == 1) return _buildMemberItem(first);
+                if (columns == 1) return _buildMemberItem(first, columns);
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: Space.sm,
                   children: [
-                    Expanded(child: _buildMemberItem(first)),
+                    Expanded(child: _buildMemberItem(first, columns)),
                     Expanded(
                       child: first + 1 < members.length
-                          ? _buildMemberItem(first + 1)
+                          ? _buildMemberItem(first + 1, columns)
                           : const SizedBox.shrink(),
                     ),
                   ],
@@ -202,23 +201,23 @@ class MemberDirectoryView extends StatelessWidget {
         const SizedBox(height: Space.sm),
         ListenableBuilder(
           listenable: searchController,
-          builder: (context, _) => SearchBar(
-            controller: searchController,
-            elevation: const WidgetStatePropertyAll(0),
-            backgroundColor: WidgetStatePropertyAll(
-              context.colors.surfaceContainer,
+          builder: (context, _) => InputDecorationTheme(
+            filled: false,
+            constraints: const BoxConstraints(),
+            child: SearchBar(
+              controller: searchController,
+              hintText: context.l.searchConnections,
+              leading: const Icon(Icons.search),
+              trailing: [
+                if (searchController.text.isNotEmpty)
+                  IconButton(
+                    tooltip: context.l.clearSearch,
+                    onPressed: onClearSearch,
+                    icon: const Icon(Icons.clear),
+                  ),
+              ],
+              onChanged: onSearch,
             ),
-            hintText: context.l.searchConnections,
-            leading: const Icon(Icons.search),
-            trailing: [
-              if (searchController.text.isNotEmpty)
-                IconButton(
-                  tooltip: context.l.clearSearch,
-                  onPressed: onClearSearch,
-                  icon: const Icon(Icons.clear),
-                ),
-            ],
-            onChanged: onSearch,
           ),
         ),
         const SizedBox(height: Space.sm),
@@ -232,7 +231,9 @@ class MemberDirectoryView extends StatelessWidget {
     else if (isLoading && members.isEmpty)
       const Padding(
         padding: EdgeInsets.symmetric(vertical: Space.xxl),
-        child: Center(child: SadaLoadingIndicator(showLabel: true)),
+        child: Center(
+          child: SadaLoadingIndicator(showLabel: true, expressive: true),
+        ),
       )
     else if (members.isEmpty)
       _buildEmptyState(context)
@@ -347,20 +348,13 @@ class MemberDirectoryView extends StatelessWidget {
     );
   }
 
-  Widget _buildMemberItem(int index) {
+  Widget _buildMemberItem(int index, int columns) {
     final member = members[index];
     final match = _isDirectory && _isForYou;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(
-          index == 0 ? SadaRadii.surface : SadaRadii.extraSmall,
-        ),
-        bottom: Radius.circular(
-          index == members.length - 1
-              ? SadaRadii.surface
-              : SadaRadii.extraSmall,
-        ),
-      ),
+    final shape = PeopleDirectoryLayout.shape(
+      index,
+      members.length,
+      columns: columns,
     );
     return Padding(
       key: ValueKey(member.id),

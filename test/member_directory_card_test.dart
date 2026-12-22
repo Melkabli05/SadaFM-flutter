@@ -62,6 +62,13 @@ void main() {
       );
 
       expect(find.text('Alex'), findsOneWidget);
+      expect(find.byType(ListTile), findsOneWidget);
+      expect(find.byType(Card), findsOneWidget);
+      final tile = tester.getRect(find.byType(ListTile));
+      final avatar = tester.getRect(find.byType(CircleAvatar));
+      expect(avatar.top, greaterThanOrEqualTo(tile.top));
+      expect(avatar.bottom, lessThanOrEqualTo(tile.bottom));
+
       expect(find.text('You both like running'), findsOneWidget);
       expect(find.textContaining('similar level'), findsNothing);
       expect(find.text('55% fit'), findsNothing);

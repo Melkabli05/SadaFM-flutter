@@ -201,26 +201,30 @@ class LiveDiscoveryView extends StatelessWidget {
                           ),
                           if (searchOpen) ...[
                             const SizedBox(height: Space.sm),
-                            SearchBar(
-                              key: const ValueKey('rooms-loaded-search'),
-                              controller: searchController,
-                              autoFocus: true,
-                              textInputAction: TextInputAction.search,
-                              hintText: context.l.searchLoadedRooms,
-                              leading: const Icon(Icons.search),
-                              trailing: hasQuery
-                                  ? [
-                                      IconButton(
-                                        tooltip: context.l.clearSearch,
-                                        onPressed: () {
-                                          searchController.clear();
-                                          onSearchChanged();
-                                        },
-                                        icon: const Icon(Icons.clear),
-                                      ),
-                                    ]
-                                  : null,
-                              onChanged: (_) => onSearchChanged(),
+                            InputDecorationTheme(
+                              filled: false,
+                              constraints: const BoxConstraints(),
+                              child: SearchBar(
+                                key: const ValueKey('rooms-loaded-search'),
+                                controller: searchController,
+                                autoFocus: true,
+                                textInputAction: TextInputAction.search,
+                                hintText: context.l.searchLoadedRooms,
+                                leading: const Icon(Icons.search),
+                                trailing: hasQuery
+                                    ? [
+                                        IconButton(
+                                          tooltip: context.l.clearSearch,
+                                          onPressed: () {
+                                            searchController.clear();
+                                            onSearchChanged();
+                                          },
+                                          icon: const Icon(Icons.clear),
+                                        ),
+                                      ]
+                                    : null,
+                                onChanged: (_) => onSearchChanged(),
+                              ),
                             ),
                           ],
                           if (preferredLanguages.isNotEmpty) ...[
@@ -234,6 +238,8 @@ class LiveDiscoveryView extends StatelessWidget {
                                       at: 14,
                                     );
                                 return SegmentedButton<bool>(
+                                  // The locked widget retains its original expanded flag.
+                                  key: ValueKey(vertical),
                                   segments: [
                                     ButtonSegment(
                                       value: false,

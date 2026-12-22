@@ -353,6 +353,45 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('room mode keeps selection through a system text-size change', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final api = _api(
+      MockClient(
+        (_) async => http.Response(
+          jsonEncode(
+            _page([
+              _room('preferred', title: 'French room', language: 'fr'),
+              _room('other', title: 'English room'),
+            ]),
+          ),
+          200,
+        ),
+      ),
+    );
+    addTearDown(api.client.close);
+    await tester.pumpWidget(_app(api, const LiveDirectoryUpdate([], {})));
+    await tester.pumpAndSettle();
+    final mode = find.byType(SegmentedButton<bool>);
+    expect(
+      tester.widget<SegmentedButton<bool>>(mode).direction,
+      Axis.horizontal,
+    );
+    await tester.tap(find.descendant(of: mode, matching: find.text('For you')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<SegmentedButton<bool>>(mode).selected, {true});
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    await tester.pumpAndSettle();
+    expect(tester.widget<SegmentedButton<bool>>(mode).direction, Axis.vertical);
+    expect(tester.widget<SegmentedButton<bool>>(mode).selected, {true});
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('For you shows only explicitly preferred languages', (
     tester,
   ) async {

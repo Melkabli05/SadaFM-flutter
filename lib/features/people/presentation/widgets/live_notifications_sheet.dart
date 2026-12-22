@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/connections/presentation/providers/member_relationships.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -81,10 +82,10 @@ class _LiveNotificationsSheetState
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     padding: EdgeInsets.fromLTRB(
-      20,
-      16,
-      20,
-      MediaQuery.viewInsetsOf(context).bottom + 40,
+      Space.page,
+      Space.md,
+      Space.page,
+      MediaQuery.viewInsetsOf(context).bottom + Space.xxxl,
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -105,7 +106,7 @@ class _LiveNotificationsSheetState
     children: [
       Text(context.l.liveNotifications, style: context.text.sheetTitle),
       const SizedBox(height: Space.md),
-      const LinearProgressIndicator(),
+      const Center(child: SadaLoadingIndicator(expressive: true)),
     ],
   );
 

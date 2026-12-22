@@ -10,10 +10,54 @@ import 'package:sadafm_mobile/features/people/models/member_page.dart';
 import 'package:sadafm_mobile/features/people/presentation/screens/people_screen.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_item.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/people_browse_header.dart';
+import 'package:sadafm_mobile/features/people/presentation/widgets/people_identity_row.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 
 void main() {
+  testWidgets('preview and live People use the same accessible grid rule', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(820, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    Widget app(double textScale) => ProviderScope(
+      child: MaterialApp(
+        locale: const Locale('en'),
+        theme: SadaTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: child!,
+        ),
+        home: const PeopleScreen(),
+      ),
+    );
+    final rows = find.byType(PeopleIdentityRow);
+    await tester.pumpWidget(app(1));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(rows.at(0)).dy, tester.getTopLeft(rows.at(1)).dy);
+    await tester.tap(find.byKey(const ValueKey('people-mode-1')));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(rows.at(1)).dy,
+      greaterThan(tester.getTopLeft(rows.at(0)).dy),
+    );
+    await tester.tap(find.byKey(const ValueKey('people-mode-0')));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(app(2));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(rows.at(1)).dy,
+      greaterThan(tester.getTopLeft(rows.at(0)).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('People keeps language context before the primary action', (
     tester,
   ) async {
@@ -302,7 +346,21 @@ void main() {
         lessThan(tester.getTopLeft(search).dy),
       );
       expect(tester.widget<SearchBar>(search).hintText, 'Search people');
-      for (final item in [forYou, explore, filter]) {
+      final editor = find.descendant(
+        of: search,
+        matching: find.byType(EditableText),
+      );
+      expect(
+        tester.getCenter(editor).dy,
+        closeTo(tester.getCenter(search).dy, 2),
+      );
+
+      expect(find.byType(SegmentedButton<String>), findsOneWidget);
+      for (final item in [
+        find.ancestor(of: forYou, matching: find.byType(TextButton)).first,
+        find.ancestor(of: explore, matching: find.byType(TextButton)).first,
+        filter,
+      ]) {
         expect(tester.getSize(item).width, greaterThanOrEqualTo(48));
         expect(tester.getSize(item).height, greaterThanOrEqualTo(48));
       }
@@ -310,7 +368,7 @@ void main() {
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
-      await tester.tap(find.widgetWithText(FilterChip, 'French'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'French'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(search);
       await tester.enterText(search, 'Omar');
@@ -414,24 +472,25 @@ void main() {
       );
       final forYou = find.byKey(const ValueKey('people-mode-0'));
       final explore = find.byKey(const ValueKey('people-mode-1'));
-      final indicator = find.byKey(const ValueKey('people-mode-indicator'));
+      final mode = find.byType(SegmentedButton<String>);
       expect(
         tester.getCenter(forYou).dx,
         greaterThan(tester.getCenter(explore).dx),
       );
       expect(tester.getCenter(forYou).dy, tester.getCenter(explore).dy);
+      expect(tester.widget<SegmentedButton<String>>(mode).selected, {
+        'for-you',
+      });
       expect(
-        tester.widget<AnimatedAlign>(indicator).alignment,
-        AlignmentDirectional.centerStart,
+        tester.widget<SegmentedButton<String>>(mode).style?.animationDuration,
+        Duration.zero,
       );
-      expect(tester.widget<AnimatedAlign>(indicator).duration, Duration.zero);
       await tester.tap(explore);
       await tester.pumpAndSettle();
       expect(view, 'explore');
-      expect(
-        tester.widget<AnimatedAlign>(indicator).alignment,
-        AlignmentDirectional.centerEnd,
-      );
+      expect(tester.widget<SegmentedButton<String>>(mode).selected, {
+        'explore',
+      });
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));

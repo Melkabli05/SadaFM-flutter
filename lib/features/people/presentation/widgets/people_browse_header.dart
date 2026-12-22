@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/view_pill_switch.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/people/presentation/widgets/member_directory_filter_sheet.dart';
 
@@ -51,12 +50,46 @@ class PeopleBrowseHeader extends StatelessWidget {
           spokenLanguage != null &&
           (!showQuick ||
               !quickOptions.any((option) => option.code == spokenLanguage));
-      final modes = ViewPillSwitch(
-        first: context.l.forYou,
-        second: context.l.explorePeopleTab,
-        secondSelected: view == 'explore',
-        keyPrefix: 'people-mode',
-        onSelect: (explore) => onSelectView(explore ? 'explore' : 'for-you'),
+      final modes = LayoutBuilder(
+        builder: (context, bounds) {
+          final labels = [context.l.forYou, context.l.explorePeopleTab];
+          final textStyle = context.text.labelLarge;
+          final available = bounds.maxWidth / 2 - Space.xxxxl;
+          final vertical =
+              available <= 0 ||
+              SadaLayout.stacksForLargeText(context, at: 14) ||
+              labels.any((label) {
+                final painter = TextPainter(
+                  text: TextSpan(text: label, style: textStyle),
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )..layout();
+                final fits = painter.width <= available;
+                painter.dispose();
+                return !fits;
+              });
+          return SegmentedButton<String>(
+            // material_ui 1.14 doesn't update the render object's expanded
+            // flag on direction changes. Recreate only this stateless control.
+            key: ValueKey(
+              vertical ? 'people-mode-vertical' : 'people-mode-horizontal',
+            ),
+            segments: [
+              for (final (index, label) in labels.indexed)
+                ButtonSegment(
+                  value: index == 0 ? 'for-you' : 'explore',
+                  label: Text(label, key: ValueKey('people-mode-$index')),
+                ),
+            ],
+            selected: {view},
+            direction: vertical ? Axis.vertical : Axis.horizontal,
+            expandedInsets: vertical ? null : EdgeInsets.zero,
+            style: SadaMotion.shouldReduceMotion(context)
+                ? const ButtonStyle(animationDuration: Duration.zero)
+                : null,
+            onSelectionChanged: (selection) => onSelectView(selection.single),
+          );
+        },
       );
       final trailing = modeTrailing?.call(browsing);
       return Column(
@@ -80,42 +113,39 @@ class PeopleBrowseHeader extends StatelessWidget {
                 child: Semantics(
                   label: compactSearch ? context.l.searchPeople : null,
                   hint: context.l.peopleSearchPlaceholder,
-                  child: SearchBar(
-                    key: const ValueKey('people-search'),
-                    controller: searchController,
-                    elevation: const WidgetStatePropertyAll(0),
-                    backgroundColor: WidgetStatePropertyAll(
-                      context.colors.surfaceContainer,
+                  // SearchBar handles its own visual height; the normal form
+                  // field's inherited 48dp minimum otherwise displaces its text.
+                  child: InputDecorationTheme(
+                    filled: false,
+                    constraints: const BoxConstraints(),
+                    child: SearchBar(
+                      key: const ValueKey('people-search'),
+                      controller: searchController,
+                      hintText: compactSearch
+                          ? context.l.peopleSearchShort
+                          : context.l.searchPeople,
+                      textInputAction: TextInputAction.search,
+                      side: WidgetStateProperty.resolveWith(
+                        (states) => states.contains(WidgetState.focused)
+                            ? BorderSide(
+                                color: context.colors.primary,
+                                width: Space.xxs,
+                              )
+                            : BorderSide.none,
+                      ),
+                      smartDashesType: SmartDashesType.disabled,
+                      smartQuotesType: SmartQuotesType.disabled,
+                      leading: const Icon(Icons.search),
+                      trailing: [
+                        if (searchController.text.isNotEmpty)
+                          IconButton(
+                            tooltip: context.l.clearSearch,
+                            onPressed: onClearSearch,
+                            icon: const Icon(Icons.clear),
+                          ),
+                      ],
+                      onChanged: onSearch,
                     ),
-                    hintText: compactSearch
-                        ? context.l.peopleSearchShort
-                        : context.l.searchPeople,
-                    textInputAction: TextInputAction.search,
-                    constraints: const BoxConstraints(minHeight: Space.xxxxl),
-                    shape: const WidgetStatePropertyAll(SadaShapes.large),
-                    padding: const WidgetStatePropertyAll(
-                      EdgeInsetsDirectional.fromSTEB(Space.md, 0, Space.xs, 0),
-                    ),
-                    side: WidgetStateProperty.resolveWith(
-                      (states) => states.contains(WidgetState.focused)
-                          ? BorderSide(
-                              color: context.colors.primary,
-                              width: Space.xxs,
-                            )
-                          : BorderSide.none,
-                    ),
-                    smartDashesType: SmartDashesType.disabled,
-                    smartQuotesType: SmartQuotesType.disabled,
-                    leading: const Icon(Icons.search),
-                    trailing: [
-                      if (searchController.text.isNotEmpty)
-                        IconButton(
-                          tooltip: context.l.clearSearch,
-                          onPressed: onClearSearch,
-                          icon: const Icon(Icons.clear),
-                        ),
-                    ],
-                    onChanged: onSearch,
                   ),
                 ),
               ),
@@ -189,50 +219,31 @@ class _FilterButton extends StatelessWidget {
     final label = active
         ? context.l.peopleFilterCount(selectedCount)
         : context.l.peopleFilters;
-    final ink = active ? colors.onPrimaryContainer : colors.onSurfaceVariant;
-
-    return Tooltip(
-      message: label,
-      excludeFromSemantics: true,
-      child: Semantics(
-        button: true,
-        enabled: enabled,
-        label: label,
-        onTap: enabled ? onPressed : null,
-        child: ExcludeSemantics(
-          child: AnimatedContainer(
-            duration: SadaMotion.duration(context, SadaMotion.fast),
-            curve: SadaMotion.effectsCurve,
-            decoration: ShapeDecoration(
-              color: enabled && active
-                  ? colors.primaryContainer
-                  : colors.surfaceContainer,
-              shape: active ? SadaShapes.large : SadaShapes.pill,
-            ),
-            child: TextButton(
-              key: const ValueKey('people-filter-trigger'),
-              style: TextButton.styleFrom(
-                foregroundColor: ink,
-                padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-                minimumSize: const Size.square(Space.xxxxl),
-                shape: active ? SadaShapes.large : SadaShapes.pill,
-              ),
-              onPressed: enabled ? onPressed : null,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.tune),
-                  if (active) ...[
-                    const SizedBox(width: Space.xs),
-                    Text('$selectedCount'),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+    final icon = ExcludeSemantics(
+      child: active
+          ? Badge.count(
+              count: selectedCount,
+              backgroundColor: colors.primary,
+              textColor: colors.onPrimary,
+              child: const Icon(Icons.tune),
+            )
+          : const Icon(Icons.tune),
     );
+    // This opens a filter editor, it is not itself a toggle.
+    return active
+        ? IconButton.filledTonal(
+            key: const ValueKey('people-filter-trigger'),
+            tooltip: label,
+            style: context.tonalActionStyle,
+            onPressed: enabled ? onPressed : null,
+            icon: icon,
+          )
+        : IconButton(
+            key: const ValueKey('people-filter-trigger'),
+            tooltip: label,
+            onPressed: enabled ? onPressed : null,
+            icon: icon,
+          );
   }
 }
 
@@ -272,7 +283,7 @@ class _AppliedLanguage extends StatelessWidget {
       backgroundColor: spoken
           ? colors.primaryContainer
           : colors.tertiaryContainer,
-      labelStyle: TextStyle(
+      labelStyle: context.text.labelLarge?.copyWith(
         color: spoken ? colors.onPrimaryContainer : colors.onTertiaryContainer,
       ),
       materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -296,14 +307,16 @@ class _QuickLanguageFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SadaFilterRow(
     children: [
-      FilterChip(
-        label: Text(context.l.all),
+      peopleLanguageChoice(
+        context,
+        label: context.l.all,
         selected: value == null,
         onSelected: (_) => onChanged(null),
       ),
       for (final option in options)
-        FilterChip(
-          label: Text(option.label),
+        peopleLanguageChoice(
+          context,
+          label: option.label,
           selected: value == option.code,
           onSelected: (selected) => onChanged(selected ? option.code : null),
         ),

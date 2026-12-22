@@ -9,6 +9,41 @@ typedef PeopleFiltersSelection = ({
   String? learningLanguage,
 });
 
+/// Native single-selection filter, shared by the inline and modal People UI.
+ChoiceChip peopleLanguageChoice(
+  BuildContext context, {
+  Key? key,
+  required String label,
+  required bool selected,
+  required ValueChanged<bool> onSelected,
+  Color? backgroundColor,
+}) {
+  final colors = context.colors;
+  return ChoiceChip(
+    key: key,
+    label: Text(label),
+    labelStyle: context.text.labelLarge?.copyWith(
+      color: selected ? colors.onPrimaryContainer : colors.onSurface,
+    ),
+    selected: selected,
+    selectedColor: colors.primaryContainer,
+    backgroundColor: backgroundColor,
+    checkmarkColor: colors.onPrimaryContainer,
+    showCheckmark: true,
+    materialTapTargetSize: MaterialTapTargetSize.padded,
+    visualDensity: VisualDensity.standard,
+    shape: selected ? SadaShapes.pill : SadaShapes.small,
+    chipAnimationStyle: SadaMotion.shouldReduceMotion(context)
+        ? ChipAnimationStyle(
+            enableAnimation: AnimationStyle.noAnimation,
+            selectAnimation: AnimationStyle.noAnimation,
+            avatarDrawerAnimation: AnimationStyle.noAnimation,
+          )
+        : null,
+    onSelected: onSelected,
+  );
+}
+
 /// Use the same adaptive native editor for live and fixture directories.
 Future<PeopleFiltersSelection?> showPeopleFilters(
   BuildContext context, {
@@ -230,36 +265,28 @@ class _MemberDirectoryFilterSheetState
     final selection = spoken ? _spokenLanguage : _learningLanguage;
     final title = spoken ? context.l.theySpeak : context.l.theyAreLearning;
     final colors = context.colors;
-    final ink = colors.onPrimaryContainer;
-    final active = colors.primaryContainer;
     final accent = (spoken ? SadaAccent.ocean : SadaAccent.lavender).colors(
       colors,
     );
+    // Keep the panel quieter than its selected Ocean choice so the shape
+    // and tonal selection remain visible in both themes.
     final panel = Color.alphaBlend(
       accent.container.withValues(alpha: .36),
       colors.surface,
     );
-
-    Widget choice(String? code, String label) => ChoiceChip(
+    Widget choice(String? code, String label) => peopleLanguageChoice(
+      context,
       key: ValueKey('people-filter-${role.name}-${code ?? "all"}'),
-      label: Text(label),
-      labelStyle: TextStyle(color: selection == code ? ink : colors.onSurface),
+      label: label,
       selected: selection == code,
-      selectedColor: active,
       backgroundColor: colors.surfaceContainerLowest,
-      checkmarkColor: ink,
-      showCheckmark: true,
-      materialTapTargetSize: MaterialTapTargetSize.padded,
-      visualDensity: VisualDensity.standard,
-      side: BorderSide.none,
-      shape: selection == code ? SadaShapes.medium : SadaShapes.pill,
       onSelected: (_) => _select(role, code),
     );
 
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      child: Material(
+      child: Card.filled(
         key: ValueKey('people-filter-group-${role.name}'),
         color: panel,
         shape: SadaShapes.surface,
@@ -271,27 +298,21 @@ class _MemberDirectoryFilterSheetState
               Row(
                 children: [
                   ExcludeSemantics(
-                    child: Ink(
-                      width: 36,
-                      height: 36,
-                      decoration: ShapeDecoration(
-                        color: accent.container,
-                        shape: spoken
-                            ? SadaShapes.expressiveSurface
-                            : SadaShapes.large,
-                      ),
-                      child: Icon(
-                        spoken ? Icons.graphic_eq : Icons.school_outlined,
-                        color: accent.onContainer,
-                        size: 20,
-                      ),
+                    child: Icon(
+                      spoken ? Icons.graphic_eq : Icons.school_outlined,
+                      color: accent.onContainer,
                     ),
                   ),
                   const SizedBox(width: Space.sm),
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text(title, style: context.text.titleMedium),
+                      child: Text(
+                        title,
+                        style: context.text.titleMedium?.copyWith(
+                          color: accent.onContainer,
+                        ),
+                      ),
                     ),
                   ),
                 ],

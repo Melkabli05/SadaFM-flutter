@@ -114,63 +114,98 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
         explicitChildNodes: true,
         child: SafeArea(
           bottom: false,
-          child: PageBody(
-            topPadding: Space.sm,
-            children: [
-              PeopleBrowseHeader(
-                view: _view,
-                searchController: _searchController,
-                spokenOptions: spokenOptions,
-                learningOptions: learningOptions,
-                spokenLanguage: _spokenFilter,
-                learningLanguage: _learningFilter,
-                onSearch: _search,
-                onClearSearch: () {
-                  _searchController.clear();
-                  _search('');
-                },
-                onSelectView: _selectView,
-                onSearchAll: _clearFilters,
-                onOpenFilters: () =>
-                    _openFilters(spokenOptions, learningOptions),
-                onSelectSpokenLanguage: (value) =>
-                    setState(() => _spokenFilter = value),
-                onRemoveSpokenFilter: () =>
-                    setState(() => _spokenFilter = null),
-                onRemoveLearningFilter: () =>
-                    setState(() => _learningFilter = null),
-              ),
-              const SizedBox(height: Space.sm),
-              const DemoNote(),
-              const SizedBox(height: Space.md),
-              if (visible.isEmpty)
-                EmptyContent(
-                  icon: Icons.search_off,
-                  text: query.isNotEmpty
-                      ? query.characters.length < 2
-                            ? context.l.enterTwoCharactersToSearch
-                            : _hasFilters
-                            ? context.l.noPartnersMatchFilters
-                            : context.l.noPeopleFoundTryShorter
-                      : _spokenFilter != null || _learningFilter != null
-                      ? context.l.noPartnersMatchFilters
-                      : context.l.noPeople,
-                  action: query.isEmpty && _hasFilters
-                      ? TextButton(
-                          onPressed: _clearFilters,
-                          child: Text(context.l.clearFilters),
-                        )
-                      : null,
-                )
-              else
-                for (final (index, person) in visible.indexed)
-                  _personCard(
-                    person,
-                    index: index,
-                    count: visible.length,
-                    hasChat: chats[person.id]?.isNotEmpty == true,
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final contentWidth =
+                  bounds.maxWidth - 2 * SadaLayout.pageInset(bounds.maxWidth);
+              final columns = PeopleDirectoryLayout.columns(
+                context,
+                contentWidth,
+                forYou: _view == 'for-you',
+              );
+              Widget personCard(int index) {
+                final person = visible[index];
+                return _personCard(
+                  person,
+                  index: index,
+                  count: visible.length,
+                  columns: columns,
+                  hasChat: chats[person.id]?.isNotEmpty == true,
+                );
+              }
+
+              return PageBody(
+                topPadding: Space.sm,
+                children: [
+                  PeopleBrowseHeader(
+                    view: _view,
+                    searchController: _searchController,
+                    spokenOptions: spokenOptions,
+                    learningOptions: learningOptions,
+                    spokenLanguage: _spokenFilter,
+                    learningLanguage: _learningFilter,
+                    onSearch: _search,
+                    onClearSearch: () {
+                      _searchController.clear();
+                      _search('');
+                    },
+                    onSelectView: _selectView,
+                    onSearchAll: _clearFilters,
+                    onOpenFilters: () =>
+                        _openFilters(spokenOptions, learningOptions),
+                    onSelectSpokenLanguage: (value) =>
+                        setState(() => _spokenFilter = value),
+                    onRemoveSpokenFilter: () =>
+                        setState(() => _spokenFilter = null),
+                    onRemoveLearningFilter: () =>
+                        setState(() => _learningFilter = null),
                   ),
-            ],
+                  const SizedBox(height: Space.sm),
+                  const DemoNote(),
+                  const SizedBox(height: Space.md),
+                  if (visible.isEmpty)
+                    EmptyContent(
+                      icon: Icons.search_off,
+                      text: query.isNotEmpty
+                          ? query.characters.length < 2
+                                ? context.l.enterTwoCharactersToSearch
+                                : _hasFilters
+                                ? context.l.noPartnersMatchFilters
+                                : context.l.noPeopleFoundTryShorter
+                          : _spokenFilter != null || _learningFilter != null
+                          ? context.l.noPartnersMatchFilters
+                          : context.l.noPeople,
+                      action: query.isEmpty && _hasFilters
+                          ? TextButton(
+                              onPressed: _clearFilters,
+                              child: Text(context.l.clearFilters),
+                            )
+                          : null,
+                    )
+                  else
+                    for (
+                      var index = 0;
+                      index < visible.length;
+                      index += columns
+                    )
+                      if (columns == 1)
+                        personCard(index)
+                      else
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: Space.sm,
+                          children: [
+                            Expanded(child: personCard(index)),
+                            Expanded(
+                              child: index + 1 < visible.length
+                                  ? personCard(index + 1)
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ),
+                ],
+              );
+            },
           ),
         ),
       ),
@@ -188,6 +223,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     Person person, {
     required int index,
     required int count,
+    required int columns,
     required bool hasChat,
   }) => Padding(
     key: ValueKey(person.id),
@@ -196,16 +232,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       person: person,
       meta: demoPersonMeta[person.id],
       liveRoom: demoPersonLiveRoom(demoPersonMeta[person.id]?.liveRoomId),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(
-            index == 0 ? SadaRadii.surface : SadaRadii.extraSmall,
-          ),
-          bottom: Radius.circular(
-            index == count - 1 ? SadaRadii.surface : SadaRadii.extraSmall,
-          ),
-        ),
-      ),
+      shape: PeopleDirectoryLayout.shape(index, count, columns: columns),
       hasChat: hasChat,
       onQuickHi: () => context.push(
         '/chat/${Uri.encodeComponent(person.id)}',
@@ -237,7 +264,7 @@ class _PartnerCard extends StatelessWidget {
   final VoidCallback onOpenProfile;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => Card.filled(
     color: context.colors.surfaceContainerLow,
     shape: shape,
     clipBehavior: Clip.antiAlias,

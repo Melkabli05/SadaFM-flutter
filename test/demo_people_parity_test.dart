@@ -78,8 +78,8 @@ void main() {
       expect(tester.getRect(sheet).bottom, tabBottom);
       expect(find.text('Rooms').hitTestable(), findsNothing);
       expect(
-        tester.widget<Material>(spoken).color,
-        isNot(tester.widget<Material>(learning).color),
+        tester.widget<Card>(spoken).color,
+        isNot(tester.widget<Card>(learning).color),
       );
       await tester.tap(nativeFrench);
       await tester.pumpAndSettle();

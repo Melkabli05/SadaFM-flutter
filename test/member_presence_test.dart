@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/view_pill_switch.dart';
 import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/features/auth/data/native_auth.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
@@ -230,7 +231,10 @@ void main() {
         tester.getBottomLeft(segment).dy,
         lessThan(tester.getTopLeft(searchBar).dy),
       );
-      expect(tester.getSize(segment).height, greaterThanOrEqualTo(48));
+      final button = find
+          .ancestor(of: segment, matching: find.byType(TextButton))
+          .first;
+      expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
     }
     expect(find.byTooltip('Connections'), findsNothing);
     expect(find.byKey(const ValueKey('people-mode-2')), findsNothing);
@@ -240,7 +244,7 @@ void main() {
       closeTo(tester.getCenter(searchBar).dy, 1),
     );
 
-    await tester.tap(find.widgetWithText(FilterChip, 'French'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'French'));
     await tester.pumpAndSettle();
     expect(
       requests.any(
@@ -278,10 +282,17 @@ void main() {
       isTrue,
     );
 
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('people-filter-trigger')),
+        matching: find.byType(Badge),
+      ),
+      findsOneWidget,
+    );
     expect(find.byType(InputChip), findsOneWidget);
     expect(
       tester
-          .widget<FilterChip>(find.widgetWithText(FilterChip, 'French'))
+          .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'French'))
           .selected,
       isTrue,
     );
@@ -433,7 +444,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilterChip, 'French'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'French'));
     await tester.pumpAndSettle();
     final search = find.descendant(
       of: find.byKey(const ValueKey('people-search')),
@@ -819,10 +830,10 @@ void main() {
       expect(find.text('Follows you'), findsOneWidget);
       expect(find.text('Follow back'), findsOneWidget);
       expect(find.text('New follower'), findsOneWidget);
-      final tabs = find.byType(SegmentedButton<String>);
-      expect(tester.widget<SegmentedButton<String>>(tabs).selected, {
-        'followers',
-      });
+      // Connections retains its separately approved view switch; the old
+      // SegmentedButton expectation predates that component.
+      final tabs = find.byType(ViewPillSwitch);
+      expect(tester.widget<ViewPillSwitch>(tabs).secondSelected, isFalse);
       await tester.enterText(find.byType(SearchBar), 'France');
       await tester.pumpAndSettle();
       expect(find.text('Hana'), findsOneWidget);
@@ -836,6 +847,7 @@ void main() {
         find.descendant(of: tabs, matching: find.text('Following')),
       );
       await tester.pumpAndSettle();
+      expect(tester.widget<ViewPillSwitch>(tabs).secondSelected, isTrue);
       expect(find.text('Yuki'), findsOneWidget);
       expect(find.text('Japan'), findsOneWidget);
       expect(find.text('You follow each other'), findsOneWidget);
