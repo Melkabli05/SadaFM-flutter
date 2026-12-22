@@ -1,12 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/widgets.dart';
-import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/layout/tab_scaffold.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/rooms_nav_tuck_provider.dart';
-import 'package:sadafm_mobile/design_system/keyboard_visibility.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/rooms_screen.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/active_room_bar.dart';
@@ -37,11 +35,10 @@ class _AppShellState extends ConsumerState<AppShell> {
         onRoomsTab && !_capsuleFocused && !hasActiveRoom && navTucked;
 
     final unread = ref
-        .watch(chatProvider)
-        .unread
+        .watch(chatProvider.select((state) => state.unread))
         .difference(ref.watch(blocksProvider))
         .length;
-    final alerts = ref.watch(alertsProvider).length;
+    final alerts = ref.watch(alertsProvider.select((alerts) => alerts.length));
     final destinations = [
       (Icons.graphic_eq, Icons.graphic_eq, context.l.rooms, 0, null),
       (Icons.people_outline, Icons.people, context.l.people, 0, null),
@@ -82,99 +79,37 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
 
     return DisplayFeatureSubScreen(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= SadaBreakpoints.navigationRail;
-          final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-          final mobile = SadaPlatformNavigation.usesMobileBar(context);
-          // Rooms keeps its FAB and player above the Apple bar, not behind it.
-          final behindAppleTabs =
-              !wide &&
-              !keyboard &&
-              !onRoomsTab &&
-              SadaPlatformNavigation.usesAppleBar(context);
-          return Scaffold(
-            // Release capsule vertical space on Rooms scroll while keeping
-            // ActiveRoomBar always reachable and unaffected.
-            extendBody:
-                behindAppleTabs ||
-                (!mobile && onRoomsTab && !wide && !keyboard && !hasActiveRoom),
-            body: Row(
-              children: [
-                if (wide)
-                  NavigationRail(
-                    selectedIndex: shell.currentIndex,
-                    onDestinationSelected: select,
-                    labelType: NavigationRailLabelType.all,
-                    scrollable: true,
-                    leading: IconButton.filled(
-                      tooltip: context.l.createRoom,
-                      onPressed: create,
-                      style: SadaExpressiveNavigation.createButtonStyle(
-                        context,
-                      ),
-                      icon: const Icon(Icons.add),
-                    ),
-                    destinations: [
-                      for (final (i, selected, label, count, hint)
-                          in destinations)
-                        NavigationRailDestination(
-                          icon: icon(i, count),
-                          selectedIcon: icon(selected, count),
-                          label: Semantics(hint: hint, child: Text(label)),
-                        ),
-                    ],
-                  ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: SadaKeyboardVisibility(
-                          visible: keyboard,
-                          child: shell,
-                        ),
-                      ),
-                      ActiveRoomBar(
-                        includeBottomInset: wide || keyboard || behindAppleTabs,
-                        compact: keyboard || shell.currentIndex == 2,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            bottomNavigationBar: wide || keyboard
-                ? null
-                : SadaPlatformNavigation(
-                    chatBadge: unread,
-                    alertBadge: alerts,
-                    showCreate: shell.currentIndex != 2,
-                    capsuleTucked: capsuleTucked,
-                    onCapsuleFocusChanged: (focused) {
-                      if (_capsuleFocused != focused) {
-                        setState(() => _capsuleFocused = focused);
-                        if (focused) {
-                          ref.read(roomsNavTuckProvider.notifier).reveal();
-                        }
-                      }
-                    },
-                    createLabel: context.l.createRoom,
-                    onCreate: create,
-                    selectedIndex: shell.currentIndex,
-                    onSelect: select,
-                    destinations: [
-                      for (final (i, selected, label, count, hint)
-                          in destinations)
-                        (
-                          icon: icon(i, count),
-                          selectedIcon: icon(selected, count),
-                          label: label,
-                          hint: hint,
-                        ),
-                    ],
-                  ),
-          );
+      child: SadaTabScaffold(
+        body: shell,
+        chatBadge: unread,
+        alertBadge: alerts,
+        extendDiscovery: !hasActiveRoom,
+        capsuleTucked: capsuleTucked,
+        onCapsuleFocusChanged: (focused) {
+          if (_capsuleFocused != focused) {
+            setState(() => _capsuleFocused = focused);
+            if (focused) {
+              ref.read(roomsNavTuckProvider.notifier).reveal();
+            }
+          }
         },
+        createLabel: context.l.createRoom,
+        onCreate: create,
+        selectedIndex: shell.currentIndex,
+        onSelect: select,
+        roomBar: (compact, includeBottomInset) => ActiveRoomBar(
+          compact: compact,
+          includeBottomInset: includeBottomInset,
+        ),
+        destinations: [
+          for (final (i, selected, label, count, hint) in destinations)
+            (
+              icon: icon(i, count),
+              selectedIcon: icon(selected, count),
+              label: label,
+              hint: hint,
+            ),
+        ],
       ),
     );
   }

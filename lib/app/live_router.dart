@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sadafm_mobile/design_system/theme.dart';
-import 'package:sadafm_mobile/design_system/platform_navigation.dart';
 import 'package:sadafm_mobile/design_system/expressive_navigation.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/dm_providers.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
@@ -17,7 +15,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_in_room_b
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/widgets/account_gate.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/screens/live_discovery_screen.dart';
-import 'package:sadafm_mobile/design_system/keyboard_visibility.dart';
+import 'package:sadafm_mobile/layout/tab_scaffold.dart';
 import 'package:sadafm_mobile/features/discovery/presentation/providers/live_directory_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/create_room_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/screens/live_room_screen.dart';
@@ -264,6 +262,29 @@ class _LiveTabs extends ConsumerStatefulWidget {
 
 class _LiveTabsState extends ConsumerState<_LiveTabs> {
   bool _creating = false;
+  bool _voiceBusy = false;
+  LiveVoice? _observedVoice;
+
+  void _observeVoice(LiveVoice voice) {
+    if (identical(_observedVoice, voice)) return;
+    _observedVoice?.removeListener(_onVoiceChanged);
+    _observedVoice = voice;
+    _voiceBusy = voice.busy;
+    voice.addListener(_onVoiceChanged);
+  }
+
+  // Do not repaint all five tab controls for speaking or comment events.
+  void _onVoiceChanged() {
+    final busy = _observedVoice?.busy ?? false;
+    if (!mounted || busy == _voiceBusy) return;
+    setState(() => _voiceBusy = busy);
+  }
+
+  @override
+  void dispose() {
+    _observedVoice?.removeListener(_onVoiceChanged);
+    super.dispose();
+  }
 
   Future<void> _startRoom(BuildContext context, LiveVoice voice) async {
     if (_creating || voice.busy) return;
@@ -281,9 +302,14 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
 
   @override
   Widget build(BuildContext c) {
-    final unread = ref.watch(unreadCountProvider).asData?.value ?? 0;
-    final unreadChats = ref.watch(dmUnreadProvider).asData?.value ?? 0;
+    final unread = ref.watch(
+      unreadCountProvider.select((value) => value.asData?.value ?? 0),
+    );
+    final unreadChats = ref.watch(
+      dmUnreadProvider.select((value) => value.asData?.value ?? 0),
+    );
     final voice = ref.watch(liveVoiceProvider);
+    _observeVoice(voice);
     final profile = ref.watch(memberProfileProvider).asData?.value;
     final imageOrigin = Uri.tryParse(
       ref.watch(configurationProvider).userOrigin,
@@ -346,91 +372,20 @@ class _LiveTabsState extends ConsumerState<_LiveTabs> {
       if (index != shell.currentIndex) shell.goBranch(index);
     }
 
-    return LayoutBuilder(
-      builder: (c, box) {
-        final wide = box.maxWidth >= SadaBreakpoints.navigationRail;
-        final keyboard = MediaQuery.viewInsetsOf(c).bottom > 0;
-        final behindAppleTabs =
-            !wide &&
-            !keyboard &&
-            shell.currentIndex != 0 &&
-            SadaPlatformNavigation.usesAppleBar(c);
-        return Scaffold(
-          extendBody: behindAppleTabs,
-          body: Row(
-            children: [
-              if (wide)
-                SafeArea(
-                  child: ListenableBuilder(
-                    listenable: voice,
-                    builder: (_, _) => NavigationRail(
-                      selectedIndex: shell.currentIndex,
-                      onDestinationSelected: select,
-                      labelType: NavigationRailLabelType.all,
-                      scrollable: true,
-                      leading: Padding(
-                        padding: const EdgeInsets.only(bottom: Space.lg),
-                        child: IconButton.filled(
-                          tooltip: c.l.createRoom,
-                          onPressed: _creating || voice.busy
-                              ? null
-                              : () => _startRoom(c, voice),
-                          style: SadaExpressiveNavigation.createButtonStyle(c),
-                          icon: const Icon(Icons.add),
-                        ),
-                      ),
-                      destinations: [
-                        for (final item in items)
-                          NavigationRailDestination(
-                            icon: item.icon,
-                            selectedIcon: item.selectedIcon,
-                            label: Semantics(
-                              hint: item.hint,
-                              child: Text(item.label),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              Expanded(
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: SadaKeyboardVisibility(
-                        visible: keyboard,
-                        child: shell,
-                      ),
-                    ),
-                    LiveInRoomBanner(
-                      voice: voice,
-                      compact: keyboard || shell.currentIndex == 2,
-                      includeBottomInset: wide || keyboard || behindAppleTabs,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          bottomNavigationBar: wide || keyboard
-              ? null
-              : ListenableBuilder(
-                  listenable: voice,
-                  builder: (_, _) => SadaPlatformNavigation(
-                    chatBadge: unreadChats,
-                    alertBadge: unread,
-                    showCreate: shell.currentIndex != 2,
-                    destinations: items,
-                    selectedIndex: shell.currentIndex,
-                    onSelect: select,
-                    createLabel: c.l.createRoom,
-                    onCreate: _creating || voice.busy
-                        ? null
-                        : () => _startRoom(c, voice),
-                  ),
-                ),
-        );
-      },
+    return SadaTabScaffold(
+      body: shell,
+      destinations: items,
+      selectedIndex: shell.currentIndex,
+      onSelect: select,
+      chatBadge: unreadChats,
+      alertBadge: unread,
+      createLabel: c.l.createRoom,
+      onCreate: _creating || _voiceBusy ? null : () => _startRoom(c, voice),
+      roomBar: (compact, includeBottomInset) => LiveInRoomBanner(
+        voice: voice,
+        compact: compact,
+        includeBottomInset: includeBottomInset,
+      ),
     );
   }
 }
