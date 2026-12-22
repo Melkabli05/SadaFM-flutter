@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDatePicker;
+
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -18,7 +20,11 @@ class _Session extends AccountSession {
   Future<String?> build() async => 'test-account';
 }
 
-Widget _app(MockClient client, {bool arabic = false}) => ProviderScope(
+Widget _app(
+  MockClient client, {
+  bool arabic = false,
+  TargetPlatform platform = TargetPlatform.android,
+}) => ProviderScope(
   overrides: [
     sessionProvider.overrideWith(_Session.new),
     userClientProvider.overrideWithValue(
@@ -31,7 +37,9 @@ Widget _app(MockClient client, {bool arabic = false}) => ProviderScope(
   ],
   child: MaterialApp(
     locale: arabic ? const Locale('ar') : const Locale('en'),
-    theme: arabic ? SadaTheme.dark : SadaTheme.light,
+    theme: (arabic ? SadaTheme.dark : SadaTheme.light).copyWith(
+      platform: platform,
+    ),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     builder: (context, child) => MediaQuery(
@@ -172,6 +180,55 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('iOS wheel selection applies only after confirmation', (
+    tester,
+  ) async {
+    setZone('Africa/Casablanca');
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 640);
+    addTearDown(tester.view.reset);
+    final writes = <Map<String, dynamic>>[];
+    final client = MockClient((request) async {
+      if (request.method == 'PATCH') {
+        writes.add(jsonDecode(request.body) as Map<String, dynamic>);
+      }
+      return http.Response('{"theme":"LIGHT","uiLanguage":"en"}', 200);
+    });
+    addTearDown(client.close);
+    await tester.pumpWidget(_app(client, platform: TargetPlatform.iOS));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quiet hours'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ends at'));
+    await tester.pumpAndSettle();
+
+    final picker = find.byKey(const ValueKey('quiet-hours-wheel'));
+    expect(picker, findsOneWidget);
+    expect(find.byType(TimePickerDialog), findsNothing);
+    tester
+        .widget<CupertinoDatePicker>(picker)
+        .onDateTimeChanged(DateTime(2000, 1, 1, 8, 15));
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    expect(writes, isEmpty);
+    await tester.tap(find.text('Ends at'));
+    await tester.pumpAndSettle();
+    final original = tester.widget<CupertinoDatePicker>(picker).initialDateTime;
+    expect((original.hour, original.minute), (7, 0));
+    tester
+        .widget<CupertinoDatePicker>(picker)
+        .onDateTimeChanged(DateTime(2000, 1, 1, 8, 15));
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(writes, isEmpty);
+    final save = find.widgetWithText(FilledButton, 'Save');
+    await tester.ensureVisible(save);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(writes.single['notifications']['quietHours']['end'], '08:15');
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('no timezone cannot save; large Arabic remains usable', (
     tester,

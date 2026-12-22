@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -230,7 +231,7 @@ class _NotebookPageState extends State<_NotebookPage> {
           }
           final entries = snapshot.data;
           if (entries == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: SadaLoadingIndicator(showLabel: true));
           }
           if (entries.isEmpty) {
             return PageBody(

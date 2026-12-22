@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -744,7 +745,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                       if (opening)
                         SizedBox.square(
                           dimension: 18,
-                          child: CircularProgressIndicator(
+                          child: SadaLoadingIndicator(
                             strokeWidth: 2,
                             color: context.colors.onSurfaceVariant,
                           ),
@@ -776,7 +777,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       _header(context),
       const Padding(
         padding: EdgeInsets.all(Space.xxl),
-        child: CircularProgressIndicator(),
+        child: SadaLoadingIndicator(showLabel: true),
       ),
     ],
   );

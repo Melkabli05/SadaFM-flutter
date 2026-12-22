@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_inbox_row.dart';
@@ -351,7 +352,7 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
                   () => ref.invalidate(dmInboxProvider(queries[index])),
                 )
               else if (page.isLoading)
-                const Center(child: CircularProgressIndicator()),
+                const Center(child: SadaLoadingIndicator(showLabel: true)),
             if (pages.last.asData?.value.page.nextCursor case final cursor?)
               if (!_cursors.contains(cursor))
                 Center(
@@ -485,7 +486,9 @@ class _RecipientState extends ConsumerState<_RecipientSheet> {
                 else
                   result.when(
                     loading: () => const SliverToBoxAdapter(
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(
+                        child: SadaLoadingIndicator(showLabel: true),
+                      ),
                     ),
                     error: (error, _) => SliverToBoxAdapter(
                       child: Padding(

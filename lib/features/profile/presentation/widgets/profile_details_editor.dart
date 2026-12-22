@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -242,7 +243,7 @@ class ProfileDetailsEditor extends StatelessWidget {
       trailing: timezoneLoading
           ? const SizedBox.square(
               dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: SadaLoadingIndicator(strokeWidth: 2),
             )
           : displayedTimezone == null && onRetryTimezone != null
           ? IconButton(

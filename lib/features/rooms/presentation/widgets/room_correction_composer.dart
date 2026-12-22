@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/language_correction_card.dart';
@@ -231,7 +232,7 @@ class _RoomCorrectionComposerState extends State<RoomCorrectionComposer> {
                         child: _submitting
                             ? SizedBox.square(
                                 dimension: 18,
-                                child: CircularProgressIndicator(
+                                child: SadaLoadingIndicator(
                                   strokeWidth: 2,
                                   semanticsLabel: context.l.sendCorrection,
                                 ),

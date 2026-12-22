@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
@@ -152,7 +153,7 @@ class LiveAlertsView extends StatelessWidget {
           else if (isLoading && items.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: Space.xxl),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: SadaLoadingIndicator(showLabel: true)),
             )
           else if (visibleItems.isEmpty &&
               error == null &&

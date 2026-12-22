@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
@@ -231,7 +232,7 @@ class MemberDirectoryView extends StatelessWidget {
     else if (isLoading && members.isEmpty)
       const Padding(
         padding: EdgeInsets.symmetric(vertical: Space.xxl),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: SadaLoadingIndicator(showLabel: true)),
       )
     else if (members.isEmpty)
       _buildEmptyState(context)
@@ -259,7 +260,7 @@ class MemberDirectoryView extends StatelessWidget {
             icon: isLoadingMore
                 ? const SizedBox.square(
                     dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: SadaLoadingIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.expand_more),
             label: Text(context.l.morePartners),

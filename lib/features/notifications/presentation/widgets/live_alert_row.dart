@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -400,9 +401,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                           icon: action == AlertAction.checkingRoom
                               ? const SizedBox.square(
                                   dimension: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
+                                  child: SadaLoadingIndicator(strokeWidth: 2),
                                 )
                               : const Icon(Icons.refresh),
                           label: Text(actionLabel!),

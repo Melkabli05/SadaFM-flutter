@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,8 +37,9 @@ class AccountGate extends ConsumerWidget {
       data: (member) => member == null
           ? OnboardingForm(key: ValueKey(session.asData!.value))
           : KeyedSubtree(key: ValueKey(member.id), child: child),
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => const Scaffold(
+        body: Center(child: SadaLoadingIndicator(showLabel: true)),
+      ),
       error: (error, _) => Scaffold(
         appBar: AppBar(
           title: const Text('SadaFM'),

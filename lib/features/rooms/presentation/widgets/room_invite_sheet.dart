@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -99,7 +100,8 @@ class _RoomInviteSheetState extends ConsumerState<RoomInviteSheet> {
     return ref
         .watch(memberPageProvider(query))
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () =>
+              const Center(child: SadaLoadingIndicator(showLabel: true)),
           error: (error, _) => RequestFeedback(
             error,
             () => ref.invalidate(memberPageProvider(query)),
@@ -142,7 +144,7 @@ class _RoomInviteSheetState extends ConsumerState<RoomInviteSheet> {
                         : _sendingId == person.id
                         ? const SizedBox.square(
                             dimension: 24,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: SadaLoadingIndicator(strokeWidth: 2),
                           )
                         : TextButton(
                             onPressed: _sendingId == null

@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
@@ -39,7 +40,8 @@ class _EarnedBadgesScreenState extends ConsumerState<EarnedBadgesScreen>
       appBar: AppBar(title: Text(context.l.profileYourProgress)),
       body: SafeArea(
         child: progress.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () =>
+              const Center(child: SadaLoadingIndicator(showLabel: true)),
           error: (error, stackTrace) => RequestFeedback(
             error,
             () => ref.invalidate(earnedProgressProvider),

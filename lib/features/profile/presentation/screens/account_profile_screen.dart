@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,7 +50,8 @@ class _RestoredProfileEditor extends ConsumerWidget {
         data: (member) => member == null
             ? const SizedBox.shrink()
             : ProfileEditorSheet(member: member),
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () =>
+            const Center(child: SadaLoadingIndicator(showLabel: true)),
         error: (error, _) => Padding(
           padding: const EdgeInsets.all(Space.xl),
           child: RequestFeedback(

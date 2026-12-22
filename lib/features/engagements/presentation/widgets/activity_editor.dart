@@ -589,7 +589,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
           validator: (v) => (v ?? '').trim().isEmpty ? c.l.requiredField : null,
         ),
       if (mode == RoomActivity.word) ...[
-        SwitchListTile(
+        SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
           value: wordChainEnabled,
           onChanged: busy

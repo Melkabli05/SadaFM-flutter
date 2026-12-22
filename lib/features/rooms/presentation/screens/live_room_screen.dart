@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -494,7 +495,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                   profile.error!,
                   () => ref.invalidate(memberProfileProvider),
                 )
-              : const CircularProgressIndicator(),
+              : const SadaLoadingIndicator(showLabel: true),
         ),
       );
     }
@@ -562,7 +563,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                       details.error!,
                       () => ref.invalidate(roomDetailsProvider(id)),
                     )
-                  : const CircularProgressIndicator(),
+                  : const SadaLoadingIndicator(showLabel: true),
             ),
           );
         }
@@ -861,7 +862,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                             onPressed: null,
                             icon: const SizedBox.square(
                               dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: SadaLoadingIndicator(strokeWidth: 2),
                             ),
                             label: Text(context.l.joining),
                           )

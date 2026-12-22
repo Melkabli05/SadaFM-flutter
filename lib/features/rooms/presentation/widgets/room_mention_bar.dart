@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -296,7 +297,7 @@ class _RoomMentionBarState extends State<RoomMentionBar> {
                       padding: const EdgeInsets.symmetric(horizontal: Space.sm),
                       child: SizedBox.square(
                         dimension: 18,
-                        child: CircularProgressIndicator(
+                        child: SadaLoadingIndicator(
                           strokeWidth: 2,
                           semanticsLabel: context.l.roomMentionSearching,
                         ),

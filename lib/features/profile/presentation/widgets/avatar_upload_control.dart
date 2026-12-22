@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
@@ -109,7 +110,7 @@ class _AvatarUploadControlState extends State<AvatarUploadControl> {
     final progress = busy
         ? const SizedBox.square(
             dimension: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: SadaLoadingIndicator(strokeWidth: 2),
           )
         : null;
     if (widget.ownerAvatar case final avatar?) {

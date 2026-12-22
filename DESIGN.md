@@ -33,6 +33,8 @@ Every new or modified widget, whether shared, feature-specific, demo or authenti
 
 **Review procedure:** identify the actual widget and intended platform behavior, check the relevant official component page and installed SDK, reuse the existing themed/native implementation first, and record any necessary departure. Verify supported small/large window layouts, keyboard, English/French/Arabic RTL, enlarged text, dark/high-contrast themes, reduced motion, focus, and applicable loading/error/permission states. Add focused widget tests for changed behavior and verify VoiceOver/TalkBack and native interactions on devices before claiming platform compliance. Preview and live use the same acceptance criteria.
 
+Use the shared `SadaLoadingIndicator` for indeterminate waits: Material circular progress on Android, Cupertino activity indicators on Apple platforms, a static waiting cue with the same semantic label under Reduce Motion, and visible localized loading text on standalone states. Compact inline indicators retain the surrounding control's label and size. Never substitute an indeterminate indicator for real, measured achievement or speaking-turn progress. Quiet Hours uses the platform time picker (Material on Android, Cupertino wheels on Apple platforms); selection changes the local schedule only after Apply and persistence still requires Save. Activity switches use Flutter's adaptive constructor.
+
 Official references:
 
 - [Google Material Design 3](https://m3.material.io/) and [accessible component structure and targets](https://m3.material.io/foundations/designing/structure).

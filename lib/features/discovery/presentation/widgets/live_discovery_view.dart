@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -339,7 +340,9 @@ class LiveDiscoveryView extends StatelessWidget {
                             Space.md,
                           ),
                           child: loadMoreError == null
-                              ? const Center(child: CircularProgressIndicator())
+                              ? const Center(
+                                  child: SadaLoadingIndicator(showLabel: true),
+                                )
                               : RequestFeedback(loadMoreError!, onLoadMore),
                         ),
                       ),

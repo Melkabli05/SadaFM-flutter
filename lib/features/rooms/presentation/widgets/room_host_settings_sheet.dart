@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -153,7 +154,7 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
                 child: _busy
                     ? const SizedBox.square(
                         dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: SadaLoadingIndicator(strokeWidth: 2),
                       )
                     : Text(context.l.saveChanges),
               ),

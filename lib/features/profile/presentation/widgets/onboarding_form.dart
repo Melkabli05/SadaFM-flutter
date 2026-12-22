@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/language_picker.dart';
@@ -276,7 +277,7 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
     child: _busy
         ? SizedBox.square(
             dimension: 20,
-            child: CircularProgressIndicator(
+            child: SadaLoadingIndicator(
               strokeWidth: 2,
               semanticsLabel: context.l.onboardingSaving,
             ),

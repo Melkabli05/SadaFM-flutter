@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -247,7 +248,7 @@ class _RoomGifPickerState extends State<RoomGifPicker> {
                   hasScrollBody: false,
                   child: Center(
                     child: _loading
-                        ? const CircularProgressIndicator()
+                        ? const SadaLoadingIndicator()
                         : _failed
                         ? Column(
                             mainAxisSize: MainAxisSize.min,

@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -123,7 +124,7 @@ class ProfileLanguageTile extends StatelessWidget {
     final proficiency = busy
         ? SizedBox.square(
             dimension: Space.lg,
-            child: CircularProgressIndicator(strokeWidth: 2, color: tone.ink),
+            child: SadaLoadingIndicator(strokeWidth: 2, color: tone.ink),
           )
         : Wrap(
             spacing: Space.sm,

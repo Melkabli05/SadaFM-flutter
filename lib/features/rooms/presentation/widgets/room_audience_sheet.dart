@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
 
@@ -162,7 +163,7 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
               )
               .toList();
     if (visible.isEmpty && _isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: SadaLoadingIndicator(showLabel: true));
     }
     if (visible.isEmpty && _loadError == null) {
       return EmptyContent(
@@ -227,7 +228,7 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
         icon: _isLoading
             ? const SizedBox.square(
                 dimension: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: SadaLoadingIndicator(strokeWidth: 2),
               )
             : Icon(_loadError == null ? Icons.expand_more : Icons.refresh),
         label: Text(

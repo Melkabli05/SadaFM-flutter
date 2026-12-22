@@ -1,3 +1,13 @@
+import 'dart:math' as math;
+
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoButton,
+        CupertinoDatePicker,
+        CupertinoDatePickerMode,
+        CupertinoTheme,
+        CupertinoThemeData,
+        GlobalCupertinoLocalizations;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/platform/device_timezone.dart';
@@ -59,10 +69,16 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
   Object? _error;
 
   Future<void> _pickTime({required bool start}) async {
-    final time = await showTimePicker(
-      context: context,
-      initialTime: start ? _start : _end,
-    );
+    final initial = start ? _start : _end;
+    final platform = Theme.of(context).platform;
+    final time =
+        platform == TargetPlatform.iOS || platform == TargetPlatform.macOS
+        ? await _showCupertinoTimePicker(
+            context,
+            initial: initial,
+            title: start ? context.l.quietHoursStart : context.l.quietHoursEnd,
+          )
+        : await showTimePicker(context: context, initialTime: initial);
     if (time == null || !mounted) return;
     setState(() {
       if (start) {
@@ -290,5 +306,102 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
       iconColor: context.colors.onTertiaryContainer,
       onTap: _saving ? null : () => _pickTime(start: start),
     ),
+  );
+}
+
+/// The wheel edits a local value. Cancelling this sheet cannot change the
+/// schedule, and applying the time still requires Save on the schedule form.
+Future<TimeOfDay?> _showCupertinoTimePicker(
+  BuildContext context, {
+  required TimeOfDay initial,
+  required String title,
+}) {
+  var selection = initial;
+  final l = context.l;
+  final use24Hours =
+      hourFormat(
+        of: MaterialLocalizations.of(context).timeOfDayFormat(
+          alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+        ),
+      ) !=
+      HourFormat.h;
+  return showModalBottomSheet<TimeOfDay>(
+    context: context,
+    useSafeArea: true,
+    showDragHandle: true,
+    isScrollControlled: true,
+    sheetAnimationStyle: SadaMotion.controlSheet(context),
+    builder: (sheetContext) {
+      final itemExtent = math.max(
+        32.0,
+        MediaQuery.textScalerOf(sheetContext).scale(21) * 1.4,
+      );
+      return Localizations.override(
+        context: sheetContext,
+        delegates: const [GlobalCupertinoLocalizations.delegate],
+        child: CupertinoTheme(
+          data: CupertinoThemeData(
+            brightness: Theme.of(sheetContext).brightness,
+            primaryColor: sheetContext.colors.primary,
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Space.md,
+                0,
+                Space.md,
+                Space.md,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text(title, style: sheetContext.text.sheetTitle),
+                  ),
+                  SizedBox(
+                    height: itemExtent * 5,
+                    child: CupertinoDatePicker(
+                      key: const ValueKey('quiet-hours-wheel'),
+                      mode: CupertinoDatePickerMode.time,
+                      initialDateTime: DateTime(
+                        2000,
+                        1,
+                        1,
+                        initial.hour,
+                        initial.minute,
+                      ),
+                      use24hFormat: use24Hours,
+                      itemExtent: itemExtent,
+                      onDateTimeChanged: (value) =>
+                          selection = TimeOfDay.fromDateTime(value),
+                    ),
+                  ),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: Space.sm,
+                    children: [
+                      CupertinoButton(
+                        minimumSize: const Size.square(Space.xxxxl),
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        child: Text(l.cancel),
+                      ),
+                      CupertinoButton.filled(
+                        minimumSize: const Size.square(Space.xxxxl),
+                        onPressed: () =>
+                            Navigator.of(sheetContext).pop(selection),
+                        child: Text(l.apply),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    },
   );
 }

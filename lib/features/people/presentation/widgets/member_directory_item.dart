@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_open_button.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -73,7 +74,7 @@ class MemberDirectoryItem extends StatelessWidget {
                           onPressed: null,
                           icon: const SizedBox.square(
                             dimension: Space.lg,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: SadaLoadingIndicator(strokeWidth: 2),
                           ),
                           label: Text(
                             member.followsMe

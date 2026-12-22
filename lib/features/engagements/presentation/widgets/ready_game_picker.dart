@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -32,7 +33,7 @@ class ReadyGamePicker extends StatelessWidget {
             ),
             const SizedBox(height: Space.md),
             if (snapshot.connectionState != ConnectionState.done)
-              const Center(child: CircularProgressIndicator())
+              const Center(child: SadaLoadingIndicator(showLabel: true))
             else if (snapshot.hasError)
               Text(context.l.activityPacksUnavailable)
             else if (snapshot.data?.isEmpty ?? true)
