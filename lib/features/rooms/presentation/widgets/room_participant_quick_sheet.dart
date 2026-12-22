@@ -81,7 +81,8 @@ class RoomParticipantQuickSheet extends StatelessWidget {
 
       return SafeArea(
         top: false,
-        child: Padding(
+        child: SingleChildScrollView(
+          controller: roomSheetScrollController(context),
           padding: const EdgeInsetsDirectional.fromSTEB(
             Space.lg,
             Space.sm,
@@ -91,10 +92,13 @@ class RoomParticipantQuickSheet extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.md,
             children: [
-              Row(
-                children: [
-                  ExcludeSemantics(
+              Card.filled(
+                color: context.colors.surfaceContainerLow,
+                child: ListTile(
+                  titleAlignment: ListTileTitleAlignment.center,
+                  leading: ExcludeSemantics(
                     child: PersonAvatar(
                       name,
                       radius: 24,
@@ -102,22 +106,16 @@ class RoomParticipantQuickSheet extends StatelessWidget {
                       imageOrigin: imageOrigin,
                     ),
                   ),
-                  const SizedBox(width: Space.md),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name, style: context.text.roomSheetTitle),
-                        Text(
-                          role,
-                          style: context.text.bodyMedium?.copyWith(
-                            color: context.colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
+                  title: Text(name, style: context.text.roomSheetTitle),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(role),
+                      ?roomMemberNativeLanguageSubtitle(context, participant),
+                    ],
                   ),
-                  RoomMemberActions(
+                  trailing: RoomMemberActions(
                     voice: voice,
                     room: room,
                     currentUserId: currentUserId,
@@ -125,14 +123,8 @@ class RoomParticipantQuickSheet extends StatelessWidget {
                     loadedAudienceMember: loadedAudienceMember,
                     onKicked: onKicked,
                   ),
-                ],
+                ),
               ),
-              if (roomMemberNativeLanguageSubtitle(context, participant)
-                  case final subtitle?) ...[
-                const SizedBox(height: Space.md),
-                subtitle,
-              ],
-              const SizedBox(height: Space.md),
               FilledButton.tonalIcon(
                 style: context.tonalActionStyle,
                 onPressed: onOpenProfile,

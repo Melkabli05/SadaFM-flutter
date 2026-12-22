@@ -147,6 +147,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       context: context,
       voice: voice,
       isScrollControlled: true,
+      adaptiveSheet: true,
+      showDragHandle: true,
       builder: (context) => RoomHostSettingsSheet(
         title: joined.room.title,
         topic: joined.room.topic,
@@ -409,6 +411,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     context: context,
     voice: voice,
     isScrollControlled: true,
+    adaptiveSheet: true,
+    showDragHandle: true,
     builder: (_) => RoomInviteSheet(
       myId: myId,
       onInvite: (memberId) async {

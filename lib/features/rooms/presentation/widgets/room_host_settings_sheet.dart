@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -70,16 +71,27 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
     }
   }
 
+  Widget? _nearLimitCounter(
+    BuildContext context, {
+    required int currentLength,
+    required int? maxLength,
+    required bool isFocused,
+  }) => maxLength == null || currentLength < maxLength - 16
+      ? const SizedBox.shrink()
+      : Text('$currentLength/$maxLength', style: context.text.labelSmall);
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
+        controller: roomSheetScrollController(context),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(
-          24,
-          20,
-          24,
-          24 + MediaQuery.viewInsetsOf(context).bottom,
+          Space.lg,
+          Space.sm,
+          Space.lg,
+          Space.lg + MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: Form(
           key: _formKey,
@@ -87,18 +99,34 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(context.l.roomSettings, style: context.text.roomSheetTitle),
-              const SizedBox(height: Space.page),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        context.l.roomSettings,
+                        style: context.text.roomSheetTitle,
+                      ),
+                    ),
+                  ),
+                  if (roomSheetScrollController(context) == null)
+                    IconButton(
+                      tooltip: context.l.close,
+                      onPressed: _busy ? null : () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                ],
+              ),
+              const SizedBox(height: Space.md),
               TextFormField(
                 key: const ValueKey('room-settings-title'),
                 controller: _title,
                 enabled: !_busy,
                 maxLength: 80,
+                buildCounter: _nearLimitCounter,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: context.l.roomTitle,
-                  border: const OutlineInputBorder(),
-                ),
+                decoration: InputDecoration(labelText: context.l.roomTitle),
                 validator: (value) => value == null || value.trim().isEmpty
                     ? context.l.roomTitleRequired
                     : null,
@@ -109,33 +137,35 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
                 controller: _topic,
                 enabled: !_busy,
                 maxLength: 255,
+                buildCounter: _nearLimitCounter,
                 minLines: 1,
                 maxLines: 3,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: context.l.roomTopic,
-                  border: const OutlineInputBorder(),
-                ),
+                decoration: InputDecoration(labelText: context.l.roomTopic),
               ),
               const SizedBox(height: Space.md),
-              DropdownButtonFormField<int>(
+              DropdownMenuFormField<int>(
                 key: const ValueKey('room-settings-seats'),
-                initialValue: _maxStageSeats,
-                decoration: InputDecoration(
-                  labelText: context.l.stageSeats,
-                  border: const OutlineInputBorder(),
-                ),
-                items: [
+                enabled: !_busy,
+                initialSelection: _maxStageSeats,
+                label: Text(context.l.stageSeats),
+                expandedInsets: EdgeInsets.zero,
+                inputDecorationTheme: Theme.of(context).inputDecorationTheme,
+                selectOnly: true,
+                enableSearch: false,
+                requestFocusOnTap: false,
+                menuHeight: 280,
+                dropdownMenuEntries: [
                   for (final seats in widget.seatChoices)
-                    DropdownMenuItem(value: seats, child: Text('$seats')),
+                    DropdownMenuEntry(
+                      value: seats,
+                      label: MaterialLocalizations.of(context)
+                          .formatDecimal(seats),
+                    ),
                 ],
-                onChanged: _busy
-                    ? null
-                    : (value) {
-                        if (value != null) {
-                          setState(() => _maxStageSeats = value);
-                        }
-                      },
+                onSelected: (value) {
+                  if (value != null) setState(() => _maxStageSeats = value);
+                },
               ),
               if (_error case final error?) ...[
                 const SizedBox(height: Space.md),

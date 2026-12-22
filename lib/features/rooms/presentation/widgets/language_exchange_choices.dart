@@ -26,7 +26,7 @@ class LanguageExchangeChoices extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Material(
+    return Card.filled(
       color: colors.surfaceContainerLow,
       shape: SadaShapes.extraLarge,
       child: Padding(
@@ -140,73 +140,64 @@ class _LanguageChoice extends StatelessWidget {
     final tone = accent.colors(context.colors);
     final foreground = tone.onContainer;
     return Semantics(
-      button: true,
-      enabled: onPressed != null,
-      label: '$role: $label',
       hint: context.l.chooseLanguage,
-      onTap: onPressed,
-      child: ExcludeSemantics(
-        child: Material(
-          color: tone.container,
-          shape: SadaShapes.surface,
-          clipBehavior: Clip.antiAlias,
-          child: Ink(
-            decoration: BoxDecoration(gradient: accent.wash(context)),
-            child: InkWell(
-              onTap: onPressed,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 116),
-                child: Padding(
-                  padding: const EdgeInsets.all(Space.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        role,
-                        style: context.text.labelMedium?.copyWith(
-                          color: foreground,
-                        ),
-                      ),
-                      const SizedBox(height: Space.sm),
-                      AnimatedSwitcher(
-                        duration: SadaMotion.duration(
-                          context,
-                          SadaMotion.standard,
-                        ),
-                        layoutBuilder: (current, previous) => Stack(
-                          alignment: AlignmentDirectional.bottomStart,
-                          children: [...previous, ?current],
-                        ),
-                        child: Column(
-                          key: ValueKey(code),
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              code.toUpperCase(),
-                              textAlign: TextAlign.start,
-                              style: context.text.headlineSmall?.copyWith(
-                                color: foreground,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              label,
-                              style: context.text.titleSmall?.copyWith(
-                                color: foreground,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+      child: FilledButton.tonal(
+        onPressed: onPressed,
+        style:
+            FilledButton.styleFrom(
+              minimumSize: const Size(0, 96),
+              padding: const EdgeInsets.all(Space.sm),
+              backgroundColor: tone.container,
+              foregroundColor: foreground,
+              animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+            ).copyWith(
+              // Language pickers contain several lines of information. Keep the
+              // smaller card shape instead of the standard pill button silhouette.
+              shape: SadaShapes.press(context, rest: SadaShapes.large),
+            ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xs,
+          children: [
+            Text(
+              role,
+              style: context.text.labelMedium?.copyWith(
+                color: onPressed == null ? null : foreground,
               ),
             ),
-          ),
+            AnimatedSwitcher(
+              duration: SadaMotion.duration(context, SadaMotion.standard),
+              layoutBuilder: (current, previous) => Stack(
+                alignment: AlignmentDirectional.bottomStart,
+                children: [...previous, ?current],
+              ),
+              child: Column(
+                key: ValueKey(code),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ExcludeSemantics(
+                    child: Text(
+                      code.toUpperCase(),
+                      style: context.text.headlineSmall?.copyWith(
+                        color: onPressed == null ? null : foreground,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    label,
+                    style: context.text.titleSmall?.copyWith(
+                      color: onPressed == null ? null : foreground,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const ExcludeSemantics(child: Icon(Icons.expand_more, size: 18)),
+          ],
         ),
       ),
     );

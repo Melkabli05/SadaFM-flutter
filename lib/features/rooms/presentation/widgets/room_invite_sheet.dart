@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
+
 import 'dart:async';
 
 import 'package:sadafm_mobile/design_system/loading_indicator.dart';
@@ -100,8 +102,9 @@ class _RoomInviteSheetState extends ConsumerState<RoomInviteSheet> {
     return ref
         .watch(memberPageProvider(query))
         .when(
-          loading: () =>
-              const Center(child: SadaLoadingIndicator(showLabel: true)),
+          loading: () => const Center(
+            child: SadaLoadingIndicator(showLabel: true, expressive: true),
+          ),
           error: (error, _) => RequestFeedback(
             error,
             () => ref.invalidate(memberPageProvider(query)),
@@ -119,91 +122,172 @@ class _RoomInviteSheetState extends ConsumerState<RoomInviteSheet> {
             final imageOrigin = Uri.parse(
               ref.watch(configurationProvider).userOrigin,
             );
-            return ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+            return Column(
+              spacing: Space.xxs,
               children: [
                 for (final person in people)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: PersonAvatar(
-                      person.name,
-                      imageUrl: person.avatarUrl,
-                      imageOrigin: imageOrigin,
-                    ),
-                    title: Text(person.name),
-                    titleTextStyle: context.text.bodyMedium,
-                    subtitleTextStyle: context.text.bodySmall,
-                    subtitle: Text(
-                      '@${person.username} · ${languageLabel(context, person.language)}',
-                    ),
-                    trailing: _sentIds.contains(person.id)
-                        ? Icon(
-                            Icons.check_circle_outline,
-                            semanticLabel: context.l.roomInviteSent,
-                          )
-                        : _sendingId == person.id
-                        ? const SizedBox.square(
-                            dimension: 24,
-                            child: SadaLoadingIndicator(strokeWidth: 2),
-                          )
-                        : TextButton(
-                            onPressed: _sendingId == null
-                                ? () => _invite(person)
-                                : null,
-                            child: Text(context.l.sendRoomInvite),
-                          ),
-                  ),
+                  _personTile(context, person, imageOrigin),
               ],
             );
           },
         );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, bounds) => ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: bounds.maxHeight * .9),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  context.l.inviteRoomTitle,
-                  style: context.text.roomSheetTitle,
+  Widget _personTile(
+    BuildContext context,
+    MemberSummary person,
+    Uri imageOrigin,
+  ) {
+    final sent = _sentIds.contains(person.id);
+    final busy = _sendingId == person.id;
+    final Widget action = sent
+        ? Semantics(
+            label: context.l.roomInviteSent,
+            excludeSemantics: true,
+            child: SadaStatusCue(
+              icon: Icons.check_circle_outline,
+              label: context.l.roomInviteSubmittedShort,
+              color: SadaAccent.positive.colors(context.colors).ink,
+            ),
+          )
+        : FilledButton.tonal(
+            onPressed: _sendingId == null ? () => _invite(person) : null,
+            child: busy
+                ? const SizedBox.square(
+                    dimension: 24,
+                    child: SadaLoadingIndicator(strokeWidth: 2),
+                  )
+                : Text(context.l.sendRoomInvite),
+          );
+    return Card.filled(
+      color: context.colors.surfaceContainerLow,
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final stack =
+              bounds.maxWidth < 280 ||
+              SadaLayout.stacksForLargeText(context, at: 14);
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                titleAlignment: ListTileTitleAlignment.center,
+                leading: PersonAvatar(
+                  person.name,
+                  imageUrl: person.avatarUrl,
+                  imageOrigin: imageOrigin,
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(context.l.roomInviteHint),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: TextField(
-                controller: _search,
-                maxLength: 50,
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  labelText: context.l.search,
-                  prefixIcon: const Icon(Icons.search),
+                title: Text(person.name, style: context.text.titleSmall),
+                subtitle: Wrap(
+                  spacing: Space.xs,
+                  runSpacing: Space.xxs,
+                  children: [
+                    if (person.username.isNotEmpty)
+                      Text(
+                        '@${person.username}',
+                        textDirection: TextDirection.ltr,
+                      ),
+                    Text(languageLabel(context, person.language)),
+                  ],
                 ),
-                onChanged: _searchFor,
+                trailing: stack
+                    ? null
+                    : ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxWidth: bounds.maxWidth * .42,
+                        ),
+                        child: action,
+                      ),
               ),
-            ),
-            if (_query.isEmpty && _search.text.trim().isNotEmpty)
-              const LinearProgressIndicator(),
-            if (_inviteError != null && _failedPerson != null)
-              RequestFeedback(_inviteError!, () => _invite(_failedPerson!)),
-            Expanded(child: _searchResults(context)),
-          ],
-        ),
+              if (stack)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(
+                    end: Space.md,
+                    bottom: Space.xs,
+                  ),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: action,
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) => ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: bounds.maxHeight * .9),
+      child: SafeArea(
+        top: false,
+        child: ListView(
+          controller: roomSheetScrollController(context),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          padding: EdgeInsets.fromLTRB(
+            Space.md,
+            Space.sm,
+            Space.md,
+            Space.md + MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          shrinkWrap: true,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      context.l.inviteRoomTitle,
+                      style: context.text.roomSheetTitle,
+                    ),
+                  ),
+                ),
+                if (roomSheetScrollController(context) == null)
+                  IconButton(
+                    tooltip: context.l.close,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.sm),
+            // The installed SearchBar has no maxLength/inputFormatters.
+            // Keep the native bounded TextField for this server query.
+            TextField(
+              controller: _search,
+              maxLength: 50,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                labelText: context.l.search,
+                prefixIcon: const Icon(Icons.search),
+                counterText: _search.text.characters.length < 40 ? '' : null,
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: context.l.clearSearch,
+                        onPressed: () {
+                          _search.clear();
+                          _searchFor('');
+                        },
+                        icon: const Icon(Icons.clear),
+                      ),
+              ),
+              onChanged: _searchFor,
+            ),
+            const SizedBox(height: Space.sm),
+            if (_query.isEmpty && _search.text.trim().isNotEmpty)
+              const LinearProgressIndicator()
+            else ...[
+              if (_inviteError != null && _failedPerson != null)
+                RequestFeedback(_inviteError!, () => _invite(_failedPerson!)),
+              _searchResults(context),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
 }

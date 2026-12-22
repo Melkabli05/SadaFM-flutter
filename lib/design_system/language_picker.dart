@@ -45,6 +45,7 @@ Future<void> showLanguagePicker(
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
+      sheetAnimationStyle: SadaMotion.controlSheet(context),
       shape: SadaShapes.sheet,
       builder: (sheetContext) => Padding(
         padding: EdgeInsets.only(
@@ -226,20 +227,24 @@ class _LanguagePickerContentState extends State<LanguagePickerContent> {
           ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.page),
-          child: TextField(
-            key: const ValueKey('language-picker-search'),
-            controller: _search,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
+          child: InputDecorationTheme(
+            filled: false,
+            constraints: const BoxConstraints(),
+            child: SearchBar(
+              key: const ValueKey('language-picker-search'),
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              onChanged: (_) => setState(() {}),
               hintText: context.l.searchLanguages,
-              suffixIcon: _search.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: context.l.clearSearch,
-                      onPressed: () => setState(_search.clear),
-                      icon: const Icon(Icons.close),
-                    ),
+              leading: const Icon(Icons.search),
+              trailing: [
+                if (_search.text.isNotEmpty)
+                  IconButton(
+                    tooltip: context.l.clearSearch,
+                    onPressed: () => setState(_search.clear),
+                    icon: const Icon(Icons.clear),
+                  ),
+              ],
             ),
           ),
         ),
@@ -339,71 +344,60 @@ class _LanguagePickerContentState extends State<LanguagePickerContent> {
       );
     }
     if (entry.isAction) {
-      return Semantics(
+      return ListTile(
         selected: entry.selected,
-        button: true,
-        label: entry.label,
-        child: ExcludeSemantics(
-          child: ListTile(
-            selected: entry.selected,
-            selectedTileColor: context.colors.primaryContainer,
-            leading: const Icon(Icons.language),
-            title: Text(entry.label),
-            trailing: entry.selected
-                ? Icon(Icons.check, color: context.colors.primary)
-                : null,
-            onTap: () => widget.onSelected(entry.code!),
-          ),
-        ),
+        selectedTileColor: context.colors.primaryContainer,
+        leading: const ExcludeSemantics(child: Icon(Icons.language)),
+        title: Text(entry.label),
+        trailing: entry.selected
+            ? ExcludeSemantics(
+                child: Icon(Icons.check, color: context.colors.primary),
+              )
+            : null,
+        onTap: () => widget.onSelected(entry.code!),
       );
     }
+
     final code = entry.code!;
     final selected = entry.selected;
     final flagCountryCode = languageFlagCountryCodeFor(code);
-    return Semantics(
+    return ListTile(
+      key: ValueKey('language-option-$code'),
+      minVerticalPadding: Space.xs,
+      titleAlignment: ListTileTitleAlignment.center,
       selected: selected,
-      button: true,
-      label: entry.nativeName == null
-          ? entry.label
-          : '${entry.label}, ${entry.nativeName}',
-      child: ExcludeSemantics(
-        child: ListTile(
-          key: ValueKey('language-option-$code'),
-          minVerticalPadding: Space.xs,
-          selected: selected,
-          selectedTileColor: context.colors.primaryContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Space.md),
+      selectedTileColor: context.colors.primaryContainer,
+      leading: SizedBox(
+        width: 40,
+        height: 40,
+        child: ExcludeSemantics(
+          child: Center(
+            child: flagCountryCode == null
+                ? Icon(Icons.language, color: context.colors.onSurfaceVariant)
+                : Flag.fromString(
+                    flagCountryCode.toLowerCase(),
+                    width: 32,
+                    height: 24,
+                    fit: BoxFit.fill,
+                    borderRadius: Space.xs,
+                    replacement: const Icon(Icons.language),
+                  ),
           ),
-          leading: SizedBox(
-            width: 40,
-            height: 40,
-            child: Center(
-              child: flagCountryCode == null
-                  ? Text('🌐', style: context.text.titleMedium)
-                  : Flag.fromString(
-                      flagCountryCode.toLowerCase(),
-                      width: 32,
-                      height: 24,
-                      fit: BoxFit.fill,
-                      borderRadius: Space.xs,
-                      replacement: Text('🌐', style: context.text.titleMedium),
-                    ),
-            ),
-          ),
-          title: Text(entry.label),
-          subtitle: entry.nativeName == null
-              ? null
-              : Text(
-                  entry.nativeName!,
-                  textDirection: entry.rtl ? TextDirection.rtl : null,
-                ),
-          trailing: selected
-              ? Icon(Icons.check, color: context.colors.primary)
-              : null,
-          onTap: () => widget.onSelected(code),
         ),
       ),
+      title: Text(entry.label),
+      subtitle: entry.nativeName == null
+          ? null
+          : Text(
+              entry.nativeName!,
+              textDirection: entry.rtl ? TextDirection.rtl : null,
+            ),
+      trailing: selected
+          ? ExcludeSemantics(
+              child: Icon(Icons.check, color: context.colors.primary),
+            )
+          : null,
+      onTap: () => widget.onSelected(code),
     );
   }
 

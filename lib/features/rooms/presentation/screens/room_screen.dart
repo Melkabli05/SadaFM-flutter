@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
+
 import 'dart:async';
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoModalPopupRoute;
@@ -351,13 +353,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     final session = ref.read(roomSessionProvider);
     final room = session.room;
     if (room == null || room.id != widget.id || !room.owned) return;
-    await showModalBottomSheet<bool>(
+    await showPreviewRoomContentSheet<bool>(
       context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      shape: SadaShapes.sheet,
-      sheetAnimationStyle: SadaMotion.controlSheet(context),
+      roomId: room.id,
       builder: (_) => RoomHostSettingsSheet(
         title: room.title,
         topic: room.topic,

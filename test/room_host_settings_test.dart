@@ -331,7 +331,18 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('room-settings-seats')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('8').last);
+    final seats = find.byKey(const ValueKey('room-settings-seats'));
+    expect(
+      tester.widget<DropdownMenuFormField<int>>(seats).initialValue,
+      isNotNull,
+    );
+    final localizedEight = MaterialLocalizations.of(tester.element(seats))
+        .formatDecimal(8);
+    final option = find.text(localizedEight).last;
+    await tester.ensureVisible(option);
+    await tester.pumpAndSettle();
+    expect(option.hitTestable(), findsOneWidget);
+    await tester.tap(option);
     await tester.pumpAndSettle();
     await tester.ensureVisible(
       find.byKey(const ValueKey('room-settings-save')),

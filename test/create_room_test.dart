@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flag/flag.dart' as flag_package;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'dart:ui' show Tristate;
+import 'dart:ui' show Tristate, SemanticsAction;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -355,7 +355,7 @@ void main() {
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pumpAndSettle();
     final search = find.byKey(const ValueKey('language-picker-search'));
-    expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+    expect(tester.widget<SearchBar>(search).controller!.text, isEmpty);
     expect(find.text('Your languages'), findsOneWidget);
     expect(find.byKey(const ValueKey('language-option-ar')), findsOneWidget);
     await tester.enterText(
@@ -382,6 +382,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('language-option-de')), findsOneWidget);
+    final semantics = tester.ensureSemantics();
+    expect(
+      tester
+          .getSemantics(find.byKey(const ValueKey('language-option-de')))
+          .getSemanticsData()
+          .hasAction(SemanticsAction.tap),
+      isTrue,
+    );
+    semantics.dispose();
     await tester.tap(find.byKey(const ValueKey('language-option-de')));
     await tester.pumpAndSettle();
 
@@ -635,7 +644,12 @@ void main() {
     await tester.ensureVisible(seats);
     await tester.tap(seats);
     await tester.pumpAndSettle();
-    expect(tester.widget<Semantics>(seats).properties.selected, isTrue);
+    expect(
+      tester
+          .widget<SegmentedButton<int>>(find.byType(SegmentedButton<int>))
+          .selected,
+      {12},
+    );
     expect(
       find.descendant(
         of: find.byKey(const ValueKey('create-room-stage-seats')),
@@ -674,6 +688,24 @@ void main() {
       final speakers = find.byKey(const ValueKey('speaker-language-choice'));
       expect(tester.getTopLeft(practice).dy, tester.getTopLeft(speakers).dy);
       expect(
+        find.descendant(of: practice, matching: find.byType(FilledButton)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: speakers, matching: find.byType(FilledButton)),
+        findsOneWidget,
+      );
+      for (final choice in [practice, speakers]) {
+        final button = tester.widget<FilledButton>(
+          find.descendant(of: choice, matching: find.byType(FilledButton)),
+        );
+        expect(button.style!.shape!.resolve({}), SadaShapes.large);
+        expect(
+          button.style!.shape!.resolve({WidgetState.pressed}),
+          SadaShapes.medium,
+        );
+      }
+      expect(
         find.descendant(of: practice, matching: find.text('AR')),
         findsOneWidget,
       );
@@ -709,39 +741,29 @@ void main() {
       await tester.tap(settings);
       await tester.pumpAndSettle();
       final selector = find.byKey(const ValueKey('create-room-stage-seats'));
-      final choices = find.descendant(
+      final native = find.descendant(
         of: selector,
-        matching: find.byType(TextButton),
+        matching: find.byType(SegmentedButton<int>),
       );
       expect(
         tester
-            .widgetList<Text>(
-              find.descendant(of: choices, matching: find.byType(Text)),
-            )
-            .map((label) => label.data),
-        ['8', '10', '12'],
+            .widget<SegmentedButton<int>>(native)
+            .segments
+            .map((segment) => segment.value),
+        [8, 10, 12],
       );
       for (final count in [8, 10, 12]) {
         final choice = find.byKey(ValueKey('create-room-seat-$count'));
-        await tester.ensureVisible(choice);
-        expect(tester.getSize(choice).height, greaterThanOrEqualTo(48));
-        expect(tester.getSize(choice).width, greaterThanOrEqualTo(48));
+        final button = find.ancestor(
+          of: choice,
+          matching: find.byType(TextButton),
+        );
+        await tester.ensureVisible(button);
+        expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
+        expect(tester.getSize(button).width, greaterThanOrEqualTo(48));
         await tester.tap(choice);
         await tester.pumpAndSettle();
-        expect(tester.widget<Semantics>(choice).properties.selected, isTrue);
-        expect(
-          [8, 10, 12].where(
-            (seats) =>
-                tester
-                    .widget<Semantics>(
-                      find.byKey(ValueKey('create-room-seat-$seats')),
-                    )
-                    .properties
-                    .selected ==
-                true,
-          ),
-          [count],
-        );
+        expect(tester.widget<SegmentedButton<int>>(native).selected, {count});
       }
       expect(find.byType(PopupMenuButton<int>), findsNothing);
       expect(tester.takeException(), isNull);
@@ -750,7 +772,7 @@ void main() {
 
   for (final rtlReduceMotion in [false, true]) {
     testWidgets(
-      'seat highlight tracks the selection (RTL reduced: $rtlReduceMotion)',
+      'native seat selection preserves the target (RTL reduced: $rtlReduceMotion)',
       (tester) async {
         _useCompactViewport(tester, width: 320);
         if (rtlReduceMotion) {
@@ -782,30 +804,44 @@ void main() {
         await tester.tap(settings);
         await tester.pumpAndSettle();
 
-        final indicator = find.byKey(
-          const ValueKey('create-room-seat-indicator'),
+        final selector = find.byType(SegmentedButton<int>);
+        final native = tester.widget<SegmentedButton<int>>(selector);
+        expect(native.selected, {8});
+        expect(
+          native.direction,
+          rtlReduceMotion ? Axis.vertical : Axis.horizontal,
         );
+        if (rtlReduceMotion) {
+          expect(native.style?.animationDuration, Duration.zero);
+        }
         final first = find.byKey(const ValueKey('create-room-seat-8'));
         final last = find.byKey(const ValueKey('create-room-seat-12'));
-        await tester.ensureVisible(last);
-        final initialX = tester.getCenter(indicator).dx;
-        final endX = tester.getCenter(last).dx;
-        expect(initialX, closeTo(tester.getCenter(first).dx, 0.5));
-        expect(rtlReduceMotion ? endX < initialX : endX > initialX, isTrue);
-        final targetBeforeTap = tester.getRect(last);
-
-        await tester.tap(last);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 75));
-        final intermediateX = tester.getCenter(indicator).dx;
-        if (rtlReduceMotion) {
-          expect(intermediateX, closeTo(endX, 0.5));
-        } else {
-          expect(intermediateX, inExclusiveRange(initialX, endX));
-        }
+        final firstButton = find.ancestor(
+          of: first,
+          matching: find.byType(TextButton),
+        );
+        final lastButton = find.ancestor(
+          of: last,
+          matching: find.byType(TextButton),
+        );
+        await tester.ensureVisible(lastButton);
         await tester.pumpAndSettle();
-        expect(tester.getCenter(indicator).dx, closeTo(endX, 0.5));
-        expect(tester.getRect(last), targetBeforeTap);
+        if (rtlReduceMotion) {
+          expect(
+            tester.getCenter(lastButton).dy,
+            greaterThan(tester.getCenter(firstButton).dy),
+          );
+        } else {
+          expect(
+            tester.getCenter(lastButton).dx,
+            greaterThan(tester.getCenter(firstButton).dx),
+          );
+        }
+        final targetBeforeTap = tester.getRect(lastButton);
+        await tester.tap(last);
+        await tester.pumpAndSettle();
+        expect(tester.widget<SegmentedButton<int>>(selector).selected, {12});
+        expect(tester.getRect(lastButton), targetBeforeTap);
         expect(tester.takeException(), isNull);
       },
     );
@@ -880,7 +916,12 @@ void main() {
     await tester.ensureVisible(seats);
     await tester.tap(seats);
     await tester.pumpAndSettle();
-    expect(tester.widget<Semantics>(seats).properties.selected, isTrue);
+    expect(
+      tester
+          .widget<SegmentedButton<int>>(find.byType(SegmentedButton<int>))
+          .selected,
+      {10},
+    );
     await tester.ensureVisible(find.text('Open room'));
     await tester.tap(find.text('Open room'));
     await tester.pumpAndSettle();

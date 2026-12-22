@@ -250,28 +250,24 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                     ),
                     validator: _validateTitle,
                     buildCounter: _titleCounter,
-                    decoration:
-                        _roomInputDecoration(
-                          context,
-                          shape: SadaShapes.medium,
-                          label: context.l.roomTopicTitle,
-                          hint: context.l.roomTopicHint,
-                        ).copyWith(
-                          suffixIcon: suggestion == null
-                              ? null
-                              : IconButton(
-                                  tooltip: context.l.needTopic,
-                                  isSelected: _suggestionsExpanded,
-                                  selectedIcon: const Icon(Icons.lightbulb),
-                                  icon: const Icon(Icons.lightbulb_outline),
-                                  onPressed: isBusy
-                                      ? null
-                                      : () => setState(
-                                          () => _suggestionsExpanded =
-                                              !_suggestionsExpanded,
-                                        ),
-                                ),
-                        ),
+                    decoration: InputDecoration(
+                      labelText: context.l.roomTopicTitle,
+                      hintText: context.l.roomTopicHint,
+                      suffixIcon: suggestion == null
+                          ? null
+                          : IconButton(
+                              tooltip: context.l.needTopic,
+                              isSelected: _suggestionsExpanded,
+                              selectedIcon: const Icon(Icons.lightbulb),
+                              icon: const Icon(Icons.lightbulb_outline),
+                              onPressed: isBusy
+                                  ? null
+                                  : () => setState(
+                                      () => _suggestionsExpanded =
+                                          !_suggestionsExpanded,
+                                    ),
+                            ),
+                    ),
                   ),
                   if (suggestion != null && _suggestionsExpanded) ...[
                     const SizedBox(height: Space.md),
@@ -404,7 +400,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
             ),
           )
         : const SizedBox.shrink();
-    return Material(
+    return Card.filled(
       color: colors.surfaceContainer,
       shape: SadaShapes.surface,
       clipBehavior: Clip.antiAlias,
@@ -412,55 +408,20 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Semantics(
-            button: true,
-            enabled: enabled,
             expanded: _settingsExpanded,
-            label: _settingsExpanded
-                ? context.l.roomSettings
-                : '${context.l.roomSettings}, $summary',
-            onTap: enabled ? _toggleRoomSettings : null,
-            child: ExcludeSemantics(
-              child: InkWell(
-                key: const ValueKey('create-room-settings-toggle'),
-                onTap: enabled ? _toggleRoomSettings : null,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: Space.xxxxl),
-                  child: Padding(
-                    padding: const EdgeInsets.all(Space.md),
-                    child: Row(
-                      children: [
-                        Icon(Icons.tune, color: colors.primary),
-                        const SizedBox(width: Space.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.l.roomSettings,
-                                style: context.text.titleSmall,
-                              ),
-                              if (!_settingsExpanded) ...[
-                                const SizedBox(height: Space.xs),
-                                Text(
-                                  summary,
-                                  style: context.text.bodySmall?.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        Icon(
-                          _settingsExpanded
-                              ? Icons.expand_less
-                              : Icons.expand_more,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+            child: ListTile(
+              key: const ValueKey('create-room-settings-toggle'),
+              enabled: enabled,
+              leading: Icon(Icons.tune, color: colors.primary),
+              title: Text(
+                context.l.roomSettings,
+                style: context.text.titleSmall,
               ),
+              subtitle: _settingsExpanded ? null : Text(summary),
+              trailing: Icon(
+                _settingsExpanded ? Icons.expand_less : Icons.expand_more,
+              ),
+              onTap: enabled ? _toggleRoomSettings : null,
             ),
           ),
           if (SadaMotion.shouldReduceMotion(context))
@@ -474,31 +435,6 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
             ),
         ],
       ),
-    );
-  }
-
-  InputDecoration _roomInputDecoration(
-    BuildContext context, {
-    required RoundedRectangleBorder shape,
-    required String hint,
-    String? label,
-  }) {
-    final radius = shape.borderRadius.resolve(Directionality.of(context));
-    OutlineInputBorder border(Color color, [double width = 1]) =>
-        OutlineInputBorder(
-          borderRadius: radius,
-          borderSide: BorderSide(color: color, width: width),
-        );
-    final colors = context.colors;
-    return InputDecoration(
-      filled: false,
-      labelText: label,
-      hintText: hint,
-      enabledBorder: border(colors.outline),
-      disabledBorder: border(colors.outlineVariant),
-      focusedBorder: border(colors.primary, 2),
-      errorBorder: border(colors.error),
-      focusedErrorBorder: border(colors.error, 2),
     );
   }
 
@@ -516,19 +452,26 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
     return ChoiceChip(
       key: ValueKey('create-room-topic-$topic'),
       label: Text(topic),
-      avatar: Icon(
-        selected ? Icons.check_rounded : icon,
-        size: 18,
-        color: selected ? colors.onPrimaryContainer : accent.colors(colors).ink,
-      ),
+      avatar: selected
+          ? null
+          : ExcludeSemantics(
+              child: Icon(icon, size: 18, color: accent.colors(colors).ink),
+            ),
       selected: selected,
-      showCheckmark: false,
+      showCheckmark: true,
       selectedColor: colors.primaryContainer,
       backgroundColor: colors.surfaceContainerLowest,
       labelStyle: TextStyle(
         color: selected ? colors.onPrimaryContainer : colors.onSurface,
       ),
-      shape: selected ? SadaShapes.medium : SadaShapes.pill,
+      shape: selected ? SadaShapes.pill : SadaShapes.small,
+      chipAnimationStyle: SadaMotion.shouldReduceMotion(context)
+          ? ChipAnimationStyle(
+              enableAnimation: AnimationStyle.noAnimation,
+              selectAnimation: AnimationStyle.noAnimation,
+              avatarDrawerAnimation: AnimationStyle.noAnimation,
+            )
+          : null,
       side: BorderSide.none,
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
@@ -567,101 +510,46 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
           ),
         ),
         const SizedBox(height: Space.xs),
-        DecoratedBox(
+        LayoutBuilder(
           key: const ValueKey('create-room-stage-seats'),
-          decoration: ShapeDecoration(
-            color: colors.surfaceContainerLowest,
-            shape: SadaShapes.pill,
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(Space.xs),
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedAlign(
-                      alignment: AlignmentDirectional(
-                        _stageSeatOptions.indexOf(_maxStageSeats) - 1.0,
-                        0,
-                      ),
-                      duration: SadaMotion.duration(
-                        context,
-                        SadaMotion.standard,
-                      ),
-                      curve: SadaMotion.spatialCurve,
-                      child: FractionallySizedBox(
-                        widthFactor: 1 / _stageSeatOptions.length,
-                        heightFactor: 1,
-                        child: DecoratedBox(
-                          key: const ValueKey('create-room-seat-indicator'),
-                          decoration: ShapeDecoration(
-                            color: enabled
-                                ? colors.primaryContainer
-                                : colors.surfaceContainerHigh,
-                            shape: SadaShapes.pill,
-                          ),
-                        ),
-                      ),
+          builder: (context, bounds) {
+            final vertical =
+                bounds.maxWidth < 220 ||
+                SadaLayout.stacksForLargeText(context, at: 14);
+            final control = SegmentedButton<int>(
+              // The installed renderer retains the original expanded flag.
+              key: ValueKey(vertical),
+              direction: vertical ? Axis.vertical : Axis.horizontal,
+              expandedInsets: vertical ? null : EdgeInsets.zero,
+              segments: [
+                for (final seats in _stageSeatOptions)
+                  ButtonSegment(
+                    value: seats,
+                    label: Text(
+                      number(seats),
+                      key: ValueKey('create-room-seat-$seats'),
+                      semanticsLabel: context.l.stageSeatPreset(seats),
                     ),
                   ),
-                ),
-                Row(
-                  children: [
-                    for (final seats in _stageSeatOptions)
-                      Expanded(
-                        child: Semantics(
-                          key: ValueKey('create-room-seat-$seats'),
-                          selected: seats == _maxStageSeats,
-                          inMutuallyExclusiveGroup: true,
-                          child: TextButton(
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(0, Space.xxxxl),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Space.xs,
-                              ),
-                              foregroundColor: seats == _maxStageSeats
-                                  ? colors.onPrimaryContainer
-                                  : colors.onSurfaceVariant,
-                              textStyle: context.text.titleSmall?.copyWith(
-                                fontWeight: seats == _maxStageSeats
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              ),
-                              animationDuration: SadaMotion.duration(
-                                context,
-                                SadaMotion.fast,
-                              ),
-                            ).copyWith(shape: SadaShapes.press(context)),
-                            onPressed: enabled
-                                ? () => _setStageSeats(seats)
-                                : null,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              spacing: Space.xs,
-                              children: [
-                                if (seats == _maxStageSeats)
-                                  const ExcludeSemantics(
-                                    child: Icon(Icons.check_rounded, size: 16),
-                                  ),
-                                Flexible(
-                                  child: Text(
-                                    number(seats),
-                                    textAlign: TextAlign.center,
-                                    semanticsLabel: context.l.stageSeatPreset(
-                                      seats,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
               ],
-            ),
-          ),
+              selected: {_maxStageSeats},
+              style: SadaMotion.shouldReduceMotion(context)
+                  ? const ButtonStyle(animationDuration: Duration.zero)
+                  : null,
+              onSelectionChanged: enabled
+                  ? (selection) => _setStageSeats(selection.single)
+                  : null,
+            );
+            // The locked renderer also reverses the vertical axis in RTL.
+            // Keep ascending numeric choices top-to-bottom; the labels retain
+            // their localized text direction and semantics.
+            return vertical
+                ? Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: control,
+                  )
+                : control;
+          },
         ),
       ],
     );
@@ -725,16 +613,12 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
                   child: Text(context.l.returnRoom),
                 )
               : FilledButton(
-                  style:
-                      const ButtonStyle(
-                        minimumSize: WidgetStatePropertyAll(Size(0, 56)),
-                      ).copyWith(
-                        shape: SadaShapes.press(context),
-                        animationDuration: SadaMotion.duration(
-                          context,
-                          SadaMotion.fast,
-                        ),
-                      ),
+                  style: ButtonStyle(
+                    minimumSize: const WidgetStatePropertyAll(Size(0, 56)),
+                    animationDuration: SadaMotion.shouldReduceMotion(context)
+                        ? Duration.zero
+                        : null,
+                  ),
                   onPressed: isBusy
                       ? null
                       : () =>
@@ -777,7 +661,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
       _header(context),
       const Padding(
         padding: EdgeInsets.all(Space.xxl),
-        child: SadaLoadingIndicator(showLabel: true),
+        child: SadaLoadingIndicator(showLabel: true, expressive: true),
       ),
     ],
   );

@@ -51,6 +51,7 @@
   "roomInviteSearchPrompt": "Recherchez un nom ou un identifiant pour envoyer une invitation.",
   "sendRoomInvite": "Envoyer l’invitation",
   "roomInviteSent": "La demande d’invitation a été envoyée.",
+  "roomInviteSubmittedShort": "Invité",
   "micOn": "Micro actif",
   "micOff": "Micro coupé",
   "leave": "Quitter",

@@ -34,10 +34,11 @@ void main() {
     final search = find.byKey(const ValueKey('room-gif-search'));
     final grid = find.byKey(const ValueKey('room-gif-results'));
     expect(search, findsOneWidget);
+    expect(tester.widget<SearchBar>(search).controller, isNotNull);
     expect(grid, findsOneWidget);
     expect(tester.testTextInput.isVisible, isFalse);
     expect(find.text('Good vibes'), findsNothing);
-    await tester.tap(find.widgetWithText(FilterChip, 'Laugh'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Laugh'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('room-gif-tile-laugh')), findsOneWidget);
     expect(find.byKey(const ValueKey('room-gif-tile-wave')), findsNothing);

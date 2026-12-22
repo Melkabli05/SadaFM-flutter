@@ -25,7 +25,7 @@ class ConversationStarterSuggestion extends StatelessWidget {
   final VoidCallback? onShowAnother;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => Card.filled(
     color: context.colors.secondaryContainer,
     shape: SadaShapes.large,
     child: Padding(

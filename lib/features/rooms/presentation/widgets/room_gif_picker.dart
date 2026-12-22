@@ -179,32 +179,27 @@ class _RoomGifPickerState extends State<RoomGifPicker> {
                       Row(
                         children: [
                           Expanded(
-                            child: TextField(
-                              key: const ValueKey('room-gif-search'),
-                              controller: _query,
-                              onChanged: _changed,
-                              textInputAction: TextInputAction.search,
-                              decoration: InputDecoration(
-                                prefixIcon: const Icon(Icons.search),
-                                suffixIcon: query.isEmpty
-                                    ? null
-                                    : IconButton(
-                                        tooltip: l.clearSearch,
-                                        onPressed: () {
-                                          _query.clear();
-                                          _changed('');
-                                        },
-                                        icon: const Icon(Icons.close, size: 18),
-                                      ),
+                            child: InputDecorationTheme(
+                              filled: false,
+                              constraints: const BoxConstraints(),
+                              child: SearchBar(
+                                key: const ValueKey('room-gif-search'),
+                                controller: _query,
+                                onChanged: _changed,
+                                textInputAction: TextInputAction.search,
+                                leading: const Icon(Icons.search),
                                 hintText: l.searchGifs,
-                                filled: true,
-                                fillColor: context.colors.surfaceContainerHigh,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(
-                                    SadaRadii.large,
-                                  ),
-                                  borderSide: BorderSide.none,
-                                ),
+                                trailing: [
+                                  if (query.isNotEmpty)
+                                    IconButton(
+                                      tooltip: l.clearSearch,
+                                      onPressed: () {
+                                        _query.clear();
+                                        _changed('');
+                                      },
+                                      icon: const Icon(Icons.clear),
+                                    ),
+                                ],
                               ),
                             ),
                           ),
@@ -224,9 +219,24 @@ class _RoomGifPickerState extends State<RoomGifPicker> {
                             l.roomGifThanks,
                             l.roomGifExcited,
                           ])
-                            FilterChip(
+                            ChoiceChip(
                               label: Text(shortcut),
                               selected: query == shortcut.toLowerCase(),
+                              showCheckmark: true,
+                              shape: query == shortcut.toLowerCase()
+                                  ? SadaShapes.pill
+                                  : SadaShapes.small,
+                              chipAnimationStyle:
+                                  SadaMotion.shouldReduceMotion(context)
+                                  ? ChipAnimationStyle(
+                                      enableAnimation:
+                                          AnimationStyle.noAnimation,
+                                      selectAnimation:
+                                          AnimationStyle.noAnimation,
+                                      avatarDrawerAnimation:
+                                          AnimationStyle.noAnimation,
+                                    )
+                                  : null,
                               onSelected: (selected) {
                                 _query.text = selected ? shortcut : '';
                                 _changed(_query.text);
@@ -248,7 +258,7 @@ class _RoomGifPickerState extends State<RoomGifPicker> {
                   hasScrollBody: false,
                   child: Center(
                     child: _loading
-                        ? const SadaLoadingIndicator()
+                        ? const SadaLoadingIndicator(expressive: true)
                         : _failed
                         ? Column(
                             mainAxisSize: MainAxisSize.min,
@@ -274,8 +284,8 @@ class _RoomGifPickerState extends State<RoomGifPicker> {
                   sliver: SliverGrid.builder(
                     key: const ValueKey('room-gif-results'),
                     gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 220,
                           childAspectRatio: 1.6,
                           mainAxisSpacing: Space.sm,
                           crossAxisSpacing: Space.sm,
@@ -309,10 +319,10 @@ class _RoomGifPickerState extends State<RoomGifPicker> {
     return Semantics(
       button: true,
       label: title,
-      child: Material(
+      child: Card.filled(
         color: context.colors.surfaceContainer,
         clipBehavior: Clip.antiAlias,
-        borderRadius: BorderRadius.circular(SadaRadii.medium),
+        shape: SadaShapes.medium,
         child: InkWell(
           key: ValueKey('room-gif-tile-${gif.id}'),
           onTap: () => Navigator.pop(context, gif),

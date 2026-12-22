@@ -125,6 +125,7 @@ void main() {
     expect(inviteAttempts, 2);
     expect(find.text('تم إرسال طلب دعوة الغرفة.'), findsOneWidget);
     expect(find.text('أرسل دعوة'), findsNothing);
+    expect(find.text('تمت الدعوة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

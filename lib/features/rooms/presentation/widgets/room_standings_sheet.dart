@@ -91,6 +91,7 @@ class _RoomStandings extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DefaultTabController(
     length: RoomStandingMode.values.length,
+    animationDuration: SadaMotion.duration(context, SadaMotion.standard),
     initialIndex: quizResults
         ? RoomStandingMode.quiz.index
         : RoomStandingMode.overall.index,
@@ -145,7 +146,7 @@ class _RoomStandings extends StatelessWidget {
                 ],
               ),
             ),
-            TabBar(
+            TabBar.secondary(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
               padding: const EdgeInsetsDirectional.symmetric(
@@ -154,15 +155,6 @@ class _RoomStandings extends StatelessWidget {
               labelPadding: const EdgeInsetsDirectional.symmetric(
                 horizontal: Space.md,
               ),
-              indicatorSize: TabBarIndicatorSize.tab,
-              indicatorPadding: const EdgeInsets.all(Space.xs),
-              indicator: ShapeDecoration(
-                shape: SadaShapes.large,
-                color: context.colors.primaryContainer,
-              ),
-              labelColor: context.colors.onPrimaryContainer,
-              unselectedLabelColor: context.colors.onSurfaceVariant,
-              dividerColor: context.colors.outlineVariant,
               tabs: [
                 for (final mode in RoomStandingMode.values)
                   Tab(
@@ -253,7 +245,7 @@ class _StandingRows extends StatelessWidget {
       return Padding(
         key: ValueKey(entry.userId),
         padding: const EdgeInsets.only(bottom: Space.xs),
-        child: Material(
+        child: Card.filled(
           color: isMe
               ? context.colors.primaryContainer
               : context.colors.surfaceContainer,
