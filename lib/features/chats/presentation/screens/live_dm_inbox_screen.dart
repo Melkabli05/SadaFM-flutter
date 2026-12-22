@@ -436,7 +436,7 @@ class _RecipientState extends ConsumerState<_RecipientSheet> {
                   padding: const EdgeInsets.symmetric(horizontal: Space.lg),
                   sliver: SliverList.list(
                     children: [
-                      Text(context.l.newChat, style: context.text.titleLarge),
+                      Text(context.l.newChat, style: context.text.sheetTitle),
                       const SizedBox(height: Space.sm),
                       ChatRecipientSearch(
                         fieldKey: const ValueKey('dm-recipient-search'),

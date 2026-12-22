@@ -66,7 +66,7 @@ class _ChatInboxRowState extends State<ChatInboxRow> {
       widget.name,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: context.text.bodyLarge?.copyWith(
+      style: context.text.bodyMedium?.copyWith(
         color: widget.request ? context.colors.onSecondaryContainer : null,
         fontWeight: widget.unread ? FontWeight.w700 : FontWeight.w500,
       ),

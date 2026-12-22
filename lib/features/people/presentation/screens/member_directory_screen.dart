@@ -504,7 +504,7 @@ class _MemberDirectoryState extends ConsumerState<MemberDirectoryScreen>
             children: [
               Text(
                 context.l.partnerMatchInfoTitle,
-                style: context.text.titleLarge,
+                style: context.text.sectionTitle,
               ),
               const SizedBox(height: Space.md),
               Text(context.l.partnerMatchInfo),

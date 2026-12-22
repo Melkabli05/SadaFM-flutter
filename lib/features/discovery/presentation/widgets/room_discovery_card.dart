@@ -77,7 +77,7 @@ class RoomDiscoveryCard extends StatelessWidget {
                 header: true,
                 child: Text(
                   sheetContext.l.roomKnownPeople,
-                  style: sheetContext.text.titleLarge,
+                  style: sheetContext.text.sheetTitle,
                 ),
               ),
             ),

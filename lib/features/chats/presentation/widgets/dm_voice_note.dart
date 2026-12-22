@@ -175,7 +175,7 @@ class _CaptureState extends ConsumerState<DmVoiceCaptureSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(context.l.dmVoiceNote, style: context.text.titleLarge),
+                Text(context.l.dmVoiceNote, style: context.text.sheetTitle),
                 const SizedBox(height: Space.sm),
                 if (!audio.available)
                   Text(context.l.dmVoiceRoomActive)

@@ -298,7 +298,7 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet>
                           header: true,
                           child: Text(
                             context.l.editProfile,
-                            style: context.text.headlineSmall,
+                            style: context.text.sheetTitle,
                           ),
                         ),
                       ),

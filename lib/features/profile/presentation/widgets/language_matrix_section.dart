@@ -114,7 +114,7 @@ class _LanguageMatrixSectionState extends ConsumerState<LanguageMatrixSection> {
     children: [
       Semantics(
         header: true,
-        child: Text(context.l.languages, style: context.text.titleLarge),
+        child: Text(context.l.languages, style: context.text.sectionTitle),
       ),
       const SizedBox(height: Space.sm),
       ref

@@ -103,7 +103,7 @@ class _LiveNotificationsSheetState
   Widget _buildLoadingState(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(context.l.liveNotifications, style: context.text.titleLarge),
+      Text(context.l.liveNotifications, style: context.text.sheetTitle),
       const SizedBox(height: Space.md),
       const LinearProgressIndicator(),
     ],

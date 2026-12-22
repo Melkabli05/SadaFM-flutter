@@ -128,6 +128,15 @@ Verify each screen and its component interactions separately. Similarity of a la
 
 Use the Material 2021 `TextTheme` and semantic styles (`display`, `headline`, `title`, `body`, `label`). SadaFM adjusts headline weight, tracking and body line height centrally in `lib/design_system/theme.dart`. Keep supporting information in body or label styles. Do not hardcode text size or font family in feature UI.
 
+Across the app, page titles use 20sp and section/sheet/dialog titles use
+16sp. Navigation labels use 12sp, list titles 14sp and supporting detail 12sp.
+Keep body text at 14–16sp and buttons at 14sp with at least 48dp targets.
+Standard Material bars and list tiles use a 56dp baseline; text inputs have a
+48dp minimum, search bars 56dp, and the bottom navigation bar 64dp before system
+insets. These are minimum or ordinary-text dimensions, not height limits for
+content. Page gutters are shared: 8dp below 360dp, 12dp below 600dp, 16dp
+at medium widths, with centered content on larger windows.
+
 Voice rooms and activities are compact working surfaces: use the centralized
 room title/sheet (16sp), section title (14sp), participant name (12sp) and
 activity prompt (14sp) semantic roles in `SadaTypography`. Keep conversation
@@ -402,7 +411,7 @@ The live and preview room use the same dock at all widths. Compact and tall
 medium windows stack stage and conversation; expanded windows (840dp+) and
 short medium landscape windows (600dp+) put stage and comments beside each
 other. The stage scrolls independently in a split window, including at large
-text sizes. Use 12dp phone gutters and reserve the keyboard viewport for the
+text sizes. Use 8dp extra-compact and 12dp regular phone gutters and reserve the keyboard viewport for the
 composer and latest comments. A cached joined-room snapshot stays mounted during
 media recovery; keep the draft, disable server mutations until connected and
 fresh, and offer explicit retry. Confirmed room removal or closure clears the

@@ -37,10 +37,13 @@ abstract final class SadaLayout {
   static SadaWindowMode windowMode(BuildContext context) =>
       modeForWidth(MediaQuery.sizeOf(context).width);
 
-  /// Web mobile uses 12 px side gutters. Keep the same optical density in
-  /// Flutter while centering content on expanded native windows.
+  /// Shared mobile gutters, with more writing space on very narrow phones.
   static double pageInset(double width) {
-    final gutter = width < SadaBreakpoints.medium ? Space.md : Space.lg;
+    final gutter = width < SadaBreakpoints.extraCompact
+        ? Space.sm
+        : width < SadaBreakpoints.medium
+        ? Space.md
+        : Space.lg;
     return width > SadaBreakpoints.contentMaxWidth + 2 * gutter
         ? (width - SadaBreakpoints.contentMaxWidth) / 2
         : gutter;
@@ -178,8 +181,15 @@ abstract final class SadaMotion {
 
 /// Content roles that are more specific than Material's general-purpose titles.
 extension SadaTypography on TextTheme {
+  TextStyle? get pageTitle => titleLarge?.copyWith(fontWeight: FontWeight.w600);
+
+  TextStyle? get sectionTitle =>
+      titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.3);
+
+  TextStyle? get sheetTitle => sectionTitle;
+
   TextStyle? get dialogTitle =>
-      titleLarge?.copyWith(fontWeight: FontWeight.w500);
+      titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.35);
 
   TextStyle? get roomTitle => titleMedium?.copyWith(fontSize: 18, height: 1.35);
 
@@ -188,8 +198,7 @@ extension SadaTypography on TextTheme {
   TextStyle? get roomSectionTitle =>
       titleSmall?.copyWith(fontWeight: FontWeight.w600, height: 1.35);
 
-  TextStyle? get roomSheetTitle =>
-      titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.3);
+  TextStyle? get roomSheetTitle => sheetTitle;
 
   TextStyle? get roomPersonName =>
       labelMedium?.copyWith(fontWeight: FontWeight.w500, height: 1.4);
@@ -520,8 +529,8 @@ abstract final class SadaTheme {
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
-        toolbarHeight: 64,
-        titleTextStyle: text.headlineSmall,
+        toolbarHeight: Space.xxxxl + Space.sm,
+        titleTextStyle: text.pageTitle,
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: effectiveScheme.surfaceContainer,
@@ -529,7 +538,7 @@ abstract final class SadaTheme {
         indicatorShape: SadaShapes.pill,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        height: 84,
+        height: Space.xxxxl + Space.lg,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
@@ -538,15 +547,15 @@ abstract final class SadaTheme {
                 : effectiveScheme.onSurfaceVariant,
           ),
         ),
-        labelTextStyle: WidgetStatePropertyAll(text.labelLarge),
+        labelTextStyle: WidgetStatePropertyAll(text.labelMedium),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: effectiveScheme.surfaceContainer,
         indicatorColor: effectiveScheme.primaryContainer,
         indicatorShape: SadaShapes.pill,
         labelType: NavigationRailLabelType.all,
-        selectedLabelTextStyle: text.labelLarge,
-        unselectedLabelTextStyle: text.labelLarge,
+        selectedLabelTextStyle: text.labelMedium,
+        unselectedLabelTextStyle: text.labelMedium,
       ),
       cardTheme: CardThemeData(
         color: effectiveScheme.surfaceContainer,
@@ -567,9 +576,10 @@ abstract final class SadaTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: effectiveScheme.surfaceContainerHigh,
+        constraints: const BoxConstraints(minHeight: Space.xxxxl),
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 16,
+          horizontal: Space.lg,
+          vertical: Space.md,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(SadaRadii.textField),
@@ -600,9 +610,13 @@ abstract final class SadaTheme {
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
         shape: const WidgetStatePropertyAll(SadaShapes.pill),
         padding: const WidgetStatePropertyAll(
-          EdgeInsetsDirectional.fromSTEB(20, 0, 12, 0),
+          EdgeInsetsDirectional.fromSTEB(Space.lg, 0, Space.md, 0),
         ),
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: const BoxConstraints(minHeight: Space.xxxxl + Space.sm),
+        textStyle: WidgetStatePropertyAll(text.bodyMedium),
+        hintStyle: WidgetStatePropertyAll(
+          text.bodyMedium?.copyWith(color: effectiveScheme.onSurfaceVariant),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         variant: StyleVariant.material3Expressive,
@@ -654,10 +668,12 @@ abstract final class SadaTheme {
         ),
       ),
       listTileTheme: ListTileThemeData(
-        minTileHeight: 64,
-        contentPadding: const EdgeInsets.symmetric(horizontal: Space.lg),
-        horizontalTitleGap: Space.lg,
-        minLeadingWidth: 40,
+        minTileHeight: Space.xxxxl + Space.sm,
+        contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
+        horizontalTitleGap: Space.md,
+        minLeadingWidth: Space.xxl,
+        titleTextStyle: text.bodyMedium,
+        subtitleTextStyle: text.bodySmall,
         shape: SadaShapes.surface,
       ),
       iconButtonTheme: IconButtonThemeData(

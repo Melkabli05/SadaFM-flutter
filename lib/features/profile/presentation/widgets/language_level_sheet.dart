@@ -42,7 +42,7 @@ Future<String?> showLanguageLevelSheet(
               header: true,
               child: Text(
                 '${languageLabel(sheet, language)} · ${sheet.l.languageLevel}',
-                style: sheet.text.titleLarge,
+                style: sheet.text.sheetTitle,
               ),
             ),
           ),

@@ -126,7 +126,7 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
                     header: true,
                     child: Text(
                       context.l.quietHoursTitle,
-                      style: context.text.titleLarge,
+                      style: context.text.sheetTitle,
                     ),
                   ),
                 ),

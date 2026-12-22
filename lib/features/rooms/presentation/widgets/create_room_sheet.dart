@@ -678,10 +678,7 @@ class _CreateRoomSheetState extends ConsumerState<CreateRoomSheet> {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(
-              context.l.startARoom,
-              style: context.text.headlineSmall,
-            ),
+            child: Text(context.l.startARoom, style: context.text.sheetTitle),
           ),
         ),
         IconButton.filledTonal(

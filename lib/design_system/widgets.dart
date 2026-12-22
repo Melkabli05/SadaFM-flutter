@@ -559,7 +559,7 @@ class SectionHeading extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title, style: context.text.titleLarge),
+              child: Text(title, style: context.text.sectionTitle),
             ),
           ),
           if (trailing != null) ...[const SizedBox(width: Space.sm), trailing!],
@@ -612,20 +612,20 @@ class EmptyContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.all(Space.xxl),
+      padding: const EdgeInsets.all(Space.lg),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 76,
-            height: 76,
+            width: Space.xxxxl + Space.sm,
+            height: Space.xxxxl + Space.sm,
             decoration: ShapeDecoration(
               color: context.colors.primaryContainer,
               shape: SadaShapes.expressiveSurface,
             ),
             child: Icon(
               icon,
-              size: 32,
+              size: Space.xl,
               color: context.colors.onPrimaryContainer,
             ),
           ),

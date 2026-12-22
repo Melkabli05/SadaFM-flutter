@@ -619,7 +619,7 @@ class _NotebookEditorState extends ConsumerState<_NotebookEditor> {
           Space.lg + MediaQuery.viewInsetsOf(context).bottom,
         ),
         children: [
-          Text(context.l.notebookEdit, style: context.text.titleLarge),
+          Text(context.l.notebookEdit, style: context.text.sheetTitle),
           const SizedBox(height: Space.lg),
           TextField(
             controller: _word,

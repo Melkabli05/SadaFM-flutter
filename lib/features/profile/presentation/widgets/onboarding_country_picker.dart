@@ -95,7 +95,7 @@ class OnboardingCountryPicker extends StatelessWidget {
                     color: context.colors.onSurfaceVariant,
                   ),
                 ),
-                Text(label, style: context.text.bodyLarge),
+                Text(label, style: context.text.bodyMedium),
               ],
             ),
           ),
@@ -166,7 +166,7 @@ class _CountryOptionsState extends State<_CountryOptions> {
                   header: true,
                   child: Text(
                     context.l.onboardingChooseCountry,
-                    style: context.text.titleLarge,
+                    style: context.text.sheetTitle,
                   ),
                 ),
               ),

@@ -67,7 +67,10 @@ class ProfileScreen extends ConsumerWidget {
             ],
             Semantics(
               header: true,
-              child: Text(context.l.languages, style: context.text.titleLarge),
+              child: Text(
+                context.l.languages,
+                style: context.text.sectionTitle,
+              ),
             ),
             const SizedBox(height: Space.sm),
             ProfileLanguageTile(

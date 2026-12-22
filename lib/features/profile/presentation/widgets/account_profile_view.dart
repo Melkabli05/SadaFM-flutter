@@ -120,7 +120,7 @@ class AccountProfileView extends StatelessWidget {
       if (member.bio.trim().isNotEmpty) ...[
         Semantics(
           header: true,
-          child: Text(context.l.aboutMe, style: context.text.titleLarge),
+          child: Text(context.l.aboutMe, style: context.text.sectionTitle),
         ),
         const SizedBox(height: Space.xs),
         OwnerProfileBio(member.bio.trim()),

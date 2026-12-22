@@ -26,7 +26,7 @@ class ProfileAchievementsSection extends ConsumerWidget {
                 header: true,
                 child: Text(
                   context.l.achievements,
-                  style: context.text.titleLarge,
+                  style: context.text.sectionTitle,
                 ),
               ),
             ),

@@ -84,7 +84,7 @@ class ProfileWeeklyAvailability extends StatelessWidget {
                         header: true,
                         child: Text(
                           context.l.profileWeeklySchedule,
-                          style: context.text.titleLarge,
+                          style: context.text.sectionTitle,
                         ),
                       ),
                     ),

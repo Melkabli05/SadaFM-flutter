@@ -189,7 +189,7 @@ class DemoMemberScreen extends ConsumerWidget {
         const SizedBox(height: Space.lg),
         Semantics(
           header: true,
-          child: Text(context.l.languages, style: context.text.titleLarge),
+          child: Text(context.l.languages, style: context.text.sectionTitle),
         ),
         const SizedBox(height: Space.sm),
         ProfileLanguageTile(code: person.language, paired: learning != null),
@@ -205,7 +205,7 @@ class DemoMemberScreen extends ConsumerWidget {
           const SizedBox(height: Space.lg),
           Semantics(
             header: true,
-            child: Text(context.l.aboutMe, style: context.text.titleLarge),
+            child: Text(context.l.aboutMe, style: context.text.sectionTitle),
           ),
           const SizedBox(height: Space.xs),
           Text(bio),

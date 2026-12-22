@@ -35,7 +35,7 @@ class ProfileDetailsSummary extends StatelessWidget {
             header: true,
             child: Text(
               context.l.profileConversation,
-              style: context.text.titleLarge,
+              style: context.text.sectionTitle,
             ),
           ),
           if (details.interests.isNotEmpty)

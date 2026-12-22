@@ -203,9 +203,9 @@ void main() {
       final text = theme.textTheme;
       final buttons = theme.filledButtonTheme.style!;
       for (final (style, size, weight) in [
-        (theme.appBarTheme.titleTextStyle, 24, FontWeight.w600),
+        (theme.appBarTheme.titleTextStyle, 20, FontWeight.w600),
         (text.titleLarge, 20, FontWeight.w600),
-        (theme.dialogTheme.titleTextStyle, 20, FontWeight.w500),
+        (theme.dialogTheme.titleTextStyle, 16, FontWeight.w600),
         (text.roomTitle, 18, FontWeight.w500),
         (text.profileName, 18, FontWeight.w600),
         (text.titleMedium, 16, FontWeight.w500),
@@ -213,14 +213,14 @@ void main() {
         (buttons.textStyle!.resolve({}), 14, FontWeight.w500),
         (
           theme.navigationBarTheme.labelTextStyle!.resolve({}),
-          14,
+          12,
           FontWeight.w500,
         ),
         (
           theme.navigationBarTheme.labelTextStyle!.resolve({
             WidgetState.selected,
           }),
-          14,
+          12,
           FontWeight.w500,
         ),
       ]) {
@@ -228,6 +228,15 @@ void main() {
         expect(style?.fontWeight, weight);
       }
       expect(buttons.minimumSize!.resolve({}), const Size(48, 48));
+      expect(text.sectionTitle?.fontSize, 16);
+      expect(text.sheetTitle?.fontSize, 16);
+      expect(theme.appBarTheme.toolbarHeight, 56);
+      expect(theme.navigationBarTheme.height, 64);
+      expect(theme.listTileTheme.minTileHeight, 56);
+      expect(theme.listTileTheme.titleTextStyle?.fontSize, 14);
+      expect(theme.listTileTheme.subtitleTextStyle?.fontSize, 12);
+      expect(theme.inputDecorationTheme.constraints?.minHeight, 48);
+      expect(theme.searchBarTheme.constraints?.minHeight, 56);
       expect(text.brandTitle?.fontWeight, FontWeight.w700);
       expect(text.displaySmall?.fontWeight, FontWeight.w700);
     }
@@ -264,6 +273,10 @@ void main() {
       expect(SadaLayout.modeForWidth(600), SadaWindowMode.medium);
       expect(SadaLayout.modeForWidth(839), SadaWindowMode.medium);
       expect(SadaLayout.modeForWidth(840), SadaWindowMode.expanded);
+      expect(SadaLayout.pageInset(320), Space.sm);
+      expect(SadaLayout.pageInset(390), Space.md);
+      expect(SadaLayout.pageInset(600), Space.lg);
+      expect(SadaLayout.pageInset(1024), 92);
     },
   );
 
