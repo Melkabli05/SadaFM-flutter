@@ -247,7 +247,7 @@ class _StageHeading extends StatelessWidget {
       padding: const EdgeInsets.only(top: Space.xs, bottom: Space.xs),
       child: Text(
         '${context.l.stage} · ${MaterialLocalizations.of(context).formatDecimal(room.speakers.length)}/${MaterialLocalizations.of(context).formatDecimal(room.maxStageSeats)}',
-        style: context.text.titleSmall,
+        style: context.text.roomSectionTitle,
       ),
     ),
   );
@@ -352,7 +352,7 @@ class _CompactStageSummary extends StatelessWidget {
                             status == null ? name : '$name · $status',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: context.text.titleSmall,
+                            style: context.text.roomSectionTitle,
                           ),
                         Text(
                           largeText && shortTurn != null
@@ -612,7 +612,7 @@ class _StageParticipant extends StatelessWidget {
                                     ? 2
                                     : 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: context.text.labelLarge,
+                                style: context.text.roomPersonName,
                               ),
                             ),
                           ],

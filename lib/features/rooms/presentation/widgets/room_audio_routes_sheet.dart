@@ -302,7 +302,7 @@ class _RoomAudioRoutesSheetState extends State<RoomAudioRoutesSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(heading, style: context.text.titleLarge),
+            Text(heading, style: context.text.roomSheetTitle),
             if (summary case final content?)
               Padding(
                 padding: EdgeInsets.symmetric(
@@ -314,6 +314,7 @@ class _RoomAudioRoutesSheetState extends State<RoomAudioRoutesSheet> {
               ListTile(
                 leading: Icon(choice.icon),
                 title: Text(choice.label),
+                titleTextStyle: context.text.bodyMedium,
                 selected: choice.selected,
                 trailing: choice.selected ? const Icon(Icons.check) : null,
                 enabled: enabled,

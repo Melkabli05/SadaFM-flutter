@@ -87,7 +87,7 @@ class RoomAudienceRail extends StatelessWidget {
                         semanticsLabel: '${context.l.listeners}: $count',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: context.text.labelLarge?.copyWith(
+                        style: context.text.labelMedium?.copyWith(
                           color: ocean.onContainer,
                           fontWeight: FontWeight.w700,
                         ),

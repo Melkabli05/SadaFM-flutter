@@ -26,7 +26,10 @@ class ReadyGamePicker extends StatelessWidget {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.lg),
           children: [
-            Text(context.l.browseActivityPacks, style: context.text.titleLarge),
+            Text(
+              context.l.browseActivityPacks,
+              style: context.text.roomSheetTitle,
+            ),
             const SizedBox(height: Space.md),
             if (snapshot.connectionState != ConnectionState.done)
               const Center(child: CircularProgressIndicator())
@@ -72,6 +75,8 @@ class _PackTile extends StatelessWidget {
       for (final item in pack.items)
         ListTile(
           title: Text(item.label ?? item.fields.first),
+          titleTextStyle: context.text.bodyMedium,
+          subtitleTextStyle: context.text.bodySmall,
           subtitle: Text(switch (item.difficulty) {
             GamePackDifficulty.easy => context.l.quizDifficultyEasy,
             GamePackDifficulty.medium => context.l.quizDifficultyMedium,

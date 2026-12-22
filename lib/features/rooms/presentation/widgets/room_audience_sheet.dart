@@ -4,6 +4,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_c
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -120,7 +121,7 @@ class _RoomAudienceSheetState extends State<RoomAudienceSheet> {
                       widget.pickingMention
                           ? context.l.roomMentionParticipant
                           : context.l.listeners,
-                      style: context.text.titleLarge,
+                      style: context.text.roomSheetTitle,
                     ),
                   ),
                   if (widget.pickingMention)

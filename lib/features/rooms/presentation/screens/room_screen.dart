@@ -864,7 +864,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: Space.sm),
                   child: Text(
                     context.l.roomComments,
-                    style: context.text.titleMedium,
+                    style: context.text.roomSectionTitle,
                   ),
                 ),
               Expanded(child: commentsPane),

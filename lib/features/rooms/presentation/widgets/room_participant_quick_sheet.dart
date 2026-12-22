@@ -95,7 +95,7 @@ class RoomParticipantQuickSheet extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(name, style: context.text.titleLarge),
+                        Text(name, style: context.text.roomSheetTitle),
                         Text(
                           role,
                           style: context.text.bodyMedium?.copyWith(

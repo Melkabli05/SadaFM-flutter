@@ -50,6 +50,8 @@ class RoomActivityPeek extends StatelessWidget {
         ),
         leading: Icon(activityIcon(code), color: tone.onContainer),
         textColor: tone.onContainer,
+        titleTextStyle: Theme.of(context).textTheme.roomSectionTitle,
+        subtitleTextStyle: Theme.of(context).textTheme.bodySmall,
         title: Row(
           spacing: Space.xs,
           children: [

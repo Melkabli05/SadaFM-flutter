@@ -410,7 +410,7 @@ class _StageInvitationDialogState extends State<_StageInvitationDialog> {
                     ? l.roomStageInviteTitle
                     : l.roomStageInvitedBy(sender.name),
                 textAlign: TextAlign.center,
-                style: context.text.dialogTitle,
+                style: context.text.roomSheetTitle,
               ),
             ),
             const SizedBox(height: Space.xs),

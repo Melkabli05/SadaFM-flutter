@@ -133,7 +133,7 @@ class _RoomStandings extends StatelessWidget {
                       quizResults
                           ? context.l.roomQuizStandings
                           : context.l.roomStandings,
-                      style: context.text.titleLarge,
+                      style: context.text.roomSheetTitle,
                     ),
                   ),
                   IconButton(
@@ -267,7 +267,7 @@ class _StandingRows extends StatelessWidget {
             subtitle: Text(context.l.roomStandingPoints(entry.points)),
             leading: Text(
               context.l.roomStandingRank(entry.rank),
-              style: context.text.titleMedium?.copyWith(color: ink),
+              style: context.text.roomSectionTitle?.copyWith(color: ink),
             ),
           ),
         ),

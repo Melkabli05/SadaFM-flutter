@@ -88,13 +88,7 @@ class RoomCommentInput extends StatelessWidget {
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.newline,
                   textAlignVertical: TextAlignVertical.center,
-                  style: inDock
-                      ? context.text.bodyMedium?.copyWith(
-                          fontSize: usesCupertinoRoomControls(context)
-                              ? 15
-                              : 14,
-                        )
-                      : null,
+                  style: context.text.bodyMedium,
                   onChanged: onChanged,
                   contextMenuBuilder: _roomSelectionMenu,
                   decoration: InputDecoration(

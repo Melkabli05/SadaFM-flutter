@@ -43,6 +43,8 @@ class ReadyQuizSetup extends StatelessWidget {
         onTap: busy ? null : onBrowse,
         leading: const Icon(Icons.quiz_outlined),
         title: Text(pack.title),
+        titleTextStyle: context.text.bodyMedium,
+        subtitleTextStyle: context.text.bodySmall,
         subtitle: Text(context.l.quizPackQuestionCount(count)),
         trailing: const Icon(Icons.keyboard_arrow_down),
       ),
@@ -159,7 +161,7 @@ class _QuizPackPickerState extends State<QuizPackPicker> {
                   Expanded(
                     child: Text(
                       context.l.quizBrowsePacks,
-                      style: context.text.titleLarge,
+                      style: context.text.roomSheetTitle,
                     ),
                   ),
                   IconButton(
@@ -170,6 +172,7 @@ class _QuizPackPickerState extends State<QuizPackPicker> {
                 ],
               ),
               TextField(
+                style: context.text.bodyMedium,
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
                   hintText: context.l.quizSearchPacks,
@@ -181,6 +184,8 @@ class _QuizPackPickerState extends State<QuizPackPicker> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(pack.title),
+                  titleTextStyle: context.text.bodyMedium,
+                  subtitleTextStyle: context.text.bodySmall,
                   subtitle: Text(pack.category),
                   trailing: pack == widget.selected
                       ? const Icon(Icons.check)

@@ -61,7 +61,7 @@ class RoomPollPanel extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     context.l.poll,
-                    style: context.text.titleSmall?.copyWith(
+                    style: context.text.roomSectionTitle?.copyWith(
                       color: tone.onContainer,
                     ),
                   ),
@@ -81,7 +81,7 @@ class RoomPollPanel extends ConsumerWidget {
             ),
             Text(
               question,
-              style: context.text.titleMedium?.copyWith(
+              style: context.text.roomActivityPrompt?.copyWith(
                 color: tone.onContainer,
               ),
             ),

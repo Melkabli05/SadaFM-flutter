@@ -86,7 +86,7 @@ class _RoomHostSettingsSheetState extends State<RoomHostSettingsSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(context.l.roomSettings, style: context.text.headlineSmall),
+              Text(context.l.roomSettings, style: context.text.roomSheetTitle),
               const SizedBox(height: Space.page),
               TextFormField(
                 key: const ValueKey('room-settings-title'),

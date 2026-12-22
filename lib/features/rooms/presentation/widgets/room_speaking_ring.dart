@@ -162,6 +162,7 @@ class RoomShortTurnBadge extends StatelessWidget {
               style: context.text.labelSmall?.copyWith(
                 color: tone.onContainer,
                 fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],

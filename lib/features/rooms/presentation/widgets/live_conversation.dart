@@ -265,7 +265,7 @@ class _ChatTopicSheetState extends State<_ChatTopicSheet> {
           widget.current == null
               ? context.l.setChatTopic
               : context.l.editChatTopic,
-          style: context.text.titleLarge,
+          style: context.text.roomSheetTitle,
         ),
         const SizedBox(height: Space.md),
         TextField(

@@ -116,7 +116,7 @@ class _RoomCorrectionComposerState extends State<RoomCorrectionComposer> {
                         header: true,
                         child: Text(
                           context.l.suggestCorrection,
-                          style: context.text.titleLarge,
+                          style: context.text.roomSheetTitle,
                         ),
                       ),
                     ),
@@ -144,7 +144,7 @@ class _RoomCorrectionComposerState extends State<RoomCorrectionComposer> {
                   buildCounter: _nearLimitCounter,
                   minLines: 1,
                   maxLines: 4,
-                  style: context.text.bodyLarge?.copyWith(
+                  style: context.text.bodyMedium?.copyWith(
                     color: palette.onContainer,
                   ),
                   cursorColor: palette.ink,
@@ -168,6 +168,7 @@ class _RoomCorrectionComposerState extends State<RoomCorrectionComposer> {
                 ),
                 if (_showTip)
                   TextField(
+                    style: context.text.bodyMedium,
                     key: const ValueKey('room-correction-tip'),
                     controller: _explanation,
                     focusNode: _tipFocus,

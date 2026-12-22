@@ -183,6 +183,20 @@ extension SadaTypography on TextTheme {
 
   TextStyle? get roomTitle => titleMedium?.copyWith(fontSize: 18, height: 1.35);
 
+  // Voice rooms are working surfaces rather than editorial pages. Keep the
+  // content readable and use smaller semantic roles for surrounding chrome.
+  TextStyle? get roomSectionTitle =>
+      titleSmall?.copyWith(fontWeight: FontWeight.w600, height: 1.35);
+
+  TextStyle? get roomSheetTitle =>
+      titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.3);
+
+  TextStyle? get roomPersonName =>
+      labelMedium?.copyWith(fontWeight: FontWeight.w500, height: 1.4);
+
+  TextStyle? get roomActivityPrompt =>
+      bodyMedium?.copyWith(fontWeight: FontWeight.w500);
+
   TextStyle? get profileName =>
       roomTitle?.copyWith(fontWeight: FontWeight.w600, height: 1.3);
 

@@ -201,13 +201,15 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                 children: [
                   Text(
                     activityTitle,
-                    style: c.text.titleMedium?.copyWith(
+                    style: c.text.roomSectionTitle?.copyWith(
                       color: activityForeground,
                     ),
                   ),
                   const SizedBox(height: Space.xs),
                   DefaultTextStyle.merge(
-                    style: TextStyle(color: activityForeground),
+                    style: c.text.bodyMedium!.copyWith(
+                      color: activityForeground,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -222,7 +224,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                         if (a['prompt'] is String)
                           Text(
                             a['prompt'] as String,
-                            style: c.text.titleMedium?.copyWith(
+                            style: c.text.roomActivityPrompt?.copyWith(
                               color: activityForeground,
                             ),
                           ),
@@ -238,7 +240,9 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                         if (a['wordMask'] is String)
                           Text(
                             a['wordMask'] as String,
-                            style: c.text.headlineSmall,
+                            style: c.text.roomTitle?.copyWith(
+                              color: activityForeground,
+                            ),
                           ),
                         if (wordChain != null)
                           Padding(
@@ -305,6 +309,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                           Text('${line['author']} · ${line['text']}'),
                         if (storyTurn || canGuess)
                           TextField(
+                            style: c.text.bodyMedium,
                             controller: text,
                             onChanged: (value) =>
                                 setState(() => _saveDraft(value)),

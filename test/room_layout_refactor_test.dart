@@ -67,6 +67,31 @@ void main() {
   );
 
   testWidgets(
+    'preview keeps compact stage labels and readable input and activity text',
+    (tester) async {
+      final container = await openPreviewRoom(tester, 'full-stage');
+      final room = container.read(roomSessionProvider).room!;
+      final host = find.descendant(
+        of: find.byKey(ValueKey('preview-stage-speaker-${room.host}')),
+        matching: find.text(room.host),
+      );
+      expect(tester.widget<Text>(host).style?.fontSize, 12);
+      final composer = find.byKey(
+        const ValueKey('preview-room-comment-full-stage'),
+      );
+      expect(tester.widget<TextField>(composer).style?.fontSize, 14);
+      final activity = find.byKey(const ValueKey('demo-room-activity-peek'));
+      final tile = tester.widget<ListTile>(
+        find.descendant(of: activity, matching: find.byType(ListTile)),
+      );
+      expect(tile.titleTextStyle?.fontSize, 14);
+      expect(tile.subtitleTextStyle?.fontSize, 12);
+      expect(tester.getSize(activity).height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
     '320dp keyboard keeps the crowded stage cue and draft; resize keeps the feed and composer',
     (tester) async {
       final container = await openPreviewRoom(

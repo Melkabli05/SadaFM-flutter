@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
@@ -128,6 +129,8 @@ class _RoomInviteSheetState extends ConsumerState<RoomInviteSheet> {
                       imageOrigin: imageOrigin,
                     ),
                     title: Text(person.name),
+                    titleTextStyle: context.text.bodyMedium,
+                    subtitleTextStyle: context.text.bodySmall,
                     subtitle: Text(
                       '@${person.username} · ${languageLabel(context, person.language)}',
                     ),
@@ -167,7 +170,7 @@ class _RoomInviteSheetState extends ConsumerState<RoomInviteSheet> {
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(
                   context.l.inviteRoomTitle,
-                  style: context.text.headlineSmall,
+                  style: context.text.roomSheetTitle,
                 ),
               ),
             ),

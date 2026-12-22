@@ -31,6 +31,8 @@ class RoomParticipantTile extends StatelessWidget {
         imageOrigin: imageOrigin,
       ),
       title: Text(name),
+      titleTextStyle: context.text.bodyMedium,
+      subtitleTextStyle: context.text.bodySmall,
       subtitle: subtitle,
       trailing: trailing,
       onTap: onTap,

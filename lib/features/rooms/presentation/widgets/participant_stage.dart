@@ -87,7 +87,7 @@ class _ParticipantStageState extends State<ParticipantStage> {
                                 : featured,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: context.text.labelLarge,
+                            style: context.text.roomPersonName,
                           ),
                         Text(
                           '$occupancy · ${context.l.demoPreview}',
@@ -136,7 +136,7 @@ class _ParticipantStageState extends State<ParticipantStage> {
           children: [
             Semantics(
               header: true,
-              child: Text(occupancy, style: context.text.titleMedium),
+              child: Text(occupancy, style: context.text.roomSectionTitle),
             ),
             if (!widget.allSpeakers)
               DecoratedBox(
@@ -292,7 +292,7 @@ Future<void> showPreviewRoomRoster(
                     padding: const EdgeInsets.all(Space.sm),
                     child: Text(
                       context.l.listeners,
-                      style: context.text.titleLarge,
+                      style: context.text.roomSheetTitle,
                     ),
                   ),
                 ),
@@ -306,6 +306,8 @@ Future<void> showPreviewRoomRoster(
                       ),
                     ),
                     title: Text(name),
+                    titleTextStyle: context.text.bodyMedium,
+                    subtitleTextStyle: context.text.bodySmall,
                     subtitle: name == room.host
                         ? Text(context.l.host)
                         : name == room.viewer && room.canManage
@@ -375,7 +377,7 @@ class _SpeakerTile extends StatelessWidget {
             else
               Text(
                 name,
-                style: context.text.labelLarge,
+                style: context.text.roomPersonName,
                 textAlign: TextAlign.center,
                 maxLines: SadaLayout.stacksForLargeText(context) ? 2 : 1,
                 overflow: TextOverflow.ellipsis,

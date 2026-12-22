@@ -69,7 +69,7 @@ class DemoRoomCommentTile extends StatelessWidget {
                     ExcludeSemantics(
                       child: Text(
                         _author,
-                        style: context.text.labelLarge?.copyWith(
+                        style: context.text.roomPersonName?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),

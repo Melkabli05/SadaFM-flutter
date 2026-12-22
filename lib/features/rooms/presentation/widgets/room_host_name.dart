@@ -35,7 +35,7 @@ class RoomHostName extends StatelessWidget {
                 semanticsLabel: '$name, ${context.l.host}',
                 maxLines: SadaLayout.stacksForLargeText(context) ? 2 : 1,
                 overflow: TextOverflow.ellipsis,
-                style: context.text.labelLarge?.copyWith(
+                style: context.text.roomPersonName?.copyWith(
                   color: ocean.onContainer,
                   fontWeight: FontWeight.w700,
                 ),

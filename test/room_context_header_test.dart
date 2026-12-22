@@ -97,6 +97,7 @@ void main() {
 
       final appBar = find.byType(AppBar);
       expect(tester.widget<AppBar>(appBar).toolbarHeight, 56);
+      expect(tester.widget<Text>(find.text(roomName)).style?.fontSize, 16);
       final minimize = find.byTooltip('Minimize room');
       final leave = find.byTooltip('Leave room');
       expect(tester.getSize(minimize).width, greaterThanOrEqualTo(48));
@@ -156,6 +157,13 @@ void main() {
           ),
         ),
       ),
+    );
+    final title = find.text('نتحدث عن السفر والثقافات المختلفة');
+    final titleStyle = tester.widget<Text>(title).style!;
+    expect(
+      MediaQuery.textScalerOf(tester.element(title))
+          .scale(titleStyle.fontSize!),
+      32,
     );
     final minimize = find.byKey(const ValueKey('room-header-minimize'));
     final leave = find.byKey(const ValueKey('rtl-leave'));

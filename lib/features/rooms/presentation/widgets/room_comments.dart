@@ -730,7 +730,7 @@ class _CommentItem extends StatelessWidget {
                                 author,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: context.text.labelLarge?.copyWith(
+                                style: context.text.roomPersonName?.copyWith(
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),

@@ -51,12 +51,11 @@ class RoomContextHeader extends StatelessWidget {
 }
 
 const _roomHeaderMetadataSize = 11.0;
-double _roomHeaderTitleSize(BuildContext context, {required bool compact}) =>
-    compact
-    ? 15.0
-    : usesCupertinoRoomControls(context)
-    ? 17.0
-    : 18.0;
+TextStyle _roomHeaderTitleStyle(
+  BuildContext context, {
+  required bool compact,
+}) => (compact ? context.text.roomSectionTitle : context.text.roomSheetTitle)!
+    .copyWith(height: compact ? 1.2 : 1.12);
 
 /// Same room state and actions, under the platform's own Flutter navigation bar.
 PreferredSizeWidget roomHeaderBar(
@@ -153,7 +152,9 @@ PreferredSizeWidget roomHeaderBar(
 const _cupertinoRoomBarHeight = 44.0;
 
 bool _cupertinoRoomNeedsTitleRow(BuildContext context) =>
-    MediaQuery.textScalerOf(context).scale(17) > 20;
+    MediaQuery.textScalerOf(context)
+        .scale(_roomHeaderTitleStyle(context, compact: false).fontSize!) >
+    20;
 
 /// Give a short keyboard viewport to the composer and at least a comment row.
 bool roomHeaderFitsWithKeyboard(BuildContext context) {
@@ -233,7 +234,9 @@ class RoomHeaderButton extends StatelessWidget {
                   Icon(glyph, size: 18),
                   Text(
                     l.roomInviteAction,
-                    style: const TextStyle(fontSize: 13),
+                    style: context.text.labelMedium?.copyWith(
+                      color: foreground,
+                    ),
                   ),
                 ],
               )
@@ -491,7 +494,10 @@ class RoomHeaderTitle extends StatelessWidget {
 
   static double toolbarHeight(BuildContext context, {bool compact = false}) {
     final scaler = MediaQuery.textScalerOf(context);
-    final titleSize = _roomHeaderTitleSize(context, compact: compact);
+    final titleSize = _roomHeaderTitleStyle(
+      context,
+      compact: compact,
+    ).fontSize!;
     if (usesCupertinoRoomControls(context)) {
       if (!_cupertinoRoomNeedsTitleRow(context)) return _cupertinoRoomBarHeight;
       return _cupertinoRoomBarHeight +
@@ -545,12 +551,10 @@ class RoomHeaderTitle extends StatelessWidget {
               maxLines: wrapTitle ? 2 : 1,
               softWrap: wrapTitle,
               overflow: TextOverflow.ellipsis,
-              style: context.text.titleLarge?.copyWith(
-                fontSize: _roomHeaderTitleSize(context, compact: compact),
-                color: colors.onSurface,
-                fontWeight: FontWeight.w600,
-                height: compact ? 1.2 : 1.12,
-              ),
+              style: _roomHeaderTitleStyle(
+                context,
+                compact: compact,
+              ).copyWith(color: colors.onSurface),
             ),
           ),
           if (!compact)

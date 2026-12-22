@@ -135,7 +135,7 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                       children: [
                         Text(
                           activity.label(context),
-                          style: context.text.titleMedium,
+                          style: context.text.roomSectionTitle,
                         ),
                         Text(
                           context.l.activityDemo,
@@ -166,7 +166,7 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                   padding: const EdgeInsets.all(Space.md),
                   child: Text(
                     activity.prompt(context),
-                    style: context.text.titleMedium?.copyWith(
+                    style: context.text.roomActivityPrompt?.copyWith(
                       color: tone.onContainer,
                     ),
                   ),
@@ -228,6 +228,7 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                     )
               else if (response.answer.isEmpty) ...[
                 TextFormField(
+                  style: context.text.bodyMedium,
                   key: ValueKey('demo-activity-draft-${activity.name}'),
                   initialValue: response.draft,
                   maxLength: 200,

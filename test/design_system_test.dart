@@ -234,6 +234,30 @@ void main() {
   });
 
   test(
+    'voice room type is compact without changing the reading or target sizes',
+    () {
+      for (final theme in [
+        SadaTheme.light,
+        SadaTheme.dark,
+        SadaTheme.highContrastLight,
+        SadaTheme.highContrastDark,
+      ]) {
+        final text = theme.textTheme;
+        expect(text.roomSheetTitle?.fontSize, 16);
+        expect(text.roomSectionTitle?.fontSize, 14);
+        expect(text.roomPersonName?.fontSize, 12);
+        expect(text.roomActivityPrompt?.fontSize, 14);
+        expect(text.bodyMedium?.fontSize, 14);
+        expect(text.bodyMedium?.height, greaterThanOrEqualTo(1.4));
+        expect(
+          theme.filledButtonTheme.style!.minimumSize!.resolve({}),
+          const Size(48, 48),
+        );
+      }
+    },
+  );
+
+  test(
     'window modes use the available width rather than device categories',
     () {
       expect(SadaLayout.modeForWidth(599), SadaWindowMode.compact);

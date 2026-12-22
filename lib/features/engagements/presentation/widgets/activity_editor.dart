@@ -440,10 +440,12 @@ class _EditState extends ConsumerState<ActivityEditor> {
             if (mode == RoomActivity.word) c.l.secretWord,
           ];
     final content = <Widget>[
-      Text(c.l.activities, style: c.text.headlineSmall),
+      Text(c.l.activities, style: c.text.roomSheetTitle),
       const SizedBox(height: Space.md),
       if (quickPrompt != null && widget.modes.length > 1)
         ListTile(
+          titleTextStyle: c.text.bodyMedium,
+          subtitleTextStyle: c.text.bodySmall,
           contentPadding: EdgeInsets.zero,
           enabled: !busy,
           onTap: busy
@@ -477,7 +479,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
           ],
         ),
       ] else ...[
-        Text(mode.label(c), style: c.text.titleMedium),
+        Text(mode.label(c), style: c.text.roomSectionTitle),
         if (quickPrompt != null)
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -492,6 +494,8 @@ class _EditState extends ConsumerState<ActivityEditor> {
       const SizedBox(height: Space.sm),
       if (_hasGamePacks)
         ListTile(
+          titleTextStyle: c.text.bodyMedium,
+          subtitleTextStyle: c.text.bodySmall,
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.style_outlined),
           title: Text(c.l.browseActivityPacks),
@@ -567,6 +571,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
       ],
       for (var i = 0; mode != RoomActivity.quiz && i < labels.length; i++)
         TextFormField(
+          style: c.text.bodyMedium,
           controller: fields[i],
           enabled: !busy,
           maxLength: truths
@@ -705,7 +710,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
                   header: true,
                   child: Text(
                     c.l.quizQuestionNumber(index + 1),
-                    style: c.text.titleMedium,
+                    style: c.text.roomSectionTitle,
                   ),
                 ),
               ),
@@ -728,6 +733,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
             ],
           ),
         TextFormField(
+          style: c.text.bodyMedium,
           controller: question.prompt,
           enabled: !busy,
           maxLength: 200,
@@ -737,6 +743,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
         ),
         for (var i = 0; i < question.options.length; i++)
           TextFormField(
+            style: c.text.bodyMedium,
             controller: question.options[i],
             enabled: !busy,
             maxLength: 160,
@@ -796,7 +803,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
                 Expanded(
                   child: Text(
                     c.l.wordChainClue(index + 2),
-                    style: c.text.titleMedium,
+                    style: c.text.roomSectionTitle,
                   ),
                 ),
                 if (queuedWordClues.length > 1)
@@ -812,6 +819,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
               ],
             ),
             TextFormField(
+              style: c.text.bodyMedium,
               controller: clue.prompt,
               enabled: !busy,
               maxLength: 200,
@@ -820,6 +828,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
                   (value ?? '').trim().isEmpty ? c.l.requiredField : null,
             ),
             TextFormField(
+              style: c.text.bodyMedium,
               controller: clue.answer,
               enabled: !busy,
               maxLength: 120,

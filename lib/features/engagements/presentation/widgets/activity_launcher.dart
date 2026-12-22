@@ -79,7 +79,7 @@ Future<DemoActivity?> showActivityLauncher(
                   ),
                   title: Text(
                     choice.$2,
-                    style: c.text.titleMedium?.copyWith(
+                    style: c.text.roomSectionTitle?.copyWith(
                       color: c.colors.onSurface,
                     ),
                   ),
