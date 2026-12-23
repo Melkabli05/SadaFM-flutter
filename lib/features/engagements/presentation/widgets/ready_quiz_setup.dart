@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -147,6 +148,7 @@ class _QuizPackPickerState extends State<QuizPackPicker> {
             maxHeight: MediaQuery.sizeOf(context).height * .76,
           ),
           child: ListView(
+            controller: roomSheetScrollController(context),
             shrinkWrap: true,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(
@@ -164,11 +166,12 @@ class _QuizPackPickerState extends State<QuizPackPicker> {
                       style: context.text.roomSheetTitle,
                     ),
                   ),
-                  IconButton(
-                    tooltip: context.l.close,
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
-                  ),
+                  if (roomSheetScrollController(context) == null)
+                    IconButton(
+                      tooltip: context.l.close,
+                      onPressed: () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
                 ],
               ),
               TextField(

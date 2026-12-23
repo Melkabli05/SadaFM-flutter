@@ -20,6 +20,7 @@ Future<T?> showSadaContentSheet<T>({
   Color? barrierColor,
   ShapeBorder? shape,
   bool wideDialog = false,
+  double? iosTopGap,
 }) {
   if (wideDialog && SadaLayout.windowMode(context) != SadaWindowMode.compact) {
     return showDialog<T>(
@@ -50,6 +51,7 @@ Future<T?> showSadaContentSheet<T>({
     return Navigator.of(context, rootNavigator: true).push(
       CupertinoSheetRoute<T>(
         showDragHandle: showDragHandle ?? true,
+        topGap: iosTopGap,
         scrollableBuilder: (context, controller) => Material(
           color: context.colors.surface,
           child: Column(

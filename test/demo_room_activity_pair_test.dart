@@ -85,6 +85,37 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
 
+  testWidgets('tall iOS choice-only activity uses a smaller native sheet', (
+    tester,
+  ) async {
+    final container = await openPreviewRoom(
+      tester,
+      'full-stage',
+      size: const Size(390, 844),
+    );
+    await tester.tap(find.byKey(const ValueKey('demo-room-activity-peek')));
+    await tester.pumpAndSettle();
+    final workspace = find.byType(DemoActivityWorkspace);
+    final route =
+        ModalRoute.of(tester.element(workspace)) as CupertinoSheetRoute;
+    expect(route.topGap, .35);
+    await tester.tap(find.byKey(const ValueKey('demo-poll-option-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('demo-room-switch-activity')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('activity-answer-1')));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(roomSessionProvider).responseFor(DemoActivity.poll).choice,
+      0,
+    );
+    expect(
+      container.read(roomSessionProvider).responseFor(DemoActivity.quiz).choice,
+      1,
+    );
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('a crowded preview room can switch between poll and quiz', (
     tester,
   ) async {

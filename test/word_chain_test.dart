@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoSheetRoute, CupertinoButton;
 import 'package:flag/flag.dart';
 
 import 'dart:convert';
@@ -142,6 +144,67 @@ class _ReadyGameTestBundle extends CachingAssetBundle {
 }
 
 void main() {
+  testWidgets(
+    'iOS activity editor is room scoped with native sheet and keeps draft on reconnect',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final transport = MockClient((_) async => http.Response('{}', 200));
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..signalSnapshot(_snapshot());
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: SadaTheme.build(
+              Brightness.light,
+              platform: TargetPlatform.iOS,
+            ),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () =>
+                      showRoomActivityPicker(context, voice, voice.joined!),
+                  child: const Text('Open editor'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open editor'));
+      await tester.pumpAndSettle();
+      final editor = find.byType(ActivityEditor);
+      expect(ModalRoute.of(tester.element(editor)), isA<CupertinoSheetRoute>());
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Hot seat'));
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey((RoomActivity.hotSeat, 0)));
+      await tester.ensureVisible(field);
+      await tester.enterText(field, 'My draft');
+      voice.signalSnapshot(_snapshot(), isFresh: false);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextFormField>(field).controller!.text, 'My draft');
+      expect(
+        tester
+            .widget<CupertinoButton>(
+              find.widgetWithText(CupertinoButton, 'Start an activity'),
+            )
+            .onPressed,
+        isNull,
+      );
+      expect(tester.takeException(), isNull);
+      voice.roomId = null;
+      voice.notifyListeners();
+      await tester.pumpAndSettle();
+      expect(editor, findsNothing);
+    },
+  );
+
   test(
     'stale or already confirmed activity actions do not send a request',
     () async {

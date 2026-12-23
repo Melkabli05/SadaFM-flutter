@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/design_system/primary_action.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,7 +8,6 @@ import 'package:sadafm_mobile/features/engagements/data/quiz_rotation.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
-import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
@@ -66,6 +67,7 @@ Future<void> showRoomActivityPicker(
     context: context,
     voice: voice,
     isScrollControlled: true,
+    adaptiveSheet: true,
     builder: (_) => ActivityEditor(
       voice,
       modes,
@@ -168,6 +170,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
       context: context,
       voice: widget.voice,
       isScrollControlled: true,
+      adaptiveSheet: true,
       showDragHandle: true,
       builder: (_) => QuizPackPicker(packs: _orderedQuizPacks, selected: pack),
     );
@@ -220,6 +223,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
       context: context,
       voice: widget.voice,
       isScrollControlled: true,
+      adaptiveSheet: true,
       showDragHandle: true,
       builder: (_) => ReadyGamePicker(
         packs: packs,
@@ -706,18 +710,10 @@ class _EditState extends ConsumerState<ActivityEditor> {
                 child: Text(status, style: c.text.bodySmall),
               ),
             if (error != null) Text(requestMessage(c, error!)),
-            FilledButton(
+            SadaPrimaryAction(
+              label: c.l.startActivity,
+              busy: busy,
               onPressed: _canStart ? start : null,
-              child: busy
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: Space.sm,
-                      children: [
-                        const SadaLoadingIndicator(strokeWidth: 2),
-                        Flexible(child: Text(c.l.startActivity)),
-                      ],
-                    )
-                  : Text(c.l.startActivity),
             ),
           ],
         );
@@ -738,6 +734,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
                   bounds.maxHeight >=
                       200 + MediaQuery.textScalerOf(context).scale(24);
               final scroll = SingleChildScrollView(
+                controller: roomSheetScrollController(context),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.all(Space.lg),

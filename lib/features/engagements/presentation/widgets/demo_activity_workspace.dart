@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/primary_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -46,13 +47,29 @@ Future<void> showDemoActivityWorkspace(
   BuildContext context,
   String roomId,
   DemoActivity activity,
-) => showPreviewRoomContentSheet<void>(
-  context: context,
-  roomId: roomId,
-  available: (session) => session.activities.isNotEmpty,
-  wideDialog: true,
-  builder: (_) => DemoActivityWorkspace(roomId: roomId, activity: activity),
-);
+) {
+  final session = ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(roomSessionProvider);
+  final shortActivity = session.activities.every(
+    (activity) => activity.options(context).isNotEmpty,
+  );
+  // A short, choice-only game needs less room than a draft editor. Keep the
+  // native sheet large on short devices or with enlarged system text.
+  final compactSheet =
+      shortActivity &&
+      MediaQuery.sizeOf(context).height >= 760 &&
+      !SadaLayout.stacksForLargeText(context);
+  return showPreviewRoomContentSheet<void>(
+    context: context,
+    roomId: roomId,
+    available: (session) => session.activities.isNotEmpty,
+    wideDialog: true,
+    iosTopGap: compactSheet ? .35 : null,
+    builder: (_) => DemoActivityWorkspace(roomId: roomId, activity: activity),
+  );
+}
 
 class DemoActivityWorkspace extends ConsumerStatefulWidget {
   const DemoActivityWorkspace({
@@ -202,14 +219,14 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                   onChanged: (value) =>
                       controller.saveActivityDraft(activity, value),
                 ),
-                FilledButton(
+                SadaPrimaryAction(
+                  label: context.l.send,
                   onPressed: response.draft.trim().isEmpty
                       ? null
                       : () {
                           controller.submitActivityAnswer(activity);
                           FocusManager.instance.primaryFocus?.unfocus();
                         },
-                  child: Text(context.l.send),
                 ),
               ] else ...[
                 ActivityRevealedAnswer(

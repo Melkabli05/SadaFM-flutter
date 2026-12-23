@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 
 /// The mobile web player's split controls: tap the title to return, or act
 /// on the audio session independently. The backing session stays elsewhere.
@@ -224,7 +225,8 @@ class RoomReturnAction extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.active = false,
+    this.active,
+    this.destructive = false,
     this.buttonKey,
     super.key,
   });
@@ -232,24 +234,50 @@ class RoomReturnAction extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
-  final bool active;
+  final bool? active;
+  final bool destructive;
   final Key? buttonKey;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    final background = destructive
+        ? colors.errorContainer
+        : active == true
+        ? colors.primaryContainer
+        : colors.surfaceContainerHigh;
+    final foreground = destructive
+        ? colors.onErrorContainer
+        : active == true
+        ? colors.onPrimaryContainer
+        : colors.onSurface;
+    if (usesCupertinoRoomControls(context)) {
+      return RoomCupertinoDockButton(
+        key: buttonKey,
+        label: tooltip,
+        icon: icon,
+        onPressed: onPressed,
+        toggled: active,
+        foreground: foreground,
+        background: background,
+        iconSize: Space.page,
+      );
+    }
     return IconButton.filledTonal(
       key: buttonKey,
       tooltip: tooltip,
+      isSelected: active,
       onPressed: onPressed,
       style: IconButton.styleFrom(
+        sizeVariant: ButtonSizeVariant.small,
+        shapeVariant: destructive
+            ? ButtonShapeVariant.square
+            : ButtonShapeVariant.round,
         minimumSize: const Size.square(Space.xxxxl),
-        shape: const CircleBorder(),
+        tapTargetSize: MaterialTapTargetSize.padded,
         animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-        backgroundColor: active
-            ? colors.primaryContainer
-            : colors.surfaceContainerHigh,
-        foregroundColor: active ? colors.onPrimaryContainer : colors.onSurface,
+        backgroundColor: background,
+        foregroundColor: foreground,
       ),
       icon: Icon(icon, size: Space.page),
     );

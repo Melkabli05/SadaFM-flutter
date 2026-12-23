@@ -250,17 +250,20 @@ void main() {
     expect(tester.getCenter(wave).dx, lessThan(tester.getCenter(_host).dx));
     expect(tester.getCenter(_host).dx, lessThan(tester.getCenter(_return).dx));
 
+    expect(tester.widget<IconButton>(_mic).isSelected, isFalse);
+    expect(tester.widget<IconButton>(_leave).isSelected, isNull);
     final micBefore = tester.getRect(_mic);
     await tester.tap(_mic);
     await tester.pumpAndSettle();
     expect(tester.getRect(_mic), micBefore);
+    expect(tester.widget<IconButton>(_mic).isSelected, isTrue);
     expect(
       tester.widget<IconButton>(_mic).style!.backgroundColor!.resolve({}),
       scheme.primaryContainer,
     );
     expect(
       tester.widget<IconButton>(_leave).style!.backgroundColor!.resolve({}),
-      scheme.surfaceContainerHigh,
+      scheme.errorContainer,
     );
 
     router.go('/chat/thread');

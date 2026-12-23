@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -24,6 +25,7 @@ class ReadyGamePicker extends StatelessWidget {
       child: FutureBuilder<List<ReadyGamePack>>(
         future: packs,
         builder: (context, snapshot) => ListView(
+          controller: roomSheetScrollController(context),
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.lg),
           children: [

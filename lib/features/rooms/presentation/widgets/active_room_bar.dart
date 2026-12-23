@@ -69,7 +69,13 @@ class ActiveRoomBar extends ConsumerWidget {
       actions: [
         RoomReturnAction(
           tooltip: tooltip,
-          active: session.onStage && !session.muted,
+          active: session.onStage
+              ? !session.muted
+              : session.hasMicroMicInvitation ||
+                    session.invited ||
+                    room.canManage
+              ? null
+              : session.handRaised,
           onPressed: action,
           icon: icon,
         ),
@@ -77,6 +83,7 @@ class ActiveRoomBar extends ConsumerWidget {
           buttonKey: const ValueKey('mini-room-leave'),
           tooltip: context.l.roomLeave,
           icon: Icons.call_end_outlined,
+          destructive: true,
           onPressed: () async {
             final confirmed = await confirmAction(
               context,

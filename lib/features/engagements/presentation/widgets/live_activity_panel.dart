@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/primary_action.dart';
 import 'package:flag/flag.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -393,11 +394,12 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                           ),
                         if ((type == 'HOT_SEAT' || type == 'FINISH_SENTENCE') &&
                             (room.canManage || turn))
-                          TextButton(
+                          SadaPrimaryAction(
+                            label: c.l.nextTurn,
+                            compact: true,
                             onPressed: enabled
                                 ? () => actions.nextTurn(a['id'] as String)
                                 : null,
-                            child: Text(c.l.nextTurn),
                           ),
                         if (type == 'WORD_CHALLENGE' &&
                             room.canManage &&
@@ -415,13 +417,14 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                             spacing: 8,
                             children: [
                               if (hasAnswer)
-                                TextButton(
+                                SadaPrimaryAction(
+                                  label: c.l.nextWordInChain,
+                                  compact: true,
                                   onPressed: enabled
                                       ? () => actions.advanceWordChain(
                                           a['id'] as String,
                                         )
                                       : null,
-                                  child: Text(c.l.nextWordInChain),
                                 ),
                               TextButton(
                                 onPressed: enabled
@@ -440,11 +443,12 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                 type == 'WORD_CHALLENGE') &&
                             !hasAnswer &&
                             (room.canManage || a['authorId'] == me))
-                          TextButton(
+                          SadaPrimaryAction(
+                            label: c.l.revealAnswer,
+                            compact: true,
                             onPressed: enabled
                                 ? () => actions.reveal(a['id'] as String)
                                 : null,
-                            child: Text(c.l.revealAnswer),
                           ),
                         if (room.canManage)
                           Wrap(

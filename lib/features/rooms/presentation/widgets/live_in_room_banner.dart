@@ -242,6 +242,7 @@ class LiveInRoomBanner extends ConsumerWidget {
                 buttonKey: const ValueKey('mini-room-leave'),
                 tooltip: context.l.roomLeave,
                 icon: Icons.call_end_outlined,
+                destructive: true,
                 onPressed: voice.busy
                     ? null
                     : () async {

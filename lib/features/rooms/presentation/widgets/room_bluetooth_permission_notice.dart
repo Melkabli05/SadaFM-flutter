@@ -1,4 +1,4 @@
-import 'package:sadafm_mobile/design_system/loading_indicator.dart';
+import 'package:sadafm_mobile/design_system/primary_action.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -33,7 +33,8 @@ class RoomBluetoothPermissionNotice extends StatelessWidget {
 
     return Semantics(
       liveRegion: true,
-      child: Material(
+      child: Card.filled(
+        margin: EdgeInsets.zero,
         color: context.colors.primaryContainer,
         shape: SadaShapes.medium,
         child: Padding(
@@ -61,20 +62,14 @@ class RoomBluetoothPermissionNotice extends StatelessWidget {
               ),
               Align(
                 alignment: AlignmentDirectional.centerEnd,
-                child: busy
-                    ? const SizedBox(
-                        height: 24,
-                        width: 24,
-                        child: SadaLoadingIndicator(strokeWidth: 2),
-                      )
-                    : TextButton(
-                        onPressed: permanent ? onOpenSettings : onRetry,
-                        child: Text(
-                          permanent
-                              ? context.l.openAppSettings
-                              : context.l.retryBluetoothPermission,
-                        ),
-                      ),
+                child: SadaPrimaryAction(
+                  compact: true,
+                  busy: busy,
+                  onPressed: permanent ? onOpenSettings : onRetry,
+                  label: permanent
+                      ? context.l.openAppSettings
+                      : context.l.retryBluetoothPermission,
+                ),
               ),
             ],
           ),

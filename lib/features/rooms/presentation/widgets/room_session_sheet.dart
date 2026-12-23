@@ -22,6 +22,7 @@ Future<T?> showRoomContentSheet<T>({
   Color? barrierColor,
   ShapeBorder? shape,
   bool wideDialog = false,
+  double? iosTopGap,
 }) => showSadaContentSheet<T>(
   context: context,
   builder: builder,
@@ -30,6 +31,7 @@ Future<T?> showRoomContentSheet<T>({
   barrierColor: barrierColor,
   shape: shape,
   wideDialog: wideDialog,
+  iosTopGap: iosTopGap,
 );
 
 /// Preview sheets use the same native presentation and close only their own
@@ -40,6 +42,7 @@ Future<T?> showPreviewRoomContentSheet<T>({
   required WidgetBuilder builder,
   bool Function(RoomSession)? available,
   bool wideDialog = false,
+  double? iosTopGap,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   bool valid(RoomSession session) =>
@@ -74,6 +77,7 @@ Future<T?> showPreviewRoomContentSheet<T>({
       showDragHandle: true,
       shape: SadaShapes.sheet,
       wideDialog: wideDialog,
+      iosTopGap: iosTopGap,
       builder: (context) {
         route = ModalRoute.of<T>(context);
         dismissIfUnavailable();

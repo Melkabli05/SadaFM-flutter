@@ -752,3 +752,12 @@ surface, not universal constants mandated by either design system.
 Do not force all text to fit by reducing font size or capping system scaling.
 Keep the platform typeface and script geometry, reflow content where necessary,
 and avoid repeating room navigation or labels in the conversation area.
+
+### Voice-room follow-through: recovery, minimized session and activity actions
+
+Use [Material 3 loading guidance](https://m3.material.io/components/loading-indicator/guidelines), [Google Expressive research](https://design.google/library/expressive-material-design-google-research), and Apple's [feedback](https://developer.apple.com/design/human-interface-guidelines/feedback), [sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) and [progress indicators](https://developer.apple.com/design/human-interface-guidelines/progress-indicators) to keep attention on the next meaningful action.
+
+- Minimized player: a 48dp target with actual Android selected state or iOS Cupertino press feedback for the microphone and raised hand. Return remains independent from the destructive leave control. Leave has a separate error-tonal mark and still requires confirmation; reconnect and host-muted states retain their existing safe permissions.
+- Recoverable warnings use tonal filled cards; the idle host warning is amber with one Ocean Stay live action. Stack the action when available width or text scale is constrained. Bluetooth recovery keeps its action label while blocked or pending, uses an indeterminate indicator only during actual work and provides a static equivalent under Reduced Motion.
+- Activity start, send, reveal and advance are decisive actions: use native Material small/medium filled buttons with 48/56dp targets, and platform Cupertino filled buttons on iOS. Hints, alternate activities, ending and stopping remain quieter. Answers retain selection marks, counts and server-confirmed state; on iOS use native Cupertino press targets with accessible selection.
+- Live activity editing and ready-pack pickers use the platform sheet and shared scroll controller. Choice-only demo poll/quiz pairs may use a shorter native iOS sheet (35% top gap on tall, standard-text phones) to keep speakers visible; text editing, short screens and enlarged text retain the full sheet. Keep both game and poll responses, keyboard drafts, role gating, and room-scoped dismissal independent of the presentation.

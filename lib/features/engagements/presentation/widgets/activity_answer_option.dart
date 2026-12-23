@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/loading_indicator.dart';
@@ -91,6 +92,34 @@ class ActivityAnswerOption extends StatelessWidget {
                 data: IconThemeData(color: foreground),
                 child: content,
               ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (Theme.of(context).platform == TargetPlatform.iOS) {
+      final ink = onPressed == null && !selected
+          ? colors.onSurfaceVariant
+          : foreground;
+      return Semantics(
+        key: key,
+        selected: selected,
+        child: CupertinoButton(
+          color: background,
+          disabledColor: selected ? background : colors.surfaceContainerHigh,
+          foregroundColor: ink,
+          minimumSize: const Size.square(Space.xxxxl),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.md,
+            vertical: Space.sm,
+          ),
+          alignment: AlignmentDirectional.centerStart,
+          onPressed: onPressed,
+          child: DefaultTextStyle.merge(
+            style: context.text.bodyMedium!.copyWith(color: ink),
+            child: IconTheme.merge(
+              data: IconThemeData(color: ink),
+              child: content,
             ),
           ),
         ),
