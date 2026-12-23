@@ -90,7 +90,13 @@ void main() {
     expect(container.read(roomSessionProvider).activityChoice, 0);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text('Answer submitted'), findsOneWidget);
+    // The vote is visible directly in the contained poll even at 320dp.
+    final inlineVote = find.byKey(const ValueKey('room-inline-poll-option-0'));
+    expect(
+      find.descendant(of: inlineVote, matching: find.text('7')),
+      findsOneWidget,
+    );
+    expect(find.text('Answer submitted'), findsNothing);
     await tester.tap(peek);
     await tester.pumpAndSettle();
     expect(find.descendant(of: a, matching: find.text('7')), findsOneWidget);

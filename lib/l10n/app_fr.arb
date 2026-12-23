@@ -1170,5 +1170,7 @@
   "demoWordPromptUmbrella": "Un objet pour rester au sec sous la pluie (réponse en anglais)",
   "wordClueMasked": "Mot caché : {mask}",
   "wordClueRank": "Rang {rank}",
-  "wordClueRound": "Indice {current}/{total}"
+  "wordClueRound": "Indice {current}/{total}",
+  "wordClueHintAction": "Indice",
+  "wordClueRevealAction": "Révéler la réponse"
 }

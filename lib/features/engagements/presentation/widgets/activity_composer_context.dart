@@ -53,6 +53,9 @@ class ActivityComposerContext extends StatelessWidget {
         MediaQuery.sizeOf(context).height -
                 MediaQuery.viewInsetsOf(context).bottom >=
             235;
+    final showPrompt =
+        MediaQuery.viewInsetsOf(context).bottom > 0 ||
+        MediaQuery.sizeOf(context).height < 700;
     return Material(
       color: tone.container,
       shape: SadaShapes.connectedTop,
@@ -73,7 +76,7 @@ class ActivityComposerContext extends StatelessWidget {
                         text: mode.title(context),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
-                      if (prompt?.trim().isNotEmpty == true)
+                      if (showPrompt && prompt?.trim().isNotEmpty == true)
                         TextSpan(text: ' · $prompt'),
                       if (!showBoard && wordMask?.isNotEmpty == true)
                         TextSpan(text: ' · $wordMask'),
@@ -99,6 +102,7 @@ class ActivityComposerContext extends StatelessWidget {
               mask: wordMask!,
               language: wordLanguage,
               compact: true,
+              embedded: true,
             ),
           if (wordMiss) const WordClueFeedback(solved: false),
         ],

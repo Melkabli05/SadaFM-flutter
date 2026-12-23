@@ -1170,5 +1170,7 @@
   "demoWordPromptUmbrella": "شيء تستخدمه لتبقى جافًا تحت المطر (الإجابة بالإنجليزية)",
   "wordClueMasked": "الكلمة المخفية: {mask}",
   "wordClueRank": "المرتبة {rank}",
-  "wordClueRound": "الدليل {current}/{total}"
+  "wordClueRound": "الدليل {current}/{total}",
+  "wordClueHintAction": "تلميح",
+  "wordClueRevealAction": "كشف الإجابة"
 }

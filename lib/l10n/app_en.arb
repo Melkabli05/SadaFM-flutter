@@ -1448,5 +1448,7 @@
   "wordClueRank": "Rank {rank}",
   "@wordClueRank": {"placeholders": {"rank": {"type": "int"}}},
   "wordClueRound": "Clue {current}/{total}",
-  "@wordClueRound": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}}
+  "@wordClueRound": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}},
+  "wordClueHintAction": "Letter hint",
+  "wordClueRevealAction": "Reveal answer"
 }

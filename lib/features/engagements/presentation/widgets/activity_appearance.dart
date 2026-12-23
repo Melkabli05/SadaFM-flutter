@@ -215,6 +215,7 @@ class RoomActivityPeek extends StatelessWidget {
     this.countdown,
     this.onPrimaryAction,
     this.primaryActionLabel,
+    this.contained = false,
     super.key,
   });
 
@@ -225,101 +226,137 @@ class RoomActivityPeek extends StatelessWidget {
   final VoidCallback onOpen;
   final VoidCallback? onPrimaryAction;
   final String? primaryActionLabel;
+  final bool contained;
 
   @override
   Widget build(BuildContext context) {
     final tone = activityAccent(code).colors(Theme.of(context).colorScheme);
-    return Card.filled(
-      margin: EdgeInsets.zero,
-      color: tone.container,
-      shape: SadaShapes.expressiveSurface,
-      child: ListTile(
-        minTileHeight: Space.xxxxl,
-        contentPadding: const EdgeInsetsDirectional.symmetric(
-          horizontal: Space.sm,
-        ),
-        horizontalTitleGap: Space.sm,
-        leading: ActivityGlyph(code: code),
-        textColor: tone.onContainer,
-        titleTextStyle: context.text.labelLarge?.copyWith(
-          color: tone.onContainer,
-          fontWeight: FontWeight.w700,
-        ),
-        subtitleTextStyle: context.text.roomActivityPrompt?.copyWith(
-          color: tone.onContainer,
-        ),
-        title: Row(
-          spacing: Space.xs,
-          children: [
-            Expanded(
-              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-            if ((primaryActionLabel ?? status) case final label?)
-              Flexible(
-                child: Text(
+    final header = ListTile(
+      minTileHeight: Space.xxxxl,
+      contentPadding: const EdgeInsetsDirectional.symmetric(
+        horizontal: Space.sm,
+      ),
+      horizontalTitleGap: Space.sm,
+      textColor: tone.onContainer,
+      titleTextStyle: context.text.labelLarge?.copyWith(
+        color: tone.onContainer,
+        fontWeight: FontWeight.w700,
+      ),
+      subtitleTextStyle: context.text.roomActivityPrompt?.copyWith(
+        color: tone.onContainer,
+        fontWeight: FontWeight.w600,
+      ),
+      // Place the identity in the header, leaving the full prompt width below.
+      title: LayoutBuilder(
+        builder: (context, bounds) {
+          final label = primaryActionLabel ?? status;
+          final largeText = SadaLayout.stacksForLargeText(context);
+          final titleText = Text(
+            title,
+            semanticsLabel: largeText && label != null
+                ? '$title · $label'
+                : null,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          );
+          final statusText = label == null
+              ? null
+              : Text(
                   label,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  style: context.text.labelSmall?.copyWith(
                     color: tone.onContainer,
                     fontWeight: FontWeight.w700,
                   ),
-                ),
+                );
+          final narrow =
+              bounds.maxWidth < 205 || SadaLayout.stacksForLargeText(context);
+          return Row(
+            spacing: Space.sm,
+            children: [
+              ActivityGlyph(code: code, extent: 32),
+              Expanded(
+                child: narrow
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [titleText, if (!largeText) ?statusText],
+                      )
+                    : Row(
+                        spacing: Space.xs,
+                        children: [
+                          Expanded(child: titleText),
+                          if (statusText != null)
+                            Flexible(
+                              child: DecoratedBox(
+                                decoration: ShapeDecoration(
+                                  color: context.colors.surface.withValues(
+                                    alpha: .7,
+                                  ),
+                                  shape: SadaShapes.pill,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: Space.sm,
+                                    vertical: Space.xxs,
+                                  ),
+                                  child: statusText,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
               ),
-          ],
-        ),
-        subtitle: detail == null || detail!.isEmpty
-            ? null
-            : Text(
+            ],
+          );
+        },
+      ),
+      subtitle: detail == null || detail!.isEmpty
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(top: Space.xs),
+              child: Text(
                 detail!,
-                maxLines: detailLines,
+                maxLines: SadaLayout.stacksForLargeText(context)
+                    ? 1
+                    : detailLines,
                 overflow: TextOverflow.ellipsis,
               ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: Space.xs,
-          children: [
-            ?countdown,
-            if (onPrimaryAction == null)
-              DecoratedBox(
-                decoration: ShapeDecoration(
-                  color: context.colors.surface.withValues(alpha: .60),
-                  shape: SadaShapes.pill,
-                ),
-                child: SizedBox.square(
-                  dimension: 32,
-                  child: Icon(
-                    Icons.open_in_full,
-                    color: tone.onContainer,
-                    size: 18,
-                  ),
-                ),
-              )
-            else
-              IconButton.filledTonal(
-                key: const ValueKey('room-expand-activity'),
-                tooltip: context.l.roomFocusActivity,
-                icon: Icon(
-                  Icons.open_in_full,
-                  color: tone.onContainer,
-                  size: 20,
-                ),
-                onPressed: onOpen,
-                style: IconButton.styleFrom(
-                  shapeVariant: ButtonShapeVariant.round,
-                  sizeVariant: ButtonSizeVariant.small,
-                  minimumSize: const Size.square(48),
-                  foregroundColor: tone.onContainer,
-                  backgroundColor: context.colors.surface.withValues(
-                    alpha: .65,
-                  ),
-                ),
+            ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: Space.xxs,
+        children: [
+          ?countdown,
+          if (onPrimaryAction == null)
+            Icon(Icons.open_in_full, color: tone.onContainer, size: 20)
+          else
+            IconButton.filledTonal(
+              key: const ValueKey('room-expand-activity'),
+              tooltip: context.l.roomFocusActivity,
+              icon: Icon(Icons.open_in_full, color: tone.onContainer, size: 18),
+              onPressed: onOpen,
+              style: IconButton.styleFrom(
+                shapeVariant: ButtonShapeVariant.round,
+                sizeVariant: ButtonSizeVariant.small,
+                minimumSize: const Size.square(48),
+                foregroundColor: tone.onContainer,
+                backgroundColor: context.colors.surface.withValues(alpha: .65),
               ),
-          ],
-        ),
-        onTap: onPrimaryAction ?? onOpen,
+            ),
+        ],
       ),
+      onTap: onPrimaryAction ?? onOpen,
     );
+    return contained
+        ? header
+        : Card.filled(
+            margin: EdgeInsets.zero,
+            color: tone.container,
+            shape: SadaShapes.expressiveSurface,
+            child: header,
+          );
   }
 }
 
@@ -417,29 +454,58 @@ class RoomActivityRail extends StatelessWidget {
     required this.peek,
     this.alternate,
     this.inlineContent,
+    this.code,
     super.key,
   });
 
   final Widget peek;
   final Widget? alternate, inlineContent;
+  final String? code;
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: Space.xs,
-    children: [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: Space.xs,
+  Widget build(BuildContext context) {
+    final header = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.xs,
+      children: [
+        Expanded(child: peek),
+        if (alternate != null)
+          Padding(
+            padding: EdgeInsets.only(
+              top: inlineContent == null ? 0 : Space.xs,
+              right: inlineContent == null ? 0 : Space.xs,
+            ),
+            child: alternate!,
+          ),
+      ],
+    );
+    if (inlineContent == null) return header;
+    final tone = activityAccent(code).colors(context.colors);
+    return Card.filled(
+      key: const ValueKey('room-contained-activity'),
+      semanticContainer: false,
+      margin: EdgeInsets.zero,
+      color: tone.container,
+      shape: SadaShapes.expressiveSurface,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(child: peek),
-          ?alternate,
+          header,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.sm,
+              Space.xxs,
+              Space.sm,
+              Space.sm,
+            ),
+            child: inlineContent!,
+          ),
         ],
       ),
-      ?inlineContent,
-    ],
-  );
+    );
+  }
 }
 
 /// Presentation of a confirmed server deadline only. Never advances a round,

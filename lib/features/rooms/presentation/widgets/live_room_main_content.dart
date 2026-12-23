@@ -95,8 +95,9 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final inlinePoll =
           showingPoll &&
           !activityFocus &&
-          poll?['status'] == 'OPEN' &&
-          poll?['anonymous'] != false &&
+          ((poll?['status'] == 'OPEN' && poll?['anonymous'] != false) ||
+              (poll?['status'] == 'CLOSED' &&
+                  poll?['resultsHidden'] != true)) &&
           InlineRoomChoices.fits(context, paneWidth, options);
       final game = room.activity;
       final rawGameOptions = game?['options'] ?? game?['statements'];
@@ -119,6 +120,29 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
           !activityFocus &&
           game?['type'] == 'WORD_CHALLENGE' &&
           !widget.composingActivity;
+      final turn = room.activityTurnUserId == widget.currentUserId;
+      final inlineQuick =
+          !showingPoll &&
+          !activityFocus &&
+          !widget.composingActivity &&
+          ((game?['type'] == 'HOT_SEAT' && (room.canManage || turn)) ||
+              (game?['type'] == 'FINISH_SENTENCE' &&
+                  game?['status'] != 'COMPLETED' &&
+                  game?['storyLineSubmitted'] == true &&
+                  (room.canManage || turn)) ||
+              (game?['type'] == 'TWO_TRUTHS' &&
+                  game?['oddIndex'] == null &&
+                  (room.canManage ||
+                      game?['authorId'] == widget.currentUserId)));
+      final explanation = game?['type'] == 'TWO_TRUTHS'
+          ? (game?['oddExplanation'])
+          : (game?['explanation']);
+      final inlineResult =
+          !showingPoll &&
+          !activityFocus &&
+          (game?['answerIndex'] is int || game?['oddIndex'] is int) &&
+          explanation is String &&
+          explanation.trim().isNotEmpty;
       final canSwitchActivity = hasGame && hasPoll;
       final fit = fitRoomStage(
         paneWidth: paneWidth,
@@ -133,9 +157,11 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         inlineActivityHeight: inlinePoll
             ? InlineRoomChoices.reservedHeight
             : inlineGame
-            ? InlineRoomChoices.heightFor(gameOptions)
+            ? InlineRoomChoices.heightFor(gameOptions) + (inlineQuick ? 56 : 0)
             : inlineWord
-            ? 126
+            ? 150
+            : inlineQuick || inlineResult
+            ? 80
             : 0,
       );
       final gameStage = hasActivity && !commentsFocus && fit.grid;
@@ -178,7 +204,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         key: const ValueKey('room-switch-activity'),
         label: switchLabel,
         code: showingPoll ? (room.activity?['type'] as String?) : 'POLL',
-        showLabel: paneWidth >= 352,
+        showLabel: paneWidth >= 480,
         onPressed: () {
           if (activityFocus) FocusManager.instance.primaryFocus?.unfocus();
           setState(() => _preferPoll = !showingPoll);
@@ -204,6 +230,8 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               composingActivity: widget.composingActivity,
               inlineAnswer: fit.activityInline && inlineGame,
               inlineWord: fit.activityInline && inlineWord,
+              inlineQuick: fit.activityInline && inlineQuick,
+              inlineResult: fit.activityInline && inlineResult,
               alternate: canSwitchActivity && !activityFocus
                   ? switchActivity()
                   : null,

@@ -94,7 +94,7 @@ RoomStageFit fitRoomStage({
       ? 0.0
       : textSize * (keyboardOpen ? 2 : 4) + Space.xxl;
   final summaryHeight = (textSize * 2.75 + 16).clamp(56.0, double.infinity);
-  final peekHeight = textSize * 2 + Space.xxxxl;
+  final peekHeight = textSize * (largeText ? 2 : 2.75) + Space.xxxxl;
   final activityPeek =
       !keyboardOpen &&
       hasActivityPeek &&

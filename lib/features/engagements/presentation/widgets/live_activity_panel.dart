@@ -30,6 +30,8 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
     this.onOpenFocus,
     this.inlineAnswer = false,
     this.inlineWord = false,
+    this.inlineQuick = false,
+    this.inlineResult = false,
     this.alternate,
     this.onComposeActivity,
     this.composingActivity = false,
@@ -39,7 +41,7 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
   final JoinedRoom room;
   final String me;
   final VoidCallback? onOpenFocus;
-  final bool inlineAnswer, inlineWord;
+  final bool inlineAnswer, inlineWord, inlineQuick, inlineResult;
   final Widget? alternate;
   final VoidCallback? onComposeActivity;
   final bool composingActivity;
@@ -394,20 +396,42 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                     ));
     if (widget.onOpenFocus case final open?) {
       if (a == null) return const SizedBox.shrink();
+      final quickNext =
+          widget.inlineQuick &&
+          (room.canManage || turn) &&
+          (type == 'HOT_SEAT' ||
+              (type == 'FINISH_SENTENCE' &&
+                  !storyCompleted &&
+                  a['storyLineSubmitted'] == true));
+      final quickReveal =
+          widget.inlineQuick &&
+          type == 'TWO_TRUTHS' &&
+          !hasAnswer &&
+          (room.canManage || a['authorId'] == me);
+      final explanation = type == 'TWO_TRUTHS'
+          ? a['oddExplanation']
+          : a['explanation'];
+      final showExplanation =
+          widget.inlineResult &&
+          hasAnswer &&
+          explanation is String &&
+          explanation.trim().isNotEmpty;
+      final contained =
+          (widget.inlineWord && wordGame) ||
+          (widget.inlineAnswer && options != null && !hasAnswer) ||
+          quickNext ||
+          quickReveal ||
+          showExplanation;
       return RoomActivityRail(
+        code: type is String ? type : null,
         alternate: widget.alternate,
         peek: RoomActivityPeek(
           key: const ValueKey('room-activity-strip'),
+          contained: contained,
           code: type is String ? type : null,
           title: activityTitle,
-          status: stripDetail,
-          detailLines:
-              widget.inlineAnswer ||
-                  directCompose ||
-                  hasAnswer ||
-                  type == 'WORD_CHALLENGE'
-              ? 2
-              : 1,
+          status: widget.inlineWord && solved ? null : stripDetail,
+          detailLines: 2,
           detail:
               hasAnswer &&
                   revealedOption is int &&
@@ -444,24 +468,81 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                       mask: a['wordMask'] as String,
                       language: room.room.language,
                       compact: true,
+                      embedded: true,
+                      onGuess:
+                          directCompose && enabled && !widget.composingActivity
+                          ? widget.onComposeActivity
+                          : null,
                     ),
                   if (solved && wordOutcome != null) wordFeedback(),
                   if (wordHint || wordReveal || wordNext) wordActions(),
                 ],
               )
-            : widget.inlineAnswer && options != null && !hasAnswer
-            ? InlineRoomChoices(
-                key: const ValueKey('room-inline-game'),
-                poll: false,
-                options: options.cast<String>(),
-                selectedIndex: selectedOption is int ? selectedOption : null,
-                pendingIndex: _pendingGuess?.$2,
-                enabled:
-                    enabled &&
-                    _pendingGuess == null &&
-                    !missingFlag &&
-                    (type != 'TWO_TRUTHS' || a['authorId'] != me),
-                onVote: (index) => _guess(room, a['id'] as String, index),
+            : contained
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Space.xs,
+                children: [
+                  if (widget.inlineAnswer && options != null && !hasAnswer)
+                    InlineRoomChoices(
+                      key: const ValueKey('room-inline-game'),
+                      poll: false,
+                      options: options.cast<String>(),
+                      selectedIndex: selectedOption is int
+                          ? selectedOption
+                          : null,
+                      pendingIndex: _pendingGuess?.$2,
+                      enabled:
+                          enabled &&
+                          _pendingGuess == null &&
+                          !missingFlag &&
+                          (type != 'TWO_TRUTHS' || a['authorId'] != me),
+                      onVote: (index) => _guess(room, a['id'] as String, index),
+                    ),
+                  if (showExplanation)
+                    Text(
+                      explanation,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: c.text.bodyMedium?.copyWith(
+                        color: activityAccent(type as String?)
+                            .colors(c.colors)
+                            .onContainer,
+                      ),
+                    ),
+                  if (quickNext)
+                    FilledButton.tonalIcon(
+                      key: const ValueKey('activity-quick-next-turn'),
+                      onPressed: enabled
+                          ? () => actions.nextTurn(
+                              a['id'] as String,
+                              expectedTurn: a['turn'] is int
+                                  ? a['turn'] as int
+                                  : null,
+                            )
+                          : null,
+                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                      label: Text(c.l.nextTurn),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        backgroundColor: c.colors.surface,
+                        foregroundColor: c.colors.primary,
+                      ),
+                    ),
+                  if (quickReveal)
+                    OutlinedButton.icon(
+                      key: const ValueKey('activity-quick-reveal'),
+                      onPressed: enabled
+                          ? () => actions.reveal(a['id'] as String)
+                          : null,
+                      icon: const Icon(Icons.visibility_outlined, size: 18),
+                      label: Text(c.l.revealAnswer),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                    ),
+                ],
               )
             : null,
       );

@@ -165,10 +165,13 @@ class WordClueBoard extends StatelessWidget {
     required this.mask,
     required this.language,
     this.compact = false,
+    this.embedded = false,
+    this.onGuess,
     super.key,
   });
   final String mask, language;
-  final bool compact;
+  final bool compact, embedded;
+  final VoidCallback? onGuess;
 
   static bool isBlank(String value) => const {'_', '*', '•'}.contains(value);
 
@@ -194,7 +197,7 @@ class WordClueBoard extends StatelessWidget {
               isBlank(tile) ||
               RegExp(r"^[A-Za-zÀ-ÖØ-öø-ÿ0-9'’.-]+$").hasMatch(tile),
         );
-    final tileSize = compact ? 28.0 : 38.0;
+    final tileSize = compact ? 32.0 : 40.0;
     final useTiles =
         supported &&
         tiles.length <= (compact ? 12 : 24) &&
@@ -223,8 +226,8 @@ class WordClueBoard extends StatelessWidget {
                         ),
                         decoration: ShapeDecoration(
                           shape: isBlank(char)
-                              ? SadaShapes.small
-                              : SadaShapes.medium,
+                              ? SadaShapes.medium
+                              : SadaShapes.pill,
                           color: isBlank(char)
                               ? context.colors.surface
                               : tone.onContainer,
@@ -233,7 +236,7 @@ class WordClueBoard extends StatelessWidget {
                           widthFactor: 1,
                           heightFactor: 1,
                           child: Text(
-                            isBlank(char) ? '·' : char,
+                            isBlank(char) ? '–' : char,
                             style:
                                 (compact
                                         ? context.text.labelLarge
@@ -264,22 +267,46 @@ class WordClueBoard extends StatelessWidget {
                   letterSpacing: rtl ? 0 : 2,
                 ),
           );
-    return Semantics(
+    final letters = Semantics(
+      container: true,
+      key: ValueKey(
+        compact ? 'activity-word-board-compact' : 'activity-word-board',
+      ),
       label: context.l.wordClueMasked(mask),
       excludeSemantics: true,
-      child: Card.filled(
-        key: ValueKey(
-          compact ? 'activity-word-board-compact' : 'activity-word-board',
-        ),
-        color: tone.container,
-        shape: compact ? SadaShapes.medium : SadaShapes.expressiveSurface,
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: EdgeInsets.all(compact ? Space.xs : Space.md),
-          child: child,
-        ),
+      child: Padding(
+        padding: EdgeInsets.all(compact ? Space.xs : Space.md),
+        child: child,
       ),
     );
+    final content = onGuess == null
+        ? letters
+        : Row(
+            spacing: Space.xs,
+            children: [
+              Expanded(child: letters),
+              IconButton.filled(
+                key: const ValueKey('word-clue-guess-action'),
+                tooltip: context.l.yourGuess,
+                onPressed: onGuess,
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                style: IconButton.styleFrom(
+                  minimumSize: const Size.square(48),
+                  shapeVariant: ButtonShapeVariant.round,
+                  backgroundColor: context.colors.primary,
+                  foregroundColor: context.colors.onPrimary,
+                ),
+              ),
+            ],
+          );
+    return embedded
+        ? content
+        : Card.filled(
+            color: tone.container,
+            shape: compact ? SadaShapes.medium : SadaShapes.expressiveSurface,
+            margin: EdgeInsets.zero,
+            child: content,
+          );
   }
 }
 
@@ -367,34 +394,151 @@ class WordClueHostActions extends StatelessWidget {
   final VoidCallback? onHint, onReveal, onNext;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: Space.xs,
-    runSpacing: Space.xxs,
-    children: [
-      if (showHint)
-        FilledButton.tonalIcon(
-          key: const ValueKey('word-clue-quick-hint'),
-          onPressed: onHint,
-          icon: const Icon(Icons.lightbulb_outline, size: 18),
-          label: Text(context.l.wordHint),
-          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-        ),
-      if (showReveal)
-        OutlinedButton.icon(
-          key: const ValueKey('word-clue-quick-reveal'),
-          onPressed: onReveal,
-          icon: const Icon(Icons.visibility_outlined, size: 18),
-          label: Text(context.l.revealAnswer),
-          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
-        ),
-      if (showNext)
-        FilledButton.icon(
-          key: const ValueKey('word-clue-quick-next'),
-          onPressed: onNext,
-          icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-          label: Text(context.l.nextWordInChain),
-          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-        ),
-    ],
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final controls = [
+        if (showHint)
+          (
+            key: 'word-clue-quick-hint',
+            label: context.l.wordClueHintAction,
+            description: context.l.wordHint,
+            icon: Icons.lightbulb_outline,
+            onPressed: onHint,
+            kind: 0,
+          ),
+        if (showReveal)
+          (
+            key: 'word-clue-quick-reveal',
+            label: context.l.wordClueRevealAction,
+            description: context.l.revealAnswer,
+            icon: Icons.visibility_outlined,
+            onPressed: onReveal,
+            kind: 1,
+          ),
+        if (showNext)
+          (
+            key: 'word-clue-quick-next',
+            label: context.l.nextWordInChain,
+            description: context.l.nextWordInChain,
+            icon: Icons.arrow_forward_rounded,
+            onPressed: onNext,
+            kind: 2,
+          ),
+      ];
+      if (controls.isEmpty) return const SizedBox.shrink();
+      final width =
+          (bounds.maxWidth - (controls.length - 1) * Space.xxs) /
+          controls.length;
+      final horizontal =
+          controls.length > 1 &&
+          !SadaLayout.stacksForLargeText(context) &&
+          controls.every((control) {
+            final painter = TextPainter(
+              text: TextSpan(
+                text: control.label,
+                style: context.text.labelLarge,
+              ),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              maxLines: 1,
+            )..layout();
+            final fits = painter.width + 48 <= width;
+            painter.dispose();
+            return fits;
+          });
+      Widget button(int index) {
+        final control = controls[index];
+        final shape = controls.length == 1
+            ? SadaShapes.pill
+            : horizontal
+            ? (index == 0
+                  ? SadaShapes.actionGroupStart
+                  : SadaShapes.actionGroupEnd)
+            : (index == 0
+                  ? SadaShapes.connectedTop
+                  : SadaShapes.connectedBottom);
+        final style =
+            FilledButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.sm,
+                vertical: Space.xs,
+              ),
+              textStyle: context.text.labelLarge,
+              backgroundColor: control.kind == 0
+                  ? context.colors.surface
+                  : null,
+              foregroundColor: control.kind == 0
+                  ? context.colors.primary
+                  : null,
+              animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+            ).copyWith(
+              shape: SadaShapes.press(
+                context,
+                rest: shape,
+                pressed: SadaShapes.medium,
+              ),
+            );
+        final label = Text(
+          control.label,
+          semanticsLabel: control.description,
+          textAlign: TextAlign.center,
+        );
+        final key = ValueKey(control.key);
+        return Tooltip(
+          message: control.description,
+          excludeFromSemantics: true,
+          child: control.kind == 1
+              ? OutlinedButton.icon(
+                  key: key,
+                  onPressed: control.onPressed,
+                  icon: Icon(control.icon, size: 18),
+                  label: label,
+                  style:
+                      OutlinedButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.sm,
+                          vertical: Space.xs,
+                        ),
+                        foregroundColor: context.colors.onPrimaryContainer,
+                        side: BorderSide(color: context.colors.outline),
+                        animationDuration: SadaMotion.duration(
+                          context,
+                          SadaMotion.fast,
+                        ),
+                      ).copyWith(
+                        shape: SadaShapes.press(
+                          context,
+                          rest: shape,
+                          pressed: SadaShapes.medium,
+                        ),
+                      ),
+                )
+              : FilledButton.icon(
+                  key: key,
+                  onPressed: control.onPressed,
+                  icon: Icon(control.icon, size: 18),
+                  label: label,
+                  style: style,
+                ),
+        );
+      }
+
+      return horizontal
+          ? Row(
+              spacing: Space.xxs,
+              children: [
+                for (var i = 0; i < controls.length; i++)
+                  Expanded(child: button(i)),
+              ],
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              spacing: Space.xxs,
+              children: [for (var i = 0; i < controls.length; i++) button(i)],
+            );
+    },
   );
 }

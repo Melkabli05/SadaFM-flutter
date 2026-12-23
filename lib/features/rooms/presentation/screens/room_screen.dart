@@ -560,6 +560,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       wordIndex: session.previewWordIndex,
     );
     final wordInline = word && inlineVote && _typingActivity != activity;
+    final quizResult =
+        inlineVote && activity == DemoActivity.quiz && response.choice != null;
     final wordProgress = context.l.wordClueRound(
       session.previewWordIndex + 1,
       DemoWordClue.words.length,
@@ -571,17 +573,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     return Padding(
       padding: const EdgeInsets.only(top: Space.xs),
       child: RoomActivityRail(
+        code: activity.code,
         peek: RoomActivityPeek(
+          contained: wordInline || (inlineVote && !word),
           key: const ValueKey('demo-room-activity-peek'),
           code: activity.code,
           title: activity.label(context),
-          detailLines:
-              inlineVote ||
-                  inputMode != null ||
-                  response.choice != null ||
-                  response.answer.isNotEmpty
-              ? 2
-              : 1,
+          detailLines: 2,
           status:
               activity == DemoActivity.storyChain &&
                   session.previewStoryCompleted
@@ -627,7 +625,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 key: const ValueKey('preview-room-switch-activity'),
                 code: alternate.code,
                 label: alternate.label(context),
-                showLabel: paneWidth >= 352,
+                showLabel: paneWidth >= 480,
                 onPressed: () {
                   _closeActivityInput();
                   setState(() => _preferredActivity = alternate);
@@ -643,6 +641,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       mask: wordMask,
                       language: 'en',
                       compact: true,
+                      embedded: true,
+                      onGuess: inputMode != null
+                          ? () => _composeActivity(activity)
+                          : null,
                     ),
                   if (session.room?.owned == true)
                     WordClueHostActions(
@@ -663,6 +665,17 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       onNext: controller.nextPreviewWord,
                     ),
                 ],
+              )
+            : quizResult
+            ? Text(
+                context.l.demoQuizExplanation,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.bodyMedium?.copyWith(
+                  color: activityAccent(activity.code)
+                      .colors(context.colors)
+                      .onContainer,
+                ),
               )
             : inlineVote && !word
             ? InlineRoomChoices(
@@ -1115,7 +1128,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           gameMode: hasActivity,
           inlineActivityHeight:
               activity == DemoActivity.wordClue && !gameInputActive
-              ? 126
+              ? 150
+              : activity == DemoActivity.quiz &&
+                    session.responseFor(activity!).choice != null
+              ? 80
               : (activity == DemoActivity.poll ||
                         activity == DemoActivity.quiz ||
                         activity == DemoActivity.twoTruths) &&

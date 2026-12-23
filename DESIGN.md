@@ -923,3 +923,35 @@ independent activity draft. Correct preview guesses reveal the local sample
 answer; live correct guesses do not reveal it to other players. The next
 round resets only the game draft and its local result. No fake score or
 unrequested backend endpoint is introduced.
+
+### One contained game surface, less reading and fewer taps
+
+For every activity, use the familiar Material 3 first-level in-room card as
+the shared interaction surface. Follow the [Expressive research](https://design.google/library/expressive-material-design-google-research)
+and [connected button group guidance](https://m3.material.io/components/button-groups/overview).
+The small Material glyph identifies the game; the full-width emphasized
+prompt is the primary content. Progress/turn/deadline use compact secondary
+text, not another heading. The game card contains its actual inline controls,
+with distinct semantic nodes inside the native Card; do not fragment one
+activity into several detached surfaces. The alternate game/poll switch is
+compact on phones and labeled in a wide pane.
+
+Show valid short choices inline even on a 320dp phone whenever the measured
+options and reserved comment height fit. Retain the complete details route
+when the keyboard, very large text, named-vote disclosure or long content
+needs it. Closed poll aggregates are readable inline only if the server has
+released them; identities remain in the explicit details view. Answer feedback
+uses confirmed selection and explanation only. No duplicate "answer
+submitted" text when the selected choice already communicates it.
+
+Word Clue embeds its letter board inside the activity surface, with one
+explicit guess icon at a 48dp target, connected host hint/reveal controls
+and quiet result feedback. Short localized visual action labels retain
+descriptive accessible labels. The contextual composer keeps the game title
+while the room's prompt is visible; restores the prompt when the keyboard
+opens or the window is short. Preserve the single-row eight-speaker stage,
+participants, comment drafts, microphone reachability, reduced motion and
+all role/round/permission checks. Live Hot Seat and submitted Story turns can
+advance in one tap only for the allowed host/moderator/current speaker;
+Two Truths reveal only for the existing authorized role. No automatic game
+submission or advancement is introduced.

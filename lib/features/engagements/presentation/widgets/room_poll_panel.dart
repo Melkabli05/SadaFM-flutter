@@ -89,13 +89,18 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
         !voice.busy &&
         _pendingVote == null;
     if (widget.onOpenFocus case final expand?) {
+      final contained =
+          widget.inlineVote &&
+          ((open && !named) || (poll['status'] == 'CLOSED' && !resultsHidden));
       return RoomActivityRail(
+        code: 'POLL',
         alternate: widget.alternate,
         peek: RoomActivityPeek(
           key: const ValueKey('room-poll-strip'),
+          contained: contained,
           code: 'POLL',
           title: context.l.poll,
-          detailLines: widget.inlineVote ? 2 : 1,
+          detailLines: 2,
           status: named && open
               ? context.l.activityNamedVoting
               : !open
@@ -107,7 +112,7 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
           countdown: countdown(),
           onOpen: expand,
         ),
-        inlineContent: widget.inlineVote && open && !named
+        inlineContent: contained
             ? InlineRoomChoices(
                 key: const ValueKey('room-inline-poll'),
                 options: [poll['optionA'] as String, poll['optionB'] as String],
@@ -132,6 +137,7 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
                     ? 1
                     : null,
                 enabled: canVote,
+                results: !open,
                 onVote: (index) => _vote(pollId, index == 0 ? 'A' : 'B'),
               )
             : null,

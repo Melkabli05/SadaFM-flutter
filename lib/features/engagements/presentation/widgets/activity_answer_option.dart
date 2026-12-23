@@ -310,13 +310,14 @@ class InlineRoomChoices extends StatelessWidget {
     this.counts = const [null, null],
     this.enabled = true,
     this.poll = true,
+    this.results = false,
     super.key,
   });
 
   final List<String> options;
   final int? selectedIndex, pendingIndex;
   final List<int?> counts;
-  final bool enabled, poll;
+  final bool enabled, poll, results;
   final ValueChanged<int> onVote;
 
   static RoundedRectangleBorder shapeFor(int index, int count) => count <= 1
@@ -332,7 +333,7 @@ class InlineRoomChoices extends StatelessWidget {
   static double heightFor(List<String> options) => options.length * 72.0;
 
   static bool fits(BuildContext context, double width, List<String> options) {
-    if (width < 336 ||
+    if (width < 280 ||
         options.length < 2 ||
         options.length > 4 ||
         SadaLayout.stacksForLargeText(context)) {
@@ -345,7 +346,7 @@ class InlineRoomChoices extends StatelessWidget {
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
         maxLines: 2,
-      )..layout(maxWidth: width - 112);
+      )..layout(maxWidth: width - 128);
       final fits = !painter.didExceedMaxLines && painter.height <= 40;
       painter.dispose();
       if (!fits) return false;
@@ -388,8 +389,12 @@ class InlineRoomChoices extends StatelessWidget {
               count: counts.length == 2 ? counts[index] : null,
               total: sum,
               pending: pendingIndex == index,
+              results: results,
               onPressed:
-                  enabled && pendingIndex == null && selectedIndex != index
+                  enabled &&
+                      !results &&
+                      pendingIndex == null &&
+                      selectedIndex != index
                   ? () => onVote(index)
                   : null,
             ),
