@@ -844,3 +844,18 @@ voter IDs and already-known participant records, never when results are hidden.
 All controls use native Material/Cupertino targets; full nonlinear text scaling
 and RTL still apply. Cache the theme per actual platform, brightness and contrast
 so that a previous Android preview cannot accidentally mask the iOS conventions.
+
+### Play without leaving the conversation
+
+Follow the web [contextual room discussion composer](https://github.com/Melkabli05/SadaFM-frontend/blob/6cfc7cc5fc350be130d2f01604a26fc591667f5f/src/app/features/room/ui/room-discussion/room-discussion.ts):
+the activity rail is the first interaction, not a link to another screen.
+Eligible Word Clue and Story Chain participants tap the prompt to use the existing
+room dock, with a distinct action, context label and explicit return to chat.
+An eligible new story turn may offer this context once, only when no comment or
+reply is being written, and never automatically opens the keyboard.
+Chat and activity drafts are independent. Send validates the confirmed activity ID
+and turn; a rejected submission keeps the draft. The mic remains accessible.
+Short choices and outcomes stay on the rail. Explicit expansion reveals more
+details within the room, preserving the stage and comment feed where space allows;
+the preview uses the same pattern rather than a game sheet. No room reconnection
+or activity launch is caused by opening the composer or expanding details.

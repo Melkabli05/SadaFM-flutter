@@ -5,7 +5,6 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
-import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
 
@@ -38,11 +37,16 @@ class LiveRoomDock extends StatefulWidget {
     this.handOnly = false,
     this.keyboardOpen = false,
     this.roomActions = const [],
+    this.inputHint,
+    this.inputLimit = roomCommentLimit,
+    this.sendLabel,
     super.key,
   });
 
   final Key fieldKey;
-  final RoomMentionController controller;
+  final TextEditingController controller;
+  final String? inputHint, sendLabel;
+  final int inputLimit;
   final FocusNode? focusNode;
   final ValueChanged<String>? onChanged;
   final VoidCallback onSend;
@@ -248,9 +252,10 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
             final Widget endAction;
             if (sendAvailable) {
               endAction = RoomCommentSendButton(
+                label: widget.sendLabel,
                 onSend: () {
                   widget.onSend();
-                  _focusNode.requestFocus();
+                  if (widget.inputHint == null) _focusNode.requestFocus();
                 },
               );
             } else if (widget.onOpenGames != null) {
@@ -300,6 +305,9 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                         disabledReason: widget.chatMutedReason,
                         inDock: true,
                         compact: widget.keyboardOpen,
+                        hint: widget.inputHint,
+                        limit: widget.inputLimit,
+                        sendLabel: widget.sendLabel,
                         showSend: false,
                         attachmentAction: !chatMuted && widget.onOpenGif != null
                             ? RoomCommentTools(

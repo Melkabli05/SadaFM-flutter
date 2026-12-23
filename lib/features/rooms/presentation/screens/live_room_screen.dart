@@ -14,6 +14,9 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_input_mode.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_composer_context.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
@@ -63,10 +66,155 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
 
   final FocusNode _commentFocusNode = FocusNode();
   final GlobalKey _commentComposerKey = GlobalKey();
+  final _activityFocusNode = FocusNode(debugLabel: 'Room activity input');
+  final _activityText = TextEditingController();
+  ({
+    String roomId,
+    String activityId,
+    String? prompt,
+    String? turnUserId,
+    int? turn,
+  })?
+  _activityInputKey;
+  bool _sendingActivity = false;
+  Object? _offeredStoryTurn;
+
+  ActivityInputMode? _activeInput(JoinedRoom? room, String me) =>
+      room != null &&
+          _activityInputKey != null &&
+          _activityInputKey == room.activityDraftKey
+      ? ActivityInputMode.forRoom(room, me)
+      : null;
+
+  void _composeActivity(LiveVoice voice, String me, {bool focus = true}) {
+    final room = voice.joined;
+    if (room == null ||
+        room.room.id != id ||
+        !voice.connected ||
+        !voice.fresh ||
+        voice.busy ||
+        ActivityInputMode.forRoom(room, me) == null ||
+        room.activityDraftKey == null) {
+      return;
+    }
+    final key = room.activityDraftKey!;
+    if (ActivityInputMode.forRoom(room, me) == ActivityInputMode.story) {
+      _offeredStoryTurn = key;
+    }
+    _commentFocusNode.unfocus();
+    setState(() {
+      _activityInputKey = key;
+      _activityText.text = voice.activityDraftKey == key
+          ? voice.activityDraft
+          : '';
+      _activityText.selection = TextSelection.collapsed(
+        offset: _activityText.text.length,
+      );
+      _focus = LiveRoomFocus.conversation;
+      _reactionsOpen = false;
+    });
+    if (focus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _activeInput(voice.joined, me) != null) {
+          _activityFocusNode.requestFocus();
+        }
+      });
+    }
+  }
+
+  void _closeActivityInput({bool focusChat = false}) {
+    _activityFocusNode.unfocus();
+    if (_activityInputKey != null) setState(() => _activityInputKey = null);
+    if (focusChat) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _commentFocusNode.requestFocus();
+      });
+    }
+  }
+
+  Future<void> _sendActivity(LiveVoice voice, String me) async {
+    final current = voice.joined;
+    final mode = _activeInput(current, me);
+    final key = _activityInputKey;
+    final value = _activityText.text.trim();
+    if (_sendingActivity ||
+        current == null ||
+        mode == null ||
+        key == null ||
+        !voice.connected ||
+        !voice.fresh ||
+        voice.busy ||
+        value.isEmpty ||
+        value.characters.length > mode.limit) {
+      return;
+    }
+    setState(() => _sendingActivity = true);
+    try {
+      final actions = ref.read(liveActivityActionsProvider(voice));
+      final turn = current.activity?['turn'];
+      final ok = mode == ActivityInputMode.story
+          ? await actions.storyLine(
+              value,
+              activityId: key.activityId,
+              expectedTurn: turn is int ? turn : null,
+            )
+          : await actions.wordGuess(value, activityId: key.activityId);
+      if (ok &&
+          mounted &&
+          _activityInputKey == key &&
+          _activityText.text.trim() == value) {
+        _activityText.clear();
+        if (voice.activityDraftKey == key) voice.clearActivityDraft();
+        if (_activeInput(voice.joined, me) == null) _closeActivityInput();
+      }
+    } finally {
+      if (mounted) setState(() => _sendingActivity = false);
+    }
+  }
+
+  Widget _gameComposer(
+    BuildContext context,
+    LiveVoice voice,
+    JoinedRoom room,
+    String me,
+    ActivityInputMode mode,
+    bool keyboard,
+  ) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ActivityComposerContext(
+        mode: mode,
+        prompt: room.activity?['prompt'] as String?,
+        onClose: () => _closeActivityInput(focusChat: keyboard),
+      ),
+      RoomCommentInput(
+        fieldKey: const ValueKey('live-room-activity-composer'),
+        controller: _activityText,
+        focusNode: _activityFocusNode,
+        hint: mode.hint(context),
+        limit: mode.limit,
+        sendLabel: mode.sendLabel(context),
+        inDock: true,
+        compact: keyboard,
+        onChanged: (value) {
+          if (_activeInput(voice.joined, me) != null) {
+            voice.activityDraftKey = _activityInputKey;
+            voice.activityDraft = value;
+          }
+        },
+        onSend:
+            voice.connected && voice.fresh && !voice.busy && !_sendingActivity
+            ? () => _sendActivity(voice, me)
+            : null,
+      ),
+    ],
+  );
 
   @override
   void dispose() {
     _commentFocusNode.dispose();
+    _activityFocusNode.dispose();
+    _activityText.dispose();
     super.dispose();
   }
 
@@ -78,6 +226,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       _focus = LiveRoomFocus.conversation;
       _replyTo = null;
       _reactionsOpen = false;
+      _activityInputKey = null;
+      _offeredStoryTurn = null;
     }
   }
 
@@ -221,6 +371,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     required Uri imageOrigin,
     required Widget composer,
     required List<SadaMenuAction> headerFallback,
+    FocusNode? editorFocus,
   }) => StageActions(
     room: joined,
     currentUserId: myId,
@@ -234,7 +385,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     roomHeaderActions: headerFallback,
     compactActivityAction: _activityAction(context, voice, joined),
     composer: composer,
-    editorFocus: _commentFocusNode,
+    editorFocus: editorFocus ?? _commentFocusNode,
     canAct: voice.connected && voice.fresh && !voice.busy,
     microphoneOn: voice.micOn,
     canPublish: voice.mayPublish,
@@ -664,6 +815,36 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               destructive: true,
             ),
         ];
+        final activeInput = _activeInput(joined, myId);
+        // Match web Story Chain behavior: offer the current turn automatically
+        // only if there is no existing conversation draft, keyboard, or reply.
+        // Dismissing the mode is respected for the remainder of this turn.
+        if (joined != null &&
+            activeInput == null &&
+            ActivityInputMode.forRoom(joined, myId) ==
+                ActivityInputMode.story &&
+            joined.activityDraftKey != null &&
+            _offeredStoryTurn != joined.activityDraftKey &&
+            voice.connected &&
+            voice.fresh &&
+            !voice.busy &&
+            !keyboardOpen &&
+            voice.draft.trim().isEmpty &&
+            replyTo == null &&
+            !_commentFocusNode.hasFocus) {
+          final expected = joined.activityDraftKey;
+          _offeredStoryTurn = expected;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted &&
+                voice.joined?.activityDraftKey == expected &&
+                voice.draft.trim().isEmpty &&
+                voice.draftReplyTo == null &&
+                !_commentFocusNode.hasFocus &&
+                MediaQuery.viewInsetsOf(context).bottom == 0) {
+              _composeActivity(voice, myId, focus: false);
+            }
+          });
+        }
         final reactionsVisible =
             isHere &&
             voice.connected &&
@@ -705,28 +886,51 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                               ...headerActions,
                             ]
                           : const [],
-                      composer: KeyedSubtree(
-                        key: _commentComposerKey,
-                        child: RoomCommentComposer(
-                          key: ValueKey('room-composer-${joined.room.id}'),
-                          voice: voice,
-                          room: joined,
-                          myId: myId,
-                          nativeLanguage: profile.value!.nativeLanguage,
-                          participants: [
-                            ...joined.speakers,
-                            ...joined.audience,
-                          ],
-                          imageOrigin: imageOrigin,
-                          gifApiKey: configuration.klipyApiKey,
-                          focusNode: _commentFocusNode,
-                          keyboardOpen: keyboardOpen,
-                          replyTo: replyTo,
-                          onClearReply: () {
-                            voice.draftReplyTo = null;
-                            setState(() => _replyTo = null);
-                          },
-                        ),
+                      editorFocus: activeInput != null
+                          ? _activityFocusNode
+                          : _commentFocusNode,
+                      composer: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Visibility(
+                            visible: activeInput == null,
+                            maintainState: true,
+                            child: KeyedSubtree(
+                              key: _commentComposerKey,
+                              child: RoomCommentComposer(
+                                key: ValueKey(
+                                  'room-composer-${joined.room.id}',
+                                ),
+                                voice: voice,
+                                room: joined,
+                                myId: myId,
+                                nativeLanguage: profile.value!.nativeLanguage,
+                                participants: [
+                                  ...joined.speakers,
+                                  ...joined.audience,
+                                ],
+                                imageOrigin: imageOrigin,
+                                gifApiKey: configuration.klipyApiKey,
+                                focusNode: _commentFocusNode,
+                                keyboardOpen: keyboardOpen,
+                                replyTo: replyTo,
+                                onClearReply: () {
+                                  voice.draftReplyTo = null;
+                                  setState(() => _replyTo = null);
+                                },
+                              ),
+                            ),
+                          ),
+                          if (activeInput != null)
+                            _gameComposer(
+                              context,
+                              voice,
+                              joined,
+                              myId,
+                              activeInput,
+                              keyboardOpen,
+                            ),
+                        ],
                       ),
                     ),
                   ],
@@ -737,6 +941,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
           canPop:
               !reactionsVisible &&
               !keyboardOpen &&
+              activeInput == null &&
               _focus == LiveRoomFocus.conversation,
           onPopInvokedWithResult: (didPop, _) {
             if (didPop) return;
@@ -744,6 +949,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
               dismissRoomKeyboard();
             } else if (reactionsVisible) {
               _closeReactions();
+            } else if (activeInput != null) {
+              _closeActivityInput();
             } else if (_focus != LiveRoomFocus.conversation) {
               _selectFocus(LiveRoomFocus.conversation);
             }
@@ -832,6 +1039,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     nativeLanguage: profile.value!.nativeLanguage,
                     imageOrigin: imageOrigin,
                     onReplySelected: (message) {
+                      if (activeInput != null) _closeActivityInput();
                       voice.draftReplyTo = message;
                       setState(() => _replyTo = message);
                       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1042,6 +1250,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                   onReplySelected: onReplySelected,
                   keyboardOpen: keyboardOpen,
                   splitLayout: metrics.split,
+                  onComposeActivity:
+                      ActivityInputMode.forRoom(room, myId) != null
+                      ? () => _composeActivity(voice, myId)
+                      : null,
+                  composingActivity: _activeInput(room, myId) != null,
                 ),
               ),
             ),
@@ -1051,7 +1264,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     );
     return RoomKeyboardOutsideTap(
       enabled: keyboardOpen,
-      editorFocus: _commentFocusNode,
+      editorFocus: _activeInput(room, myId) != null
+          ? _activityFocusNode
+          : _commentFocusNode,
       child: body,
     );
   }

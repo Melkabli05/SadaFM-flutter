@@ -34,6 +34,9 @@ class RoomCommentInput extends StatelessWidget {
     this.disabledReason,
     this.compact = false,
     this.showKeyboardDismiss = false,
+    this.hint,
+    this.limit = roomCommentLimit,
+    this.sendLabel,
     super.key,
   });
 
@@ -44,7 +47,8 @@ class RoomCommentInput extends StatelessWidget {
   final FocusNode? focusNode;
   final Widget? attachmentAction, reactionAction;
   final bool inDock, compact, showKeyboardDismiss, showSend;
-  final String? disabledReason;
+  final String? disabledReason, hint, sendLabel;
+  final int limit;
 
   @override
   Widget build(BuildContext context) =>
@@ -63,7 +67,7 @@ class RoomCommentInput extends StatelessWidget {
                   controller: controller,
                   focusNode: focusNode,
                   enabled: disabledReason == null,
-                  maxLength: roomCommentLimit,
+                  maxLength: limit,
                   minLines: 1,
                   maxLines: compact ? 2 : 3,
                   textCapitalization: TextCapitalization.sentences,
@@ -73,7 +77,8 @@ class RoomCommentInput extends StatelessWidget {
                   onChanged: onChanged,
                   contextMenuBuilder: sadaTextSelectionMenu,
                   decoration: InputDecoration(
-                    hintText: disabledReason ?? context.l.roomWriteComment,
+                    hintText:
+                        disabledReason ?? hint ?? context.l.roomWriteComment,
                     hintMaxLines: 1,
                     fillColor: inDock ? context.colors.surface : null,
                     enabledBorder: inDock
@@ -106,7 +111,9 @@ class RoomCommentInput extends StatelessWidget {
                       minWidth: Space.xxxxl,
                       minHeight: Space.xxxxl,
                     ),
-                    counterText: draft.text.characters.length < 450 ? '' : null,
+                    counterText: draft.text.characters.length < limit * .9
+                        ? ''
+                        : null,
                     isDense: true,
                     contentPadding: inDock
                         ? EdgeInsetsDirectional.fromSTEB(
@@ -123,7 +130,12 @@ class RoomCommentInput extends StatelessWidget {
             if (showSend && (!inDock || draft.text.trim().isNotEmpty)) ...[
               const SizedBox(width: Space.xs),
               RoomCommentSendButton(
-                onSend: draft.text.trim().isEmpty ? null : onSend,
+                onSend:
+                    draft.text.trim().isEmpty ||
+                        draft.text.characters.length > limit
+                    ? null
+                    : onSend,
+                label: sendLabel,
               ),
             ],
             if (showKeyboardDismiss) const RoomHideKeyboardButton(),
@@ -187,9 +199,10 @@ class RoomCommentTools extends StatelessWidget {
 
 /// Shared tactile Send action with a 48dp touch target.
 class RoomCommentSendButton extends StatelessWidget {
-  const RoomCommentSendButton({required this.onSend, super.key});
+  const RoomCommentSendButton({required this.onSend, this.label, super.key});
 
   final VoidCallback? onSend;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +215,7 @@ class RoomCommentSendButton extends StatelessWidget {
     if (usesCupertinoRoomControls(context)) {
       return RoomCupertinoDockButton(
         key: const ValueKey('room-send-comment'),
-        label: context.l.roomSendComment,
+        label: label ?? context.l.roomSendComment,
         icon: Icons.arrow_upward_rounded,
         onPressed: onSend == null ? null : send,
         foreground: colors.onPrimary,
@@ -213,7 +226,7 @@ class RoomCommentSendButton extends StatelessWidget {
     }
     return IconButton.filled(
       key: const ValueKey('room-send-comment'),
-      tooltip: context.l.roomSendComment,
+      tooltip: label ?? context.l.roomSendComment,
       style: IconButton.styleFrom(
         sizeVariant: ButtonSizeVariant.small,
         shapeVariant: ButtonShapeVariant.round,

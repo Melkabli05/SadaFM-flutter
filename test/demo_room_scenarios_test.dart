@@ -156,9 +156,12 @@ void main() {
       await tester.tap(peek);
       await tester.pumpAndSettle();
       expect(find.text('banana'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Send'));
+      await tester.tap(find.byTooltip('Submit guess'));
       await tester.pumpAndSettle();
       expect(container.read(roomSessionProvider).activityAnswer, 'banana');
+      expect(find.text('banana'), findsOneWidget);
+      await tester.tap(peek);
+      await tester.pumpAndSettle();
       expect(find.byType(ActivityRevealedAnswer), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

@@ -45,6 +45,8 @@ import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_gif_picker.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_input_mode.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_composer_context.dart';
 
 class RoomScreen extends ConsumerStatefulWidget {
   const RoomScreen({super.key, required this.id});
@@ -62,7 +64,89 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   });
   (String, String)? _lastReaction;
   bool _reactionsOpen = false;
-  DemoActivity? _preferredActivity;
+  DemoActivity? _preferredActivity, _typingActivity;
+  bool _activityExpanded = false;
+  final _activityText = TextEditingController();
+  final _activityFocus = FocusNode(debugLabel: 'Preview activity input');
+
+  ActivityInputMode? _modeFor(DemoActivity? activity, RoomSession session) {
+    if (activity == null ||
+        !session.activities.contains(activity) ||
+        session.responseFor(activity).answer.isNotEmpty) {
+      return null;
+    }
+    return switch (activity) {
+      DemoActivity.wordClue => ActivityInputMode.word,
+      DemoActivity.storyChain => ActivityInputMode.story,
+      DemoActivity.hotSeat => ActivityInputMode.hotSeat,
+      _ => null,
+    };
+  }
+
+  void _composeActivity(DemoActivity activity) {
+    final session = ref.read(roomSessionProvider);
+    if (session.room?.id != widget.id || _modeFor(activity, session) == null) {
+      return;
+    }
+    commentFocus.unfocus();
+    setState(() {
+      _typingActivity = activity;
+      _preferredActivity = activity;
+      _activityExpanded = false;
+      _reactionsOpen = false;
+      _activityText.text = session.responseFor(activity).draft;
+      _activityText.selection = TextSelection.collapsed(
+        offset: _activityText.text.length,
+      );
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _typingActivity == activity) _activityFocus.requestFocus();
+    });
+  }
+
+  void _closeActivityInput({bool focusChat = false}) {
+    _activityFocus.unfocus();
+    if (_typingActivity != null) setState(() => _typingActivity = null);
+    if (focusChat) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) commentFocus.requestFocus();
+      });
+    }
+  }
+
+  void _openActivity(DemoActivity activity) {
+    _closeActivityInput();
+    commentFocus.unfocus();
+    setState(() {
+      _preferredActivity = activity;
+      _activityExpanded = true;
+    });
+  }
+
+  void _collapseActivity() {
+    setState(() => _activityExpanded = false);
+  }
+
+  void _sendGame() {
+    final activity = _typingActivity;
+    final session = ref.read(roomSessionProvider);
+    final mode = _modeFor(activity, session);
+    if (activity == null ||
+        mode == null ||
+        session.room?.id != widget.id ||
+        _activityText.text.trim().isEmpty ||
+        _activityText.text.characters.length > mode.limit) {
+      return;
+    }
+    final controller = ref.read(roomSessionProvider.notifier);
+    controller.saveActivityDraft(activity, _activityText.text);
+    controller.submitActivityAnswer(activity);
+    if (ref.read(roomSessionProvider).responseFor(activity).answer.isNotEmpty) {
+      _activityText.clear();
+      _closeActivityInput();
+    }
+  }
+
   final Object _reactionTrayGroup = Object();
 
   void _closeReactions() {
@@ -102,6 +186,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     _commentJump.dispose();
     commentsScroll.dispose();
     commentFocus.dispose();
+    _activityFocus.dispose();
+    _activityText.dispose();
     super.dispose();
   }
 
@@ -118,7 +204,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   void _replyTo(DemoRoomComment comment) {
     if (ref.read(roomSessionProvider).room?.id != widget.id) return;
     ref.read(roomSessionProvider.notifier).selectReply(comment.id);
-    commentFocus.requestFocus();
+    _closeActivityInput(focusChat: true);
   }
 
   Future<void> _commentActions(
@@ -234,7 +320,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         selected != null &&
         ref.read(roomSessionProvider).room?.id == room.id) {
       ref.read(roomSessionProvider.notifier).preview(selected);
-      setState(() => _preferredActivity = selected);
+      setState(() {
+        _preferredActivity = selected;
+        _activityExpanded = false;
+      });
     }
   }
 
@@ -455,6 +544,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     required double paneWidth,
   }) {
     final response = session.responseFor(activity);
+    final inputMode = _modeFor(activity, session);
     final alternate = session.activities
         .where((candidate) => candidate != activity)
         .firstOrNull;
@@ -465,11 +555,20 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           key: const ValueKey('demo-room-activity-peek'),
           code: activity.code,
           title: activity.label(context),
-          detailLines: inlineVote ? 2 : 1,
+          detailLines:
+              inlineVote ||
+                  response.choice != null ||
+                  response.answer.isNotEmpty
+              ? 2
+              : 1,
           status:
               activity == DemoActivity.storyChain &&
                   session.previewStoryCompleted
               ? context.l.activityResultsReady
+              : activity == DemoActivity.wordClue && response.answer.isNotEmpty
+              ? (response.answer.toLowerCase() == 'banana'
+                    ? context.l.correctAnswer
+                    : context.l.incorrectAnswer)
               : activity.correctChoice != null && response.choice != null
               ? (response.choice == activity.correctChoice
                     ? context.l.correctAnswer
@@ -478,8 +577,23 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                     (response.choice != null || response.answer.isNotEmpty)
               ? context.l.activityAnswerSubmitted
               : null,
-          detail: activity.prompt(context),
-          onOpen: () => showDemoActivityWorkspace(context, widget.id, activity),
+          detail: activity.correctChoice != null && response.choice != null
+              ? activity.options(context)[activity.correctChoice!]
+              : activity == DemoActivity.wordClue && response.answer.isNotEmpty
+              ? 'banana'
+              : activity == DemoActivity.storyChain &&
+                    response.answer.isNotEmpty
+              ? response.answer
+              : activity.prompt(context),
+          onOpen: () => _openActivity(activity),
+          onPrimaryAction: inputMode != null && _typingActivity != activity
+              ? () => _composeActivity(activity)
+              : null,
+          primaryActionLabel: inputMode == null
+              ? null
+              : _typingActivity == activity
+              ? context.l.activityComposerActive
+              : inputMode.hint(context),
         ),
         alternate: alternate == null
             ? null
@@ -488,7 +602,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 code: alternate.code,
                 label: alternate.label(context),
                 showLabel: paneWidth >= 352,
-                onPressed: () => setState(() => _preferredActivity = alternate),
+                onPressed: () {
+                  _closeActivityInput();
+                  setState(() => _preferredActivity = alternate);
+                },
               ),
         inlineContent: inlineVote
             ? InlineRoomChoices(
@@ -518,19 +635,26 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   @override
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final session = ref.watch(roomSessionProvider);
+    final input = _modeFor(_typingActivity, session);
+    final expanded = _activityExpanded && session.activities.isNotEmpty;
     return PopScope<Object?>(
-      canPop: !keyboard && !_reactionsOpen,
+      canPop: !keyboard && !_reactionsOpen && input == null && !expanded,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
         if (keyboard) {
           dismissRoomKeyboard();
         } else if (_reactionsOpen) {
           _closeReactions();
+        } else if (input != null) {
+          _closeActivityInput();
+        } else if (expanded) {
+          _collapseActivity();
         }
       },
       child: RoomKeyboardOutsideTap(
         enabled: keyboard,
-        editorFocus: commentFocus,
+        editorFocus: input != null ? _activityFocus : commentFocus,
         child: _buildRoom(context, keyboard: keyboard),
       ),
     );
@@ -543,6 +667,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         ? _preferredActivity
         : session.activity;
     final activityLabel = activity?.label(context) ?? '';
+    final inputMode = _modeFor(_typingActivity, session);
+    final gameInputActive = inputMode != null;
+    final expandedActivity = _activityExpanded && activity != null;
     if (room == null || room.id != widget.id) {
       return Scaffold(
         appBar: AppBar(),
@@ -743,7 +870,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       inviter: inviter == null
           ? null
           : (name: inviter, avatar: demoAvatarFor(inviter)),
-      editorFocus: commentFocus,
+      editorFocus: gameInputActive ? _activityFocus : commentFocus,
       offerAutomatically: !keyboard,
       hasSeat: session.hasSeat,
       onJoin: controller.joinStage,
@@ -779,14 +906,29 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             spacing: Space.xs,
             children: [
               if (_reactionsOpen) _reactionStrip(),
-              replyBanner,
-              mentionBar,
+              if (!gameInputActive) ...[replyBanner, mentionBar],
+              if (gameInputActive)
+                ActivityComposerContext(
+                  mode: inputMode,
+                  prompt: _typingActivity!.prompt(context),
+                  onClose: () => _closeActivityInput(focusChat: keyboard),
+                ),
+
               ?microMic,
               LiveRoomDock(
-                focusNode: commentFocus,
-                fieldKey: ValueKey('preview-room-comment-${room.id}'),
-                controller: draft,
-                onSend: send,
+                focusNode: gameInputActive ? _activityFocus : commentFocus,
+                fieldKey: gameInputActive
+                    ? ValueKey('demo-activity-draft-${_typingActivity!.name}')
+                    : ValueKey('preview-room-comment-${room.id}'),
+                controller: gameInputActive ? _activityText : draft,
+                onSend: gameInputActive ? _sendGame : send,
+                inputHint: inputMode?.hint(context),
+                inputLimit: inputMode?.limit ?? roomCommentLimit,
+                sendLabel: inputMode?.sendLabel(context),
+                onChanged: gameInputActive
+                    ? (value) =>
+                          controller.saveActivityDraft(_typingActivity!, value)
+                    : null,
                 onStage: session.onStage,
                 muted: session.muted,
                 handRaised: session.handRaised,
@@ -811,12 +953,12 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           onAccentSurface: true,
                         ),
                       ),
-                onOpenGames: canStartActivity && !keyboard
+                onOpenGames: canStartActivity && !keyboard && !gameInputActive
                     ? chooseActivity
                     : null,
-                onOpenReactions: _toggleReactions,
+                onOpenReactions: gameInputActive ? null : _toggleReactions,
                 reactionsOpen: _reactionsOpen,
-                onOpenGif: _showPreviewGifPicker,
+                onOpenGif: gameInputActive ? null : _showPreviewGifPicker,
                 roomActions: [
                   if (activityInMenu)
                     SadaMenuAction(
@@ -848,11 +990,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                       SadaMenuAction(
                         label: activityLabel,
                         icon: activityIcon(activity.code),
-                        onPressed: () => showDemoActivityWorkspace(
-                          context,
-                          room.id,
-                          activity,
-                        ),
+                        onPressed: () => _openActivity(activity),
                       ),
                     if (tightKeyboard) ...[
                       SadaMenuAction(
@@ -904,7 +1042,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           largeText: compactStage,
           keyboardOpen: keyboard,
           split: splitLayout,
-          hasActivityPeek: hasActivity,
+          hasActivityPeek: hasActivity && !expandedActivity,
           inlineActivityHeight:
               (activity == DemoActivity.poll ||
                       activity == DemoActivity.quiz ||
@@ -925,7 +1063,20 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (fit.summary)
-              if (fit.grid) stageContent() else stageSummary,
+              if (fit.grid &&
+                  (!expandedActivity ||
+                      splitLayout ||
+                      height >=
+                          stageGridBudget(
+                                metrics.paneWidth,
+                                session.speakers.length,
+                                textSize,
+                                compactStage,
+                              ) +
+                              330))
+                stageContent()
+              else
+                stageSummary,
             if (fit.activityPeek)
               _buildActivityPeek(
                 activity!,
@@ -935,6 +1086,58 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               ),
           ],
         );
+        if (expandedActivity) {
+          final game = DemoActivityWorkspace(
+            key: ValueKey(('embedded-room-game', room.id)),
+            roomId: room.id,
+            activity: activity,
+            embedded: true,
+            onCollapse: _collapseActivity,
+            onCompose: _composeActivity,
+            composing: gameInputActive,
+            onSelectionChanged: (value) =>
+                setState(() => _preferredActivity = value),
+          );
+          if (splitLayout) {
+            return RoomAdaptiveLayout(
+              split: true,
+              stage: Column(
+                children: [
+                  stage,
+                  Expanded(child: game),
+                ],
+              ),
+              conversation: commentsPane,
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              stage,
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, area) {
+                    final reserve = area.maxHeight >= 210
+                        ? (area.maxHeight * .26).clamp(72.0, 135.0)
+                        : 0.0;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: area.maxHeight - reserve,
+                          ),
+                          child: game,
+                        ),
+                        if (reserve > 0) Expanded(child: commentsPane),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        }
         return RoomAdaptiveLayout(
           split: splitLayout,
           stage: splitLayout ? SingleChildScrollView(child: stage) : stage,

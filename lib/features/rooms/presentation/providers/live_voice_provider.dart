@@ -218,7 +218,13 @@ class LiveVoice extends ChangeNotifier {
   String draft = '';
   List<RoomCommentMention> draftMentions = [];
   RoomMessage? draftReplyTo;
-  ({String roomId, String activityId, String? prompt, String? turnUserId})?
+  ({
+    String roomId,
+    String activityId,
+    String? prompt,
+    String? turnUserId,
+    int? turn,
+  })?
   activityDraftKey;
   String activityDraft = '';
 

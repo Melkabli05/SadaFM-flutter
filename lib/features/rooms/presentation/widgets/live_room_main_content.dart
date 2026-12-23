@@ -28,6 +28,8 @@ class LiveRoomMainContent extends StatefulWidget {
     required this.onReplySelected,
     required this.keyboardOpen,
     required this.splitLayout,
+    this.onComposeActivity,
+    this.composingActivity = false,
     super.key,
   });
 
@@ -41,6 +43,8 @@ class LiveRoomMainContent extends StatefulWidget {
   final ValueChanged<RoomMessage> onReplySelected;
   final bool keyboardOpen;
   final bool splitLayout;
+  final VoidCallback? onComposeActivity;
+  final bool composingActivity;
 
   @override
   State<LiveRoomMainContent> createState() => _LiveRoomMainContentState();
@@ -126,7 +130,19 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
             ? InlineRoomChoices.heightFor(gameOptions)
             : 0,
       );
-      final canShowGrid = fit.grid && !activityFocus && !commentsFocus;
+      final canShowGrid =
+          fit.grid &&
+          !commentsFocus &&
+          (!activityFocus ||
+              wide ||
+              bounds.maxHeight >=
+                  stageGridBudget(
+                        paneWidth,
+                        room.speakers.length,
+                        MediaQuery.textScalerOf(context).scale(16),
+                        SadaLayout.stacksForLargeText(context),
+                      ) +
+                      330);
       final compactStage = !canShowGrid || (_compactConversationStage ?? false);
       final showPresence = fit.summary;
       final showStageTools = compactStage ? fit.summaryWithAudience : fit.grid;
@@ -175,6 +191,8 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               widget.currentUserId,
               key: _activityKey,
               onOpenFocus: openActivity,
+              onComposeActivity: widget.onComposeActivity,
+              composingActivity: widget.composingActivity,
               inlineAnswer: fit.activityInline && inlineGame,
               alternate: canSwitchActivity && !activityFocus
                   ? switchActivity()

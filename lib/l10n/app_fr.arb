@@ -1161,5 +1161,9 @@
   "activityBluffSpotted": "Ils ont repéré le mensonge",
   "activityAnonymousVoting": "Vote anonyme",
   "activityNamedVoting": "Votes nominatifs",
-  "activityNamedVoteNotice": "Votre nom sera visible avec votre vote."
+  "activityNamedVoteNotice": "Votre nom sera visible avec votre vote.",
+  "activitySubmitGuess": "Envoyer la réponse",
+  "activitySubmitLine": "Ajouter une phrase",
+  "activityBackToChat": "Retour au chat",
+  "activityComposerActive": "Saisie dans le salon"
 }

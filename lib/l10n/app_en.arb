@@ -1436,5 +1436,9 @@
   "activityBluffSpotted": "They spotted the lie",
   "activityAnonymousVoting": "Anonymous voting",
   "activityNamedVoting": "Named votes",
-  "activityNamedVoteNotice": "Your name will be visible with your vote."
+  "activityNamedVoteNotice": "Your name will be visible with your vote.",
+  "activitySubmitGuess": "Submit guess",
+  "activitySubmitLine": "Add story line",
+  "activityBackToChat": "Back to chat",
+  "activityComposerActive": "Using room composer"
 }

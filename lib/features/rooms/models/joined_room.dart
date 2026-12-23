@@ -265,7 +265,13 @@ class JoinedRoom {
     return userId is String && userId.isNotEmpty ? userId : null;
   }
 
-  ({String roomId, String activityId, String? prompt, String? turnUserId})?
+  ({
+    String roomId,
+    String activityId,
+    String? prompt,
+    String? turnUserId,
+    int? turn,
+  })?
   get activityDraftKey {
     final active = activity;
     final activityId = active?['id'];
@@ -275,6 +281,7 @@ class JoinedRoom {
       activityId: activityId,
       prompt: active?['prompt'] as String?,
       turnUserId: activityTurnUserId,
+      turn: active?['turn'] is int ? active!['turn'] as int : null,
     );
   }
 

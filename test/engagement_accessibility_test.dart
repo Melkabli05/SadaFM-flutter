@@ -36,7 +36,8 @@ void main() {
         await tester.pumpAndSettle();
         final peek = find.byKey(const ValueKey('demo-room-activity-peek'));
         await tester.ensureVisible(peek);
-        await tester.tap(peek);
+        final expand = find.byKey(const ValueKey('room-expand-activity'));
+        await tester.tap(expand.evaluate().isNotEmpty ? expand : peek);
         await tester.pumpAndSettle();
         final sheet = find.byType(DemoActivityWorkspace);
         expect(Directionality.of(tester.element(sheet)), TextDirection.rtl);

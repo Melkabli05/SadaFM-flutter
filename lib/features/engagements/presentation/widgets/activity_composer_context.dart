@@ -1,0 +1,73 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/widgets.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_input_mode.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
+
+extension ActivityInputPresentation on ActivityInputMode {
+  String title(BuildContext context) => switch (this) {
+    ActivityInputMode.word => context.l.wordClue,
+    ActivityInputMode.story => context.l.storyChain,
+    ActivityInputMode.hotSeat => context.l.hotSeat,
+  };
+  String hint(BuildContext context) => switch (this) {
+    ActivityInputMode.word => context.l.yourGuess,
+    ActivityInputMode.story => context.l.storyLine,
+    ActivityInputMode.hotSeat => context.l.activityYourResponse,
+  };
+  String sendLabel(BuildContext context) => switch (this) {
+    ActivityInputMode.word => context.l.activitySubmitGuess,
+    ActivityInputMode.story => context.l.activitySubmitLine,
+    ActivityInputMode.hotSeat => context.l.send,
+  };
+  String get code => switch (this) {
+    ActivityInputMode.word => 'WORD_CHALLENGE',
+    ActivityInputMode.story => 'FINISH_SENTENCE',
+    ActivityInputMode.hotSeat => 'HOT_SEAT',
+  };
+}
+
+/// One short contextual cue above the existing dock input, not another sheet.
+class ActivityComposerContext extends StatelessWidget {
+  const ActivityComposerContext({
+    required this.mode,
+    required this.onClose,
+    this.prompt,
+    super.key,
+  });
+  final ActivityInputMode mode;
+  final String? prompt;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = activityAccent(mode.code).colors(context.colors);
+    return Material(
+      color: tone.container,
+      shape: SadaShapes.medium,
+      child: Row(
+        children: [
+          const SizedBox(width: Space.sm),
+          Icon(activityIcon(mode.code), color: tone.onContainer, size: 20),
+          const SizedBox(width: Space.sm),
+          Expanded(
+            child: Text(
+              prompt?.trim().isNotEmpty == true
+                  ? '${mode.title(context)} · $prompt'
+                  : mode.title(context),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.labelLarge?.copyWith(color: tone.onContainer),
+            ),
+          ),
+          IconButton(
+            key: const ValueKey('room-return-to-chat-composer'),
+            tooltip: context.l.activityBackToChat,
+            icon: const Icon(Icons.close, size: 20),
+            onPressed: onClose,
+          ),
+        ],
+      ),
+    );
+  }
+}

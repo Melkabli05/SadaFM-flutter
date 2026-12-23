@@ -171,6 +171,8 @@ class RoomActivityPeek extends StatelessWidget {
     this.status,
     this.detailLines = 1,
     this.countdown,
+    this.onPrimaryAction,
+    this.primaryActionLabel,
     super.key,
   });
 
@@ -179,6 +181,8 @@ class RoomActivityPeek extends StatelessWidget {
   final Widget? countdown;
   final String title;
   final VoidCallback onOpen;
+  final VoidCallback? onPrimaryAction;
+  final String? primaryActionLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -202,7 +206,7 @@ class RoomActivityPeek extends StatelessWidget {
             Expanded(
               child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
-            if (status case final label?)
+            if ((primaryActionLabel ?? status) case final label?)
               Flexible(
                 child: Text(
                   label,
@@ -228,10 +232,22 @@ class RoomActivityPeek extends StatelessWidget {
           spacing: Space.xs,
           children: [
             ?countdown,
-            Icon(Icons.open_in_full, color: tone.onContainer, size: 20),
+            if (onPrimaryAction == null)
+              Icon(Icons.open_in_full, color: tone.onContainer, size: 20)
+            else
+              IconButton(
+                key: const ValueKey('room-expand-activity'),
+                tooltip: context.l.roomFocusActivity,
+                icon: Icon(
+                  Icons.open_in_full,
+                  color: tone.onContainer,
+                  size: 20,
+                ),
+                onPressed: onOpen,
+              ),
           ],
         ),
-        onTap: onOpen,
+        onTap: onPrimaryAction ?? onOpen,
       ),
     );
   }

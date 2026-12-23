@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:sadafm_mobile/design_system/primary_action.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_answer_option.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
@@ -25,16 +24,25 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('demo-room-activity-peek')));
         await tester.pumpAndSettle();
         final workspace = find.byType(DemoActivityWorkspace);
-        expect(
-          find.descendant(
-            of: workspace,
-            matching: find.byType(ActivityPromptCard),
-          ),
-          findsOneWidget,
-        );
+        final isTextGame = [
+          DemoActivity.wordClue,
+          DemoActivity.hotSeat,
+          DemoActivity.storyChain,
+        ].contains(activity);
+        if (!isTextGame) {
+          expect(
+            find.descendant(
+              of: workspace,
+              matching: find.byType(ActivityPromptCard),
+            ),
+            findsOneWidget,
+          );
+        }
         final session = container.read(roomSessionProvider);
         expect(session.responseFor(activity).choice, isNull);
-        final options = activity.options(tester.element(workspace));
+        final options = isTextGame
+            ? <String>[]
+            : activity.options(tester.element(workspace));
         if (activity == DemoActivity.poll) {
           final a = find.byKey(const ValueKey('demo-poll-option-0'));
           final b = find.byKey(const ValueKey('demo-poll-option-1'));
@@ -92,10 +100,8 @@ void main() {
           );
           tester.view.viewInsets = const FakeViewPadding(bottom: 260);
           await tester.pumpAndSettle();
-          final send = find.descendant(
-            of: workspace,
-            matching: find.byType(SadaPrimaryAction),
-          );
+          expect(workspace, findsNothing);
+          final send = find.byKey(const ValueKey('room-send-comment'));
           await tester.ensureVisible(send);
           await tester.tap(send);
           tester.view.resetViewInsets();
@@ -104,6 +110,10 @@ void main() {
             container.read(roomSessionProvider).responseFor(activity).answer,
             isNotEmpty,
           );
+          await tester.tap(
+            find.byKey(const ValueKey('demo-room-activity-peek')),
+          );
+          await tester.pumpAndSettle();
           expect(find.byType(ActivityRevealedAnswer), findsOneWidget);
         }
         await tester.binding.handlePopRoute();

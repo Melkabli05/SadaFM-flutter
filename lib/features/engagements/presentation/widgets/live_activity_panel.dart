@@ -6,6 +6,8 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity_topics.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_input_mode.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_composer_context.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity_story.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_story_completion.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_result_summary.dart';
@@ -28,6 +30,8 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
     this.onOpenFocus,
     this.inlineAnswer = false,
     this.alternate,
+    this.onComposeActivity,
+    this.composingActivity = false,
     super.key,
   });
   final LiveVoice voice;
@@ -36,6 +40,8 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
   final VoidCallback? onOpenFocus;
   final bool inlineAnswer;
   final Widget? alternate;
+  final VoidCallback? onComposeActivity;
+  final bool composingActivity;
   @override
   ConsumerState<LiveActivityPanel> createState() => _PanelState();
 }
@@ -277,6 +283,8 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         a?['authorId'] != me &&
         !hasAnswer &&
         !solved;
+    final inputMode = ActivityInputMode.forRoom(room, me);
+    final directCompose = inputMode != null && widget.onComposeActivity != null;
     final storySummary = a?['storySummary'];
     final lineCount = storySummary is Map ? storySummary['lineCount'] : null;
     final targetBeats = storySummary is Map
@@ -341,9 +349,33 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
           code: type is String ? type : null,
           title: activityTitle,
           status: stripDetail,
-          detailLines: widget.inlineAnswer ? 2 : 1,
-          detail: wordChain == null ? activitySummary : categoryLabel,
+          detailLines:
+              widget.inlineAnswer || hasAnswer || type == 'WORD_CHALLENGE'
+              ? 2
+              : 1,
+          detail:
+              hasAnswer &&
+                  revealedOption is int &&
+                  options != null &&
+                  revealedOption >= 0 &&
+                  revealedOption < options.length
+              ? options[revealedOption] as String
+              : a['answerText'] is String
+              ? a['answerText'] as String
+              : type == 'WORD_CHALLENGE' && a['wordMask'] is String
+              ? '${a['wordMask']} · ${a['prompt'] ?? ''}'
+              : wordChain == null
+              ? activitySummary
+              : categoryLabel,
           countdown: countdown(),
+          onPrimaryAction: directCompose && enabled && !widget.composingActivity
+              ? widget.onComposeActivity
+              : null,
+          primaryActionLabel: directCompose
+              ? (widget.composingActivity
+                    ? c.l.activityComposerActive
+                    : inputMode.hint(c))
+              : null,
           onOpen: open,
         ),
         inlineContent: widget.inlineAnswer && options != null && !hasAnswer
@@ -617,7 +649,24 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                             story: ActivityStory(a),
                             me: me,
                           ),
-                        if (storyTurn || canGuess) ...[
+                        if ((storyTurn || canGuess) &&
+                            widget.onComposeActivity != null)
+                          if (!widget.composingActivity)
+                            SadaPrimaryAction(
+                              label: inputMode!.hint(c),
+                              compact: true,
+                              onPressed: enabled
+                                  ? widget.onComposeActivity
+                                  : null,
+                            )
+                          else
+                            SadaStatusCue(
+                              icon: Icons.edit_outlined,
+                              label: c.l.activityComposerActive,
+                              color: c.colors.primary,
+                            ),
+                        if ((storyTurn || canGuess) &&
+                            widget.onComposeActivity == null) ...[
                           if (storyTurn &&
                               twist != null &&
                               text.text.trim().isEmpty)

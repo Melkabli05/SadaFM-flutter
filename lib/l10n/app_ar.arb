@@ -1161,5 +1161,9 @@
   "activityBluffSpotted": "اكتشفوا الكذبة",
   "activityAnonymousVoting": "تصويت مجهول",
   "activityNamedVoting": "تصويت بالأسماء",
-  "activityNamedVoteNotice": "سيظهر اسمك مع تصويتك."
+  "activityNamedVoteNotice": "سيظهر اسمك مع تصويتك.",
+  "activitySubmitGuess": "إرسال التخمين",
+  "activitySubmitLine": "إضافة جملة",
+  "activityBackToChat": "العودة إلى الدردشة",
+  "activityComposerActive": "الكتابة في الغرفة"
 }

@@ -87,10 +87,18 @@ class DemoActivityWorkspace extends ConsumerStatefulWidget {
   const DemoActivityWorkspace({
     required this.roomId,
     required this.activity,
+    this.embedded = false,
+    this.onCompose,
+    this.onCollapse,
+    this.onSelectionChanged,
+    this.composing = false,
     super.key,
   });
   final String roomId;
   final DemoActivity activity;
+  final bool embedded, composing;
+  final ValueChanged<DemoActivity>? onCompose, onSelectionChanged;
+  final VoidCallback? onCollapse;
 
   @override
   ConsumerState<DemoActivityWorkspace> createState() =>
@@ -99,6 +107,11 @@ class DemoActivityWorkspace extends ConsumerStatefulWidget {
 
 class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
   late DemoActivity _selection = widget.activity;
+  @override
+  void didUpdateWidget(DemoActivityWorkspace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.activity != widget.activity) _selection = widget.activity;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -139,33 +152,65 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
       top: false,
       child: Padding(
         padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
+          bottom: widget.embedded ? 0 : MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: SingleChildScrollView(
-          controller: roomSheetScrollController(context),
+          controller: widget.embedded
+              ? null
+              : roomSheetScrollController(context),
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.lg),
+          padding: widget.embedded
+              ? const EdgeInsets.symmetric(vertical: Space.xs)
+              : const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             spacing: Space.sm,
             children: [
-              ActivityHeading(
-                code: activity.code,
-                title: activity.label(context),
-                subtitle: context.l.activityDemo,
-                trailing: alternate == null
-                    ? null
-                    : RoomActivitySwitch(
+              if (widget.embedded)
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextButton.icon(
+                        key: const ValueKey('preview-return-to-conversation'),
+                        onPressed: widget.onCollapse,
+                        style: TextButton.styleFrom(
+                          alignment: AlignmentDirectional.centerStart,
+                        ),
+                        icon: const Icon(Icons.close_fullscreen),
+                        label: Text(context.l.roomFocusConversation),
+                      ),
+                    ),
+                    if (alternate != null)
+                      RoomActivitySwitch(
                         key: const ValueKey('demo-room-switch-activity'),
                         code: alternate.code,
                         label: alternate.label(context),
                         onPressed: () {
                           FocusManager.instance.primaryFocus?.unfocus();
                           setState(() => _selection = alternate);
+                          widget.onSelectionChanged?.call(alternate);
                         },
                       ),
-              ),
+                  ],
+                )
+              else
+                ActivityHeading(
+                  code: activity.code,
+                  title: activity.label(context),
+                  subtitle: context.l.activityDemo,
+                  trailing: alternate == null
+                      ? null
+                      : RoomActivitySwitch(
+                          key: const ValueKey('demo-room-switch-activity'),
+                          code: alternate.code,
+                          label: alternate.label(context),
+                          onPressed: () {
+                            FocusManager.instance.primaryFocus?.unfocus();
+                            setState(() => _selection = alternate);
+                          },
+                        ),
+                ),
               ActivityPromptCard(
                 code: activity.code,
                 prompt: activity.prompt(context),
@@ -204,7 +249,24 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                       correct: correct == index,
                       chosenWrong: choice == index && correct != index,
                     )
-              else if (response.answer.isEmpty) ...[
+              else if (response.answer.isEmpty && widget.onCompose != null) ...[
+                if (!widget.composing)
+                  SadaPrimaryAction(
+                    label: activity == DemoActivity.wordClue
+                        ? context.l.activitySubmitGuess
+                        : activity == DemoActivity.storyChain
+                        ? context.l.activitySubmitLine
+                        : context.l.activityYourResponse,
+                    compact: true,
+                    onPressed: () => widget.onCompose!(activity),
+                  )
+                else
+                  SadaStatusCue(
+                    icon: Icons.edit_outlined,
+                    label: context.l.activityComposerActive,
+                    color: context.colors.primary,
+                  ),
+              ] else if (response.answer.isEmpty) ...[
                 TextFormField(
                   style: context.text.bodyMedium,
                   key: ValueKey('demo-activity-draft-${activity.name}'),
@@ -303,8 +365,9 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                   alignment: AlignmentDirectional.centerEnd,
                   child: TextButton.icon(
                     onPressed: () {
-                      Navigator.pop(context);
+                      if (!widget.embedded) Navigator.pop(context);
                       controller.endPreview(activity);
+                      widget.onCollapse?.call();
                     },
                     icon: const Icon(Icons.stop_circle_outlined),
                     label: Text(context.l.endPreview),

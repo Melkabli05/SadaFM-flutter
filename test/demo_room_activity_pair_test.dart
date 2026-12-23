@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSheetRoute;
@@ -145,7 +147,12 @@ void main() {
       'full-stage',
       size: const Size(390, 844),
     );
-    await tester.tap(find.byKey(const ValueKey('demo-room-activity-peek')));
+    final anchor = tester.element(
+      find.byKey(const ValueKey('demo-room-activity-peek')),
+    );
+    unawaited(
+      showDemoActivityWorkspace(anchor, 'full-stage', DemoActivity.poll),
+    );
     await tester.pumpAndSettle();
     final workspace = find.byType(DemoActivityWorkspace);
     final route =
@@ -168,7 +175,7 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
-  testWidgets('tall iOS word sheet retains its draft above keyboard', (
+  testWidgets('tall iOS word input stays in the room above keyboard', (
     tester,
   ) async {
     final container = await openPreviewRoom(
@@ -181,16 +188,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('demo-room-activity-peek')));
     await tester.pumpAndSettle();
-    final workspace = find.byType(DemoActivityWorkspace);
-    final route =
-        ModalRoute.of(tester.element(workspace))! as CupertinoSheetRoute;
-    expect(route.topGap, .25);
+    expect(find.byType(DemoActivityWorkspace), findsNothing);
+    expect(
+      find.byKey(const ValueKey('room-return-to-chat-composer')),
+      findsOneWidget,
+    );
     final field = find.byKey(const ValueKey('demo-activity-draft-wordClue'));
     await tester.enterText(field, 'banana');
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Send'));
-    expect(find.text('Send').hitTestable(), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('room-send-comment')).hitTestable(),
+      findsOneWidget,
+    );
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
     expect(
@@ -309,38 +319,67 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('switching a host game preserves its draft and the poll vote', (
-    tester,
-  ) async {
-    final container = await openPreviewRoom(tester, 'host-topic');
-    final controller = container.read(roomSessionProvider.notifier);
-    controller.preview(DemoActivity.poll);
-    controller.chooseActivityAnswer(DemoActivity.poll, 1);
-    controller.preview(DemoActivity.wordClue);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('demo-room-activity-peek')));
-    await tester.pumpAndSettle();
-
-    final field = find.byKey(const ValueKey('demo-activity-draft-wordClue'));
-    final switcher = find.byKey(const ValueKey('demo-room-switch-activity'));
-    await tester.enterText(field, 'banana');
-    await tester.tap(switcher);
-    await tester.pumpAndSettle();
-    final selectedVote = find.byKey(const ValueKey('demo-poll-option-1'));
-    expect(
-      find.descendant(of: selectedVote, matching: find.text('5')),
-      findsOneWidget,
-    );
-    await tester.tap(switcher);
-    await tester.pumpAndSettle();
-    expect(find.text('banana'), findsOneWidget);
-    await tester.tap(find.text('End preview'));
-    await tester.pumpAndSettle();
-
-    final session = container.read(roomSessionProvider);
-    expect(session.activities, [DemoActivity.poll]);
-    expect(session.activityChoice, 1);
-    expect(session.activityResponses.containsKey(DemoActivity.wordClue), false);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'switching a host game preserves its contextual draft and poll vote',
+    (tester) async {
+      final container = await openPreviewRoom(tester, 'host-topic');
+      final controller = container.read(roomSessionProvider.notifier);
+      controller.preview(DemoActivity.poll);
+      controller.chooseActivityAnswer(DemoActivity.poll, 1);
+      controller.preview(DemoActivity.wordClue);
+      await tester.pumpAndSettle();
+      final peek = find.byKey(const ValueKey('demo-room-activity-peek'));
+      await tester.tap(peek);
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('demo-activity-draft-wordClue'));
+      await tester.enterText(field, 'banana');
+      await tester.tap(
+        find.byKey(const ValueKey('room-return-to-chat-composer')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(roomSessionProvider)
+            .responseFor(DemoActivity.wordClue)
+            .draft,
+        'banana',
+      );
+      await tester.tap(find.byKey(const ValueKey('room-expand-activity')));
+      await tester.pumpAndSettle();
+      final switcher = find.byKey(const ValueKey('demo-room-switch-activity'));
+      await tester.tap(switcher);
+      await tester.pumpAndSettle();
+      final selectedVote = find.byKey(const ValueKey('demo-poll-option-1'));
+      await tester.ensureVisible(selectedVote);
+      expect(
+        find.descendant(of: selectedVote, matching: find.text('5')),
+        findsOneWidget,
+      );
+      await tester.tap(switcher);
+      await tester.pumpAndSettle();
+      final compose = find.text('Submit guess');
+      await tester.ensureVisible(compose);
+      await tester.tap(compose);
+      await tester.pumpAndSettle();
+      expect(find.text('banana'), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey('room-return-to-chat-composer')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('room-expand-activity')));
+      await tester.pumpAndSettle();
+      final end = find.text('End preview');
+      await tester.ensureVisible(end);
+      await tester.tap(end);
+      await tester.pumpAndSettle();
+      final session = container.read(roomSessionProvider);
+      expect(session.activities, [DemoActivity.poll]);
+      expect(session.activityChoice, 1);
+      expect(
+        session.activityResponses.containsKey(DemoActivity.wordClue),
+        false,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -581,6 +581,17 @@ void main() {
     await tester.tap(strip);
     await tester.pumpAndSettle();
     expect(
+      find.byKey(const ValueKey('live-room-activity-composer')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('room-expanded-activity')), findsNothing);
+    await tester.tap(
+      find.byKey(const ValueKey('room-return-to-chat-composer')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('room-expand-activity')));
+    await tester.pumpAndSettle();
+    expect(
       find.byKey(const ValueKey('room-expanded-activity')),
       findsOneWidget,
     );
@@ -826,7 +837,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('room-speaker-stage-compact')),
+        find.byKey(const ValueKey('room-speaker-stage-full')),
         findsOneWidget,
       );
       expect(
@@ -985,9 +996,8 @@ void main() {
       await tester.tap(strip);
       await tester.pumpAndSettle();
 
-      final wordField = find.byWidgetPredicate(
-        (widget) =>
-            widget is TextField && widget.decoration?.labelText == 'Your guess',
+      final wordField = find.byKey(
+        const ValueKey('live-room-activity-composer'),
       );
       await tester.enterText(wordField, 'grape');
       tester.view.viewInsets = const FakeViewPadding(bottom: 270);
@@ -996,7 +1006,7 @@ void main() {
 
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pumpAndSettle();
-      final back = find.byKey(const ValueKey('room-return-to-conversation'));
+      final back = find.byKey(const ValueKey('room-return-to-chat-composer'));
       await tester.ensureVisible(back);
       await tester.tap(back);
       await tester.pumpAndSettle();
@@ -1012,6 +1022,134 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets(
+    'story turn uses one contextual dock without overwriting or sending the chat draft',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final writes = <Map<String, dynamic>>[];
+      var posted = false, fail = true;
+      Map<String, dynamic> snapshot() => _joinedRoomJson(
+        activity: {
+          'id': 'story-1',
+          'type': 'FINISH_SENTENCE',
+          'authorId': 'other',
+          'speakerUserId': 'host',
+          'turn': 3,
+          'status': 'ACTIVE',
+          'prompt': 'Once upon a time',
+          'storyLineSubmitted': posted,
+        },
+      );
+      final api = ApiClient(
+        origin: Uri.https('rooms.test'),
+        client: MockClient((request) async {
+          if (request.method == 'POST') {
+            writes.add(jsonDecode(request.body) as Map<String, dynamic>);
+            expect(request.url.path.endsWith('/activity/story-line'), isTrue);
+            if (fail) return http.Response('', 503);
+            posted = true;
+            return http.Response('{}', 200);
+          }
+          return http.Response(
+            jsonEncode(
+              request.url.path.endsWith('/snapshot') ? snapshot() : _roomJson(),
+            ),
+            200,
+          );
+        }),
+        accessToken: () async => 'token',
+      );
+      addTearDown(api.client.close);
+      final voice = _ConnectedVoice(RoomApi(api))
+        ..roomId = 'room'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(snapshot())
+        ..draft = 'Unsent chat';
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(_roomApp(api: api, voice: voice));
+      await tester.pumpAndSettle();
+      final chat = find.byKey(const ValueKey('room-comment-composer-room'));
+      expect(find.text('Unsent chat'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('live-room-activity-composer')),
+        findsNothing,
+      );
+      await tester.tap(find.byKey(const ValueKey('room-activity-strip')));
+      await tester.pumpAndSettle();
+      final game = find.byKey(const ValueKey('live-room-activity-composer'));
+      expect(game, findsOneWidget);
+      expect(chat, findsNothing);
+      await tester.enterText(game, 'She found a map.');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 270);
+      await tester.pumpAndSettle();
+      final send = find.byTooltip('Add story line');
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(voice.activityDraft, 'She found a map.');
+      expect(voice.draft, 'Unsent chat');
+      fail = false;
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(writes, hasLength(2));
+      expect(writes.last, {
+        'id': 'story-1',
+        'expectedTurn': 3,
+        'text': 'She found a map.',
+      });
+      expect(voice.draft, 'Unsent chat');
+      expect(game, findsNothing);
+      expect(chat, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('empty chat gently offers story composer once per actual turn', (
+    tester,
+  ) async {
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient(
+        (_) async => http.Response(jsonEncode(_roomJson()), 200),
+      ),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    Map<String, dynamic> snapshot(int turn) => _joinedRoomJson(
+      activity: {
+        'id': 'story-1',
+        'type': 'FINISH_SENTENCE',
+        'speakerUserId': 'host',
+        'turn': turn,
+        'prompt': 'Then...',
+      },
+    );
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(snapshot(1));
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(_roomApp(api: api, voice: voice));
+    await tester.pumpAndSettle();
+    final input = find.byKey(const ValueKey('live-room-activity-composer'));
+    expect(input, findsOneWidget);
+    expect(tester.widget<TextField>(input).focusNode!.hasFocus, isFalse);
+    await tester.enterText(input, 'Old turn draft');
+    await tester.tap(
+      find.byKey(const ValueKey('room-return-to-chat-composer')),
+    );
+    await tester.pumpAndSettle();
+    voice.updateRoom(snapshot(1));
+    await tester.pumpAndSettle();
+    expect(input, findsNothing);
+    voice.updateRoom(snapshot(2));
+    await tester.pumpAndSettle();
+    expect(input, findsOneWidget);
+    expect(tester.widget<TextField>(input).controller!.text, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Back collapses activity before navigating away from the room', (
     tester,
