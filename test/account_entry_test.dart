@@ -194,6 +194,86 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'wide welcome splits actions from artwork and reflows on a phone',
+    (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final login = _RecordingLogin();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            configurationProvider.overrideWithValue(login.config),
+            nativeAuthProvider.overrideWithValue(login),
+          ],
+          child: const SadaApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final wide = find.byKey(const ValueKey('welcome-wide-layout'));
+      final signIn = find.byKey(const ValueKey('account-entry-sign-in'));
+      final create = find.byKey(const ValueKey('account-entry-create'));
+      final preview = find.byKey(const ValueKey('welcome-room-preview'));
+      expect(wide, findsOneWidget);
+      expect(
+        tester.getRect(signIn).right,
+        lessThan(tester.getRect(preview).left),
+      );
+      expect(
+        tester.getRect(create).right,
+        lessThan(tester.getRect(preview).left),
+      );
+      expect(tester.getSize(signIn).height, greaterThanOrEqualTo(56));
+      expect(signIn.hitTestable(), findsOneWidget);
+      expect(create.hitTestable(), findsOneWidget);
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pumpAndSettle();
+      expect(wide, findsNothing);
+      expect(tester.getSize(signIn), const Size.square(108));
+      expect(create.hitTestable(), findsOneWidget);
+      expect(login.requests, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'large Arabic welcome keeps account actions visible before supporting copy',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(
+            highContrast: true,
+            disableAnimations: true,
+          );
+      addTearDown(() {
+        tester.view.reset();
+        tester.platformDispatcher.clearAllTestValues();
+      });
+      final login = _RecordingLogin();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            configurationProvider.overrideWithValue(login.config),
+            nativeAuthProvider.overrideWithValue(login),
+          ],
+          child: const SadaApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final key in ['account-entry-sign-in', 'account-entry-create']) {
+        final action = find.byKey(ValueKey(key));
+        expect(action.hitTestable(), findsOneWidget);
+        expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
+      }
+      expect(login.requests, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final reduceMotion in [false, true]) {
     testWidgets('artwork settles once (reduce motion: $reduceMotion)', (
       tester,

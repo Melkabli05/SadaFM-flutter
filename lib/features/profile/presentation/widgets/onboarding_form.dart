@@ -192,10 +192,22 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
           height: 24,
           excludeFromSemantics: true,
         ),
-        Flexible(child: Text('SadaFM', style: context.text.brandTitle)),
+        Flexible(
+          child: Text(
+            'SadaFM',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.brandTitle,
+          ),
+        ),
       ],
     );
     final signOut = _busy ? null : ref.read(sessionProvider.notifier).signOut;
+    // On compact windows at large system text, keep the same action available
+    // without letting an unbounded localized toolbar label overflow.
+    final compactSignOut =
+        MediaQuery.sizeOf(context).width < SadaBreakpoints.medium &&
+        SadaLayout.stacksForLargeText(context, at: 16);
     if (_ios(context) && !SadaLayout.stacksForLargeText(context, at: 16)) {
       return CupertinoNavigationBar(
         automaticallyImplyLeading: false,
@@ -236,11 +248,20 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
       actions: [
         Padding(
           padding: const EdgeInsetsDirectional.only(end: Space.sm),
-          child: TextButton(
-            style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
-            onPressed: signOut,
-            child: Text(context.l.signOut),
-          ),
+          child: compactSignOut
+              ? IconButton(
+                  tooltip: context.l.signOut,
+                  icon: const Icon(Icons.logout),
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(48),
+                  ),
+                  onPressed: signOut,
+                )
+              : TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 48)),
+                  onPressed: signOut,
+                  child: Text(context.l.signOut),
+                ),
         ),
       ],
     );
@@ -272,84 +293,178 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
         appBar: _appBar(context),
         body: SafeArea(
           top: false,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: ListView(
-                      controller: _scroll,
-                      padding: const EdgeInsets.all(Space.lg),
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      children: [
-                        _OnboardingStepHeader(
-                          step: _step,
-                          steps: _steps,
-                          progress: progress,
-                          title: titles[_step],
-                          detail: _step == 2
-                              ? context.l.onboardingOptional
-                              : null,
-                        ),
-                        const SizedBox(height: Space.md),
-                        switch (_step) {
-                          0 => _aboutStep(context),
-                          1 => _languagesStep(context),
-                          _ => _personalizeStep(context),
-                        },
-                      ],
-                    ),
+          child: LayoutBuilder(
+            builder: (context, bounds) {
+              final expanded =
+                  bounds.maxWidth >= SadaBreakpoints.expanded &&
+                  !SadaLayout.stacksForLargeText(context, at: 16);
+              final medium = bounds.maxWidth >= SadaBreakpoints.medium;
+              final pinActions =
+                  !expanded ||
+                  bounds.maxHeight < 480 ||
+                  MediaQuery.viewInsetsOf(context).bottom > 0;
+              final inset = expanded
+                  ? Space.xl
+                  : bounds.maxWidth < SadaBreakpoints.extraCompact
+                  ? Space.sm
+                  : Space.lg;
+              const supportWidth = 224.0;
+              const paneGap = Space.xl;
+              final header = _OnboardingStepHeader(
+                key: const ValueKey('onboarding-step-header'),
+                step: _step,
+                steps: _steps,
+                progress: progress,
+                title: titles[_step],
+                detail: _step == 2 ? context.l.onboardingOptional : null,
+                compact:
+                    !expanded &&
+                    (bounds.maxWidth < SadaBreakpoints.extraCompact ||
+                        bounds.maxHeight < 460),
+              );
+              final form = KeyedSubtree(
+                key: const ValueKey('onboarding-step-content'),
+                child: switch (_step) {
+                  0 => _aboutStep(context),
+                  1 => _languagesStep(context),
+                  _ => _personalizeStep(context),
+                },
+              );
+              return Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: expanded
+                        ? SadaBreakpoints.contentMaxWidth
+                        : medium
+                        ? SadaBreakpoints.modalMaxWidth
+                        : 480,
                   ),
-                  if (_error case final error?)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.lg),
-                      child: Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          requestMessage(context, error),
-                          style: TextStyle(color: context.colors.error),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: ListView(
+                          key: const ValueKey('onboarding-scroll'),
+                          controller: _scroll,
+                          padding: EdgeInsetsDirectional.fromSTEB(
+                            inset,
+                            Space.sm,
+                            inset,
+                            Space.lg,
+                          ),
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          children: [
+                            Flex(
+                              direction: expanded
+                                  ? Axis.horizontal
+                                  : Axis.vertical,
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: expanded ? paneGap : Space.lg,
+                              children: [
+                                SizedBox(
+                                  width: expanded
+                                      ? supportWidth
+                                      : double.infinity,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    spacing: Space.sm,
+                                    children: [
+                                      header,
+                                      if (expanded)
+                                        _OnboardingStepOverview(
+                                          titles: titles,
+                                          current: _step,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                Flexible(
+                                  flex: expanded ? 1 : 0,
+                                  child: SizedBox(
+                                    width: double.infinity,
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        form,
+                                        if (!pinActions) ...[
+                                          const SizedBox(height: Space.lg),
+                                          _actionBar(context, expanded: true),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                    ),
-                  Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(
-                      Space.lg,
-                      Space.xs,
-                      Space.lg,
-                      Space.sm,
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      spacing: Space.sm,
-                      children: [
-                        if (_step > 0 &&
-                            (!_ios(context) ||
-                                SadaLayout.stacksForLargeText(context, at: 16)))
-                          IconButton.filledTonal(
-                            tooltip: MaterialLocalizations.of(context)
-                                .backButtonTooltip,
-                            icon: const BackButtonIcon(),
-                            constraints: const BoxConstraints.tightFor(
-                              width: Space.xxxxl,
-                              height: Space.xxxxl,
-                            ),
-                            onPressed: _busy ? null : () => _goTo(_step - 1),
+                      if (pinActions)
+                        Padding(
+                          padding: EdgeInsetsDirectional.fromSTEB(
+                            inset + (expanded ? supportWidth + paneGap : 0),
+                            0,
+                            inset,
+                            Space.xs,
                           ),
-                        Expanded(child: _primary(context)),
-                      ],
-                    ),
+                          child: _actionBar(context, expanded: expanded),
+                        ),
+                    ],
                   ),
-                ],
-              ),
-            ),
+                ),
+              );
+            },
           ),
         ),
       ),
     );
   }
+
+  Widget _actionBar(BuildContext context, {required bool expanded}) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    spacing: Space.sm,
+    children: [
+      const Divider(height: 1),
+      if (_error case final error?)
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            requestMessage(context, error),
+            style: TextStyle(color: context.colors.error),
+          ),
+        ),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        spacing: Space.sm,
+        children: [
+          if (_step > 0 &&
+              (!_ios(context) ||
+                  SadaLayout.stacksForLargeText(context, at: 16)))
+            IconButton.filledTonal(
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              icon: const BackButtonIcon(),
+              style: IconButton.styleFrom(
+                backgroundColor: context.colors.surfaceContainerHigh,
+                foregroundColor: context.colors.onSurfaceVariant,
+                minimumSize: const Size.square(48),
+              ),
+              onPressed: _busy ? null : () => _goTo(_step - 1),
+            ),
+          if (expanded) ...[
+            const Spacer(),
+            SizedBox(width: 240, child: _primary(context)),
+          ] else
+            Expanded(child: _primary(context)),
+        ],
+      ),
+    ],
+  );
 
   Widget _primary(BuildContext context) => FilledButton(
     key: const ValueKey('onboarding-primary'),
@@ -508,74 +623,97 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
           ),
         ),
         const SizedBox(height: Space.md),
-        Text(context.l.onboardingMoreAbout, style: context.text.titleSmall),
-        const SizedBox(height: Space.xs),
-        Wrap(
-          spacing: Space.sm,
-          runSpacing: Space.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            AvatarUploadControl(
-              stageOnly: true,
-              enabled: !_busy,
-              onboardingAvatar: switch (_avatar) {
-                final photo? => ClipOval(
-                  child: Image.memory(
-                    photo.bytes,
-                    width: 52,
-                    height: 52,
-                    fit: BoxFit.cover,
-                    excludeFromSemantics: true,
-                    errorBuilder: (_, _, _) =>
-                        const PersonAvatar('', radius: 26),
-                  ),
+        Card.filled(
+          key: const ValueKey('onboarding-optional-details'),
+          margin: EdgeInsets.zero,
+          shape: SadaShapes.large,
+          color: context.colors.surfaceContainerLow,
+          semanticContainer: false,
+          child: Padding(
+            padding: const EdgeInsets.all(Space.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  context.l.onboardingMoreAbout,
+                  style: context.text.titleSmall,
                 ),
-                null => ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: _name,
-                  builder: (context, name, _) =>
-                      PersonAvatar(name.text.trim(), radius: 26),
-                ),
-              },
-              upload: (bytes, contentType) async {
-                if (mounted) {
-                  setState(
-                    () => _avatar = (
-                      bytes: Uint8List.fromList(bytes),
-                      contentType: contentType,
+                const SizedBox(height: Space.xs),
+                Wrap(
+                  spacing: Space.sm,
+                  runSpacing: Space.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    AvatarUploadControl(
+                      stageOnly: true,
+                      enabled: !_busy,
+                      onboardingAvatar: switch (_avatar) {
+                        final photo? => ClipOval(
+                          child: Image.memory(
+                            photo.bytes,
+                            width: 52,
+                            height: 52,
+                            fit: BoxFit.cover,
+                            excludeFromSemantics: true,
+                            errorBuilder: (_, _, _) =>
+                                const PersonAvatar('', radius: 26),
+                          ),
+                        ),
+                        null => ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _name,
+                          builder: (context, name, _) =>
+                              PersonAvatar(name.text.trim(), radius: 26),
+                        ),
+                      },
+                      upload: (bytes, contentType) async {
+                        if (mounted) {
+                          setState(
+                            () => _avatar = (
+                              bytes: Uint8List.fromList(bytes),
+                              contentType: contentType,
+                            ),
+                          );
+                        }
+                      },
                     ),
-                  );
-                }
-              },
+                    if (_avatar != null)
+                      IconButton(
+                        tooltip: context.l.onboardingRemovePhoto,
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() => _avatar = null),
+                        icon: const Icon(Icons.close),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: Space.sm),
+                OnboardingCountryPicker(
+                  countryCode: _country,
+                  enabled: !_busy,
+                  onChanged: (value) => setState(() => _country = value),
+                ),
+                const SizedBox(height: Space.md),
+                TextFormField(
+                  controller: _bio,
+                  textCapitalization: TextCapitalization.sentences,
+                  contextMenuBuilder: sadaTextSelectionMenu,
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  maxLength: ProfileCreation.maxBioLength,
+                  minLines: 2,
+                  maxLines: 4,
+                  buildCounter: _counterNearLimit(ProfileCreation.maxBioLength),
+                  decoration: InputDecoration(labelText: context.l.bio),
+                  validator: (value) =>
+                      (value?.trim().length ?? 0) > ProfileCreation.maxBioLength
+                      ? context.l.onboardingTextLimit(
+                          ProfileCreation.maxBioLength,
+                        )
+                      : null,
+                ),
+              ],
             ),
-            if (_avatar != null)
-              IconButton(
-                tooltip: context.l.onboardingRemovePhoto,
-                onPressed: _busy ? null : () => setState(() => _avatar = null),
-                icon: const Icon(Icons.close),
-              ),
-          ],
-        ),
-        const SizedBox(height: Space.sm),
-        OnboardingCountryPicker(
-          countryCode: _country,
-          enabled: !_busy,
-          onChanged: (value) => setState(() => _country = value),
-        ),
-        const SizedBox(height: Space.md),
-        TextFormField(
-          controller: _bio,
-          textCapitalization: TextCapitalization.sentences,
-          contextMenuBuilder: sadaTextSelectionMenu,
-          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-          maxLength: ProfileCreation.maxBioLength,
-          minLines: 2,
-          maxLines: 4,
-          buildCounter: _counterNearLimit(ProfileCreation.maxBioLength),
-          decoration: InputDecoration(labelText: context.l.bio),
-          validator: (value) =>
-              (value?.trim().length ?? 0) > ProfileCreation.maxBioLength
-              ? context.l.onboardingTextLimit(ProfileCreation.maxBioLength)
-              : null,
+          ),
         ),
       ],
     ),
@@ -640,14 +778,21 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
       Text(context.l.onboardingPractice, style: context.text.titleSmall),
       Text(context.l.onboardingPracticeHelp, style: context.text.bodySmall),
       const SizedBox(height: Space.xs),
-      for (final entry in _learning.entries)
-        ProfileLanguageTile(
-          key: ValueKey('onboarding-learning-${entry.key}'),
-          code: entry.key,
-          level: entry.value,
+      if (_learning.isNotEmpty)
+        ProfileLearningTiles(
           ownerLayout: true,
-          onManage: () => _manageLearning(entry.key),
+          tiles: [
+            for (final entry in _learning.entries)
+              ProfileLanguageTile(
+                key: ValueKey('onboarding-learning-${entry.key}'),
+                code: entry.key,
+                level: entry.value,
+                ownerLayout: true,
+                onManage: () => _manageLearning(entry.key),
+              ),
+          ],
         ),
+      if (_learning.isNotEmpty) const SizedBox(height: Space.sm),
       if (_learning.length < ProfileCreation.maxLearning)
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -709,55 +854,65 @@ class _OnboardingFormState extends ConsumerState<OnboardingForm> {
     required String Function(String) label,
     required Set<String> selection,
     required int limit,
-  }) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        spacing: Space.sm,
+  }) => Card.filled(
+    margin: EdgeInsets.zero,
+    shape: SadaShapes.large,
+    color: context.colors.surfaceContainerLow,
+    semanticContainer: false,
+    child: Padding(
+      padding: const EdgeInsets.all(Space.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ExcludeSemantics(
-            child: Icon(icon, size: 18, color: context.colors.primary),
+          Row(
+            spacing: Space.sm,
+            children: [
+              ExcludeSemantics(
+                child: Icon(icon, size: 18, color: context.colors.primary),
+              ),
+              Expanded(child: Text(title, style: context.text.titleSmall)),
+            ],
           ),
-          Expanded(child: Text(title, style: context.text.titleSmall)),
+          Text(help, style: context.text.bodySmall),
+          const SizedBox(height: Space.xs),
+          Wrap(
+            spacing: Space.sm,
+            runSpacing: Space.xs,
+            children: [
+              for (final code in codes)
+                FilterChip(
+                  label: Text(label(code)),
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  visualDensity: VisualDensity.standard,
+                  showCheckmark: true,
+                  selectedColor: context.colors.tertiaryContainer,
+                  checkmarkColor: context.colors.onTertiaryContainer,
+                  labelStyle: selection.contains(code)
+                      ? TextStyle(color: context.colors.onTertiaryContainer)
+                      : null,
+                  shape: selection.contains(code)
+                      ? SadaShapes.pill
+                      : SadaShapes.small,
+                  chipAnimationStyle: _chipMotion(context),
+                  selected: selection.contains(code),
+                  onSelected:
+                      _busy ||
+                          (selection.length >= limit &&
+                              !selection.contains(code))
+                      ? null
+                      : (selected) => setState(() {
+                          if (selected) {
+                            selection.add(code);
+                          } else {
+                            selection.remove(code);
+                          }
+                        }),
+                ),
+            ],
+          ),
         ],
       ),
-      Text(help, style: context.text.bodySmall),
-      const SizedBox(height: Space.xs),
-      Wrap(
-        spacing: Space.sm,
-        runSpacing: Space.xs,
-        children: [
-          for (final code in codes)
-            FilterChip(
-              label: Text(label(code)),
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-              visualDensity: VisualDensity.standard,
-              showCheckmark: true,
-              selectedColor: context.colors.tertiaryContainer,
-              checkmarkColor: context.colors.onTertiaryContainer,
-              labelStyle: selection.contains(code)
-                  ? TextStyle(color: context.colors.onTertiaryContainer)
-                  : null,
-              shape: selection.contains(code)
-                  ? SadaShapes.pill
-                  : SadaShapes.small,
-              chipAnimationStyle: _chipMotion(context),
-              selected: selection.contains(code),
-              onSelected:
-                  _busy ||
-                      (selection.length >= limit && !selection.contains(code))
-                  ? null
-                  : (selected) => setState(() {
-                      if (selected) {
-                        selection.add(code);
-                      } else {
-                        selection.remove(code);
-                      }
-                    }),
-            ),
-        ],
-      ),
-    ],
+    ),
   );
 }
 
@@ -768,11 +923,14 @@ class _OnboardingStepHeader extends StatelessWidget {
     required this.progress,
     required this.title,
     this.detail,
+    this.compact = false,
+    super.key,
   });
 
   final int step, steps;
   final String progress, title;
   final String? detail;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -791,9 +949,9 @@ class _OnboardingStepHeader extends StatelessWidget {
       child: ExcludeSemantics(
         child: Material(
           color: tone.container,
-          shape: SadaShapes.expressiveSurface,
+          shape: SadaShapes.large,
           child: Padding(
-            padding: const EdgeInsets.all(Space.md),
+            padding: EdgeInsets.all(compact ? Space.sm : Space.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: Space.sm,
@@ -813,17 +971,20 @@ class _OnboardingStepHeader extends StatelessWidget {
                           ),
                           Text(
                             title,
-                            style: context.text.onboardingHeadline?.copyWith(
-                              color: tone.onContainer,
-                            ),
+                            style:
+                                (compact
+                                        ? context.text.titleLarge
+                                        : context.text.onboardingHeadline)
+                                    ?.copyWith(color: tone.onContainer),
                           ),
                         ],
                       ),
                     ),
-                    SizedBox.square(
-                      dimension: Space.xxxl,
-                      child: Icon(icon, color: tone.ink),
-                    ),
+                    if (!compact)
+                      SizedBox.square(
+                        dimension: Space.xxl,
+                        child: Icon(icon, color: tone.ink),
+                      ),
                   ],
                 ),
                 LinearProgressIndicator(
@@ -849,4 +1010,49 @@ class _OnboardingStepHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Supporting pane on expanded windows only. A plain read-only list of the
+/// remaining steps, so it cannot bypass required-field validation.
+class _OnboardingStepOverview extends StatelessWidget {
+  const _OnboardingStepOverview({required this.titles, required this.current});
+  final List<String> titles;
+  final int current;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    // The accessible current step and total are already in the header.
+    child: Card.filled(
+      key: const ValueKey('onboarding-step-overview'),
+      semanticContainer: false,
+      margin: EdgeInsets.zero,
+      color: context.colors.surfaceContainerLow,
+      shape: SadaShapes.large,
+      child: Column(
+        children: [
+          for (final (index, title) in titles.indexed)
+            ListTile(
+              minTileHeight: 48,
+              contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
+              leading: Icon(
+                index < current
+                    ? Icons.check_circle_outline
+                    : index == current
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_unchecked,
+                color: index <= current
+                    ? context.colors.primary
+                    : context.colors.onSurfaceVariant,
+              ),
+              title: Text(
+                title,
+                style: context.text.bodyMedium?.copyWith(
+                  fontWeight: index == current ? FontWeight.w600 : null,
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }

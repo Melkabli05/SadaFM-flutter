@@ -167,6 +167,133 @@ void main() {
     },
   );
 
+  testWidgets(
+    'onboarding adapts its panes and footer without losing the form on resize',
+    (tester) async {
+      tester.view.physicalSize = const Size(1024, 768);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: SadaTheme.light.copyWith(platform: TargetPlatform.android),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const OnboardingForm(),
+          ),
+        ),
+      );
+      final header = find.byKey(const ValueKey('onboarding-step-header'));
+      final content = find.byKey(const ValueKey('onboarding-step-content'));
+      final overview = find.byKey(const ValueKey('onboarding-step-overview'));
+      final name = find.byKey(const ValueKey('onboarding-name'));
+      final primary = find.byKey(const ValueKey('onboarding-primary'));
+      expect(overview, findsOneWidget);
+      expect(
+        tester.getRect(header).right,
+        lessThan(tester.getRect(content).left),
+      );
+      expect(
+        tester.getRect(primary).right,
+        closeTo(tester.getRect(content).right, 1),
+      );
+      expect(tester.getSize(content).width, lessThanOrEqualTo(560));
+      expect(tester.getSize(primary).width, lessThanOrEqualTo(280));
+      expect(
+        tester.getRect(primary).top,
+        greaterThan(tester.getRect(content).bottom),
+      );
+      await tester.enterText(name, 'Salma');
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Female'));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 320);
+      await tester.pumpAndSettle();
+      expect(primary.hitTestable(), findsOneWidget);
+      expect(tester.getRect(primary).bottom, lessThanOrEqualTo(448));
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      tester.view.physicalSize = const Size(320, 568);
+      await tester.pumpAndSettle();
+      expect(overview, findsNothing);
+      expect(
+        tester.getRect(header).bottom,
+        lessThan(tester.getRect(content).top),
+      );
+      expect(tester.widget<TextFormField>(name).controller!.text, 'Salma');
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Female'))
+            .selected,
+        isTrue,
+      );
+      expect(primary.hitTestable(), findsOneWidget);
+      await tester.tap(primary);
+      await tester.pumpAndSettle();
+      expect(find.text('Your languages'), findsOneWidget);
+      tester.view.physicalSize = const Size(900, 600);
+      await tester.pumpAndSettle();
+      expect(overview, findsOneWidget);
+      expect(
+        tester.getRect(header).right,
+        lessThan(tester.getRect(content).left),
+      );
+      expect(primary.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('compact 200% Arabic layout keeps Continue above the keyboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: SadaTheme.highContrastLight.copyWith(
+            platform: TargetPlatform.android,
+          ),
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(2),
+              highContrast: true,
+              disableAnimations: true,
+            ),
+            child: child!,
+          ),
+          home: const OnboardingForm(),
+        ),
+      ),
+    );
+    final name = find.byKey(const ValueKey('onboarding-name'));
+    final primary = find.byKey(const ValueKey('onboarding-primary'));
+    await tester.ensureVisible(name);
+    await tester.enterText(name, 'سلمى');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 220);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(name);
+    expect(primary.hitTestable(), findsOneWidget);
+    expect(tester.getRect(primary).bottom, lessThanOrEqualTo(348));
+    expect(tester.getSize(primary).height, greaterThanOrEqualTo(56));
+    expect(tester.widget<TextFormField>(name).controller!.text, 'سلمى');
+    expect(tester.takeException(), isNull);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    final gender = find.byType(ChoiceChip).first;
+    await tester.ensureVisible(gender);
+    await tester.tap(gender);
+    await tester.tap(primary);
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('onboarding-native')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Arabic onboarding fits a narrow phone at large text sizes', (
     tester,
   ) async {

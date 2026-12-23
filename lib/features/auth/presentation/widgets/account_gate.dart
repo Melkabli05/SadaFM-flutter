@@ -121,10 +121,16 @@ class _SignedOutPageState extends State<_SignedOutPage> {
         : 1.0;
     final viewport = MediaQuery.sizeOf(context);
     final height = viewport.height - MediaQuery.paddingOf(context).vertical;
+    final largeText = SadaLayout.stacksForLargeText(context, at: 16);
     final sideBySide =
-        viewport.width >= SadaBreakpoints.extraCompact &&
+        viewport.width >= SadaBreakpoints.extraCompact && !largeText;
+    final wide =
+        widget.configured &&
+        viewport.width >= SadaBreakpoints.expanded &&
+        height >= 500 &&
         !SadaLayout.stacksForLargeText(context, at: 16);
     final editorial =
+        !wide &&
         widget.configured &&
         viewport.width >= 370 &&
         height >= 690 &&
@@ -137,10 +143,12 @@ class _SignedOutPageState extends State<_SignedOutPage> {
           FilledButton.styleFrom(
             minimumSize: editorial
                 ? const Size.square(108)
-                : const Size(48, 48),
+                : Size(48, wide ? 56 : 48),
             fixedSize: editorial ? const Size.square(108) : null,
             sizeVariant: editorial
                 ? ButtonSizeVariant.xLarge
+                : wide
+                ? ButtonSizeVariant.medium
                 : ButtonSizeVariant.small,
             shapeVariant: ButtonShapeVariant.round,
             padding: editorial ? EdgeInsets.zero : null,
@@ -158,6 +166,8 @@ class _SignedOutPageState extends State<_SignedOutPage> {
                   : SadaShapes.medium,
               rest: editorial
                   ? const CircleBorder()
+                  : wide
+                  ? SadaShapes.pill
                   : sideBySide
                   ? SadaShapes.actionGroupStart
                   : SadaShapes.connectedTop,
@@ -189,8 +199,8 @@ class _SignedOutPageState extends State<_SignedOutPage> {
       key: const ValueKey('account-entry-create'),
       style:
           FilledButton.styleFrom(
-            minimumSize: Size(48, editorial ? 56 : 48),
-            sizeVariant: editorial
+            minimumSize: Size(48, editorial || wide ? 56 : 48),
+            sizeVariant: editorial || wide
                 ? ButtonSizeVariant.medium
                 : ButtonSizeVariant.small,
             shapeVariant: ButtonShapeVariant.round,
@@ -201,7 +211,7 @@ class _SignedOutPageState extends State<_SignedOutPage> {
           ).copyWith(
             shape: SadaShapes.press(
               context,
-              rest: editorial
+              rest: editorial || wide
                   ? const StadiumBorder()
                   : sideBySide
                   ? SadaShapes.actionGroupEnd
@@ -217,9 +227,17 @@ class _SignedOutPageState extends State<_SignedOutPage> {
         editorial: editorial,
         label: context.l.signInTitle,
         style:
-            (editorial ? context.text.displayLarge : context.text.headlineLarge)
+            (editorial || wide
+                    ? context.text.displayLarge
+                    : largeText
+                    ? context.text.headlineMedium
+                    : context.text.headlineLarge)
                 ?.copyWith(
-                  fontSize: editorial ? 58 : null,
+                  fontSize: editorial
+                      ? 58
+                      : wide
+                      ? 48
+                      : null,
                   fontWeight: FontWeight.w900,
                   height: .98,
                   letterSpacing: editorial ? -3 : null,
@@ -232,8 +250,83 @@ class _SignedOutPageState extends State<_SignedOutPage> {
       style: context.text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
     );
     final preview = _WelcomeRoomPreview(
-      stageHeight: editorial ? (height - 430).clamp(235.0, 428.0) : 58,
+      stageHeight: wide
+          ? (height - 160).clamp(235.0, 400.0)
+          : editorial
+          ? (height - 430).clamp(235.0, 428.0)
+          : 58,
     );
+    final brand = Row(
+      spacing: Space.xs,
+      children: [
+        Image.asset(
+          'assets/brand/mark_dark.png',
+          width: 34,
+          height: 32,
+          excludeFromSemantics: true,
+        ),
+        Flexible(child: Text('SadaFM', style: context.text.brandTitle)),
+      ],
+    );
+    final error = widget.error == null
+        ? null
+        : Semantics(
+            liveRegion: true,
+            child: Text(
+              requestMessage(context, widget.error!),
+              style: TextStyle(color: colors.error),
+            ),
+          );
+    const links = Wrap(
+      alignment: WrapAlignment.center,
+      children: [
+        PublicResourceLink(PublicResource.about, asTextButton: true),
+        PublicResourceLink(PublicResource.privacy, asTextButton: true),
+      ],
+    );
+    // Wide windows have room for a focused account task and the supporting
+    // illustration side by side; don't stretch phone-sized fields or CTAs.
+    if (wide) {
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: SadaBreakpoints.contentMaxWidth,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(Space.xl),
+                child: Row(
+                  key: const ValueKey('welcome-wide-layout'),
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  spacing: Space.xl,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: Space.md,
+                        children: [
+                          brand,
+                          heading,
+                          intro,
+                          const SizedBox(height: Space.xs),
+                          signIn,
+                          create,
+                          if (widget.loading) _EntryProgress(reduced: reduced),
+                          ?error,
+                          links,
+                        ],
+                      ),
+                    ),
+                    Expanded(child: preview),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       body: SafeArea(
@@ -247,23 +340,7 @@ class _SignedOutPageState extends State<_SignedOutPage> {
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                   sliver: SliverList.list(
                     children: [
-                      Row(
-                        spacing: Space.xs,
-                        children: [
-                          Image.asset(
-                            'assets/brand/mark_dark.png',
-                            width: 34,
-                            height: 32,
-                            excludeFromSemantics: true,
-                          ),
-                          Flexible(
-                            child: Text(
-                              'SadaFM',
-                              style: context.text.brandTitle,
-                            ),
-                          ),
-                        ],
-                      ),
+                      brand,
                       SizedBox(height: editorial ? 34 : Space.lg),
                       if (editorial)
                         Row(
@@ -277,7 +354,7 @@ class _SignedOutPageState extends State<_SignedOutPage> {
                       else
                         heading,
                       const SizedBox(height: Space.sm),
-                      intro,
+                      if (!largeText || !widget.configured) intro,
                       if (!widget.configured) ...[
                         const SizedBox(height: Space.lg),
                         SadaStatusCue(
@@ -307,17 +384,15 @@ class _SignedOutPageState extends State<_SignedOutPage> {
                           ),
                         if (widget.loading && !editorial)
                           _EntryProgress(reduced: reduced),
+                        if (largeText) ...[
+                          const SizedBox(height: Space.md),
+                          intro,
+                        ],
                       ],
-                      if (widget.error case final problem?)
+                      if (error != null)
                         Padding(
                           padding: const EdgeInsets.only(top: Space.sm),
-                          child: Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              requestMessage(context, problem),
-                              style: TextStyle(color: colors.error),
-                            ),
-                          ),
+                          child: error,
                         ),
                       if (widget.configured && !editorial) ...[
                         const SizedBox(height: Space.lg),
@@ -326,21 +401,7 @@ class _SignedOutPageState extends State<_SignedOutPage> {
                     ],
                   ),
                 ),
-                const SliverToBoxAdapter(
-                  child: Wrap(
-                    alignment: WrapAlignment.center,
-                    children: [
-                      PublicResourceLink(
-                        PublicResource.about,
-                        asTextButton: true,
-                      ),
-                      PublicResourceLink(
-                        PublicResource.privacy,
-                        asTextButton: true,
-                      ),
-                    ],
-                  ),
-                ),
+                const SliverToBoxAdapter(child: links),
               ],
             ),
           ),
