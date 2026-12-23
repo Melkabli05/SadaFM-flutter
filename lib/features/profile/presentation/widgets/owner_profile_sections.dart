@@ -14,9 +14,14 @@ class OwnerProfileEditButton extends StatelessWidget {
     icon: const Icon(Icons.edit_outlined),
     label: Text(context.l.editProfile, textAlign: TextAlign.center),
     style: FilledButton.styleFrom(
-      minimumSize: const Size(0, Space.xxxxl),
-      animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-    ).copyWith(shape: SadaShapes.press(context)),
+      minimumSize: const Size(48, 56),
+      sizeVariant: ButtonSizeVariant.medium,
+      shapeVariant: ButtonShapeVariant.round,
+      animationDuration: SadaMotion.shouldReduceMotion(context)
+          ? Duration.zero
+          : null,
+      shape: SadaMotion.shouldReduceMotion(context) ? SadaShapes.pill : null,
+    ),
   );
 }
 
@@ -27,8 +32,9 @@ class OwnerProfileBio extends StatelessWidget {
   final String bio;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => Card.filled(
     key: const ValueKey('owner-profile-bio'),
+    margin: EdgeInsets.zero,
     color: context.colors.surfaceContainerLow,
     shape: SadaShapes.expressiveSurface,
     child: Padding(

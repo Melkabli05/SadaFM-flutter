@@ -1,3 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoSheetRoute, CupertinoButton;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +21,21 @@ void openProfileEditorSheet(BuildContext context) =>
 
 @pragma('vm:entry-point')
 Route<void> _profileEditorRoute(BuildContext context, Object? arguments) {
+  if (!kIsWeb && Theme.of(context).platform == TargetPlatform.iOS) {
+    return CupertinoSheetRoute<void>(
+      // Editing is a draft. Close explicitly instead of dropping unsaved
+      // changes with a drag gesture. Restorable route/fields are unchanged.
+      enableDrag: false,
+      showDragHandle: false,
+      scrollableBuilder: (context, controller) => Material(
+        color: context.colors.surface,
+        child: PrimaryScrollController(
+          controller: controller,
+          child: const _RestoredProfileEditor(),
+        ),
+      ),
+    );
+  }
   final navigator = Navigator.of(context);
   final localizations = MaterialLocalizations.of(context);
   return ModalBottomSheetRoute<void>(
@@ -44,22 +62,47 @@ class _RestoredProfileEditor extends ConsumerWidget {
   const _RestoredProfileEditor();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(memberProfileProvider)
-      .when(
-        data: (member) => member == null
-            ? const SizedBox.shrink()
-            : ProfileEditorSheet(member: member),
-        loading: () =>
-            const Center(child: SadaLoadingIndicator(showLabel: true)),
-        error: (error, _) => Padding(
-          padding: const EdgeInsets.all(Space.xl),
-          child: RequestFeedback(
-            error,
-            () => ref.invalidate(memberProfileProvider),
-          ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    Widget fallback(Widget child) {
+      if (ModalRoute.of(context) is! CupertinoSheetRoute) return child;
+      return SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: CupertinoButton(
+                minimumSize: const Size.square(48),
+                onPressed: () => Navigator.pop(context),
+                child: Text(context.l.cancel),
+              ),
+            ),
+            Expanded(child: Center(child: child)),
+          ],
         ),
       );
+    }
+
+    return ref
+        .watch(memberProfileProvider)
+        .when(
+          data: (member) => member == null
+              ? fallback(const SizedBox.shrink())
+              : ProfileEditorSheet(member: member),
+          loading: () => fallback(
+            const Center(child: SadaLoadingIndicator(showLabel: true)),
+          ),
+          error: (error, _) => fallback(
+            Padding(
+              padding: const EdgeInsets.all(Space.xl),
+              child: RequestFeedback(
+                error,
+                () => ref.invalidate(memberProfileProvider),
+              ),
+            ),
+          ),
+        );
+  }
 }
 
 class AccountProfileScreen extends ConsumerWidget {

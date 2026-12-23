@@ -160,7 +160,9 @@ class _ConversationStarterCard extends StatelessWidget {
   final VoidCallback onEditProfile;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => Card.filled(
+    margin: EdgeInsets.zero,
+    semanticContainer: false,
     color: context.colors.tertiaryContainer,
     shape: SadaShapes.expressiveSurface,
     clipBehavior: Clip.antiAlias,

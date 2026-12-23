@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -43,7 +44,9 @@ class ProfileAchievementsSection extends ConsumerWidget {
           ],
         ),
         progress.when(
-          loading: () => const LinearProgressIndicator(),
+          loading: () => const Center(
+            child: SadaLoadingIndicator(expressive: true, showLabel: true),
+          ),
           error: (_, _) => Text(
             context.l.profileAchievementsUnavailable,
             style: context.text.bodyMedium?.copyWith(
@@ -100,12 +103,14 @@ class _EarnedTiles extends StatelessWidget {
                       ),
                       child: SizedBox.square(
                         dimension: 64,
-                        child: Icon(
-                          achievementIcon(badge.icon),
-                          color: _tone(badge)
-                              .colors(context.colors)
-                              .onContainer,
-                          size: 28,
+                        child: ExcludeSemantics(
+                          child: Icon(
+                            achievementIcon(badge.icon),
+                            color: _tone(badge)
+                                .colors(context.colors)
+                                .onContainer,
+                            size: 28,
+                          ),
                         ),
                       ),
                     ),

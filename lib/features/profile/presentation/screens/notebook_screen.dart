@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
+import 'package:sadafm_mobile/design_system/text_selection_menu.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -111,9 +113,8 @@ class _NotebookPageState extends State<_NotebookPage> {
 
   Future<void> _edit(List<NotebookEntry> entries, NotebookEntry entry) async {
     final api = widget.api;
-    final changed = await showModalBottomSheet<NotebookEntry>(
+    final changed = await showSadaContentSheet<NotebookEntry>(
       context: context,
-      useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) =>
@@ -131,6 +132,36 @@ class _NotebookPageState extends State<_NotebookPage> {
   String _sourceLabel(BuildContext context, String source) =>
       source == 'Word Clue' ? context.l.wordClue : source;
 
+  Widget _filterChip(
+    BuildContext context,
+    String label,
+    bool selected,
+    ValueChanged<bool> onSelected, {
+    SadaAccent accent = SadaAccent.ocean,
+  }) {
+    final tone = accent.colors(context.colors);
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      selectedColor: tone.container,
+      checkmarkColor: tone.onContainer,
+      labelStyle: context.text.labelLarge?.copyWith(
+        color: selected ? tone.onContainer : context.colors.onSurfaceVariant,
+      ),
+      showCheckmark: true,
+      shape: selected ? SadaShapes.pill : SadaShapes.small,
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      chipAnimationStyle: SadaMotion.shouldReduceMotion(context)
+          ? ChipAnimationStyle(
+              enableAnimation: AnimationStyle.noAnimation,
+              selectAnimation: AnimationStyle.noAnimation,
+              avatarDrawerAnimation: AnimationStyle.noAnimation,
+            )
+          : null,
+      onSelected: onSelected,
+    );
+  }
+
   Widget _filters(BuildContext context, List<NotebookEntry> entries) {
     final sources = entries
         .map((entry) => entry.categoryLabel)
@@ -146,23 +177,27 @@ class _NotebookPageState extends State<_NotebookPage> {
       spacing: Space.sm,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _searchController,
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            labelText: context.l.notebookSearch,
-            suffixIcon: _search.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: context.l.clearSearch,
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() => _search = '');
-                    },
-                    icon: const Icon(Icons.clear),
-                  ),
+        InputDecorationTheme(
+          filled: false,
+          constraints: const BoxConstraints(),
+          child: SearchBar(
+            controller: _searchController,
+            hintText: context.l.notebookSearch,
+            leading: const Icon(Icons.search),
+            textInputAction: TextInputAction.search,
+            trailing: [
+              if (_search.isNotEmpty)
+                IconButton(
+                  tooltip: context.l.clearSearch,
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() => _search = '');
+                  },
+                  icon: const Icon(Icons.clear),
+                ),
+            ],
+            onChanged: (value) => setState(() => _search = value),
           ),
-          onChanged: (value) => setState(() => _search = value),
         ),
         if (sources.isNotEmpty)
           Semantics(
@@ -172,16 +207,18 @@ class _NotebookPageState extends State<_NotebookPage> {
               spacing: Space.sm,
               runSpacing: Space.xs,
               children: [
-                ChoiceChip(
-                  label: Text(context.l.notebookAllItems),
-                  selected: _source == null,
-                  onSelected: (_) => setState(() => _source = null),
+                _filterChip(
+                  context,
+                  context.l.notebookAllItems,
+                  _source == null,
+                  (_) => setState(() => _source = null),
                 ),
                 for (final source in sources)
-                  ChoiceChip(
-                    label: Text(_sourceLabel(context, source)),
-                    selected: _source == source,
-                    onSelected: (selected) =>
+                  _filterChip(
+                    context,
+                    _sourceLabel(context, source),
+                    _source == source,
+                    (selected) =>
                         setState(() => _source = selected ? source : null),
                   ),
               ],
@@ -195,17 +232,21 @@ class _NotebookPageState extends State<_NotebookPage> {
               spacing: Space.sm,
               runSpacing: Space.xs,
               children: [
-                ChoiceChip(
-                  label: Text(context.l.allLanguages),
-                  selected: _language == null,
-                  onSelected: (_) => setState(() => _language = null),
+                _filterChip(
+                  context,
+                  context.l.allLanguages,
+                  _language == null,
+                  (_) => setState(() => _language = null),
+                  accent: SadaAccent.lavender,
                 ),
                 for (final language in languages)
-                  ChoiceChip(
-                    label: Text(languageLabel(context, language)),
-                    selected: _language == language,
-                    onSelected: (selected) =>
+                  _filterChip(
+                    context,
+                    languageLabel(context, language),
+                    _language == language,
+                    (selected) =>
                         setState(() => _language = selected ? language : null),
+                    accent: SadaAccent.lavender,
                   ),
               ],
             ),
@@ -459,7 +500,7 @@ class _NotebookPageState extends State<_NotebookPage> {
     final reviewed = (entries.length - pending.length).clamp(0, target);
     final entry = reviewed == target ? null : pending.first;
     final revealed = entry != null && entry.id == _revealed;
-    return Card(
+    return Card.filled(
       margin: EdgeInsets.zero,
       color: context.colors.surfaceContainerLow,
       child: Padding(
@@ -478,6 +519,9 @@ class _NotebookPageState extends State<_NotebookPage> {
             const SizedBox(height: Space.sm),
             LinearProgressIndicator(
               value: reviewed / target,
+              minHeight: 8,
+              trackGap: 4,
+              color: context.colors.tertiary,
               semanticsLabel: context.l.notebookTodayReview,
             ),
             const SizedBox(height: Space.sm),
@@ -502,6 +546,17 @@ class _NotebookPageState extends State<_NotebookPage> {
               const SizedBox(height: Space.sm),
               if (revealed)
                 FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 56),
+                    sizeVariant: ButtonSizeVariant.medium,
+                    shapeVariant: ButtonShapeVariant.round,
+                    animationDuration: SadaMotion.shouldReduceMotion(context)
+                        ? Duration.zero
+                        : null,
+                    shape: SadaMotion.shouldReduceMotion(context)
+                        ? SadaShapes.pill
+                        : null,
+                  ),
                   onPressed: _busy
                       ? null
                       : () => _mutate(
@@ -604,6 +659,7 @@ class _NotebookEditorState extends ConsumerState<_NotebookEditor> {
     return SafeArea(
       top: false,
       child: ListView(
+        controller: sadaSheetScrollController(context),
         shrinkWrap: true,
         padding: EdgeInsets.fromLTRB(
           Space.lg,
@@ -616,6 +672,7 @@ class _NotebookEditorState extends ConsumerState<_NotebookEditor> {
           const SizedBox(height: Space.lg),
           TextField(
             controller: _word,
+            contextMenuBuilder: sadaTextSelectionMenu,
             enabled: !_busy,
             maxLength: 120,
             onChanged: (_) => setState(() {}),
@@ -623,6 +680,7 @@ class _NotebookEditorState extends ConsumerState<_NotebookEditor> {
           ),
           TextField(
             controller: _clue,
+            contextMenuBuilder: sadaTextSelectionMenu,
             enabled: !_busy,
             maxLength: 300,
             maxLines: 2,
@@ -630,6 +688,7 @@ class _NotebookEditorState extends ConsumerState<_NotebookEditor> {
           ),
           TextField(
             controller: _note,
+            contextMenuBuilder: sadaTextSelectionMenu,
             enabled: !_busy,
             maxLength: 500,
             maxLines: 2,
@@ -644,6 +703,17 @@ class _NotebookEditorState extends ConsumerState<_NotebookEditor> {
               ),
             ),
           FilledButton(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(48, 56),
+              sizeVariant: ButtonSizeVariant.medium,
+              shapeVariant: ButtonShapeVariant.round,
+              animationDuration: SadaMotion.shouldReduceMotion(context)
+                  ? Duration.zero
+                  : null,
+              shape: SadaMotion.shouldReduceMotion(context)
+                  ? SadaShapes.pill
+                  : null,
+            ),
             onPressed: _busy || _word.text.trim().isEmpty ? null : _save,
             child: Text(context.l.save),
           ),

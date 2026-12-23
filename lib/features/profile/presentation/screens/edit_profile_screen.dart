@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:sadafm_mobile/design_system/text_selection_menu.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -115,6 +116,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   children: [
                     TextFormField(
                       controller: name,
+                      contextMenuBuilder: sadaTextSelectionMenu,
                       maxLength: 50,
                       textInputAction: TextInputAction.next,
                       textCapitalization: TextCapitalization.words,
@@ -131,6 +133,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     ),
                     TextFormField(
                       controller: bio,
+                      contextMenuBuilder: sadaTextSelectionMenu,
                       maxLength: 300,
                       minLines: 2,
                       maxLines: 4,
@@ -156,7 +159,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         code: entry.key,
                         level: entry.value,
                         ownerLayout: true,
-                        showManageAffordance: true,
                         onManage: () => _selectLevel(entry.key),
                       ),
                     if (_demoLanguages.any(
@@ -169,12 +171,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                           for (final code in _demoLanguages.where(
                             (code) => !learning.containsKey(code),
                           ))
-                            ActionChip(
-                              avatar: const Icon(Icons.add, size: Space.lg),
-                              label: Text(languageLabel(context, code)),
-                              tooltip: context.l.addLanguage,
-                              onPressed: () =>
-                                  setState(() => learning[code] = 'beginner'),
+                            Tooltip(
+                              message: context.l.addLanguage,
+                              child: ProfileAddLanguageButton(
+                                label: languageLabel(context, code),
+                                onPressed: () =>
+                                    setState(() => learning[code] = 'beginner'),
+                              ),
                             ),
                         ],
                       ),

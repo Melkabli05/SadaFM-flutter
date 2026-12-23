@@ -73,10 +73,10 @@ class ProfileConnections extends StatelessWidget {
     bool showNew = false,
   }) {
     final colors = context.colors;
-    return TextButton(
+    return FilledButton.tonal(
       key: ValueKey('profile-$id'),
       onPressed: onTap,
-      style: TextButton.styleFrom(
+      style: FilledButton.styleFrom(
         minimumSize: const Size(0, Space.xxxxl),
         foregroundColor: colors.onSurface,
         backgroundColor: colors.surfaceContainerLowest,

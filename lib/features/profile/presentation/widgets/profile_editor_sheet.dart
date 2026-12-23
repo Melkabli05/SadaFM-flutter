@@ -1,3 +1,7 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoButton, CupertinoSheetRoute;
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -267,31 +271,33 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet>
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * .88,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Flexible(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsetsDirectional.fromSTEB(
-                Space.md,
-                0,
-                Space.md,
-                Space.sm,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: Space.sm,
-                children: [
-                  Row(
-                    spacing: Space.sm,
+  Widget build(BuildContext context) {
+    final appleSheet = ModalRoute.of(context) is CupertinoSheetRoute;
+    return PopScope(
+      canPop: !_isSaving,
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: appleSheet
+                ? double.infinity
+                : MediaQuery.sizeOf(context).height * .88,
+          ),
+          child: Column(
+            mainAxisSize: appleSheet ? MainAxisSize.max : MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (appleSheet)
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    Space.md,
+                    Space.sm,
+                    Space.sm,
+                    0,
+                  ),
+                  child: Row(
                     children: [
                       Expanded(
                         child: Semantics(
@@ -302,62 +308,103 @@ class _ProfileEditorSheetState extends ConsumerState<ProfileEditorSheet>
                           ),
                         ),
                       ),
-                      IconButton(
-                        tooltip: MaterialLocalizations.of(context)
-                            .closeButtonTooltip,
+                      CupertinoButton(
+                        minimumSize: const Size.square(48),
                         onPressed: _isSaving
                             ? null
                             : () => Navigator.pop(context),
-                        icon: const Icon(Icons.close),
+                        child: Text(context.l.cancel),
                       ),
                     ],
                   ),
-                  ProfileEditorForm(
-                    nameController: _name.value,
-                    bioController: _bio.value,
-                    usernameController: _username.value,
-                    usernameStatus: _usernameStatus,
-                    isSaving: _isSaving,
-                    detailsEditor: ProfileDetailsEditor(
-                      interests: _interests,
-                      learningObjectives: _learningObjectives,
-                      availability: _availability,
-                      timezone: _timezone,
-                      deviceTimezone: _deviceTimezone,
-                      timezoneLoading: _timezoneLoading,
-                      isSaving: _isSaving,
-                      onToggleInterest: _toggleInterest,
-                      onToggleObjective: _toggleObjective,
-                      onApplyPreset: _applyAvailabilityPreset,
-                      onToggleAvailability: _toggleAvailability,
-                      onUseDeviceTimezone: _useDeviceTimezone,
-                      onRetryTimezone: _loadDeviceTimezone,
-                    ),
-                    onUsernameChanged: _checkUsername,
-                    onNameChanged: (_) => setState(() {}),
-                    onRetryUsernameCheck: () =>
-                        _checkUsername(_username.value.text),
+                ),
+              Flexible(
+                fit: appleSheet ? FlexFit.tight : FlexFit.loose,
+                child: SingleChildScrollView(
+                  controller: sadaSheetScrollController(context),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                    Space.md,
+                    0,
+                    Space.md,
+                    Space.sm,
                   ),
-                ],
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: Space.sm,
+                    children: [
+                      if (!appleSheet)
+                        Row(
+                          spacing: Space.sm,
+                          children: [
+                            Expanded(
+                              child: Semantics(
+                                header: true,
+                                child: Text(
+                                  context.l.editProfile,
+                                  style: context.text.sheetTitle,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: MaterialLocalizations.of(context)
+                                  .closeButtonTooltip,
+                              onPressed: _isSaving
+                                  ? null
+                                  : () => Navigator.pop(context),
+                              icon: const Icon(Icons.close),
+                            ),
+                          ],
+                        ),
+                      ProfileEditorForm(
+                        nameController: _name.value,
+                        bioController: _bio.value,
+                        usernameController: _username.value,
+                        usernameStatus: _usernameStatus,
+                        isSaving: _isSaving,
+                        detailsEditor: ProfileDetailsEditor(
+                          interests: _interests,
+                          learningObjectives: _learningObjectives,
+                          availability: _availability,
+                          timezone: _timezone,
+                          deviceTimezone: _deviceTimezone,
+                          timezoneLoading: _timezoneLoading,
+                          isSaving: _isSaving,
+                          onToggleInterest: _toggleInterest,
+                          onToggleObjective: _toggleObjective,
+                          onApplyPreset: _applyAvailabilityPreset,
+                          onToggleAvailability: _toggleAvailability,
+                          onUseDeviceTimezone: _useDeviceTimezone,
+                          onRetryTimezone: _loadDeviceTimezone,
+                        ),
+                        onUsernameChanged: _checkUsername,
+                        onNameChanged: (_) => setState(() {}),
+                        onRetryUsernameCheck: () =>
+                            _checkUsername(_username.value.text),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ),
-          ProfileEditSaveBar(
-            onSave: _canSave ? _save : null,
-            saving: _isSaving,
-            message: switch (_error) {
-              final String text => _feedback(context, text),
-              final Object error => _feedback(
-                context,
-                requestMessage(context, error),
+              ProfileEditSaveBar(
+                onSave: _canSave ? _save : null,
+                saving: _isSaving,
+                message: switch (_error) {
+                  final String text => _feedback(context, text),
+                  final Object error => _feedback(
+                    context,
+                    requestMessage(context, error),
+                  ),
+                  null => null,
+                },
               ),
-              null => null,
-            },
+            ],
           ),
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _feedback(BuildContext context, String message) => Semantics(
     liveRegion: true,

@@ -15,7 +15,9 @@ class ProfileEditSection extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => Card.filled(
+    margin: EdgeInsets.zero,
+    semanticContainer: false,
     color: context.colors.surfaceContainerLow,
     shape: SadaShapes.expressiveSurface,
     child: Padding(
@@ -98,12 +100,16 @@ class ProfileEditSaveBar extends StatelessWidget {
                 FilledButton.icon(
                   key: const ValueKey('profile-editor-save'),
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, Space.xxxxl),
-                    animationDuration: SadaMotion.duration(
-                      context,
-                      SadaMotion.fast,
-                    ),
-                  ).copyWith(shape: SadaShapes.press(context)),
+                    minimumSize: const Size(48, 56),
+                    sizeVariant: ButtonSizeVariant.medium,
+                    shapeVariant: ButtonShapeVariant.round,
+                    animationDuration: SadaMotion.shouldReduceMotion(context)
+                        ? Duration.zero
+                        : null,
+                    shape: SadaMotion.shouldReduceMotion(context)
+                        ? SadaShapes.pill
+                        : null,
+                  ),
                   onPressed: saving ? null : onSave,
                   icon: const Icon(Icons.check),
                   label: Text(context.l.save, textAlign: TextAlign.center),

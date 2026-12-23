@@ -377,10 +377,11 @@ void main() {
       final edit = tester.widget<FilledButton>(
         find.byKey(const ValueKey('owner-profile-edit')),
       );
-      expect(edit.style!.shape!.resolve({}), SadaShapes.pill);
+      expect(edit.style!.sizeVariant, ButtonSizeVariant.medium);
+      expect(edit.style!.shapeVariant, ButtonShapeVariant.round);
       expect(
-        edit.style!.shape!.resolve({WidgetState.pressed}),
-        SadaShapes.medium,
+        tester.getSize(find.byKey(const ValueKey('owner-profile-edit'))).height,
+        greaterThanOrEqualTo(56),
       );
       final live = find.widgetWithText(FilledButton, 'Return to room');
       await tester.ensureVisible(live);

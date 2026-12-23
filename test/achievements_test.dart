@@ -54,23 +54,13 @@ void main() {
     expect(find.text('Word Wonder'), findsOneWidget);
     expect(find.text('Quiz streak'), findsOneWidget);
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(SegmentedButton<String>),
-        matching: find.text('Words'),
-      ),
-    );
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Words'));
     await tester.pumpAndSettle();
 
     expect(find.text('Word Wonder'), findsOneWidget);
     expect(find.text('Quiz streak'), findsNothing);
 
-    await tester.tap(
-      find.descendant(
-        of: find.byType(SegmentedButton<String>),
-        matching: find.text('Room'),
-      ),
-    );
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Room'));
     await tester.pumpAndSettle();
 
     expect(find.text('Word Wonder'), findsNothing);

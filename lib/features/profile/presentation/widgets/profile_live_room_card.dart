@@ -19,10 +19,9 @@ class ProfileLiveRoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = SadaAccent.positive.colors(context.colors);
-    return Card(
+    final tone = SadaAccent.coral.colors(context.colors);
+    return Card.filled(
       margin: EdgeInsets.zero,
-      elevation: 0,
       color: tone.container,
       shape: SadaShapes.surface,
       child: Padding(
@@ -32,11 +31,11 @@ class ProfileLiveRoomCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SadaStatusCue(
-              icon: preview ? Icons.visibility_outlined : Icons.circle,
+              icon: preview ? Icons.visibility_outlined : Icons.graphic_eq,
               label: preview
                   ? context.l.demoPreview
                   : context.l.profileYouAreLive,
-              color: tone.ink,
+              color: tone.onContainer,
             ),
             const SizedBox(height: Space.xs),
             Text(
@@ -51,8 +50,18 @@ class ProfileLiveRoomCard extends StatelessWidget {
               style: context.text.bodyMedium?.copyWith(color: tone.onContainer),
             ),
             const SizedBox(height: Space.sm),
-            FilledButton.tonalIcon(
-              style: context.tonalActionStyle,
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(48, 56),
+                sizeVariant: ButtonSizeVariant.medium,
+                shapeVariant: ButtonShapeVariant.round,
+                animationDuration: SadaMotion.shouldReduceMotion(context)
+                    ? Duration.zero
+                    : null,
+                shape: SadaMotion.shouldReduceMotion(context)
+                    ? SadaShapes.pill
+                    : null,
+              ),
               onPressed: onReturnToRoom,
               icon: const Icon(Icons.headphones_outlined),
               label: Text(context.l.returnRoom),

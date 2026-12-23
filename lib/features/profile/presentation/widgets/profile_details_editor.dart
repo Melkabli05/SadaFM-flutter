@@ -162,7 +162,19 @@ class ProfileDetailsEditor extends StatelessWidget {
             FilterChip(
               label: Text(labelFor(code)),
               selected: selected.contains(code),
-              showCheckmark: false,
+              showCheckmark: true,
+              selectedColor: context.colors.tertiaryContainer,
+              checkmarkColor: context.colors.onTertiaryContainer,
+              labelStyle: context.text.labelLarge?.copyWith(
+                color: selected.contains(code)
+                    ? context.colors.onTertiaryContainer
+                    : context.colors.onSurfaceVariant,
+              ),
+              shape: selected.contains(code)
+                  ? SadaShapes.pill
+                  : SadaShapes.small,
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              chipAnimationStyle: _chipMotion(context),
               onSelected:
                   isSaving ||
                       (!selected.contains(code) && selected.length >= limit)
@@ -208,10 +220,22 @@ class ProfileDetailsEditor extends StatelessWidget {
       runSpacing: 4,
       children: [
         for (final preset in presets)
-          FilterChip(
+          ChoiceChip(
             label: Text(preset.label),
             selected: selectedPreset == preset.id,
-            showCheckmark: false,
+            showCheckmark: true,
+            selectedColor: context.colors.tertiaryContainer,
+            checkmarkColor: context.colors.onTertiaryContainer,
+            labelStyle: context.text.labelLarge?.copyWith(
+              color: selectedPreset == preset.id
+                  ? context.colors.onTertiaryContainer
+                  : context.colors.onSurfaceVariant,
+            ),
+            shape: selectedPreset == preset.id
+                ? SadaShapes.pill
+                : SadaShapes.small,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            chipAnimationStyle: _chipMotion(context),
             onSelected: isSaving
                 ? null
                 : (selected) => onApplyPreset(
@@ -320,6 +344,9 @@ class _EditDisclosure extends StatelessWidget {
     collapsedShape: SadaShapes.expressiveSurface,
     backgroundColor: context.colors.surfaceContainerLow,
     collapsedBackgroundColor: context.colors.surfaceContainerLow,
+    expansionAnimationStyle: SadaMotion.shouldReduceMotion(context)
+        ? AnimationStyle.noAnimation
+        : null,
     expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
     childrenPadding: EdgeInsets.fromLTRB(
       horizontalPadding,
@@ -509,7 +536,7 @@ class _AvailabilityDayEditorState extends State<_AvailabilityDayEditor> {
     final selected = widget.availability.contains(entry);
     return Semantics(
       toggled: selected,
-      child: TextButton.icon(
+      child: FilledButton.tonalIcon(
         key: ValueKey('profile-availability-slot-$slot'),
         icon: Icon(
           selected
@@ -526,25 +553,37 @@ class _AvailabilityDayEditorState extends State<_AvailabilityDayEditor> {
           availabilitySlotLabel(context, slot),
           textAlign: TextAlign.center,
         ),
-        style:
-            TextButton.styleFrom(
-              minimumSize: const Size(0, Space.xxxxl),
-              padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-              backgroundColor: selected
-                  ? colors.tertiaryContainer
-                  : colors.surfaceContainerLow,
-              foregroundColor: selected
-                  ? colors.onTertiaryContainer
-                  : colors.onSurfaceVariant,
-              animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-            ).copyWith(
-              shape: SadaShapes.press(
-                context,
-                rest: selected ? SadaShapes.large : SadaShapes.medium,
-              ),
-            ),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          sizeVariant: ButtonSizeVariant.small,
+          shapeVariant: selected
+              ? ButtonShapeVariant.round
+              : ButtonShapeVariant.square,
+          padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+          backgroundColor: selected
+              ? colors.tertiaryContainer
+              : colors.surfaceContainerLow,
+          foregroundColor: selected
+              ? colors.onTertiaryContainer
+              : colors.onSurfaceVariant,
+          animationDuration: SadaMotion.shouldReduceMotion(context)
+              ? Duration.zero
+              : null,
+          shape: SadaMotion.shouldReduceMotion(context)
+              ? (selected ? SadaShapes.pill : SadaShapes.medium)
+              : null,
+        ),
         onPressed: widget.enabled ? () => widget.onToggle(entry) : null,
       ),
     );
   }
 }
+
+ChipAnimationStyle? _chipMotion(BuildContext context) =>
+    SadaMotion.shouldReduceMotion(context)
+    ? ChipAnimationStyle(
+        enableAnimation: AnimationStyle.noAnimation,
+        selectAnimation: AnimationStyle.noAnimation,
+        avatarDrawerAnimation: AnimationStyle.noAnimation,
+      )
+    : null;

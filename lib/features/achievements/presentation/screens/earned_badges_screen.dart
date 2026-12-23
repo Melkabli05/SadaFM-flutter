@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
 import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,7 +47,7 @@ class _EarnedBadgesScreenState extends ConsumerState<EarnedBadgesScreen>
             error,
             () => ref.invalidate(earnedProgressProvider),
           ),
-          data: (value) => RefreshIndicator(
+          data: (value) => RefreshIndicator.adaptive(
             onRefresh: () => ref.refresh(earnedProgressProvider.future),
             child: PageBody(
               children: [
@@ -102,21 +103,40 @@ class EarnedBadgesView extends StatelessWidget {
           _PracticeMetrics(progress: progress),
         ],
         const SizedBox(height: Space.lg),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SegmentedButton<String>(
-            segments: [
-              ButtonSegment(value: 'all', label: Text(context.l.all)),
-              ButtonSegment(value: 'earned', label: Text(context.l.earned)),
-              ButtonSegment(value: 'words', label: Text(context.l.words)),
-              ButtonSegment(value: 'room', label: Text(context.l.room)),
-            ],
-            selected: {filter},
-            showSelectedIcon: false,
-            onSelectionChanged: (selection) {
-              if (selection.isNotEmpty) onFilterChanged(selection.first);
-            },
-          ),
+        Wrap(
+          spacing: Space.xs,
+          runSpacing: Space.xs,
+          children: [
+            for (final (value, label) in [
+              ('all', context.l.all),
+              ('earned', context.l.earned),
+              ('words', context.l.words),
+              ('room', context.l.room),
+            ])
+              ChoiceChip(
+                key: ValueKey('achievement-filter-$value'),
+                label: Text(label),
+                selected: value == filter,
+                selectedColor: context.colors.tertiaryContainer,
+                checkmarkColor: context.colors.onTertiaryContainer,
+                labelStyle: context.text.labelLarge?.copyWith(
+                  color: value == filter
+                      ? context.colors.onTertiaryContainer
+                      : context.colors.onSurfaceVariant,
+                ),
+                showCheckmark: true,
+                shape: value == filter ? SadaShapes.pill : SadaShapes.small,
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                chipAnimationStyle: SadaMotion.shouldReduceMotion(context)
+                    ? ChipAnimationStyle(
+                        enableAnimation: AnimationStyle.noAnimation,
+                        selectAnimation: AnimationStyle.noAnimation,
+                        avatarDrawerAnimation: AnimationStyle.noAnimation,
+                      )
+                    : null,
+                onSelected: (_) => onFilterChanged(value),
+              ),
+          ],
         ),
         const SizedBox(height: Space.lg),
         if (badges.isEmpty)
@@ -166,7 +186,7 @@ class _ProgressSummary extends StatelessWidget {
         ? 0.0
         : (summary.unlockedCount / summary.totalCount).clamp(0.0, 1.0);
 
-    return Card(
+    return Card.filled(
       color: context.colors.surfaceContainerLow,
       shape: SadaShapes.large,
       child: Padding(
@@ -179,7 +199,12 @@ class _ProgressSummary extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    CircularProgressIndicator(value: fraction),
+                    CircularProgressIndicator(
+                      value: fraction,
+                      strokeWidth: 8,
+                      color: context.colors.tertiary,
+                      strokeCap: StrokeCap.round,
+                    ),
                     Center(
                       child: Padding(
                         padding: const EdgeInsets.all(Space.sm),
@@ -314,21 +339,20 @@ class _AchievementTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     final unlocked = badge.unlocked;
-    return Material(
+    return Card.filled(
+      margin: EdgeInsets.zero,
       color: colors.surfaceContainerLow,
       shape: SadaShapes.large,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => showModalBottomSheet<void>(
+        onTap: () => showSadaContentSheet<void>(
           context: context,
-          useSafeArea: true,
+          showDragHandle: true,
           isScrollControlled: true,
-          constraints: const BoxConstraints(
-            maxWidth: SadaBreakpoints.modalMaxWidth,
-          ),
           builder: (context) => SafeArea(
             top: false,
             child: SingleChildScrollView(
+              controller: sadaSheetScrollController(context),
               padding: const EdgeInsets.all(Space.lg),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -414,6 +438,9 @@ class _AchievementStatus extends StatelessWidget {
       children: [
         LinearProgressIndicator(
           value: (badge.progressPercent / 100).clamp(0.0, 1.0),
+          minHeight: 8,
+          trackGap: 4,
+          color: context.colors.tertiary,
           semanticsLabel: "${badge.title}, $label",
         ),
         ExcludeSemantics(child: Text(label, style: context.text.labelMedium)),

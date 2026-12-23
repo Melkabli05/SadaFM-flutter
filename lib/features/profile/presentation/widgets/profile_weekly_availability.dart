@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSheetRoute;
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -46,14 +48,11 @@ class ProfileWeeklyAvailability extends StatelessWidget {
   }
 
   void _openSchedule(BuildContext context, List<int> sortedDays) {
-    showModalBottomSheet<void>(
+    showSadaContentSheet<void>(
       context: context,
-      useSafeArea: true,
       showDragHandle: true,
       isScrollControlled: true,
       shape: SadaShapes.sheet,
-      sheetAnimationStyle: SadaMotion.controlSheet(context),
-      constraints: const BoxConstraints(maxWidth: 560),
       builder: (context) => SafeArea(
         top: false,
         child: ConstrainedBox(
@@ -88,17 +87,19 @@ class ProfileWeeklyAvailability extends StatelessWidget {
                         ),
                       ),
                     ),
-                    IconButton(
-                      tooltip: MaterialLocalizations.of(context)
-                          .closeButtonTooltip,
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close),
-                    ),
+                    if (ModalRoute.of(context) is! CupertinoSheetRoute)
+                      IconButton(
+                        tooltip: MaterialLocalizations.of(context)
+                            .closeButtonTooltip,
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(Icons.close),
+                      ),
                   ],
                 ),
               ),
               Flexible(
                 child: ListView(
+                  controller: sadaSheetScrollController(context),
                   shrinkWrap: true,
                   padding: const EdgeInsetsDirectional.fromSTEB(
                     Space.md,
@@ -247,14 +248,18 @@ class ProfileWeeklyAvailability extends StatelessWidget {
               child: FilledButton.icon(
                 key: const ValueKey('profile-view-weekly-availability'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: ink,
-                  foregroundColor: colors.tertiaryContainer,
-                  minimumSize: const Size(0, Space.xxxxl),
-                  animationDuration: SadaMotion.duration(
-                    context,
-                    SadaMotion.fast,
-                  ),
-                ).copyWith(shape: SadaShapes.press(context)),
+                  backgroundColor: colors.tertiary,
+                  foregroundColor: colors.onTertiary,
+                  minimumSize: const Size(48, 56),
+                  sizeVariant: ButtonSizeVariant.medium,
+                  shapeVariant: ButtonShapeVariant.round,
+                  animationDuration: SadaMotion.shouldReduceMotion(context)
+                      ? Duration.zero
+                      : null,
+                  shape: SadaMotion.shouldReduceMotion(context)
+                      ? SadaShapes.pill
+                      : null,
+                ),
                 onPressed: () => _openSchedule(context, sortedDays),
                 icon: const Icon(Icons.expand_more),
                 label: Text(context.l.profileWeeklyAvailability),

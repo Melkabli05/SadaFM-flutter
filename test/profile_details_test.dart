@@ -1,3 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSheetRoute;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -44,90 +47,104 @@ const _profile = MemberProfile(
 );
 
 void main() {
-  testWidgets('production profile sheet restores its open draft', (
-    tester,
-  ) async {
-    _TestMemberProfileController.savedDetails = null;
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(390, 844);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    addTearDown(tester.view.resetPhysicalSize);
+  testWidgets(
+    'production profile sheet restores its open draft',
+    (tester) async {
+      _TestMemberProfileController.savedDetails = null;
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          memberProfileProvider.overrideWith(_TestMemberProfileController.new),
-        ],
-        child: MaterialApp(
-          restorationScopeId: 'app',
-          theme: SadaTheme.light,
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: Center(
-                child: TextButton(
-                  onPressed: () => openProfileEditorSheet(context),
-                  child: const Text('Open profile editor'),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            memberProfileProvider.overrideWith(
+              _TestMemberProfileController.new,
+            ),
+          ],
+          child: MaterialApp(
+            restorationScopeId: 'app',
+            theme: SadaTheme.light.copyWith(platform: defaultTargetPlatform),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => openProfileEditorSheet(context),
+                    child: const Text('Open profile editor'),
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    );
-    await tester.tap(find.text('Open profile editor'));
-    await tester.pumpAndSettle();
+      );
+      await tester.tap(find.text('Open profile editor'));
+      await tester.pumpAndSettle();
 
-    final pinnedSave = find.byKey(const ValueKey('profile-editor-save'));
-    expect(pinnedSave.hitTestable(), findsOneWidget);
-    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
-    addTearDown(tester.view.resetViewInsets);
-    await tester.pumpAndSettle();
-    expect(pinnedSave.hitTestable(), findsOneWidget);
-    expect(tester.getBottomRight(pinnedSave).dy, lessThan(564));
-    tester.view.resetViewInsets();
-    await tester.pumpAndSettle();
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        expect(
+          ModalRoute.of(tester.element(find.byType(ProfileEditorSheet))),
+          isA<CupertinoSheetRoute>(),
+        );
+        expect(find.text('Cancel'), findsOneWidget);
+      }
+      final pinnedSave = find.byKey(const ValueKey('profile-editor-save'));
+      expect(pinnedSave.hitTestable(), findsOneWidget);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      expect(pinnedSave.hitTestable(), findsOneWidget);
+      expect(tester.getBottomRight(pinnedSave).dy, lessThan(564));
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).at(1), 'Draft name');
-    await tester.enterText(find.byType(TextField).at(2), 'Draft biography');
-    await tester.tap(find.text('Conversation preferences'));
-    await tester.pumpAndSettle();
-    final music = find.widgetWithText(FilterChip, 'Music');
-    await tester.ensureVisible(music);
-    await tester.tap(music);
-    await tester.pumpAndSettle();
-    final work = find.widgetWithText(FilterChip, 'Work');
-    await tester.ensureVisible(work);
-    await tester.tap(work);
-    await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(1), 'Draft name');
+      await tester.enterText(find.byType(TextField).at(2), 'Draft biography');
+      await tester.tap(find.text('Conversation preferences'));
+      await tester.pumpAndSettle();
+      final music = find.widgetWithText(FilterChip, 'Music');
+      await tester.ensureVisible(music);
+      await tester.tap(music);
+      await tester.pumpAndSettle();
+      final work = find.widgetWithText(FilterChip, 'Work');
+      await tester.ensureVisible(work);
+      await tester.tap(work);
+      await tester.pumpAndSettle();
 
-    await tester.restartAndRestore();
-    await tester.pumpAndSettle();
-    expect(find.byType(ProfileEditorSheet), findsOneWidget);
-    await tester.tap(find.text('Conversation preferences'));
-    await tester.pumpAndSettle();
+      await tester.restartAndRestore();
+      await tester.pumpAndSettle();
+      expect(find.byType(ProfileEditorSheet), findsOneWidget);
+      await tester.tap(find.text('Conversation preferences'));
+      await tester.pumpAndSettle();
 
-    final fields = tester.widgetList<TextField>(find.byType(TextField));
-    expect(fields.elementAt(1).controller!.text, 'Draft name');
-    expect(fields.elementAt(2).controller!.text, 'Draft biography');
-    expect(tester.widget<FilterChip>(music).selected, isFalse);
-    expect(tester.widget<FilterChip>(work).selected, isTrue);
-    expect(tester.takeException(), isNull);
+      final fields = tester.widgetList<TextField>(find.byType(TextField));
+      expect(fields.elementAt(1).controller!.text, 'Draft name');
+      expect(fields.elementAt(2).controller!.text, 'Draft biography');
+      expect(tester.widget<FilterChip>(music).selected, isFalse);
+      expect(tester.widget<FilterChip>(work).selected, isTrue);
+      expect(tester.takeException(), isNull);
 
-    final save = find.widgetWithText(FilledButton, 'Save');
-    await tester.ensureVisible(save);
-    await tester.tap(save);
-    await tester.pumpAndSettle();
-    expect(
-      _TestMemberProfileController.savedDetails!.interests,
-      isNot(contains('MUSIC')),
-    );
-    expect(_TestMemberProfileController.savedDetails!.learningObjectives, [
-      'WORK',
-    ]);
-    expect(find.byType(ProfileEditorSheet), findsNothing);
-  });
+      final save = find.widgetWithText(FilledButton, 'Save');
+      await tester.ensureVisible(save);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(
+        _TestMemberProfileController.savedDetails!.interests,
+        isNot(contains('MUSIC')),
+      );
+      expect(_TestMemberProfileController.savedDetails!.learningObjectives, [
+        'WORK',
+      ]);
+      expect(find.byType(ProfileEditorSheet), findsNothing);
+    },
+    variant: TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 
   test(
     'profile detail response preserves matching fields and reason values',
@@ -501,7 +518,7 @@ void main() {
       await tester.ensureVisible(weekly);
       await tester.tap(weekly.hitTestable());
       await tester.pumpAndSettle();
-      final weekdays = find.widgetWithText(FilterChip, 'أمسيات أيام الأسبوع');
+      final weekdays = find.widgetWithText(ChoiceChip, 'أمسيات أيام الأسبوع');
       await tester.ensureVisible(weekdays);
       await tester.tap(weekdays);
       await tester.pump();

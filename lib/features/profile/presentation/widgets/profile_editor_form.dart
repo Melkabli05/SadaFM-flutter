@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/text_selection_menu.dart';
 import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -50,6 +51,7 @@ class ProfileEditorForm extends StatelessWidget {
           TextField(
             key: const ValueKey('profile-username'),
             controller: usernameController,
+            contextMenuBuilder: sadaTextSelectionMenu,
             maxLength: 30,
             enabled: !isSaving,
             autocorrect: false,
@@ -67,15 +69,37 @@ class ProfileEditorForm extends StatelessWidget {
             onChanged: onUsernameChanged,
             decoration: profileEditField(context, context.l.username).copyWith(
               prefixText: '@',
-              helperText: switch (usernameStatus) {
-                ProfileUsernameStatus.unchanged => context.l.usernameFormatHint,
-                ProfileUsernameStatus.invalid => context.l.usernameInvalid,
-                ProfileUsernameStatus.checking => context.l.usernameChecking,
-                ProfileUsernameStatus.available => context.l.usernameAvailable,
-                ProfileUsernameStatus.taken => context.l.usernameTaken,
-                ProfileUsernameStatus.failed => context.l.usernameCheckFailed,
+              error: switch (usernameStatus) {
+                ProfileUsernameStatus.invalid => Semantics(
+                  liveRegion: true,
+                  child: Text(context.l.usernameInvalid),
+                ),
+                ProfileUsernameStatus.taken => Semantics(
+                  liveRegion: true,
+                  child: Text(context.l.usernameTaken),
+                ),
+                _ => null,
               },
-              helperMaxLines: 2,
+              errorMaxLines: 4,
+              helper: switch (usernameStatus) {
+                ProfileUsernameStatus.unchanged => Text(
+                  context.l.usernameFormatHint,
+                ),
+                ProfileUsernameStatus.checking => Semantics(
+                  liveRegion: true,
+                  child: Text(context.l.usernameChecking),
+                ),
+                ProfileUsernameStatus.available => Semantics(
+                  liveRegion: true,
+                  child: Text(context.l.usernameAvailable),
+                ),
+                ProfileUsernameStatus.failed => Semantics(
+                  liveRegion: true,
+                  child: Text(context.l.usernameCheckFailed),
+                ),
+                _ => null,
+              },
+              helperMaxLines: 4,
               suffixIcon: switch (usernameStatus) {
                 ProfileUsernameStatus.checking => const Padding(
                   padding: EdgeInsets.all(14),
@@ -84,9 +108,15 @@ class ProfileEditorForm extends StatelessWidget {
                     child: SadaLoadingIndicator(strokeWidth: 2),
                   ),
                 ),
+                ProfileUsernameStatus.available => ExcludeSemantics(
+                  child: Icon(
+                    Icons.check_circle_outline,
+                    color: context.colors.primary,
+                  ),
+                ),
                 ProfileUsernameStatus.failed => IconButton(
                   tooltip: context.l.tryAgain,
-                  onPressed: onRetryUsernameCheck,
+                  onPressed: isSaving ? null : onRetryUsernameCheck,
                   icon: const Icon(Icons.refresh),
                 ),
                 _ => null,
@@ -95,6 +125,7 @@ class ProfileEditorForm extends StatelessWidget {
           ),
           TextField(
             controller: nameController,
+            contextMenuBuilder: sadaTextSelectionMenu,
             maxLength: 50,
             enabled: !isSaving,
             onChanged: onNameChanged,
@@ -104,6 +135,7 @@ class ProfileEditorForm extends StatelessWidget {
           ),
           TextField(
             controller: bioController,
+            contextMenuBuilder: sadaTextSelectionMenu,
             maxLength: 300,
             minLines: 2,
             maxLines: 4,

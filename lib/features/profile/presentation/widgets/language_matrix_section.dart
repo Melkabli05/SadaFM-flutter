@@ -174,10 +174,9 @@ class _LanguageMatrixSectionState extends ConsumerState<LanguageMatrixSection> {
                       ))
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
+                      child: ProfileAddLanguageButton(
                         onPressed: pending.isEmpty ? _addLanguage : null,
-                        icon: const Icon(Icons.add),
-                        label: Text(context.l.addLanguage),
+                        label: context.l.addLanguage,
                       ),
                     ),
                 ],
