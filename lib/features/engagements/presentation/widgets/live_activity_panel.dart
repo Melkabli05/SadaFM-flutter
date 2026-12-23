@@ -350,7 +350,10 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
           title: activityTitle,
           status: stripDetail,
           detailLines:
-              widget.inlineAnswer || hasAnswer || type == 'WORD_CHALLENGE'
+              widget.inlineAnswer ||
+                  directCompose ||
+                  hasAnswer ||
+                  type == 'WORD_CHALLENGE'
               ? 2
               : 1,
           detail:
@@ -371,10 +374,8 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
           onPrimaryAction: directCompose && enabled && !widget.composingActivity
               ? widget.onComposeActivity
               : null,
-          primaryActionLabel: directCompose
-              ? (widget.composingActivity
-                    ? c.l.activityComposerActive
-                    : inputMode.hint(c))
+          primaryActionLabel: directCompose && !widget.composingActivity
+              ? inputMode.hint(c)
               : null,
           onOpen: open,
         ),
@@ -552,6 +553,10 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                   else
                                     ActivityAnswerOption(
                                       index: i,
+                                      groupShape: InlineRoomChoices.shapeFor(
+                                        i,
+                                        options.length,
+                                      ),
                                       text: options[i] as String,
                                       selected: selectedOption == i,
                                       pending: _pendingGuess == (a['id'], i),

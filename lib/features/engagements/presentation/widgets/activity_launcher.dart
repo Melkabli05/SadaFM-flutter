@@ -82,13 +82,10 @@ Future<DemoActivity?> showActivityLauncher(
                   color: activityAccent(recommended.code)
                       .colors(context.colors)
                       .container,
-                  shape: SadaShapes.medium,
+                  shape: SadaShapes.expressiveSurface,
                   child: ListTile(
                     minTileHeight: 72,
-                    leading: SadaAccentIcon(
-                      icon: activityIcon(recommended.code),
-                      accent: activityAccent(recommended.code),
-                    ),
+                    leading: ActivityGlyph(code: recommended.code, extent: 44),
                     title: Text(
                       recommended.label(context),
                       style: context.text.roomSectionTitle,
@@ -113,11 +110,7 @@ Future<DemoActivity?> showActivityLauncher(
                   contentPadding: const EdgeInsetsDirectional.symmetric(
                     horizontal: Space.xs,
                   ),
-                  leading: SadaAccentIcon(
-                    icon: activityIcon(choice.code),
-                    accent: activityAccent(choice.code),
-                    extent: Space.xxxl,
-                  ),
+                  leading: ActivityGlyph(code: choice.code),
                   title: Text(
                     choice.label(context),
                     style: context.text.roomSectionTitle,

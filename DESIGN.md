@@ -859,3 +859,31 @@ Short choices and outcomes stay on the rail. Explicit expansion reveals more
 details within the room, preserving the stage and comment feed where space allows;
 the preview uses the same pattern rather than a game sheet. No room reconnection
 or activity launch is caused by opening the composer or expanding details.
+
+### Expressive activity identity and confirmed feedback
+
+Apply [Material 3 Expressive research](https://design.google/library/expressive-material-design-google-research)
+and [button groups](https://m3.material.io/components/button-groups/overview)
+to the inline room interaction, not a new game screen. Use the native
+`MaterialShapes` library for the compact glyph: distinct shapes for each
+game, with existing SadaFM on-container/container color pairs reversed for
+a high-contrast identity. Glyphs are noninteractive and decorative; the
+nearby text names the game. A directional expressive surface contains the
+prompt, and a contained expand affordance distinguishes details from play.
+No repeating "using room composer" label while the contextual dock already
+identifies the current game.
+
+Choice targets use connected outer/inner corners, native button state layers,
+and confirmed selection changes shape as well as color and icon. Selection
+keeps the system primary roles, not the decorative activity color. Numbered
+quiz choices help participants refer to options in a conversation. The native
+Cupertino button keeps its own press feedback, matching the grouping and
+selected shape. At enlarged system text, prefer the rounded-square shape
+rather than squeezing content into a pill.
+
+Make confirmed result feedback distinctive through an accessible success or
+error container and a single short glyph transition; no repeat animation
+on unrelated snapshots, no motion when Reduced Motion is enabled. Timer
+digits remain stable and tabular; only the final ten seconds change to the
+error-container role. All countdown progress and vote counts remain based
+on confirmed server data; no decorative animation implies a game event.

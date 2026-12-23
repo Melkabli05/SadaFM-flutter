@@ -44,18 +44,25 @@ class ActivityComposerContext extends StatelessWidget {
     final tone = activityAccent(mode.code).colors(context.colors);
     return Material(
       color: tone.container,
-      shape: SadaShapes.medium,
+      shape: SadaShapes.connectedTop,
       child: Row(
         children: [
           const SizedBox(width: Space.sm),
-          Icon(activityIcon(mode.code), color: tone.onContainer, size: 20),
+          ActivityGlyph(code: mode.code, extent: 32),
           const SizedBox(width: Space.sm),
           Expanded(
-            child: Text(
-              prompt?.trim().isNotEmpty == true
-                  ? '${mode.title(context)} · $prompt'
-                  : mode.title(context),
-              maxLines: 1,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: mode.title(context),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  if (prompt?.trim().isNotEmpty == true)
+                    TextSpan(text: ' · $prompt'),
+                ],
+              ),
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: context.text.labelLarge?.copyWith(color: tone.onContainer),
             ),

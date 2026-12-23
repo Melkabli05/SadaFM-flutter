@@ -224,6 +224,10 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                 for (final (index, option) in options.indexed)
                   ActivityAnswerOption.poll(
                     optionKey: ValueKey('demo-poll-option-$index'),
+                    groupShape: InlineRoomChoices.shapeFor(
+                      index,
+                      options.length,
+                    ),
                     text: option,
                     selected: choice == index,
                     count: (index == 0 ? 6 : 4) + (choice == index ? 1 : 0),
@@ -238,6 +242,10 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                   if (choice == null)
                     ActivityAnswerOption(
                       index: index,
+                      groupShape: InlineRoomChoices.shapeFor(
+                        index,
+                        options.length,
+                      ),
                       text: option,
                       selected: false,
                       onPressed: () =>

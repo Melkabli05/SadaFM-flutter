@@ -198,6 +198,10 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
             for (final choice in ['A', 'B']) ...[
               ActivityAnswerOption.poll(
                 optionKey: ValueKey('room-poll-option-$choice'),
+                groupShape: InlineRoomChoices.shapeFor(
+                  choice == 'A' ? 0 : 1,
+                  2,
+                ),
                 text: poll['option$choice'] as String,
                 selected: selected == choice,
                 count: !resultsHidden && poll['count$choice'] is int

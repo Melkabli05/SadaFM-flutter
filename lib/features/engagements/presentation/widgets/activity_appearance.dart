@@ -27,6 +27,46 @@ IconData activityIcon(String? code) => switch (code) {
   _ => Icons.interests_outlined,
 };
 
+/// A small, recognisable identity using Google's actual Material shape library.
+ShapeBorder activityGlyphShape(String? code) => MaterialShapeBorder(
+  shape: switch (code) {
+    'HOT_SEAT' => MaterialShapes.softBurst,
+    'QUIZ_ROUND' => MaterialShapes.cookie6Sided,
+    'WORD_CHALLENGE' => MaterialShapes.gem,
+    'TWO_TRUTHS' => MaterialShapes.clover4Leaf,
+    'FINISH_SENTENCE' => MaterialShapes.arch,
+    'POLL' => MaterialShapes.square,
+    _ => MaterialShapes.circle,
+  },
+);
+
+class ActivityGlyph extends StatelessWidget {
+  const ActivityGlyph({required this.code, this.extent = 40, super.key});
+  final String? code;
+  final double extent;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = activityAccent(code).colors(context.colors);
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: extent,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: tone.onContainer,
+            shape: activityGlyphShape(code),
+          ),
+          child: Icon(
+            activityIcon(code),
+            size: extent * .54,
+            color: tone.container,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// One concise explanation appears in setup, not repeatedly in the game.
 String activityRule(BuildContext context, String code) => switch (code) {
   'HOT_SEAT' => context.l.activityRuleHotSeat,
@@ -56,7 +96,7 @@ class ActivityHeading extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     spacing: Space.sm,
     children: [
-      SadaAccentIcon(icon: activityIcon(code), accent: activityAccent(code)),
+      ActivityGlyph(code: code),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -91,13 +131,14 @@ class ActivityPromptCard extends StatelessWidget {
     return Card.filled(
       margin: EdgeInsets.zero,
       color: tone.container,
-      shape: SadaShapes.medium,
+      shape: SadaShapes.expressiveSurface,
       child: Padding(
         padding: const EdgeInsets.all(Space.md),
         child: Text(
           prompt,
           style: context.text.roomActivityPrompt?.copyWith(
             color: tone.onContainer,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),
@@ -129,12 +170,13 @@ class ActivityRoundProgress extends StatelessWidget {
           child: LinearProgressIndicator(
             key: const ValueKey('activity-round-progress'),
             value: current / total,
-            minHeight: Space.xs,
+            minHeight: Space.sm,
             borderRadius: BorderRadius.circular(Space.xs),
             color: activityAccent(code).colors(context.colors).ink,
             backgroundColor: context.colors.surfaceContainerHighest,
-            stopIndicatorColor: Colors.transparent,
-            trackGap: 0,
+            stopIndicatorColor: activityAccent(code).colors(context.colors).ink,
+            stopIndicatorRadius: 2,
+            trackGap: 4,
           ),
         ),
     ],
@@ -190,16 +232,22 @@ class RoomActivityPeek extends StatelessWidget {
     return Card.filled(
       margin: EdgeInsets.zero,
       color: tone.container,
-      shape: SadaShapes.large,
+      shape: SadaShapes.expressiveSurface,
       child: ListTile(
         minTileHeight: Space.xxxxl,
         contentPadding: const EdgeInsetsDirectional.symmetric(
-          horizontal: Space.md,
+          horizontal: Space.sm,
         ),
-        leading: Icon(activityIcon(code), color: tone.onContainer),
+        horizontalTitleGap: Space.sm,
+        leading: ActivityGlyph(code: code),
         textColor: tone.onContainer,
-        titleTextStyle: Theme.of(context).textTheme.roomSectionTitle,
-        subtitleTextStyle: Theme.of(context).textTheme.bodySmall,
+        titleTextStyle: context.text.labelLarge?.copyWith(
+          color: tone.onContainer,
+          fontWeight: FontWeight.w700,
+        ),
+        subtitleTextStyle: context.text.roomActivityPrompt?.copyWith(
+          color: tone.onContainer,
+        ),
         title: Row(
           spacing: Space.xs,
           children: [
@@ -233,9 +281,22 @@ class RoomActivityPeek extends StatelessWidget {
           children: [
             ?countdown,
             if (onPrimaryAction == null)
-              Icon(Icons.open_in_full, color: tone.onContainer, size: 20)
+              DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: context.colors.surface.withValues(alpha: .60),
+                  shape: SadaShapes.pill,
+                ),
+                child: SizedBox.square(
+                  dimension: 32,
+                  child: Icon(
+                    Icons.open_in_full,
+                    color: tone.onContainer,
+                    size: 18,
+                  ),
+                ),
+              )
             else
-              IconButton(
+              IconButton.filledTonal(
                 key: const ValueKey('room-expand-activity'),
                 tooltip: context.l.roomFocusActivity,
                 icon: Icon(
@@ -244,6 +305,15 @@ class RoomActivityPeek extends StatelessWidget {
                   size: 20,
                 ),
                 onPressed: onOpen,
+                style: IconButton.styleFrom(
+                  shapeVariant: ButtonShapeVariant.round,
+                  sizeVariant: ButtonSizeVariant.small,
+                  minimumSize: const Size.square(48),
+                  foregroundColor: tone.onContainer,
+                  backgroundColor: context.colors.surface.withValues(
+                    alpha: .65,
+                  ),
+                ),
               ),
           ],
         ),
@@ -430,9 +500,13 @@ class _ActivityCountdownState extends State<ActivityCountdown> {
   @override
   Widget build(BuildContext context) {
     final seconds = _seconds;
-    final color = seconds <= 10
-        ? context.colors.error
+    final urgent = seconds <= 10;
+    final color = urgent
+        ? context.colors.onErrorContainer
         : context.colors.onSurfaceVariant;
+    final background = urgent
+        ? context.colors.errorContainer
+        : context.colors.surfaceContainerHighest;
     final label = context.l.roomStageInviteTimeLeft(seconds);
     final started = widget.startedAt;
     final progress = started != null && widget.endsAt > started
@@ -444,11 +518,20 @@ class _ActivityCountdownState extends State<ActivityCountdown> {
     final time = Semantics(
       label: label,
       excludeSemantics: true,
-      child: Text(
-        '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
-        style: context.text.labelMedium?.copyWith(
-          color: color,
-          fontFeatures: const [FontFeature.tabularFigures()],
+      child: AnimatedContainer(
+        duration: SadaMotion.duration(context, SadaMotion.fast),
+        decoration: ShapeDecoration(color: background, shape: SadaShapes.pill),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.sm,
+          vertical: Space.xs,
+        ),
+        child: Text(
+          '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+          style: context.text.labelMedium?.copyWith(
+            color: color,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ),
     );
@@ -460,7 +543,9 @@ class _ActivityCountdownState extends State<ActivityCountdown> {
           child: ExcludeSemantics(
             child: LinearProgressIndicator(
               value: progress,
-              color: color,
+              color: urgent ? context.colors.error : context.colors.primary,
+              minHeight: Space.sm,
+              trackGap: 4,
               borderRadius: BorderRadius.circular(Space.xs),
             ),
           ),

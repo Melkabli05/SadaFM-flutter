@@ -557,6 +557,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           title: activity.label(context),
           detailLines:
               inlineVote ||
+                  inputMode != null ||
                   response.choice != null ||
                   response.answer.isNotEmpty
               ? 2
@@ -589,10 +590,8 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           onPrimaryAction: inputMode != null && _typingActivity != activity
               ? () => _composeActivity(activity)
               : null,
-          primaryActionLabel: inputMode == null
+          primaryActionLabel: inputMode == null || _typingActivity == activity
               ? null
-              : _typingActivity == activity
-              ? context.l.activityComposerActive
               : inputMode.hint(context),
         ),
         alternate: alternate == null

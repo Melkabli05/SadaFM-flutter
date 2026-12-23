@@ -12,6 +12,7 @@ class ActivityAnswerOption extends StatelessWidget {
     required this.selected,
     required this.onPressed,
     this.pending = false,
+    this.groupShape = SadaShapes.medium,
     super.key,
   }) : poll = false,
        results = false,
@@ -28,6 +29,7 @@ class ActivityAnswerOption extends StatelessWidget {
     this.total,
     this.results = false,
     this.pending = false,
+    this.groupShape = SadaShapes.medium,
     super.key,
   }) : index = null,
        poll = true;
@@ -38,6 +40,7 @@ class ActivityAnswerOption extends StatelessWidget {
   final bool selected, poll, results, pending;
   final int? count, total;
   final VoidCallback? onPressed;
+  final RoundedRectangleBorder groupShape;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +50,9 @@ class ActivityAnswerOption extends StatelessWidget {
         ? colors.primaryContainer
         : colors.surfaceContainerLow;
     final foreground = selected ? colors.onPrimaryContainer : colors.onSurface;
+    final shape = selected && !SadaLayout.stacksForLargeText(context)
+        ? SadaShapes.pill
+        : groupShape;
     final row = Row(
       spacing: Space.sm,
       children: [
@@ -59,7 +65,39 @@ class ActivityAnswerOption extends StatelessWidget {
                 selected ? Icons.check_circle : Icons.radio_button_unchecked,
                 size: 20,
               ),
+            )
+        else
+          ExcludeSemantics(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  color: selected
+                      ? colors.primary
+                      : colors.surfaceContainerHighest,
+                  shape: selected ? SadaShapes.pill : SadaShapes.small,
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+                    child: Text(
+                      MaterialLocalizations.of(context)
+                          .formatDecimal(index! + 1),
+                      textAlign: TextAlign.center,
+                      style: context.text.labelMedium?.copyWith(
+                        color: selected
+                            ? colors.onPrimary
+                            : colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
+          ),
         Expanded(child: Text(text)),
         if (count case final votes?)
           Semantics(
@@ -117,7 +155,7 @@ class ActivityAnswerOption extends StatelessWidget {
         child: Material(
           key: key,
           color: background,
-          shape: SadaShapes.medium,
+          shape: shape,
           child: Padding(
             padding: const EdgeInsets.all(Space.md),
             child: DefaultTextStyle.merge(
@@ -143,6 +181,9 @@ class ActivityAnswerOption extends StatelessWidget {
           disabledColor: selected ? background : colors.surfaceContainerHigh,
           foregroundColor: ink,
           minimumSize: const Size.square(Space.xxxxl),
+          borderRadius: selected && !SadaLayout.stacksForLargeText(context)
+              ? BorderRadius.circular(SadaRadii.extraExtraLarge)
+              : groupShape.borderRadius.resolve(Directionality.of(context)),
           padding: const EdgeInsets.symmetric(
             horizontal: Space.md,
             vertical: Space.sm,
@@ -163,26 +204,33 @@ class ActivityAnswerOption extends StatelessWidget {
       key: key,
       isSelected: selected,
       onPressed: onPressed,
-      style: OutlinedButton.styleFrom(
-        sizeVariant: ButtonSizeVariant.small,
-        shapeVariant: ButtonShapeVariant.square,
-        backgroundColor: background,
-        disabledBackgroundColor: selected ? background : null,
-        foregroundColor: foreground,
-        disabledForegroundColor: selected ? foreground : null,
-        side: BorderSide(
-          color: selected ? colors.primary : colors.outlineVariant,
-        ),
-        alignment: AlignmentDirectional.centerStart,
-        minimumSize: const Size.square(Space.xxxxl),
-        visualDensity: VisualDensity.standard,
-        tapTargetSize: MaterialTapTargetSize.padded,
-        animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-        padding: const EdgeInsets.symmetric(
-          horizontal: Space.md,
-          vertical: Space.sm,
-        ),
-      ),
+      style:
+          OutlinedButton.styleFrom(
+            sizeVariant: ButtonSizeVariant.small,
+            shapeVariant: ButtonShapeVariant.square,
+            backgroundColor: background,
+            disabledBackgroundColor: selected ? background : null,
+            foregroundColor: foreground,
+            disabledForegroundColor: selected ? foreground : null,
+            side: BorderSide(
+              color: selected ? colors.primary : colors.outlineVariant,
+            ),
+            alignment: AlignmentDirectional.centerStart,
+            minimumSize: const Size.square(Space.xxxxl),
+            visualDensity: VisualDensity.standard,
+            tapTargetSize: MaterialTapTargetSize.padded,
+            animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.md,
+              vertical: Space.sm,
+            ),
+          ).copyWith(
+            shape: SadaShapes.press(
+              context,
+              rest: shape,
+              pressed: SadaShapes.medium,
+            ),
+          ),
       child: content,
     );
   }
@@ -271,6 +319,14 @@ class InlineRoomChoices extends StatelessWidget {
   final bool enabled, poll;
   final ValueChanged<int> onVote;
 
+  static RoundedRectangleBorder shapeFor(int index, int count) => count <= 1
+      ? SadaShapes.medium
+      : index == 0
+      ? SadaShapes.connectedTop
+      : index == count - 1
+      ? SadaShapes.connectedBottom
+      : SadaShapes.small;
+
   static const reservedHeight = 144.0;
 
   static double heightFor(List<String> options) => options.length * 72.0;
@@ -314,6 +370,7 @@ class InlineRoomChoices extends StatelessWidget {
             ActivityAnswerOption(
               key: ValueKey('room-inline-game-option-$index'),
               index: index,
+              groupShape: shapeFor(index, options.length),
               text: text,
               selected: selectedIndex == index,
               pending: pendingIndex == index,
@@ -325,6 +382,7 @@ class InlineRoomChoices extends StatelessWidget {
           else
             ActivityAnswerOption.poll(
               optionKey: ValueKey('room-inline-poll-option-$index'),
+              groupShape: shapeFor(index, options.length),
               text: text,
               selected: selectedIndex == index,
               count: counts.length == 2 ? counts[index] : null,

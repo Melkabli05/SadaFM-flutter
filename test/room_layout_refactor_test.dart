@@ -166,7 +166,9 @@ void main() {
         find.descendant(of: activity, matching: find.byType(ListTile)),
       );
       expect(tile.titleTextStyle?.fontSize, 14);
-      expect(tile.subtitleTextStyle?.fontSize, 12);
+      // The prompt is content, not metadata. Use the existing compact,
+      // readable activity body role while leaving stage names and chrome smaller.
+      expect(tile.subtitleTextStyle?.fontSize, 14);
       expect(tester.getSize(activity).height, greaterThanOrEqualTo(48));
       expect(tester.takeException(), isNull);
     },
