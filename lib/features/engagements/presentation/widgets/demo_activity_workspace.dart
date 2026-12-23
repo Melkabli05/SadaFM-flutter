@@ -127,15 +127,10 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                 subtitle: context.l.activityDemo,
                 trailing: alternate == null
                     ? null
-                    : IconButton.filledTonal(
+                    : RoomActivitySwitch(
                         key: const ValueKey('demo-room-switch-activity'),
-                        tooltip: alternate.label(context),
-                        icon: Icon(activityIcon(alternate.code)),
-                        style: IconButton.styleFrom(
-                          sizeVariant: ButtonSizeVariant.small,
-                          shapeVariant: ButtonShapeVariant.square,
-                          minimumSize: const Size.square(48),
-                        ),
+                        code: alternate.code,
+                        label: alternate.label(context),
                         onPressed: () {
                           FocusManager.instance.primaryFocus?.unfocus();
                           setState(() => _selection = alternate);

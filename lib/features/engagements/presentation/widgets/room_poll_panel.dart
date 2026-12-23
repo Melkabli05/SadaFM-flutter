@@ -14,12 +14,16 @@ class RoomPollPanel extends ConsumerStatefulWidget {
     required this.voice,
     required this.room,
     this.onOpenFocus,
+    this.inlineVote = false,
+    this.alternate,
     super.key,
   });
 
   final LiveVoice voice;
   final JoinedRoom room;
   final VoidCallback? onOpenFocus;
+  final bool inlineVote;
+  final Widget? alternate;
 
   @override
   ConsumerState<RoomPollPanel> createState() => _RoomPollPanelState();
@@ -56,17 +60,43 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
         !voice.busy &&
         _pendingVote == null;
     if (widget.onOpenFocus case final expand?) {
-      return RoomActivityPeek(
-        key: const ValueKey('room-poll-strip'),
-        code: 'POLL',
-        title: context.l.poll,
-        status: !open
-            ? context.l.activityResultsReady
-            : selected != null
-            ? context.l.activityAnswerSubmitted
+      return RoomActivityRail(
+        alternate: widget.alternate,
+        peek: RoomActivityPeek(
+          key: const ValueKey('room-poll-strip'),
+          code: 'POLL',
+          title: context.l.poll,
+          detailLines: widget.inlineVote ? 2 : 1,
+          status: !open
+              ? context.l.activityResultsReady
+              : selected != null && !widget.inlineVote
+              ? context.l.activityAnswerSubmitted
+              : null,
+          detail: question,
+          onOpen: expand,
+        ),
+        inlineContent: widget.inlineVote && open
+            ? InlineRoomPollChoices(
+                key: const ValueKey('room-inline-poll'),
+                options: [poll['optionA'] as String, poll['optionB'] as String],
+                counts: [
+                  if (poll['countA'] is int) poll['countA'] as int else null,
+                  if (poll['countB'] is int) poll['countB'] as int else null,
+                ],
+                selectedIndex: selected == 'A'
+                    ? 0
+                    : selected == 'B'
+                    ? 1
+                    : null,
+                pendingIndex: _pendingVote == (pollId, 'A')
+                    ? 0
+                    : _pendingVote == (pollId, 'B')
+                    ? 1
+                    : null,
+                enabled: canVote,
+                onVote: (index) => _vote(pollId, index == 0 ? 'A' : 'B'),
+              )
             : null,
-        detail: question,
-        onOpen: expand,
       );
     }
 

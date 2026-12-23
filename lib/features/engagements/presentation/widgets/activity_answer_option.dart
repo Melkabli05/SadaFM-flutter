@@ -250,3 +250,74 @@ class ActivityRevealedAnswer extends StatelessWidget {
     );
   }
 }
+
+/// Two native voting targets shared by the live and preview activity rails.
+/// This layout is only offered when both options fit the reserved stage space.
+class InlineRoomPollChoices extends StatelessWidget {
+  const InlineRoomPollChoices({
+    required this.options,
+    required this.selectedIndex,
+    required this.onVote,
+    this.pendingIndex,
+    this.counts = const [null, null],
+    this.enabled = true,
+    super.key,
+  });
+
+  final List<String> options;
+  final int? selectedIndex, pendingIndex;
+  final List<int?> counts;
+  final bool enabled;
+  final ValueChanged<int> onVote;
+
+  static const reservedHeight = 144.0;
+
+  static bool fits(BuildContext context, double width, List<String> options) {
+    if (width < 336 ||
+        options.length != 2 ||
+        SadaLayout.stacksForLargeText(context)) {
+      return false;
+    }
+    // Reserve icon, number, padding and the native button's state space.
+    for (final option in options) {
+      final painter = TextPainter(
+        text: TextSpan(text: option, style: context.text.labelLarge),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 2,
+      )..layout(maxWidth: width - 112);
+      final fits = !painter.didExceedMaxLines && painter.height <= 40;
+      painter.dispose();
+      if (!fits) return false;
+    }
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sum =
+        counts.length == 2 &&
+            counts.every((count) => count != null && count >= 0)
+        ? counts[0]! + counts[1]!
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      spacing: Space.xs,
+      children: [
+        for (final (index, text) in options.indexed)
+          ActivityAnswerOption.poll(
+            optionKey: ValueKey('room-inline-poll-option-$index'),
+            text: text,
+            selected: selectedIndex == index,
+            count: counts.length == 2 ? counts[index] : null,
+            total: sum,
+            pending: pendingIndex == index,
+            onPressed: enabled && pendingIndex == null && selectedIndex != index
+                ? () => onVote(index)
+                : null,
+          ),
+      ],
+    );
+  }
+}

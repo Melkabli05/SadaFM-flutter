@@ -1056,6 +1056,84 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'live listener votes in roomy rail without opening game or losing draft',
+    (tester) async {
+      tester.view.physicalSize = const Size(1024, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      String? vote;
+      final writes = <Map<String, dynamic>>[];
+      Map<String, dynamic> snapshot() {
+        final data = _joinedRoomJson(
+          role: 'LISTENER',
+          comments: [_commentJson(0)],
+        );
+        final engagement = data['snapshot']['engagement'] as Map;
+        engagement['poll'] = {
+          'id': 'poll-1',
+          'status': 'OPEN',
+          'question': 'Which topic next?',
+          'optionA': 'Travel',
+          'optionB': 'Music',
+          'countA': vote == 'A' ? 1 : 0,
+          'countB': vote == 'B' ? 1 : 0,
+        };
+        engagement['myPollVote'] = vote;
+        return data;
+      }
+
+      final api = ApiClient(
+        origin: Uri.https('rooms.test'),
+        client: MockClient((request) async {
+          if (request.url.path.endsWith('/activity/poll/vote')) {
+            writes.add(jsonDecode(request.body) as Map<String, dynamic>);
+            vote = writes.last['choice'] as String;
+            return http.Response('', 204);
+          }
+          return http.Response(
+            jsonEncode(
+              request.url.path.endsWith('/snapshot') ? snapshot() : _roomJson(),
+            ),
+            200,
+          );
+        }),
+        accessToken: () async => 'token',
+      );
+      addTearDown(api.client.close);
+      final voice = _ConnectedVoice(RoomApi(api))
+        ..roomId = 'room'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(snapshot());
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(_roomApp(api: api, voice: voice));
+      await tester.pumpAndSettle();
+      final inline = find.byKey(const ValueKey('room-inline-poll'));
+      expect(inline, findsOneWidget);
+      final comment = find.byKey(const ValueKey('room-comment-composer-room'));
+      expect(comment, findsOneWidget);
+      await tester.enterText(comment, 'Draft');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('room-inline-poll-option-0')));
+      await tester.pumpAndSettle();
+      expect(writes, [
+        {'id': 'poll-1', 'choice': 'A'},
+      ]);
+      expect(voice.joined!.snapshot['engagement']['myPollVote'], 'A');
+      expect(find.byKey(const ValueKey('room-expanded-poll')), findsNothing);
+      expect(voice.roomId, 'room');
+      expect(find.text('Draft'), findsOneWidget);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(inline, findsNothing);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(inline, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('listeners can switch between a live game and poll and vote', (
     tester,
   ) async {

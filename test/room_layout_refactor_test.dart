@@ -129,6 +129,24 @@ void main() {
     },
   );
 
+  test('inline activity spends only surplus room space', () {
+    RoomStageFit fit(double height, {bool keyboard = false}) => fitRoomStage(
+      paneWidth: 400,
+      paneHeight: height,
+      speakers: 4,
+      textSize: 16,
+      largeText: false,
+      keyboardOpen: keyboard,
+      split: false,
+      hasActivityPeek: true,
+      inlineActivityHeight: 144,
+    );
+    expect(fit(620).activityInline, isTrue);
+    expect(fit(620).grid, isTrue);
+    expect(fit(320).activityInline, isFalse);
+    expect(fit(620, keyboard: true).activityInline, isFalse);
+  });
+
   testWidgets(
     'preview keeps compact stage labels and readable input and activity text',
     (tester) async {

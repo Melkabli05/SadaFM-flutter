@@ -3,6 +3,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_answer_option.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/room_poll_panel.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
@@ -48,6 +49,7 @@ class LiveRoomMainContent extends StatefulWidget {
 class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
   bool? _compactConversationStage;
   bool _preferPoll = false;
+  (Object?, Object?)? _activityPair;
   final _stageKey = GlobalKey();
   final _activityKey = GlobalKey();
   final _conversationKey = GlobalKey();
@@ -64,10 +66,36 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final hasGame = room.activity != null;
       final hasPoll = room.poll != null;
       final hasActivity = hasGame || hasPoll;
+      final pair = (room.activity?['id'], room.poll?['id']);
+      if (_activityPair != pair) {
+        _activityPair = pair;
+        // Choose a useful initial view only when the active pair changes;
+        // never jump on each vote, answer or turn update.
+        _preferPoll =
+            hasPoll &&
+            (!hasGame ||
+                (room.activityTurnUserId != widget.currentUserId &&
+                    room.snapshot['engagement']?['myGuess'] != null &&
+                    room.snapshot['engagement']?['myPollVote'] == null &&
+                    room.poll?['status'] == 'OPEN'));
+      }
       final showingPoll = hasPoll && (_preferPoll || !hasGame);
+      final paneWidth = wide
+          ? (bounds.maxWidth - roomPaneGap) / 2
+          : bounds.maxWidth;
+      final poll = room.poll;
+      final options = [
+        if (poll?['optionA'] is String) poll!['optionA'] as String,
+        if (poll?['optionB'] is String) poll!['optionB'] as String,
+      ];
+      final inlinePoll =
+          showingPoll &&
+          !activityFocus &&
+          poll?['status'] == 'OPEN' &&
+          InlineRoomPollChoices.fits(context, paneWidth, options);
       final canSwitchActivity = hasGame && hasPoll;
       final fit = fitRoomStage(
-        paneWidth: wide ? (bounds.maxWidth - roomPaneGap) / 2 : bounds.maxWidth,
+        paneWidth: paneWidth,
         paneHeight: bounds.maxHeight,
         speakers: room.speakers.length,
         textSize: MediaQuery.textScalerOf(context).scale(16),
@@ -75,6 +103,9 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         keyboardOpen: widget.keyboardOpen,
         split: wide,
         hasActivityPeek: hasActivity && !activityFocus,
+        inlineActivityHeight: inlinePoll
+            ? InlineRoomPollChoices.reservedHeight
+            : 0,
       );
       final canShowGrid = fit.grid && !activityFocus && !commentsFocus;
       final compactStage = !canShowGrid || (_compactConversationStage ?? false);
@@ -92,11 +123,32 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final openActivity = activityFocus
           ? null
           : () => widget.onFocusChanged(LiveRoomFocus.activity);
+      final switchLabel = showingPoll
+          ? RoomActivity.values
+                    .where((v) => v.code == room.activity?['type'])
+                    .firstOrNull
+                    ?.label(context) ??
+                context.l.roomActivity
+          : context.l.poll;
+      Widget switchActivity() => RoomActivitySwitch(
+        key: const ValueKey('room-switch-activity'),
+        label: switchLabel,
+        code: showingPoll ? (room.activity?['type'] as String?) : 'POLL',
+        showLabel: paneWidth >= 352,
+        onPressed: () {
+          if (activityFocus) FocusManager.instance.primaryFocus?.unfocus();
+          setState(() => _preferPoll = !showingPoll);
+        },
+      );
       final activity = showingPoll
           ? RoomPollPanel(
               voice: widget.voice,
               room: room,
               onOpenFocus: openActivity,
+              inlineVote: fit.activityInline,
+              alternate: canSwitchActivity && !activityFocus
+                  ? switchActivity()
+                  : null,
             )
           : LiveActivityPanel(
               widget.voice,
@@ -105,36 +157,12 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               key: _activityKey,
               onOpenFocus: openActivity,
             );
-      final switchLabel = showingPoll
-          ? RoomActivity.values
-                    .where((v) => v.code == room.activity?['type'])
-                    .firstOrNull
-                    ?.label(context) ??
-                context.l.roomActivity
-          : context.l.poll;
-      Widget switchActivity() => IconButton.filledTonal(
-        key: const ValueKey('room-switch-activity'),
-        tooltip: switchLabel,
-        onPressed: () {
-          if (activityFocus) FocusManager.instance.primaryFocus?.unfocus();
-          setState(() => _preferPoll = !showingPoll);
-        },
-        icon: Icon(
-          activityIcon(
-            showingPoll ? (room.activity?['type'] as String?) : 'POLL',
-          ),
-        ),
-        style: IconButton.styleFrom(minimumSize: const Size.square(48)),
-      );
-      Widget activityPreview() => Row(
-        children: [
-          Expanded(child: activity),
-          if (canSwitchActivity) ...[
-            const SizedBox(width: Space.xs),
-            switchActivity(),
-          ],
-        ],
-      );
+      Widget activityPreview() => showingPoll
+          ? activity
+          : RoomActivityRail(
+              peek: activity,
+              alternate: canSwitchActivity ? switchActivity() : null,
+            );
       final stage = Column(
         key: const ValueKey('room-fixed-stage'),
         mainAxisSize: MainAxisSize.min,

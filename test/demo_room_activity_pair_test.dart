@@ -116,6 +116,64 @@ void main() {
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
+  testWidgets(
+    'preview can vote inline, switch activities and keep the comment draft',
+    (tester) async {
+      final container = await openPreviewRoom(
+        tester,
+        'host-topic',
+        size: const Size(1024, 900),
+      );
+      final controller = container.read(roomSessionProvider.notifier);
+      controller.preview(DemoActivity.poll);
+      await tester.pumpAndSettle();
+      final inline = find.byKey(const ValueKey('preview-inline-poll'));
+      expect(inline, findsOneWidget);
+      final composer = find.byKey(
+        const ValueKey('preview-room-comment-host-topic'),
+      );
+      await tester.enterText(composer, 'My comment draft');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('room-inline-poll-option-0')));
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(roomSessionProvider)
+            .responseFor(DemoActivity.poll)
+            .choice,
+        0,
+      );
+      expect(find.byType(DemoActivityWorkspace), findsNothing);
+      expect(find.text('My comment draft'), findsOneWidget);
+      controller.preview(DemoActivity.quiz);
+      await tester.pumpAndSettle();
+      final switcher = find.byKey(
+        const ValueKey('preview-room-switch-activity'),
+      );
+      await tester.tap(switcher);
+      await tester.pumpAndSettle();
+      expect(inline, findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('room-inline-poll-option-1')));
+      await tester.pumpAndSettle();
+      expect(
+        container
+            .read(roomSessionProvider)
+            .responseFor(DemoActivity.poll)
+            .choice,
+        1,
+      );
+      tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+      await tester.pumpAndSettle();
+      expect(inline, findsNothing);
+      expect(find.text('My comment draft'), findsOneWidget);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(inline, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('a crowded preview room can switch between poll and quiz', (
     tester,
   ) async {
@@ -131,14 +189,16 @@ void main() {
 
     await tester.tap(open);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Quick quiz'), findsOneWidget);
+    expect(tester.widget<RoomActivitySwitch>(switcher).label, 'Quick quiz');
+    expect(switcher.hitTestable(), findsOneWidget);
     expect(quizChoice, findsNothing);
     await tester.tap(vote);
     await tester.pumpAndSettle();
 
     await tester.tap(switcher);
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Poll'), findsOneWidget);
+    expect(tester.widget<RoomActivitySwitch>(switcher).label, 'Poll');
+    expect(switcher.hitTestable(), findsOneWidget);
     expect(vote, findsNothing);
     expect(quizChoice, findsOneWidget);
     await tester.tap(quizChoice);

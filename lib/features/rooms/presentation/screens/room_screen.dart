@@ -32,6 +32,7 @@ import 'package:sadafm_mobile/features/profile/presentation/providers/profile_pr
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/participant_stage.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_answer_option.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_launcher.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/demo_activity_workspace.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,6 +62,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   });
   (String, String)? _lastReaction;
   bool _reactionsOpen = false;
+  DemoActivity? _preferredActivity;
   final Object _reactionTrayGroup = Object();
 
   void _closeReactions() {
@@ -226,11 +228,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       context,
       roomId: room.id,
       language: room.language,
+      topic: room.topic,
     );
     if (mounted &&
         selected != null &&
         ref.read(roomSessionProvider).room?.id == room.id) {
       ref.read(roomSessionProvider.notifier).preview(selected);
+      setState(() => _preferredActivity = selected);
     }
   }
 
@@ -444,22 +448,58 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     await _leavePreviewRoom();
   }
 
-  Widget _buildActivityPeek(DemoActivity activity, RoomSession session) =>
-      Padding(
-        padding: const EdgeInsets.only(top: Space.xs),
-        child: RoomActivityPeek(
+  Widget _buildActivityPeek(
+    DemoActivity activity,
+    RoomSession session, {
+    required bool inlineVote,
+    required double paneWidth,
+  }) {
+    final response = session.responseFor(activity);
+    final alternate = session.activities
+        .where((candidate) => candidate != activity)
+        .firstOrNull;
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.xs),
+      child: RoomActivityRail(
+        peek: RoomActivityPeek(
           key: const ValueKey('demo-room-activity-peek'),
           code: activity.code,
           title: activity.label(context),
+          detailLines: inlineVote ? 2 : 1,
           status:
-              session.activityChoice != null ||
-                  session.activityAnswer.isNotEmpty
+              !inlineVote &&
+                  (response.choice != null || response.answer.isNotEmpty)
               ? context.l.activityAnswerSubmitted
               : null,
           detail: activity.prompt(context),
           onOpen: () => showDemoActivityWorkspace(context, widget.id, activity),
         ),
-      );
+        alternate: alternate == null
+            ? null
+            : RoomActivitySwitch(
+                key: const ValueKey('preview-room-switch-activity'),
+                code: alternate.code,
+                label: alternate.label(context),
+                showLabel: paneWidth >= 352,
+                onPressed: () => setState(() => _preferredActivity = alternate),
+              ),
+        inlineContent: inlineVote && activity == DemoActivity.poll
+            ? InlineRoomPollChoices(
+                key: const ValueKey('preview-inline-poll'),
+                options: activity.options(context),
+                selectedIndex: response.choice,
+                counts: [
+                  6 + (response.choice == 0 ? 1 : 0),
+                  4 + (response.choice == 1 ? 1 : 0),
+                ],
+                onVote: (index) => ref
+                    .read(roomSessionProvider.notifier)
+                    .chooseActivityAnswer(activity, index),
+              )
+            : null,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -485,7 +525,9 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   Widget _buildRoom(BuildContext context, {required bool keyboard}) {
     final session = ref.watch(roomSessionProvider);
     final room = session.room;
-    final activity = session.activity;
+    final activity = session.activities.contains(_preferredActivity)
+        ? _preferredActivity
+        : session.activity;
     final activityLabel = activity?.label(context) ?? '';
     if (room == null || room.id != widget.id) {
       return Scaffold(
@@ -849,6 +891,15 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           keyboardOpen: keyboard,
           split: splitLayout,
           hasActivityPeek: hasActivity,
+          inlineActivityHeight:
+              activity == DemoActivity.poll &&
+                  InlineRoomPollChoices.fits(
+                    context,
+                    metrics.paneWidth,
+                    activity!.options(context),
+                  )
+              ? InlineRoomPollChoices.reservedHeight
+              : 0,
           gridExtra: topic == null ? 0 : textSize * 2 + Space.sm,
         );
         final stage = Column(
@@ -857,7 +908,13 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           children: [
             if (fit.summary)
               if (fit.grid) stageContent() else stageSummary,
-            if (fit.activityPeek) _buildActivityPeek(activity!, session),
+            if (fit.activityPeek)
+              _buildActivityPeek(
+                activity!,
+                session,
+                inlineVote: fit.activityInline,
+                paneWidth: metrics.paneWidth,
+              ),
           ],
         );
         return RoomAdaptiveLayout(

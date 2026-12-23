@@ -72,6 +72,7 @@ typedef RoomStageFit = ({
   bool summary,
   bool summaryWithAudience,
   bool activityPeek,
+  bool activityInline,
 });
 
 /// Reserve readable space for comments first. Both room routes make the same
@@ -86,6 +87,7 @@ RoomStageFit fitRoomStage({
   required bool split,
   required bool hasActivityPeek,
   double gridExtra = 0,
+  double inlineActivityHeight = 0,
 }) {
   final commentReserve = split
       ? 0.0
@@ -96,17 +98,24 @@ RoomStageFit fitRoomStage({
       !keyboardOpen &&
       hasActivityPeek &&
       paneHeight >= commentReserve + summaryHeight + peekHeight;
+  final gridBudget =
+      stageGridBudget(paneWidth, speakers, textSize, largeText) + gridExtra;
+  final activityInline =
+      activityPeek &&
+      inlineActivityHeight > 0 &&
+      !largeText &&
+      paneHeight >=
+          commentReserve + gridBudget + peekHeight + inlineActivityHeight;
   final available =
-      paneHeight - commentReserve - (activityPeek ? peekHeight : 0);
+      paneHeight -
+      commentReserve -
+      (activityPeek ? peekHeight : 0) -
+      (activityInline ? inlineActivityHeight : 0);
   return (
-    grid:
-        !keyboardOpen &&
-        !largeText &&
-        available >=
-            stageGridBudget(paneWidth, speakers, textSize, largeText) +
-                gridExtra,
+    grid: !keyboardOpen && !largeText && available >= gridBudget,
     summary: available >= summaryHeight,
     summaryWithAudience: !keyboardOpen && available >= summaryHeight + 61,
     activityPeek: activityPeek,
+    activityInline: activityInline,
   );
 }

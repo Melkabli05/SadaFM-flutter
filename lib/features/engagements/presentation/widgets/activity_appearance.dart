@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -166,10 +167,12 @@ class RoomActivityPeek extends StatelessWidget {
     required this.onOpen,
     this.detail,
     this.status,
+    this.detailLines = 1,
     super.key,
   });
 
   final String? code, detail, status;
+  final int detailLines;
   final String title;
   final VoidCallback onOpen;
 
@@ -211,10 +214,133 @@ class RoomActivityPeek extends StatelessWidget {
         ),
         subtitle: detail == null || detail!.isEmpty
             ? null
-            : Text(detail!, maxLines: 1, overflow: TextOverflow.ellipsis),
+            : Text(
+                detail!,
+                maxLines: detailLines,
+                overflow: TextOverflow.ellipsis,
+              ),
         trailing: Icon(Icons.open_in_full, color: tone.onContainer, size: 20),
         onTap: onOpen,
       ),
     );
   }
+}
+
+/// The alternate activity is a named action when space allows. Keep a
+/// native 48dp target and tooltip when text has to remain compact.
+class RoomActivitySwitch extends StatelessWidget {
+  const RoomActivitySwitch({
+    required this.code,
+    required this.label,
+    required this.onPressed,
+    this.showLabel = false,
+    super.key,
+  });
+
+  final String? code;
+  final String label;
+  final bool showLabel;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final labeled = showLabel && !SadaLayout.stacksForLargeText(context);
+    final tone = activityAccent(code).colors(context.colors);
+    final text = Text(
+      label,
+      maxLines: 2,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+    );
+    if (Theme.of(context).platform == TargetPlatform.iOS) {
+      return Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: SizedBox(
+          width: labeled ? 96 : 48,
+          child: CupertinoButton(
+            minimumSize: const Size.square(48),
+            color: tone.container,
+            foregroundColor: tone.onContainer,
+            padding: const EdgeInsets.all(Space.sm),
+            onPressed: onPressed,
+            child: labeled
+                ? DefaultTextStyle.merge(
+                    style: context.text.labelMedium!.copyWith(
+                      color: tone.onContainer,
+                    ),
+                    child: text,
+                  )
+                : Icon(activityIcon(code), semanticLabel: label),
+          ),
+        ),
+      );
+    }
+    if (labeled) {
+      return Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: SizedBox(
+          width: 96,
+          child: FilledButton.tonal(
+            onPressed: onPressed,
+            style: FilledButton.styleFrom(
+              sizeVariant: ButtonSizeVariant.small,
+              shapeVariant: ButtonShapeVariant.square,
+              minimumSize: const Size.square(48),
+              padding: const EdgeInsets.all(Space.xs),
+              backgroundColor: tone.container,
+              foregroundColor: tone.onContainer,
+              textStyle: context.text.labelMedium,
+            ),
+            child: text,
+          ),
+        ),
+      );
+    }
+    return IconButton.filledTonal(
+      tooltip: label,
+      onPressed: onPressed,
+      icon: Icon(activityIcon(code)),
+      style: IconButton.styleFrom(
+        sizeVariant: ButtonSizeVariant.small,
+        shapeVariant: ButtonShapeVariant.square,
+        minimumSize: const Size.square(48),
+        backgroundColor: tone.container,
+        foregroundColor: tone.onContainer,
+      ),
+    );
+  }
+}
+
+/// Compact rail shared across actual and sample rooms. The alternate action
+/// sits by the heading rather than taking space away from the voting targets.
+class RoomActivityRail extends StatelessWidget {
+  const RoomActivityRail({
+    required this.peek,
+    this.alternate,
+    this.inlineContent,
+    super.key,
+  });
+
+  final Widget peek;
+  final Widget? alternate, inlineContent;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.xs,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: Space.xs,
+        children: [
+          Expanded(child: peek),
+          ?alternate,
+        ],
+      ),
+      ?inlineContent,
+    ],
+  );
 }

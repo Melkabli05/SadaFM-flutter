@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/engagements/data/quiz_rotation.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/account_preferences.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
 import 'package:sadafm_mobile/features/engagements/models/ready_quiz_pack.dart';
@@ -108,6 +109,18 @@ class _QuizSession extends AccountSession {
   void switchAccount(String account) => state = AsyncData(account);
 }
 
+class _SmartActivityPreferences extends AccountPreferenceController {
+  @override
+  Future<AccountPreferences> build() async => AccountPreferences.fromJson({
+    'theme': 'LIGHT',
+    'uiLanguage': 'en',
+    'engagement': {
+      'personalizationEnabled': true,
+      'preferredCategories': ['geography'],
+    },
+  }, null);
+}
+
 class _ConnectedVoice extends LiveVoice {
   _ConnectedVoice(super.api);
 
@@ -146,6 +159,150 @@ class _ReadyGameTestBundle extends CachingAssetBundle {
 }
 
 void main() {
+  testWidgets(
+    'smart setup suggests a relevant editable pack without starting automatically',
+    (tester) async {
+      final requests = <http.Request>[];
+      final transport = MockClient((request) async {
+        requests.add(request);
+        return http.Response(jsonEncode(_snapshot()), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..signalSnapshot(_snapshot());
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(
+        _app(
+          ActivityEditor(
+            voice,
+            [RoomActivity.hotSeat, RoomActivity.word],
+            smartDefaults: true,
+            roomTopic: 'Grammar & vocabulary',
+            roomLanguage: 'en',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final clue = find.byKey(const ValueKey((RoomActivity.word, 0)));
+      final answer = find.byKey(const ValueKey((RoomActivity.word, 1)));
+      expect(clue, findsOneWidget);
+      expect(tester.widget<TextFormField>(clue).controller!.text, isNotEmpty);
+      expect(tester.widget<TextFormField>(answer).controller!.text, isNotEmpty);
+      expect(requests, isEmpty);
+      await tester.enterText(clue, 'My clue');
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Hot seat'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Word clue'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextFormField>(clue).controller!.text, 'My clue');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'smart quiz remembers confirmed choices in account session only',
+    (tester) async {
+      final transport = MockClient(
+        (request) async => request.method == 'POST'
+            ? http.Response('{}', 200)
+            : http.Response(jsonEncode(_snapshot()), 200),
+      );
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..signalSnapshot(_snapshot());
+      addTearDown(voice.dispose);
+      final container = ProviderContainer(
+        overrides: [
+          sessionProvider.overrideWith(_QuizSession.new),
+          accountPreferencesProvider.overrideWith(
+            _SmartActivityPreferences.new,
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) {
+                  ref.watch(sessionProvider);
+                  ref.watch(accountPreferencesProvider);
+                  return TextButton(
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => ActivityEditor(
+                        voice,
+                        [RoomActivity.quiz],
+                        roomLanguage: 'en',
+                        smartDefaults: true,
+                      ),
+                    ),
+                    child: const Text('Open quiz'),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> open() async {
+        await tester.tap(find.text('Open quiz'));
+        await tester.pumpAndSettle();
+      }
+
+      await open();
+      await tester.tap(find.text('Capital cities'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Everyday science');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Everyday science').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Quiz options'));
+      await tester.pumpAndSettle();
+      final ten = find.widgetWithText(ChoiceChip, '10');
+      await tester.ensureVisible(ten);
+      await tester.tap(ten);
+      final easy = find.widgetWithText(ChoiceChip, 'Easy');
+      await tester.ensureVisible(easy);
+      await tester.tap(easy);
+      await tester.pumpAndSettle();
+      final start = find.text('Start an activity');
+      await tester.ensureVisible(start);
+      await tester.tap(start);
+      await tester.pumpAndSettle();
+      expect(find.byType(ActivityEditor), findsNothing);
+      await open();
+      expect(find.text('Everyday science'), findsOneWidget);
+      expect(find.text('10 questions'), findsOneWidget);
+      await tester.tap(find.text('Quiz options'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Easy'))
+            .selected,
+        isTrue,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      (container.read(sessionProvider.notifier) as _QuizSession).switchAccount(
+        'other-account',
+      );
+      await tester.pumpAndSettle();
+      await open();
+      expect(find.text('Capital cities'), findsOneWidget);
+      expect(find.text('5 questions'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'hot seat, story chain and two truths show actual role and confirmed feedback',
     (tester) async {
@@ -1148,6 +1305,9 @@ void main() {
   test(
     'ready-made non-quiz packs retain all web modes and language variants',
     () async {
+      // Earlier smart editor widget tests load local assets in FakeAsync.
+      // Do not reuse their cached Future in this plain asynchronous test.
+      rootBundle.clear();
       final ids = <String>{};
       var itemCount = 0;
       for (final tag in ['en', 'fr-CA', 'ar_MA']) {

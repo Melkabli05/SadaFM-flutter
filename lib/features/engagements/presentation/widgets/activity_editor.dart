@@ -21,6 +21,18 @@ import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/ready_quiz_setup.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
+typedef _QuizSetupChoice = ({
+  String packId,
+  QuizPackDifficulty difficulty,
+  int count,
+});
+final _rememberedQuizSetups = Provider(
+  (ref) => <(String, String), _QuizSetupChoice>{},
+);
+final _rememberedGamePacks = Provider(
+  (ref) => <(String, String, RoomActivity), (String, String)>{},
+);
+
 enum RoomActivity {
   hotSeat('HOT_SEAT'),
   truths('TWO_TRUTHS'),
@@ -72,7 +84,9 @@ Future<void> showRoomActivityPicker(
       voice,
       modes,
       roomTopic: room.room.topic,
+      roomTitle: room.room.title,
       roomLanguage: room.room.language,
+      smartDefaults: true,
     ),
   );
 }
@@ -82,22 +96,60 @@ class ActivityEditor extends ConsumerStatefulWidget {
     this.voice,
     this.modes, {
     this.roomTopic = '',
+    this.roomTitle = '',
     this.roomLanguage = '',
+    this.smartDefaults = false,
     super.key,
   });
   final LiveVoice voice;
   final List<RoomActivity> modes;
-  final String roomTopic, roomLanguage;
+  final String roomTopic, roomTitle, roomLanguage;
+  final bool smartDefaults;
   @override
   ConsumerState<ActivityEditor> createState() => _EditState();
 }
 
 class _EditState extends ConsumerState<ActivityEditor> {
-  late RoomActivity mode = widget.modes.first;
+  late RoomActivity mode = widget.smartDefaults
+      ? widget.modes
+                .where(
+                  (item) =>
+                      item.code == recommendedActivityCode(widget.roomTopic),
+                )
+                .firstOrNull ??
+            widget.modes.first
+      : widget.modes.first;
+  final Set<RoomActivity> _suggestionAttempted = {};
+  final Set<RoomActivity> _edited = {};
+
+  (String, String)? get _preferenceKey {
+    if (!widget.smartDefaults ||
+        !ref.read(sessionProvider.exists) ||
+        !ref.read(accountPreferencesProvider.exists)) {
+      return null;
+    }
+    final account = ref.read(sessionProvider).asData?.value;
+    final enabled =
+        ref
+            .read(accountPreferencesProvider)
+            .asData
+            ?.value
+            .engagement
+            ?.personalizationEnabled ==
+        true;
+    return account == null || !enabled
+        ? null
+        : (account, ReadyGamePack.languageCode(widget.roomLanguage));
+  }
+
+  List<String> get _suggestedTopics => [
+    if (widget.smartDefaults) ?roomActivityCategory(widget.roomTopic),
+    ...ref.read(preferredActivityTopicsProvider),
+  ];
   late final _quizPacks = ReadyQuizPack.forLanguage(widget.roomLanguage);
   List<ReadyQuizPack> get _orderedQuizPacks => prioritizeActivityTopics(
     _quizPacks,
-    ref.read(preferredActivityTopicsProvider),
+    _suggestedTopics,
     (pack) => pack.preferenceCategory,
   );
   late ReadyQuizPack? _selectedPack = _orderedQuizPacks.firstOrNull;
@@ -116,7 +168,34 @@ class _EditState extends ConsumerState<ActivityEditor> {
   void initState() {
     super.initState();
     _roomId = widget.voice.roomId;
+    final key = _preferenceKey;
+    final remembered = key == null
+        ? null
+        : ref.read(_rememberedQuizSetups)[key];
+    if (remembered != null && widget.modes.contains(RoomActivity.quiz)) {
+      final category = roomActivityCategory(widget.roomTopic);
+      final matching =
+          category != null &&
+          _quizPacks.any((pack) => pack.preferenceCategory == category);
+      _selectedPack =
+          _quizPacks
+              .where(
+                (pack) =>
+                    pack.id == remembered.packId &&
+                    (!matching || pack.preferenceCategory == category),
+              )
+              .firstOrNull ??
+          _selectedPack;
+      _quizLength = remembered.count;
+      _quizDifficulty = remembered.difficulty;
+      _refreshQuizPreview();
+    }
     if (widget.modes.contains(RoomActivity.quiz)) unawaited(_loadRotation());
+    if (widget.smartDefaults) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_prefillSuggestedMode(mode));
+      });
+    }
   }
 
   Future<void> _loadRotation() async {
@@ -163,6 +242,88 @@ class _EditState extends ConsumerState<ActivityEditor> {
           );
   }
 
+  Future<void> _prefillSuggestedMode(RoomActivity expected) async {
+    if (!widget.smartDefaults ||
+        expected == RoomActivity.quiz ||
+        !_suggestionAttempted.add(expected) ||
+        mode != expected ||
+        fields.any((field) => field.text.isNotEmpty) ||
+        _edited.contains(expected)) {
+      return;
+    }
+    final question = widget.roomTitle.trim();
+    if (expected == RoomActivity.hotSeat &&
+        (question.endsWith('?') || question.endsWith('؟')) &&
+        question.characters.length <= 200) {
+      setState(() => fields.first.text = question);
+      return;
+    }
+    if (!ReadyGamePack.supportedLanguages.contains(
+      ReadyGamePack.languageCode(widget.roomLanguage),
+    )) {
+      return;
+    }
+    try {
+      final bundle = DefaultAssetBundle.of(context);
+      final topics = _suggestedTopics;
+      final key = _preferenceKey;
+      final remembered = key == null
+          ? null
+          : ref.read(_rememberedGamePacks)[(key.$1, key.$2, expected)];
+      final packs = prioritizeActivityTopics(
+        await ReadyGamePack.load(
+          bundle,
+          mode: expected.code,
+          language: widget.roomLanguage,
+        ),
+        topics,
+        (pack) => pack.categoryId,
+      );
+      if (!mounted ||
+          mode != expected ||
+          busy ||
+          !_eligible ||
+          fields.any((field) => field.text.isNotEmpty) ||
+          _edited.contains(expected)) {
+        return;
+      }
+      final category = roomActivityCategory(widget.roomTopic);
+      final matching =
+          category != null &&
+          packs.any(
+            (pack) => pack.categoryId == category && pack.items.isNotEmpty,
+          );
+      final pack =
+          packs
+              .where(
+                (pack) =>
+                    pack.id == remembered?.$1 &&
+                    pack.items.isNotEmpty &&
+                    (!matching || pack.categoryId == category),
+              )
+              .firstOrNull ??
+          packs.where((pack) => pack.items.isNotEmpty).firstOrNull;
+      if (pack == null) return;
+      final item =
+          pack.items.where((item) => item.id != remembered?.$2).firstOrNull ??
+          pack.items.first;
+      setState(() {
+        _gameSelection = (pack: pack, items: [item]);
+        for (
+          var index = 0;
+          index < fields.length && index < item.fields.length;
+          index++
+        ) {
+          fields[index].text = item.fields[index];
+        }
+        answer = item.oddIndex;
+        _draftRevision++;
+      });
+    } catch (_) {
+      // The editable form remains available if a local pack cannot load.
+    }
+  }
+
   Future<void> _browseQuizPacks() async {
     final pack = _selectedPack;
     if (busy || _rotationLoading || pack == null) return;
@@ -206,7 +367,8 @@ class _EditState extends ConsumerState<ActivityEditor> {
   Future<void> _browseGamePacks() async {
     if (busy) return;
     final activeMode = mode;
-    final topics = ref.read(preferredActivityTopicsProvider);
+    _edited.add(activeMode);
+    final topics = _suggestedTopics;
     final packs =
         ReadyGamePack.load(
           DefaultAssetBundle.of(context),
@@ -379,6 +541,9 @@ class _EditState extends ConsumerState<ActivityEditor> {
     final rotation = _rotation;
     final difficulty = _quizDifficulty;
     final quizIds = List<String>.of(_quizPreview);
+    final preferenceKey = _preferenceKey;
+    final selectedMode = mode;
+    final selectedGame = _gameSelection;
     final success = pack != null
         ? await actions.start(pack.selectionFields(quizIds))
         : mode == RoomActivity.poll
@@ -427,6 +592,24 @@ class _EditState extends ConsumerState<ActivityEditor> {
     }
     if (!mounted) return;
     if (success) {
+      if (preferenceKey != null && _preferenceKey == preferenceKey) {
+        if (pack != null) {
+          ref.read(_rememberedQuizSetups)[preferenceKey] = (
+            packId: pack.id,
+            difficulty: difficulty,
+            count: _quizLength,
+          );
+        } else if (selectedGame != null) {
+          ref.read(_rememberedGamePacks)[(
+            preferenceKey.$1,
+            preferenceKey.$2,
+            selectedMode,
+          )] = (
+            selectedGame.pack.id,
+            selectedGame.items.first.id,
+          );
+        }
+      }
       Navigator.pop(context);
       return;
     }
@@ -437,7 +620,15 @@ class _EditState extends ConsumerState<ActivityEditor> {
   }
 
   String? _quickPrompt() {
-    final topic = widget.roomTopic.trim();
+    final authoredTitle = widget.roomTitle.trim();
+    final topic =
+        widget.smartDefaults &&
+            (authoredTitle.endsWith('?') || authoredTitle.endsWith('؟'))
+        ? authoredTitle
+        : widget.roomTopic.trim();
+    if (widget.smartDefaults && !topic.endsWith('?') && !topic.endsWith('؟')) {
+      return null;
+    }
     return widget.modes.contains(RoomActivity.hotSeat) &&
             topic.isNotEmpty &&
             topic.characters.length <= 200
@@ -469,6 +660,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
         fields.first.text = prompt;
       }
     });
+    if (prompt == null) unawaited(_prefillSuggestedMode(next));
   }
 
   @override
@@ -524,7 +716,9 @@ class _EditState extends ConsumerState<ActivityEditor> {
           children: [
             for (final option in orderedModes.where(widget.modes.contains))
               ChoiceChip(
-                avatar: Icon(activityIcon(option.code), size: 18),
+                avatar: mode == option
+                    ? null
+                    : Icon(activityIcon(option.code), size: 18),
                 label: Text(option.label(c)),
                 selected: mode == option,
                 materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -643,6 +837,9 @@ class _EditState extends ConsumerState<ActivityEditor> {
           key: ValueKey((mode, i)),
           style: c.text.bodyMedium,
           controller: fields[i],
+          onChanged: (_) => _edited.add(mode),
+          minLines: 1,
+          maxLines: mode == RoomActivity.word && i == 1 ? 2 : 3,
           enabled: !busy,
           maxLength: truths
               ? 140
@@ -665,6 +862,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
           onChanged: busy
               ? null
               : (enabled) => setState(() {
+                  _edited.add(mode);
                   wordChainEnabled = enabled;
                   if (enabled && queuedWordClues.isEmpty) {
                     queuedWordClues.add(_WordClueDraft());
