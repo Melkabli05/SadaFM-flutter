@@ -198,6 +198,147 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'mark all read is a direct native app-bar action without a duplicate menu item',
+    (tester) async {
+      var reads = 0;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: SadaTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: _view([
+              _item('new-alert', type: 'COMMENT_REPLY'),
+            ], onMarkAllRead: () => reads++),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final action = find.byKey(const ValueKey('alerts-mark-all-read'));
+      expect(tester.widget<IconButton>(action).tooltip, 'Mark all as read');
+      expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
+      await tester.tap(action);
+      expect(reads, 1);
+      final more = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byTooltip('More actions'),
+      );
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(
+        find.widgetWithText(MenuItemButton, 'Mark all as read'),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'digest exposes one join shortcut and relinquishes it when expanded',
+    (tester) async {
+      final opened = <String>[];
+      final items = [
+        _item('digest-live', target: 'live-room'),
+        _item('digest-ended', target: 'ended-room'),
+      ];
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: SadaTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: _view(
+              items,
+              roomStatusFor: (item) => item.referenceId == 'live-room'
+                  ? AlertRoomStatus.live
+                  : AlertRoomStatus.ended,
+              onOpen: (item) => opened.add(item.id),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final join = find.widgetWithText(FilledButton, 'Join room');
+      expect(join, findsOneWidget);
+      await tester.tap(join);
+      expect(opened, ['digest-live']);
+      await tester.tap(find.text('Sara started 2 rooms'));
+      await tester.pumpAndSettle();
+      expect(find.text('Room ended'), findsOneWidget);
+      expect(join, findsOneWidget);
+      final row = find.byKey(const ValueKey('alert-surface-digest-live'));
+      expect(find.descendant(of: row, matching: join), findsOneWidget);
+      await tester.tap(join);
+      expect(opened, ['digest-live', 'digest-live']);
+      await tester.tap(find.text('Sara started 2 rooms'));
+      await tester.pumpAndSettle();
+      expect(join, findsOneWidget);
+      expect(row, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'expressive live priority is readable and stable at 200 percent RTL reduced motion',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var opened = 0;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: SadaTheme.highContrastDark,
+            locale: const Locale('ar'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(2),
+                disableAnimations: true,
+              ),
+              child: child!,
+            ),
+            home: _view(
+              [_item('priority', type: 'ROOM_DIRECT_INVITE')],
+              status: AlertRoomStatus.live,
+              onOpen: (_) => opened++,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final surface = find.byKey(const ValueKey('alert-surface-priority'));
+      final colors = tester.element(surface).colors;
+      final material = tester.widget<Material>(surface);
+      expect(material.color, colors.secondaryContainer);
+      expect(material.animationDuration, Duration.zero);
+      final luminance = [
+        colors.secondaryContainer.computeLuminance(),
+        colors.onSecondaryContainer.computeLuminance(),
+      ]..sort();
+      expect(
+        (luminance.last + .05) / (luminance.first + .05),
+        greaterThanOrEqualTo(4.5),
+      );
+      final join = find.descendant(
+        of: surface,
+        matching: find.byType(FilledButton),
+      );
+      final style = tester.widget<FilledButton>(join).style!;
+      expect(style.sizeVariant, ButtonSizeVariant.medium);
+      expect(style.animationDuration, Duration.zero);
+      expect(style.shape!.resolve({WidgetState.pressed}), SadaShapes.pill);
+      await tester.ensureVisible(join);
+      await tester.pumpAndSettle();
+      expect(join.hitTestable(), findsOneWidget);
+      await tester.tap(join);
+      expect(opened, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('native alert list exposes unread badge and long press menu', (
     tester,
   ) async {
@@ -1118,8 +1259,14 @@ void main() {
       );
       expect(
         tester.widget<Material>(hostSurface).color,
-        isNot(colors.surfaceContainerLow),
+        colors.secondaryContainer,
       );
+      final join = find.widgetWithText(FilledButton, 'Join room');
+      expect(
+        tester.widget<FilledButton>(join).style!.sizeVariant,
+        ButtonSizeVariant.medium,
+      );
+      expect(tester.getSize(join).height, greaterThanOrEqualTo(56));
       expect(
         tester.getTopLeft(find.text('Join room')).dx,
         lessThan(tester.getCenter(hostSurface).dx),
@@ -1364,6 +1511,8 @@ void main() {
 LiveAlertsView _view(
   List<InboxItem> items, {
   AlertRoomStatus status = AlertRoomStatus.unknown,
+  AlertRoomStatus Function(InboxItem)? roomStatusFor,
+  VoidCallback? onMarkAllRead,
   NotificationFilter filter = NotificationFilter.all,
   ValueChanged<InboxItem>? onFollowBack,
   ValueChanged<InboxItem>? onOpen,
@@ -1386,8 +1535,11 @@ LiveAlertsView _view(
   streamError: streamError,
   moreError: null,
   nextCursor: null,
-  actionFor: (item) => alertAction(item, room: status),
-  roomStatusFor: (item) => isRoomAlert(item) ? status : AlertRoomStatus.unknown,
+  actionFor: (item) =>
+      alertAction(item, room: roomStatusFor?.call(item) ?? status),
+  roomStatusFor: (item) => isRoomAlert(item)
+      ? (roomStatusFor?.call(item) ?? status)
+      : AlertRoomStatus.unknown,
   relationshipBusyIds: const {},
   onFollowBack: onFollowBack ?? (_) {},
   onUnfollow: (_) {},
@@ -1396,7 +1548,7 @@ LiveAlertsView _view(
   onOpen: onOpen ?? (_) {},
   onOpenProfile: (_) {},
   onMarkRead: onMarkRead ?? (_) {},
-  onMarkAllRead: () {},
+  onMarkAllRead: onMarkAllRead ?? () {},
   revealedAlert: revealedAlert,
   onSwipeChanged: onSwipeChanged,
   onRemove: onRemove ?? (_) {},

@@ -106,16 +106,21 @@ class LiveAlertsView extends StatelessWidget {
         title: Text(context.l.alerts),
         actionsPadding: const EdgeInsetsDirectional.only(end: Space.md),
         actions: [
+          if ((unreadCount ?? 0) > 0 && onMarkAllRead != null)
+            IconButton.filledTonal(
+              key: const ValueKey('alerts-mark-all-read'),
+              tooltip: context.l.markRead,
+              icon: const Icon(Icons.done_all),
+              style: IconButton.styleFrom(
+                backgroundColor: context.colors.primaryContainer,
+                foregroundColor: context.colors.onPrimaryContainer,
+              ),
+              onPressed: busy ? null : onMarkAllRead,
+            ),
           SadaContextMenu(
             icon: Icons.more_vert,
             enabled: !busy,
             items: [
-              if ((unreadCount ?? 0) > 0 && onMarkAllRead != null)
-                SadaMenuAction(
-                  icon: Icons.done_all,
-                  label: context.l.markRead,
-                  onPressed: onMarkAllRead,
-                ),
               if (!preview)
                 SadaMenuAction(
                   icon: Icons.settings_outlined,
@@ -349,69 +354,53 @@ class LiveAlertsView extends StatelessWidget {
       }
     }
     final shortcut = live.length == 1 ? live.values.first : null;
-    return Card.filled(
-      margin: EdgeInsets.zero,
-      color: unread == 0
-          ? context.colors.surfaceContainerLow
-          : context.colors.surfaceContainer,
-      shape: SadaShapes.surface,
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ExpansionTile(
-            key: PageStorageKey('alert-digest-${items.last.id}'),
-            title: Text(title, style: context.text.titleSmall),
-            subtitle: unread == 0 && live.length < 2
-                ? null
-                : Text(
-                    [
-                      if (unread > 0) context.l.navUnreadAlerts(unread),
-                      if (live.length > 1) context.l.alertViewLiveRooms,
-                    ].join(' · '),
-                  ),
-            expansionAnimationStyle: SadaMotion.controlSheet(context),
-            shape: const Border(),
-            collapsedShape: const Border(),
-            leading: _DigestAvatar(items: items, imageOrigin: imageOrigin),
-            childrenPadding: const EdgeInsets.symmetric(
-              horizontal: Space.sm,
-              vertical: Space.xs,
-            ),
-            children: [
-              for (final (index, item) in items.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.xs),
-                  child: _row(
-                    context,
-                    item,
-                    first: index == 0,
-                    last: index == items.length - 1,
-                    compact: first.type != 'NEW_FOLLOWER',
-                  ),
-                ),
-            ],
-          ),
-          if (shortcut != null)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(
-                end: Space.sm,
-                bottom: Space.xs,
-              ),
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: FilledButton.tonal(
-                  style: context.tonalActionStyle,
-                  onPressed: busy ? null : () => onOpen(shortcut),
-                  child: Text(
-                    alertActionLabel(context, actionFor(shortcut)) ??
-                        context.l.join,
-                  ),
-                ),
-              ),
-            ),
-        ],
+    return _AlertDigestCard(
+      key: ValueKey('alert-digest-card-${items.last.id}'),
+      digestKey: PageStorageKey('alert-digest-${items.last.id}'),
+      title: Text(
+        title,
+        style: context.text.titleSmall?.copyWith(
+          fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w500,
+        ),
       ),
+      subtitle: unread == 0 && live.length < 2
+          ? null
+          : Text(
+              [
+                if (unread > 0) context.l.navUnreadAlerts(unread),
+                if (live.length > 1) context.l.alertViewLiveRooms,
+              ].join(' · '),
+            ),
+      leading: _DigestAvatar(items: items, imageOrigin: imageOrigin),
+      unread: unread > 0,
+      collapsedAction: shortcut == null
+          ? null
+          : FilledButton.tonalIcon(
+              style: context.tonalActionStyle,
+              onPressed: busy ? null : () => onOpen(shortcut),
+              icon: Icon(
+                actionFor(shortcut) == AlertAction.returnToRoom
+                    ? Icons.arrow_forward_rounded
+                    : Icons.headphones_outlined,
+              ),
+              label: Text(
+                alertActionLabel(context, actionFor(shortcut)) ??
+                    context.l.join,
+              ),
+            ),
+      children: [
+        for (final (index, item) in items.indexed)
+          Padding(
+            padding: const EdgeInsets.only(bottom: Space.xxs),
+            child: _row(
+              context,
+              item,
+              first: index == 0,
+              last: index == items.length - 1,
+              compact: first.type != 'NEW_FOLLOWER',
+            ),
+          ),
+      ],
     );
   }
 
@@ -481,6 +470,96 @@ class LiveAlertsView extends StatelessWidget {
   }
 }
 
+/// Native expansion owns state/semantics. The collapsed shortcut is useful
+/// only until the actual room row is visible, so it must not compete with it.
+class _AlertDigestCard extends StatefulWidget {
+  const _AlertDigestCard({
+    required this.digestKey,
+    required this.title,
+    required this.subtitle,
+    required this.leading,
+    required this.unread,
+    required this.children,
+    required this.collapsedAction,
+    super.key,
+  });
+
+  final PageStorageKey<String> digestKey;
+  final Widget title;
+  final Widget? subtitle;
+  final Widget leading;
+  final bool unread;
+  final List<Widget> children;
+  final Widget? collapsedAction;
+
+  @override
+  State<_AlertDigestCard> createState() => _AlertDigestCardState();
+}
+
+class _AlertDigestCardState extends State<_AlertDigestCard> {
+  final _controller = ExpansibleController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Card.filled(
+    margin: EdgeInsets.zero,
+    semanticContainer: false,
+    color: widget.unread
+        ? context.colors.surfaceContainer
+        : context.colors.surfaceContainerLow,
+    shape: SadaShapes.surface,
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ExpansionTile(
+          key: widget.digestKey,
+          controller: _controller,
+          title: widget.title,
+          subtitle: widget.subtitle,
+          leading: widget.leading,
+          expansionAnimationStyle: SadaMotion.controlSheet(context),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          childrenPadding: const EdgeInsets.symmetric(
+            horizontal: Space.sm,
+            vertical: Space.xs,
+          ),
+          children: widget.children,
+        ),
+        if (widget.collapsedAction case final action?)
+          ListenableBuilder(
+            listenable: _controller,
+            builder: (context, child) => AnimatedSize(
+              duration: SadaMotion.duration(context, SadaMotion.standard),
+              curve: SadaMotion.effectsCurve,
+              alignment: AlignmentDirectional.topStart,
+              child: _controller.isExpanded ? const SizedBox.shrink() : child!,
+            ),
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(
+                start: SadaLayout.stacksForLargeText(context, at: 14)
+                    ? Space.sm
+                    : Space.xxxxl + Space.lg,
+                end: Space.sm,
+                bottom: Space.xs,
+              ),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: action,
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 class _DigestAvatar extends StatelessWidget {
   const _DigestAvatar({required this.items, required this.imageOrigin});
 
@@ -491,8 +570,7 @@ class _DigestAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final first = items.first;
     final accent = switch (first.type) {
-      'NEW_FOLLOWER' => SadaAccent.coral,
-      'HOST_WENT_LIVE' => SadaAccent.ocean,
+      'NEW_FOLLOWER' || 'HOST_WENT_LIVE' => SadaAccent.coral,
       _ => SadaAccent.lavender,
     };
     final isFollowerDigest = first.type == 'NEW_FOLLOWER';
@@ -528,6 +606,9 @@ class _DigestAvatar extends StatelessWidget {
                       : Icons.forum_outlined,
                   accent: accent,
                   extent: 20,
+                  shape: first.type == 'HOST_WENT_LIVE'
+                      ? SadaShapes.voiceGlyph
+                      : SadaShapes.large,
                 ),
               ),
           ],

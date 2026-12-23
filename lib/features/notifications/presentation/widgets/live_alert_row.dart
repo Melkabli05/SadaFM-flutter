@@ -112,8 +112,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
         action == AlertAction.join ||
         action == AlertAction.returnToRoom ||
         action == AlertAction.joining;
-    final contentInset =
-        widget.compact || SadaLayout.stacksForLargeText(context, at: 14)
+    final contentInset = SadaLayout.stacksForLargeText(context, at: 14)
         ? Space.sm
         : Space.xxxxl + Space.xs;
     final icon = switch (item.type) {
@@ -125,6 +124,22 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
       _ => Icons.notifications_none,
     };
     final tones = context.colors;
+    // Coral means a room is actually available; Ocean means the user is
+    // actively joining/returning. Read state has an independent dot and type.
+    final availableRoom = action == AlertAction.join;
+    final primaryInk = availableRoom
+        ? tones.onSecondaryContainer
+        : featuredRoom
+        ? tones.onPrimaryContainer
+        : tones.onSurface;
+    final supportingInk = featuredRoom ? primaryInk : tones.onSurfaceVariant;
+    final surface = availableRoom
+        ? tones.secondaryContainer
+        : featuredRoom
+        ? tones.primaryContainer
+        : item.read
+        ? tones.surfaceContainerLow
+        : Color.lerp(tones.surfaceContainerLow, tones.primaryContainer, .45)!;
     final accent = switch (item.type) {
       'NEW_FOLLOWER' ||
       'ROOM_DIRECT_INVITE' ||
@@ -169,11 +184,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
       child: Material(
         key: ValueKey('alert-surface-${item.id}'),
         clipBehavior: Clip.antiAlias,
-        color: Color.lerp(
-          tones.surfaceContainerLow,
-          tones.primaryContainer,
-          featuredRoom ? (item.read ? .55 : .85) : (item.read ? 0 : .45),
-        ),
+        color: surface,
         animationDuration: SadaMotion.duration(context, SadaMotion.standard),
         shape: featuredRoom
             ? SadaShapes.expressiveSurface
@@ -203,7 +214,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                   child: Badge(
                     isLabelVisible: !item.read,
                     smallSize: Space.sm,
-                    backgroundColor: tones.primary,
+                    backgroundColor: featuredRoom ? primaryInk : tones.primary,
                     alignment: AlignmentDirectional.topStart,
                     offset: Offset.zero,
                     child: SizedBox.square(
@@ -233,7 +244,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                   widget.title,
                   style: context.text.bodyMedium?.copyWith(
                     fontWeight: item.read ? FontWeight.w500 : FontWeight.w700,
-                    color: tones.onSurface,
+                    color: primaryInk,
                   ),
                 ),
                 subtitle: Column(
@@ -246,7 +257,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                       Text(
                         item.body!,
                         style: context.text.bodyMedium?.copyWith(
-                          color: tones.onSurfaceVariant,
+                          color: supportingInk,
                         ),
                       ),
                     if (time.isNotEmpty || isRoomAlert(item))
@@ -259,7 +270,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                             Text(
                               time,
                               style: context.text.bodySmall?.copyWith(
-                                color: tones.onSurfaceVariant,
+                                color: supportingInk,
                               ),
                             ),
                           if (action == AlertAction.discussion)
@@ -287,11 +298,9 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                                           ? Icons.sensors
                                           : Icons.info_outline,
                                       label: status,
-                                      color:
-                                          widget.roomStatus ==
-                                              AlertRoomStatus.live
-                                          ? tones.secondary
-                                          : tones.onSurfaceVariant,
+                                      color: availableRoom
+                                          ? primaryInk
+                                          : supportingInk,
                                     ),
                             ),
                         ],
@@ -380,7 +389,8 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                         ),
                       if (action == AlertAction.checkRoom ||
                           action == AlertAction.checkingRoom)
-                        TextButton.icon(
+                        FilledButton.tonalIcon(
+                          style: context.tonalActionStyle,
                           onPressed:
                               widget.busy || action == AlertAction.checkingRoom
                               ? null
@@ -395,7 +405,20 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                         )
                       else if (actionLabel != null && !opensFromRow)
                         FilledButton.icon(
-                          style: ButtonStyle(shape: SadaShapes.press(context)),
+                          // Use the installed package's actual Expressive size
+                          // and native press-shape variant, not a bespoke pill.
+                          style: FilledButton.styleFrom(
+                            sizeVariant: ButtonSizeVariant.medium,
+                            shapeVariant: ButtonShapeVariant.round,
+                            minimumSize: const Size(48, 56),
+                            animationDuration:
+                                SadaMotion.shouldReduceMotion(context)
+                                ? Duration.zero
+                                : null,
+                            shape: SadaMotion.shouldReduceMotion(context)
+                                ? SadaShapes.pill
+                                : null,
+                          ),
                           onPressed:
                               widget.busy || action == AlertAction.joining
                               ? null
