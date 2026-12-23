@@ -6,6 +6,9 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity_topics.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_story.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_story_completion.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_result_summary.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_answer_option.dart';
@@ -281,6 +284,32 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         : null;
     final activityForeground = c.colors.onSurface;
     final revealedOption = a?['answerIndex'] ?? a?['oddIndex'];
+    final myOutcome =
+        (a?['outcomes'] is List ? a!['outcomes'] as List : const [])
+            .whereType<Map>()
+            .where((entry) => entry['userId'] == me)
+            .firstOrNull;
+    final roundSummary = a?['roundSummary'];
+    final resultPoints = hasAnswer ? (myOutcome?['points']) : null;
+    final isTruthsAuthor = type == 'TWO_TRUTHS' && a?['authorId'] == me;
+    final resultCorrect = isTruthsAuthor
+        ? null
+        : hasAnswer && myOutcome?['correct'] is bool
+        ? myOutcome!['correct'] as bool
+        : revealedOption is int && selectedOption is int
+        ? revealedOption == selectedOption
+        : null;
+    final resultVotes = roundSummary is Map ? roundSummary['totalVotes'] : null;
+    final resultCorrectVotes = roundSummary is Map
+        ? roundSummary['correctCount']
+        : null;
+    final followUps =
+        (a?['followUps'] is List ? a!['followUps'] as List : const [])
+            .whereType<String>()
+            .where((value) => value.trim().isNotEmpty)
+            .take(4)
+            .toList();
+    final vocabHint = a?['vocabHint'];
     final activityTitle =
         RoomActivity.values
             .where((v) => v.code == type)
@@ -410,11 +439,45 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                 : _QuizFlagClue(flagCountry),
                           ),
                         if (!hasAnswer && a['wordMask'] is String)
-                          Text(
-                            a['wordMask'] as String,
-                            style: c.text.roomTitle?.copyWith(
-                              color: activityForeground,
+                          WordClueBoard(
+                            mask: a['wordMask'] as String,
+                            language: room.room.language,
+                          ),
+                        if (type == 'HOT_SEAT' &&
+                            (followUps.isNotEmpty || vocabHint is String))
+                          ExpansionTile(
+                            tilePadding: EdgeInsets.zero,
+                            childrenPadding: const EdgeInsets.only(
+                              bottom: Space.sm,
                             ),
+                            title: Text(c.l.activityConversationHelp),
+                            children: [
+                              for (final prompt in followUps)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  title: Text(prompt),
+                                ),
+                              if (vocabHint is String &&
+                                  vocabHint.trim().isNotEmpty)
+                                ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: const Icon(Icons.translate),
+                                  title: Text(vocabHint),
+                                ),
+                            ],
+                          ),
+                        if (hasAnswer && revealedOption is int)
+                          ActivityResultSummary(
+                            correct: resultCorrect,
+                            bluffWin:
+                                isTruthsAuthor && myOutcome?['bluffWin'] is bool
+                                ? myOutcome!['bluffWin'] as bool
+                                : null,
+                            points: resultPoints is int ? resultPoints : null,
+                            totalVotes: resultVotes is int ? resultVotes : null,
+                            correctCount: resultCorrectVotes is int
+                                ? resultCorrectVotes
+                                : null,
                           ),
                         if (wordChain != null && activitySummary != null)
                           ActivityRoundProgress(
@@ -547,6 +610,12 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                 ],
                               ),
                             ),
+                          ),
+                        if (type == 'FINISH_SENTENCE')
+                          ActivityStoryCompletion(
+                            voice: voice,
+                            story: ActivityStory(a),
+                            me: me,
                           ),
                         if (storyTurn || canGuess) ...[
                           if (storyTurn &&
@@ -798,9 +867,23 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                 ),
                               TextButton(
                                 onPressed: enabled
-                                    ? () => actions.clearActivity(
-                                        a['id'] as String,
-                                      )
+                                    ? () async {
+                                        final confirmed =
+                                            await confirmRoomSessionAction(
+                                              c,
+                                              voice,
+                                              c.l.endActivity,
+                                              description:
+                                                  c.l.activityEndConfirmation,
+                                              action: c.l.endActivity,
+                                              isDestructive: true,
+                                            );
+                                        if (confirmed && c.mounted) {
+                                          await actions.clearActivity(
+                                            a['id'] as String,
+                                          );
+                                        }
+                                      }
                                     : null,
                                 child: Text(c.l.endActivity),
                               ),

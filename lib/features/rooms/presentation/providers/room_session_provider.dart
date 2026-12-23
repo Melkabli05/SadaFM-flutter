@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_story.dart';
 
 final roomSessionProvider = NotifierProvider<RoomController, RoomSession>(
   RoomController.new,
@@ -297,7 +298,12 @@ class RoomController extends Notifier<RoomSession> {
     if (!state.activities.contains(activity) ||
         response.answer.isNotEmpty ||
         answer.isEmpty ||
-        answer.characters.length > 200) {
+        answer.characters.length >
+            (activity == DemoActivity.wordClue
+                ? 120
+                : activity == DemoActivity.storyChain
+                ? 300
+                : 200)) {
       return;
     }
     if (activity != DemoActivity.hotSeat &&
@@ -315,6 +321,24 @@ class RoomController extends Notifier<RoomSession> {
     activityResponses: {...state.activityResponses, activity: response},
   );
 
+  void finishPreviewStory() {
+    if (state.room?.owned != true ||
+        !state.activities.contains(DemoActivity.storyChain) ||
+        state.responseFor(DemoActivity.storyChain).answer.isEmpty) {
+      return;
+    }
+    state = state.copyWith(previewStoryCompleted: true);
+  }
+
+  void setPreviewStoryConsent(StoryConsent consent) {
+    if (!state.previewStoryCompleted ||
+        !state.activities.contains(DemoActivity.storyChain) ||
+        state.responseFor(DemoActivity.storyChain).answer.isEmpty) {
+      return;
+    }
+    state = state.copyWith(previewStoryConsent: consent);
+  }
+
   void endPreview(DemoActivity activity) {
     if (state.room?.owned != true || !state.activities.contains(activity)) {
       return;
@@ -324,6 +348,7 @@ class RoomController extends Notifier<RoomSession> {
           .where((active) => active != activity)
           .toList(),
       activityResponses: {...state.activityResponses}..remove(activity),
+      clearPreviewStory: activity == DemoActivity.storyChain,
     );
   }
 

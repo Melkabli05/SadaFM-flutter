@@ -18,6 +18,7 @@ class EngagementApi {
     String b, {
     int? durationSeconds,
     bool? hideResultsUntilClose,
+    bool? anonymous,
   }) => http.request(
     'POST',
     _room(id, ['activity', 'poll']),
@@ -27,6 +28,7 @@ class EngagementApi {
       'optionB': b,
       'durationSeconds': ?durationSeconds,
       'hideResultsUntilClose': ?hideResultsUntilClose,
+      'anonymous': ?anonymous,
     },
   );
   Future<ApiResponse> closeCurrentPoll(String id, String poll) => http.request(
@@ -94,6 +96,21 @@ class EngagementApi {
     'POST',
     _room(id, ['activity', 'story-line']),
     body: {'text': text, 'id': ?activityId, 'expectedTurn': ?expectedTurn},
+  );
+  Future<ApiResponse> completeStory(String id, String activityId) =>
+      http.request(
+        'POST',
+        _room(id, ['activity', 'complete']),
+        body: {'id': activityId},
+      );
+  Future<ApiResponse> storyConsent(
+    String id,
+    String activityId,
+    String consent,
+  ) => http.request(
+    'POST',
+    _room(id, ['activity', 'story-consent']),
+    body: {'id': activityId, 'consent': consent},
   );
   Future<ApiResponse> clearActivity(String id) =>
       http.request('DELETE', _room(id, ['activity']));

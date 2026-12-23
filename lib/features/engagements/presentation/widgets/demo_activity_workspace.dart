@@ -1,12 +1,17 @@
+import 'package:flutter/services.dart';
 import 'package:sadafm_mobile/design_system/primary_action.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_story.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_story_completion.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_answer_option.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_result_summary.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
+import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
 extension DemoActivityPrompt on DemoActivity {
@@ -55,18 +60,25 @@ Future<void> showDemoActivityWorkspace(
   final shortActivity = session.activities.every(
     (activity) => activity.options(context).isNotEmpty,
   );
-  // A short, choice-only game needs less room than a draft editor. Keep the
-  // native sheet large on short devices or with enlarged system text.
-  final compactSheet =
-      shortActivity &&
-      MediaQuery.sizeOf(context).height >= 760 &&
-      !SadaLayout.stacksForLargeText(context);
+  // Use the native shorter sheet for compact games on tall phones.
+  // Text entry still scrolls above keyboard insets; long stories, short
+  // screens and enlarged system text retain the full-height native sheet.
+  final height = MediaQuery.sizeOf(context).height;
+  final normalText = !SadaLayout.stacksForLargeText(context);
+  final shortEditor = session.activities.every(
+    (value) => value != DemoActivity.storyChain,
+  );
+  final iosTopGap = normalText && shortActivity && height >= 760
+      ? .35
+      : normalText && shortEditor && height >= 840
+      ? .25
+      : null;
   return showPreviewRoomContentSheet<void>(
     context: context,
     roomId: roomId,
     available: (session) => session.activities.isNotEmpty,
     wideDialog: true,
-    iosTopGap: compactSheet ? .35 : null,
+    iosTopGap: iosTopGap,
     builder: (_) => DemoActivityWorkspace(roomId: roomId, activity: activity),
   );
 }
@@ -106,6 +118,23 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
     final choice = response.choice;
     final correct = activity.correctChoice;
     final isPoll = activity == DemoActivity.poll;
+    ActivityStory previewStory(RoomSession state) => ActivityStory({
+      'status': state.previewStoryCompleted ? 'COMPLETED' : 'ACTIVE',
+      'authorId': 'demo-starter',
+      'prompt': DemoActivity.storyChain.prompt(context),
+      'storyLines': [
+        if (state.responseFor(DemoActivity.storyChain).answer.isNotEmpty)
+          {
+            'userId': 'demo-viewer',
+            'author': state.room!.viewer,
+            'text': state.responseFor(DemoActivity.storyChain).answer,
+          },
+      ],
+      'storyConsents': {
+        if (state.previewStoryConsent case final consent?)
+          'demo-viewer': consent.code,
+      },
+    });
     return SafeArea(
       top: false,
       child: Padding(
@@ -141,6 +170,10 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                 code: activity.code,
                 prompt: activity.prompt(context),
               ),
+              if (activity == DemoActivity.wordClue && response.answer.isEmpty)
+                const WordClueBoard(mask: '• • • • • •', language: 'en'),
+              if (!isPoll && choice != null && correct != null)
+                ActivityResultSummary(correct: choice == correct),
               if (isPoll)
                 // Two choices and explicit local fixture counts, just like live poll controls.
                 for (final (index, option) in options.indexed)
@@ -176,7 +209,11 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                   style: context.text.bodyMedium,
                   key: ValueKey('demo-activity-draft-${activity.name}'),
                   initialValue: response.draft,
-                  maxLength: 200,
+                  maxLength: activity == DemoActivity.wordClue
+                      ? 120
+                      : activity == DemoActivity.storyChain
+                      ? 300
+                      : 200,
                   minLines: 1,
                   maxLines: 3,
                   decoration: InputDecoration(
@@ -214,11 +251,48 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                     '${context.l.correctAnswer}: banana',
                     style: context.text.bodyMedium,
                   ),
-                Text(
-                  context.l.activityAnswerSubmitted,
-                  style: context.text.labelLarge,
-                ),
+                if (!(activity == DemoActivity.storyChain &&
+                    session.previewStoryCompleted))
+                  Text(
+                    context.l.activityAnswerSubmitted,
+                    style: context.text.labelLarge,
+                  ),
               ],
+              if (activity == DemoActivity.storyChain &&
+                  response.answer.isNotEmpty)
+                if (session.previewStoryCompleted)
+                  StoryShareCard(
+                    story: previewStory(session),
+                    me: 'demo-viewer',
+                    enabled: true,
+                    onConsent: controller.setPreviewStoryConsent,
+                    onCopy: () async {
+                      final current = ref.read(roomSessionProvider);
+                      if (current.room?.id != widget.roomId ||
+                          !current.activities.contains(
+                            DemoActivity.storyChain,
+                          ) ||
+                          !current.previewStoryCompleted) {
+                        return;
+                      }
+                      final content = previewStory(current).sharedText();
+                      if (content.isEmpty) return;
+                      await Clipboard.setData(ClipboardData(text: content));
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(context.l.activityStoryCopied),
+                          ),
+                        );
+                      }
+                    },
+                  )
+                else if (session.room!.owned)
+                  SadaPrimaryAction(
+                    label: context.l.activityFinishStory,
+                    compact: true,
+                    onPressed: controller.finishPreviewStory,
+                  ),
               if (activity == DemoActivity.quiz && choice != null)
                 Text(
                   context.l.demoQuizExplanation,

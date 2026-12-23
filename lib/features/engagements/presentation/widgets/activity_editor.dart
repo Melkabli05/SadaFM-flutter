@@ -140,6 +140,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
   final Set<RoomActivity> _edited = {};
   bool _customize = false;
   bool _hidePollResults = false;
+  bool _anonymousPoll = true;
   final Map<RoomActivity, int?> _durations = {};
   int? get _duration => _durations[mode];
   bool get _timedMode => const [
@@ -601,6 +602,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
             values[2],
             durationSeconds: duration,
             hideResultsUntilClose: _hidePollResults ? true : null,
+            anonymous: _anonymousPoll ? null : false,
           )
         : await actions.start({
             'type': mode.code,
@@ -987,7 +989,18 @@ class _EditState extends ConsumerState<ActivityEditor> {
                     ),
                 ],
               ],
-              if (widget.studio && mode == RoomActivity.poll)
+              if (widget.studio && mode == RoomActivity.poll) ...[
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(c.l.activityAnonymousVoting),
+                  subtitle: !_anonymousPoll
+                      ? Text(c.l.activityNamedVoteNotice)
+                      : null,
+                  value: _anonymousPoll,
+                  onChanged: busy
+                      ? null
+                      : (value) => setState(() => _anonymousPoll = value),
+                ),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   value: _hidePollResults,
@@ -996,6 +1009,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
                       ? null
                       : (value) => setState(() => _hidePollResults = value),
                 ),
+              ],
               if (widget.studio && _timedMode)
                 DropdownButtonFormField<int>(
                   key: ValueKey(('duration', mode)),

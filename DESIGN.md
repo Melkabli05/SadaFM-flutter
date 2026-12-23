@@ -818,3 +818,29 @@ The optional chooser sends a real selected current stage member and expected
 turn; the server validates both. Story starter text only edits the eligible
 speaker's draft in the practice language. Actual story progress and word-guess
 feedback are read from the snapshot; vocabulary save remains reveal-only.
+
+### Activity results, Word Clue board and story completion
+
+Use expressive containment for meaningful feedback, not permanent celebration.
+Quiz and Two Truths results distinguish the player's confirmed outcome from
+room-wide results and only display points and totals present in the revealed
+snapshot. A Two Truths creator sees bluff feedback, not a guessed-answer verdict.
+The Word Clue board uses the actual server mask, preserves connected Arabic
+script, and does not reconstruct hidden answers. Hot Seat's optional conversation
+ideas reveal existing follow-up prompts and vocabulary hints on demand.
+
+The completed story remains available in the room. Only the host can finish a
+story with at least one contribution. Contributors choose their own named,
+anonymous or private setting; missing or unknown permission is excluded by
+default. Copy uses the freshest completed story, removes anonymous author labels
+and excludes every unapproved line or starter. Preview exercises the same consent
+controls on local sample state and never presents fixture activity as server
+content. Clear activity requires a separate confirmation, not the Finish action.
+
+A named poll is an explicit host setup choice. Anonymous is the default. The
+named-vote notice is always visible before voting; named polls therefore expand
+rather than offer inline voting. Show voter names only from the server's visible
+voter IDs and already-known participant records, never when results are hidden.
+All controls use native Material/Cupertino targets; full nonlinear text scaling
+and RTL still apply. Cache the theme per actual platform, brightness and contrast
+so that a previous Android preview cannot accidentally mask the iOS conventions.

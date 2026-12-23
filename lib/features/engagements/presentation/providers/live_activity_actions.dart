@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/features/engagements/data/engagement_api.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_story.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
 
 final liveActivityActionsProvider =
@@ -22,6 +23,7 @@ class LiveActivityActions {
     String optionB, {
     int? durationSeconds,
     bool? hideResultsUntilClose,
+    bool? anonymous,
   }) => _launch(
     (roomId) => _api.openPoll(
       roomId,
@@ -30,6 +32,7 @@ class LiveActivityActions {
       optionB,
       durationSeconds: durationSeconds,
       hideResultsUntilClose: hideResultsUntilClose,
+      anonymous: anonymous,
     ),
     poll: true,
   );
@@ -163,6 +166,41 @@ class LiveActivityActions {
             expectedTurn: expectedTurn,
           ),
         );
+
+  Future<bool> completeStory(String activityId) {
+    final room = _voice.joined;
+    final activity = room?.activity;
+    if (!_currentActivity(activityId) ||
+        room?.isHost != true ||
+        activity == null ||
+        activity['type'] != 'FINISH_SENTENCE' ||
+        ActivityStory(activity).completed ||
+        ActivityStory(activity).lineCount < 1) {
+      return Future.value(false);
+    }
+    return _perform((id) => _api.completeStory(id, activityId));
+  }
+
+  Future<bool> storyConsent(
+    String activityId,
+    String me,
+    StoryConsent consent,
+  ) {
+    final activity = _voice.joined?.activity;
+    if (!_currentActivity(activityId) ||
+        activity == null ||
+        activity['type'] != 'FINISH_SENTENCE') {
+      return Future.value(false);
+    }
+    final story = ActivityStory(activity);
+    if (!story.completed ||
+        !story.isContributor(me) ||
+        story.consentOf(me) == consent) {
+      return Future.value(false);
+    }
+    // No identity in the payload: the authenticated backend owns the caller.
+    return _perform((id) => _api.storyConsent(id, activityId, consent.code));
+  }
 
   Future<bool> clearActivity(String activityId) =>
       _currentActivity(activityId, manage: true)

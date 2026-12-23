@@ -7,11 +7,63 @@ import 'package:sadafm_mobile/features/engagements/presentation/widgets/demo_act
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_story.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 
 import 'demo_room_scenarios_test.dart' show openPreviewRoom;
 
 void main() {
+  testWidgets(
+    'preview story completes locally, retains consent and resets on next game',
+    (tester) async {
+      final container = await openPreviewRoom(
+        tester,
+        'host-topic',
+        size: const Size(390, 844),
+      );
+      final controller = container.read(roomSessionProvider.notifier);
+      controller.preview(DemoActivity.storyChain);
+      controller.saveActivityDraft(DemoActivity.storyChain, 'A bird landed.');
+      controller.submitActivityAnswer(DemoActivity.storyChain);
+      await tester.pumpAndSettle();
+      final peek = find.byKey(const ValueKey('demo-room-activity-peek'));
+      await tester.tap(peek);
+      await tester.pumpAndSettle();
+      final finish = find.text('Finish story');
+      await tester.ensureVisible(finish);
+      await tester.tap(finish);
+      await tester.pumpAndSettle();
+      expect(container.read(roomSessionProvider).previewStoryCompleted, isTrue);
+      final anonymous = find.byKey(const ValueKey('story-consent-anonymous'));
+      await tester.ensureVisible(anonymous);
+      await tester.tap(anonymous);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(roomSessionProvider).previewStoryConsent,
+        StoryConsent.anonymous,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(peek);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<RadioListTile<StoryConsent>>(anonymous).selected,
+        isTrue,
+      );
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      controller.endPreview(DemoActivity.storyChain);
+      controller.preview(DemoActivity.storyChain);
+      await tester.pumpAndSettle();
+      expect(
+        container.read(roomSessionProvider).previewStoryCompleted,
+        isFalse,
+      );
+      expect(container.read(roomSessionProvider).previewStoryConsent, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test('starting an occupied game or poll never resets its response', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
@@ -112,6 +164,41 @@ void main() {
     expect(
       container.read(roomSessionProvider).responseFor(DemoActivity.quiz).choice,
       1,
+    );
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('tall iOS word sheet retains its draft above keyboard', (
+    tester,
+  ) async {
+    final container = await openPreviewRoom(
+      tester,
+      'host-topic',
+      size: const Size(390, 844),
+    );
+    final controller = container.read(roomSessionProvider.notifier);
+    controller.preview(DemoActivity.wordClue);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('demo-room-activity-peek')));
+    await tester.pumpAndSettle();
+    final workspace = find.byType(DemoActivityWorkspace);
+    final route =
+        ModalRoute.of(tester.element(workspace))! as CupertinoSheetRoute;
+    expect(route.topGap, .25);
+    final field = find.byKey(const ValueKey('demo-activity-draft-wordClue'));
+    await tester.enterText(field, 'banana');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Send'));
+    expect(find.text('Send').hitTestable(), findsOneWidget);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(
+      container
+          .read(roomSessionProvider)
+          .responseFor(DemoActivity.wordClue)
+          .draft,
+      'banana',
     );
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));

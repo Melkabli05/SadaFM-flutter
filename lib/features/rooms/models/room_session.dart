@@ -1,6 +1,7 @@
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_story.dart';
 
 typedef DemoActivityResponse = ({int? choice, String answer, String draft});
 
@@ -11,6 +12,8 @@ class RoomSession {
     this.comments = const [],
     this.activities = const [],
     this.activityResponses = const {},
+    this.previewStoryCompleted = false,
+    this.previewStoryConsent,
     this.handRaised = false,
     this.invited = false,
     this.stageInviteExpiry,
@@ -83,6 +86,8 @@ class RoomSession {
   final List<RoomCommentMention> draftMentions;
   final List<DemoActivity> activities;
   final Map<DemoActivity, DemoActivityResponse> activityResponses;
+  final bool previewStoryCompleted;
+  final StoryConsent? previewStoryConsent;
 
   /// A poll and a game can coexist; neither may silently replace an active one.
   List<DemoActivity> get startableActivities => room?.owned != true
@@ -113,6 +118,9 @@ class RoomSession {
     List<DemoRoomComment>? comments,
     List<DemoActivity>? activities,
     Map<DemoActivity, DemoActivityResponse>? activityResponses,
+    bool? previewStoryCompleted,
+    StoryConsent? previewStoryConsent,
+    bool clearPreviewStory = false,
     bool? handRaised,
     bool? invited,
     bool? onStage,
@@ -139,6 +147,12 @@ class RoomSession {
     comments: comments ?? this.comments,
     activities: activities ?? this.activities,
     activityResponses: activityResponses ?? this.activityResponses,
+    previewStoryCompleted: clearPreviewStory
+        ? false
+        : previewStoryCompleted ?? this.previewStoryCompleted,
+    previewStoryConsent: clearPreviewStory
+        ? null
+        : previewStoryConsent ?? this.previewStoryConsent,
     handRaised: handRaised ?? this.handRaised,
     invited: invited ?? this.invited,
     stageInviteExpiry: invited == false ? null : stageInviteExpiry,

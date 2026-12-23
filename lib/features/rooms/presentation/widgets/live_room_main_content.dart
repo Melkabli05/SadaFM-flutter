@@ -92,6 +92,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
           showingPoll &&
           !activityFocus &&
           poll?['status'] == 'OPEN' &&
+          poll?['anonymous'] != false &&
           InlineRoomChoices.fits(context, paneWidth, options);
       final game = room.activity;
       final rawGameOptions = game?['options'] ?? game?['statements'];

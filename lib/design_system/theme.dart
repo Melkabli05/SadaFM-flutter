@@ -370,18 +370,33 @@ abstract final class SadaEnergy {
 enum SadaContrast { standard, medium, high }
 
 abstract final class SadaTheme {
-  static final light = build(Brightness.light);
-  static final dark = build(Brightness.dark);
-  static final mediumContrastLight = build(
-    Brightness.light,
-    contrast: SadaContrast.medium,
-  );
-  static final mediumContrastDark = build(
-    Brightness.dark,
-    contrast: SadaContrast.medium,
-  );
-  static final highContrastLight = build(Brightness.light, highContrast: true);
-  static final highContrastDark = build(Brightness.dark, highContrast: true);
+  // Native behavior depends on platform. Cache per platform instead of
+  // freezing the first theme (e.g. Android) for every subsequent UI fixture.
+  static final _themes =
+      <(TargetPlatform, Brightness, SadaContrast), ThemeData>{};
+
+  static ThemeData _theme(
+    Brightness brightness, [
+    SadaContrast contrast = SadaContrast.standard,
+  ]) {
+    final platform = defaultTargetPlatform;
+    return _themes.putIfAbsent((
+      platform,
+      brightness,
+      contrast,
+    ), () => build(brightness, contrast: contrast, platform: platform));
+  }
+
+  static ThemeData get light => _theme(Brightness.light);
+  static ThemeData get dark => _theme(Brightness.dark);
+  static ThemeData get mediumContrastLight =>
+      _theme(Brightness.light, SadaContrast.medium);
+  static ThemeData get mediumContrastDark =>
+      _theme(Brightness.dark, SadaContrast.medium);
+  static ThemeData get highContrastLight =>
+      _theme(Brightness.light, SadaContrast.high);
+  static ThemeData get highContrastDark =>
+      _theme(Brightness.dark, SadaContrast.high);
 
   static ThemeData build(
     Brightness brightness, {

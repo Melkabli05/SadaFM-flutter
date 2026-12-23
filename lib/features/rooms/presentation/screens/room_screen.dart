@@ -467,8 +467,15 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           title: activity.label(context),
           detailLines: inlineVote ? 2 : 1,
           status:
-              !inlineVote &&
-                  (response.choice != null || response.answer.isNotEmpty)
+              activity == DemoActivity.storyChain &&
+                  session.previewStoryCompleted
+              ? context.l.activityResultsReady
+              : activity.correctChoice != null && response.choice != null
+              ? (response.choice == activity.correctChoice
+                    ? context.l.correctAnswer
+                    : context.l.incorrectAnswer)
+              : !inlineVote &&
+                    (response.choice != null || response.answer.isNotEmpty)
               ? context.l.activityAnswerSubmitted
               : null,
           detail: activity.prompt(context),

@@ -51,6 +51,23 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
     if (poll == null) return const SizedBox.shrink();
     final open = poll['status'] == 'OPEN';
     final resultsHidden = poll['resultsHidden'] == true;
+    final named = poll['anonymous'] == false;
+    // Only server-provided voter IDs may be associated with visible room names.
+    final people = {
+      for (final person in [...room.speakers, ...room.audience])
+        if (person.name?.trim().isNotEmpty == true) person.id: person.name!,
+    };
+    List<String> namesFor(String choice) {
+      final raw = poll['voters$choice'];
+      if (!named || resultsHidden || raw is! List) return const [];
+      return raw
+          .whereType<String>()
+          .toSet()
+          .map((id) => people[id])
+          .whereType<String>()
+          .toList();
+    }
+
     final selected = room.snapshot['engagement']['myPollVote'];
     final question = poll['question'] as String;
     final deadline = poll['endsAt'];
@@ -79,7 +96,9 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
           code: 'POLL',
           title: context.l.poll,
           detailLines: widget.inlineVote ? 2 : 1,
-          status: !open
+          status: named && open
+              ? context.l.activityNamedVoting
+              : !open
               ? context.l.activityResultsReady
               : selected != null && !widget.inlineVote
               ? context.l.activityAnswerSubmitted
@@ -88,7 +107,7 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
           countdown: countdown(),
           onOpen: expand,
         ),
-        inlineContent: widget.inlineVote && open
+        inlineContent: widget.inlineVote && open && !named
             ? InlineRoomChoices(
                 key: const ValueKey('room-inline-poll'),
                 options: [poll['optionA'] as String, poll['optionB'] as String],
@@ -152,6 +171,11 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
             ),
             ActivityPromptCard(code: 'POLL', prompt: question),
             ?countdown(compact: false),
+            if (named && open)
+              Text(
+                context.l.activityNamedVoteNotice,
+                style: context.text.bodySmall,
+              ),
             if (!open)
               Text(
                 context.l.activityResultsReady,
@@ -171,7 +195,7 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
                   color: context.colors.onSurfaceVariant,
                 ),
               ),
-            for (final choice in ['A', 'B'])
+            for (final choice in ['A', 'B']) ...[
               ActivityAnswerOption.poll(
                 optionKey: ValueKey('room-poll-option-$choice'),
                 text: poll['option$choice'] as String,
@@ -186,6 +210,9 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
                     ? () => _vote(pollId, choice)
                     : null,
               ),
+              if (namesFor(choice) case final names when names.isNotEmpty)
+                Text(names.join(', '), style: context.text.bodySmall),
+            ],
           ],
         ),
       ),

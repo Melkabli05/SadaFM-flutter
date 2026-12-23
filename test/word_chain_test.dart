@@ -7,6 +7,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:sadafm_mobile/features/engagements/models/ready_game_pack.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_story.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_story_completion.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_result_summary.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -163,6 +166,148 @@ class _ReadyGameTestBundle extends CachingAssetBundle {
 }
 
 void main() {
+  testWidgets('completed story export requires confirmed individual consent', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final writes = <Map<String, dynamic>>[];
+    var completed = false;
+    var consent = <String, String>{'speaker': 'EXCLUDE', 'friend': 'ANONYMOUS'};
+    Map<String, dynamic> story() => {
+      'id': 'story-1',
+      'type': 'FINISH_SENTENCE',
+      'authorId': 'host',
+      'status': completed ? 'COMPLETED' : 'ACTIVE',
+      'prompt': 'Once upon a time',
+      'storyLines': [
+        {'userId': 'speaker', 'author': 'Speaker', 'text': 'Private line'},
+        {
+          'userId': 'friend',
+          'author': 'Secret friend',
+          'text': 'A bird landed.',
+        },
+      ],
+      'storyConsents': consent,
+      'storySummary': {'lineCount': 2, 'targetBeats': 4},
+    };
+    Map<String, dynamic> snapshot() => _snapshot(activity: story());
+    final transport = MockClient((request) async {
+      if (request.method == 'POST') {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        writes.add(body);
+        if (request.url.path.endsWith('/activity/complete')) completed = true;
+        if (request.url.path.endsWith('/activity/story-consent')) {
+          consent = {...consent, 'host': body['consent'] as String};
+        }
+        return http.Response('{}', 200);
+      }
+      return http.Response(jsonEncode(snapshot()), 200);
+    });
+    addTearDown(transport.close);
+    final voice = _ConnectedVoice(RoomApi(_api(transport)))
+      ..roomId = 'room-1'
+      ..signalSnapshot(snapshot());
+    addTearDown(voice.dispose);
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map)['text'] as String?;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
+    await tester.pumpWidget(
+      _app(
+        ListenableBuilder(
+          listenable: voice,
+          builder: (context, _) => SingleChildScrollView(
+            child: ActivityStoryCompletion(
+              voice: voice,
+              story: ActivityStory(voice.joined!.activity!),
+              me: 'host',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Finish story'));
+    await tester.pumpAndSettle();
+    expect(writes, isEmpty);
+    // Confirm only the dialog's action, not the underlying host button.
+    await tester.tap(find.text('Finish story').last);
+    await tester.pumpAndSettle();
+    expect(writes, [
+      {'id': 'story-1'},
+    ]);
+    expect(find.text('Story finished'), findsOneWidget);
+    final named = find.byKey(const ValueKey('story-consent-named'));
+    await tester.ensureVisible(named);
+    await tester.tap(named);
+    await tester.pumpAndSettle();
+    expect(writes.last, {'id': 'story-1', 'consent': 'INCLUDE_NAME'});
+    final copy = find.text('Copy shared story');
+    await tester.ensureVisible(copy);
+    await tester.tap(copy);
+    await tester.pumpAndSettle();
+    expect(copied, 'Once upon a time\nA bird landed.');
+    final private = find.byKey(const ValueKey('story-consent-private'));
+    await tester.ensureVisible(private);
+    await tester.tap(private);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(copy);
+    await tester.tap(copy);
+    await tester.pumpAndSettle();
+    expect(copied, 'A bird landed.');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'quiz summary only displays actual own points and confirmed counts',
+    (tester) async {
+      final transport = MockClient((_) async => http.Response('{}', 200));
+      addTearDown(transport.close);
+      final snapshot = _snapshot(
+        role: 'LISTENER',
+        activity: {
+          'id': 'quiz',
+          'type': 'QUIZ_ROUND',
+          'prompt': 'Pick a word',
+          'options': ['One', 'Two'],
+          'answerIndex': 0,
+          'outcomes': [
+            {'userId': 'me', 'correct': true, 'points': 30},
+            {'userId': 'other', 'correct': true, 'points': 900},
+          ],
+          'roundSummary': {'totalVotes': 4, 'correctCount': 3},
+        },
+      );
+      snapshot['snapshot']['engagement']['myGuess'] = 0;
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..signalSnapshot(snapshot);
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(
+        _app(
+          SingleChildScrollView(
+            child: LiveActivityPanel(voice, voice.joined!, 'me'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(ActivityResultSummary), findsOneWidget);
+      expect(find.text('You got it!'), findsOneWidget);
+      expect(find.text('30 pts'), findsOneWidget);
+      expect(find.text('900 pts'), findsNothing);
+      expect(find.text('3 of 4 correct'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'host pacing advances a confirmed timed turn once and can be paused',
     (tester) async {

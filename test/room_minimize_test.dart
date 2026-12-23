@@ -1228,6 +1228,88 @@ void main() {
     },
   );
 
+  testWidgets(
+    'named polls disclose visibility before voting and suppress hidden identities',
+    (tester) async {
+      tester.view.physicalSize = const Size(1024, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var hidden = true;
+      final writes = <Map<String, dynamic>>[];
+      Map<String, dynamic> snapshot() {
+        final data = _joinedRoomJson(role: 'LISTENER');
+        data['snapshot']['engagement']['poll'] = {
+          'id': 'poll-named',
+          'status': 'OPEN',
+          'question': 'Next topic?',
+          'optionA': 'Food',
+          'optionB': 'Travel',
+          'countA': 1,
+          'countB': 0,
+          'anonymous': false,
+          'resultsHidden': hidden,
+          'votersA': ['host'],
+          'votersB': [],
+        };
+        return data;
+      }
+
+      final api = ApiClient(
+        origin: Uri.https('rooms.test'),
+        client: MockClient((request) async {
+          if (request.url.path.endsWith('/activity/poll/vote')) {
+            writes.add(jsonDecode(request.body) as Map<String, dynamic>);
+            return http.Response('', 204);
+          }
+          return http.Response(
+            jsonEncode(
+              request.url.path.endsWith('/snapshot') ? snapshot() : _roomJson(),
+            ),
+            200,
+          );
+        }),
+        accessToken: () async => 'token',
+      );
+      addTearDown(api.client.close);
+      final voice = _ConnectedVoice(RoomApi(api))
+        ..roomId = 'room'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(snapshot());
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(_roomApp(api: api, voice: voice));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('room-inline-poll')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('room-poll-strip')));
+      await tester.pumpAndSettle();
+      final panel = find.byKey(const ValueKey('room-expanded-poll'));
+      expect(
+        find.descendant(
+          of: panel,
+          matching: find.text('Your name will be visible with your vote.'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: panel, matching: find.text('Host')),
+        findsNothing,
+      );
+      expect(writes, isEmpty);
+      hidden = false;
+      voice.updateRoom(snapshot());
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: panel, matching: find.text('Host')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('room-poll-option-A')));
+      await tester.pumpAndSettle();
+      expect(writes, [
+        {'id': 'poll-named', 'choice': 'A'},
+      ]);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('listeners can switch between a live game and poll and vote', (
     tester,
   ) async {

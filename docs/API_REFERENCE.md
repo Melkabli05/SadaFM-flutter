@@ -133,9 +133,11 @@ Source: user-provided HTTP and realtime route map (10 December 2026). Paths norm
 | POST | `/api/v1/voice-rooms/{roomId}/activity/guess` | Present participant quiz/Two Truths vote |
 | POST | `/api/v1/voice-rooms/{roomId}/activity/word-hint` | Moderator hint |
 | POST | `/api/v1/voice-rooms/{roomId}/activity/word-guess` | Participant guess |
-| POST | `/api/v1/voice-rooms/{roomId}/activity/story-line` | Active seated speaker line |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/story-line` | Active seated speaker line; activity ID and expected turn when available |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/complete` | Host only; completed story with at least one contribution; body `{id}` |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/story-consent` | Caller contributor only; `{id, consent}` with INCLUDE_NAME, ANONYMOUS or EXCLUDE |
 | DELETE | `/api/v1/voice-rooms/{roomId}/activity` | Host/mod clear |
-| POST | `/api/v1/voice-rooms/{roomId}/activity/poll` | Host/mod opens two-option poll |
+| POST | `/api/v1/voice-rooms/{roomId}/activity/poll` | Host/mod opens two-option poll; optional anonymous and hideResultsUntilClose; client launch host-only |
 | POST | `/api/v1/voice-rooms/{roomId}/activity/poll/vote` | Participant votes |
 | DELETE | `/api/v1/voice-rooms/{roomId}/activity/poll` | Host/mod closes |
 

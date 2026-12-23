@@ -872,6 +872,24 @@
   {
     "service": "live",
     "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/complete",
+    "requirement": "Host completes story after a contribution",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/presentation/widgets/activity_story_completion.dart; test/word_chain_test.dart; harness/build-log.md"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
+    "method": "POST",
+    "path": "/api/v1/voice-rooms/{roomId}/activity/story-consent",
+    "requirement": "Authenticated contributor sets own story export consent",
+    "status": "client wired; staging unverified",
+    "evidence": "lib/features/engagements/models/activity_story.dart; lib/features/engagements/presentation/widgets/activity_story_completion.dart; test/activity_story_test.dart; test/word_chain_test.dart; harness/build-log.md"
+  },
+  {
+    "service": "live",
+    "feature": "engagements",
     "method": "DELETE",
     "path": "/api/v1/voice-rooms/{roomId}/activity",
     "requirement": "Host/mod clear",
