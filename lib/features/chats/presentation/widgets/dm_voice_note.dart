@@ -186,29 +186,89 @@ class _CaptureState extends ConsumerState<DmVoiceCaptureSheet> {
                 if (!audio.available)
                   Text(context.l.dmVoiceRoomActive)
                 else if (note == null) ...[
-                  Text(
-                    audio.recording
-                        ? _duration(_clock.elapsedMilliseconds)
-                        : context.l.dmVoiceRecordHint,
-                    style: audio.recording
-                        ? context.text.headlineMedium
-                        : context.text.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  if (audio.recording) ...[
-                    const SizedBox(height: Space.sm),
-                    LinearProgressIndicator(
-                      value: (_clock.elapsedMilliseconds / 118000).clamp(
-                        0.0,
-                        1.0,
+                  Card.filled(
+                    margin: EdgeInsets.zero,
+                    color: audio.recording
+                        ? context.colors.secondaryContainer
+                        : context.colors.surfaceContainer,
+                    shape: SadaShapes.large,
+                    child: Padding(
+                      padding: const EdgeInsets.all(Space.lg),
+                      child: Column(
+                        spacing: Space.sm,
+                        children: [
+                          ExcludeSemantics(
+                            child: DecoratedBox(
+                              decoration: ShapeDecoration(
+                                color: audio.recording
+                                    ? context.colors.secondary
+                                    : context.colors.primaryContainer,
+                                shape: SadaShapes.voiceGlyph,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(Space.md),
+                                child: Icon(
+                                  audio.recording ? Icons.mic : Icons.mic_none,
+                                  size: 32,
+                                  color: audio.recording
+                                      ? context.colors.onSecondary
+                                      : context.colors.onPrimaryContainer,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (audio.recording) ...[
+                            Text(
+                              _duration(_clock.elapsedMilliseconds),
+                              style: context.text.headlineMedium?.copyWith(
+                                color: context.colors.onSecondaryContainer,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            LinearProgressIndicator(
+                              value: (_clock.elapsedMilliseconds / 118000)
+                                  .clamp(0.0, 1.0),
+                              minHeight: 8,
+                              trackGap: 4,
+                              borderRadius: BorderRadius.circular(
+                                SadaRadii.small,
+                              ),
+                              color: context.colors.secondary,
+                              backgroundColor:
+                                  context.colors.surfaceContainerHighest,
+                              semanticsLabel: context.l.dmVoiceNote,
+                            ),
+                          ] else
+                            Text(
+                              context.l.dmVoiceRecordHint,
+                              style: context.text.bodyMedium,
+                              textAlign: TextAlign.center,
+                            ),
+                        ],
                       ),
-                      color: context.colors.secondary,
-                      semanticsLabel: context.l.dmVoiceNote,
-                      semanticsValue: _duration(_clock.elapsedMilliseconds),
                     ),
-                  ],
+                  ),
                   const SizedBox(height: Space.md),
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 56),
+                      sizeVariant: ButtonSizeVariant.medium,
+                      shapeVariant: ButtonShapeVariant.round,
+                      backgroundColor: audio.recording
+                          ? context.colors.secondary
+                          : context.colors.primary,
+                      foregroundColor: audio.recording
+                          ? context.colors.onSecondary
+                          : context.colors.onPrimary,
+                      animationDuration: SadaMotion.shouldReduceMotion(context)
+                          ? Duration.zero
+                          : null,
+                      shape: SadaMotion.shouldReduceMotion(context)
+                          ? SadaShapes.pill
+                          : null,
+                    ),
                     onPressed: audio.changingRecording
                         ? null
                         : audio.recording
@@ -232,6 +292,17 @@ class _CaptureState extends ConsumerState<DmVoiceCaptureSheet> {
                   ),
                   const SizedBox(height: Space.md),
                   FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 56),
+                      sizeVariant: ButtonSizeVariant.medium,
+                      shapeVariant: ButtonShapeVariant.round,
+                      animationDuration: SadaMotion.shouldReduceMotion(context)
+                          ? Duration.zero
+                          : null,
+                      shape: SadaMotion.shouldReduceMotion(context)
+                          ? SadaShapes.pill
+                          : null,
+                    ),
                     onPressed: () {
                       audio.cancelPlayback();
                       Navigator.pop(context, note);

@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
+
 import 'dart:async';
 
 import 'package:sadafm_mobile/design_system/loading_indicator.dart';
@@ -216,13 +218,11 @@ class _InboxState extends ConsumerState<LiveDmInboxScreen> {
 
   Future<void> _newChat(List<DmPeer> recent) async {
     if (_opening) return;
-    final member = await showModalBottomSheet<DmPeer>(
+    final member = await showSadaContentSheet<DmPeer>(
       context: context,
-      useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
       shape: SadaShapes.sheet,
-      sheetAnimationStyle: SadaMotion.controlSheet(context),
       builder: (_) => _RecipientSheet(recent: recent),
     );
     if (!mounted || member == null) return;
@@ -439,6 +439,7 @@ class _RecipientState extends ConsumerState<_RecipientSheet> {
                 .clamp(0, bounds.maxHeight)
                 .toDouble(),
             child: CustomScrollView(
+              controller: sadaSheetScrollController(context),
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               slivers: [
                 SliverPadding(

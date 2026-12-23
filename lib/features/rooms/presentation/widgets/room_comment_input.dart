@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show CupertinoAdaptiveTextSelectionToolbar, GlobalCupertinoLocalizations;
+import 'package:sadafm_mobile/design_system/text_selection_menu.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
@@ -19,24 +18,6 @@ ScrollViewKeyboardDismissBehavior roomCommentKeyboardDismissBehavior(
 ) => usesCupertinoRoomControls(context)
     ? ScrollViewKeyboardDismissBehavior.onDrag
     : ScrollViewKeyboardDismissBehavior.manual;
-
-Widget _roomSelectionMenu(BuildContext context, EditableTextState field) {
-  if (SystemContextMenu.isSupportedByField(field)) {
-    return SystemContextMenu.editableText(editableTextState: field);
-  }
-  if (usesCupertinoRoomControls(context)) {
-    // The toolbar is an overlay: scope the matching Cupertino package's
-    // locale here so its fallback labels work in Arabic and French as well.
-    return Localizations.override(
-      context: context,
-      delegates: const [GlobalCupertinoLocalizations.delegate],
-      child: CupertinoAdaptiveTextSelectionToolbar.editableText(
-        editableTextState: field,
-      ),
-    );
-  }
-  return AdaptiveTextSelectionToolbar.editableText(editableTextState: field);
-}
 
 /// Shared text entry. The caller owns the draft and how it is sent.
 class RoomCommentInput extends StatelessWidget {
@@ -90,7 +71,7 @@ class RoomCommentInput extends StatelessWidget {
                   textAlignVertical: TextAlignVertical.center,
                   style: context.text.bodyMedium,
                   onChanged: onChanged,
-                  contextMenuBuilder: _roomSelectionMenu,
+                  contextMenuBuilder: sadaTextSelectionMenu,
                   decoration: InputDecoration(
                     hintText: disabledReason ?? context.l.roomWriteComment,
                     hintMaxLines: 1,

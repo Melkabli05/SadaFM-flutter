@@ -1,3 +1,7 @@
+import 'package:sadafm_mobile/app/router.dart';
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoButton, CupertinoSheetRoute;
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/app/app.dart';
@@ -121,6 +125,107 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'native Expressive idle to send uses one slot and preserves draft',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final draft = TextEditingController();
+      addTearDown(draft.dispose);
+      var sent = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: MessageComposer(
+                draft: draft,
+                replying: null,
+                onCancelReply: () {},
+                onSend: () => sent++,
+              ),
+            ),
+          ),
+        ),
+      );
+      final slot = find.byKey(const ValueKey('dm-send'));
+      final control = find.descendant(
+        of: slot,
+        matching: find.byType(IconButton),
+      );
+      expect(
+        tester.widget<IconButton>(control).style!.shapeVariant,
+        ButtonShapeVariant.square,
+      );
+      final openingRect = tester.getRect(slot);
+      await tester.enterText(
+        find.byKey(const ValueKey('dm-composer')),
+        'Bonjour',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<IconButton>(control).style!.shapeVariant,
+        ButtonShapeVariant.round,
+      );
+      expect(tester.getRect(slot), openingRect);
+      expect(draft.text, 'Bonjour');
+      expect(sent, 0);
+      await tester.tap(slot);
+      expect(sent, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'iOS preview chat uses Cupertino composer control and content sheet',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: Consumer(
+            builder: (context, ref, _) => MaterialApp.router(
+              theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              routerConfig: ref.watch(routerProvider),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('sada-nav-destination-2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chadia'));
+      await tester.pumpAndSettle();
+      final action = find.byKey(const ValueKey('dm-send'));
+      expect(
+        find.descendant(of: action, matching: find.byType(CupertinoButton)),
+        findsOneWidget,
+      );
+      final tools = find.descendant(
+        of: find.byType(ChatComposerInput),
+        matching: find.byIcon(Icons.add),
+      );
+      await tester.tap(tools);
+      await tester.pumpAndSettle();
+      final close = find.text('Close');
+      expect(close, findsOneWidget);
+      expect(ModalRoute.of(tester.element(close)), isA<CupertinoSheetRoute>());
+      await tester.tap(close);
+      await tester.pumpAndSettle();
+      expect(action, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('preview uses shared composer and voice review is not a send', (
     tester,

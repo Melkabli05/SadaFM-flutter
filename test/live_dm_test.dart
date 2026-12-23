@@ -705,7 +705,14 @@ void main() {
       );
       expect(find.textContaining('Request sent'), findsNothing);
       expect(find.byTooltip('Send request'), findsOneWidget);
-      expect(tester.widget<IconButton>(send).onPressed, isNull);
+      expect(
+        tester
+            .widget<IconButton>(
+              find.descendant(of: send, matching: find.byType(IconButton)),
+            )
+            .onPressed,
+        isNull,
+      );
       expect(opens, hasLength(1));
       expect(writes, isEmpty);
 

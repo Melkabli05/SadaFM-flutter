@@ -1,9 +1,5 @@
-import 'package:cupertino_ui/cupertino_ui.dart'
-    show
-        CupertinoButton,
-        CupertinoModalPopupRoute,
-        CupertinoNavigationBar,
-        CupertinoSheetRoute;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoModalPopupRoute;
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
@@ -14,13 +10,10 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_p
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_context_header.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 
-/// Connect the sheet's drag gesture to a list without inheriting the room feed.
+// Keep existing room-scoped callers unchanged; presentation is shared.
 ScrollController? roomSheetScrollController(BuildContext context) =>
-    ModalRoute.of(context) is CupertinoSheetRoute
-    ? PrimaryScrollController.maybeOf(context)
-    : null;
+    sadaSheetScrollController(context);
 
-/// Rich room lists keep their content and use the platform's sheet transition.
 Future<T?> showRoomContentSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -29,74 +22,15 @@ Future<T?> showRoomContentSheet<T>({
   Color? barrierColor,
   ShapeBorder? shape,
   bool wideDialog = false,
-}) {
-  if (wideDialog && SadaLayout.windowMode(context) != SadaWindowMode.compact) {
-    return showDialog<T>(
-      context: context,
-      builder: (context) => Dialog(
-        constraints: const BoxConstraints(
-          maxWidth: SadaBreakpoints.modalMaxWidth,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: IconButton(
-                tooltip: context.l.close,
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close),
-              ),
-            ),
-            Flexible(child: Builder(builder: builder)),
-          ],
-        ),
-      ),
-    );
-  }
-  if (usesCupertinoRoomControls(context)) {
-    return Navigator.of(context, rootNavigator: true).push(
-      CupertinoSheetRoute<T>(
-        showDragHandle: showDragHandle ?? true,
-        scrollableBuilder: (context, controller) => Material(
-          color: context.colors.surface,
-          child: Column(
-            children: [
-              CupertinoNavigationBar(
-                automaticallyImplyLeading: false,
-                automaticallyImplyMiddle: false,
-                transitionBetweenRoutes: false,
-                backgroundColor: context.colors.surface,
-                trailing: CupertinoButton(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(context.l.close),
-                ),
-              ),
-              Expanded(
-                child: PrimaryScrollController(
-                  controller: controller,
-                  child: Builder(builder: builder),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-  return showModalBottomSheet<T>(
-    context: context,
-    useSafeArea: true,
-    isScrollControlled: isScrollControlled,
-    showDragHandle: showDragHandle,
-    barrierColor: barrierColor,
-    shape: shape,
-    sheetAnimationStyle: SadaMotion.controlSheet(context),
-    builder: builder,
-  );
-}
+}) => showSadaContentSheet<T>(
+  context: context,
+  builder: builder,
+  isScrollControlled: isScrollControlled,
+  showDragHandle: showDragHandle,
+  barrierColor: barrierColor,
+  shape: shape,
+  wideDialog: wideDialog,
+);
 
 /// Preview sheets use the same native presentation and close only their own
 /// route when the local room or its required activity is no longer available.

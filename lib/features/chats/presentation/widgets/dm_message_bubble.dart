@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_room_share_card.dart';
+
 import 'dart:async';
 
 import 'package:flutter/services.dart';
@@ -339,60 +341,26 @@ class _InvitationCard extends ConsumerWidget {
           )
         : (live: null, loading: false);
     final live = status.live;
-    final ink = DefaultTextStyle.of(context).style.color;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: Space.xs,
-      children: [
-        Row(
-          spacing: Space.xs,
-          children: [
-            Icon(Icons.headphones_outlined, size: 20, color: ink),
-            Flexible(
-              child: Text(
-                context.l.dmRoomInvite,
-                style: context.text.labelLarge?.copyWith(color: ink),
-              ),
-            ),
-          ],
-        ),
-        Text(
-          invitation.title,
-          style: context.text.titleMedium?.copyWith(color: ink),
-        ),
-        Text(
-          languageLabel(context, invitation.targetLanguage),
-          style: context.text.bodySmall?.copyWith(color: ink),
-        ),
-        Text(
-          live == true
-              ? context.l.alertLiveNow
-              : live == false
-              ? context.l.roomUnavailable
-              : context.l.dmAvailabilityUnknown,
-          style: context.text.bodySmall?.copyWith(color: ink),
-        ),
-        if (live == true)
-          FilledButton(
-            onPressed: () =>
-                context.push('/room/${Uri.encodeComponent(roomId)}'),
-            child: Text(context.l.join),
-          )
-        else if (live == null &&
-            !status.loading &&
-            validAvailabilityRoomId(roomId) &&
-            (subscribed || onPrioritize != null))
-          TextButton(
-            onPressed: () {
+    return ChatRoomInvitationCard(
+      title: invitation.title,
+      metadata: languageLabel(context, invitation.targetLanguage),
+      live: live,
+      onJoin: live == true
+          ? () => context.push('/room/${Uri.encodeComponent(roomId)}')
+          : null,
+      onCheck:
+          live == null &&
+              !status.loading &&
+              validAvailabilityRoomId(roomId) &&
+              (subscribed || onPrioritize != null)
+          ? () {
               if (subscribed) {
                 ref.invalidate(roomAvailabilityProvider(scope!));
               } else {
                 onPrioritize?.call(roomId);
               }
-            },
-            child: Text(context.l.alertCheckRoom),
-          ),
-      ],
+            }
+          : null,
     );
   }
 }

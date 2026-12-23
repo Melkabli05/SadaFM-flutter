@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_thread_title.dart';
 import 'package:sadafm_mobile/design_system/context_menu.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
@@ -233,7 +234,7 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
     required String fieldLabel,
     String? actionLabel,
     required int max,
-  }) => showDialog<String>(
+  }) => showAdaptiveDialog<String>(
     context: context,
     builder: (_) => ChatTextDialog(
       title: title,
@@ -610,17 +611,12 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                             ? null
                                             : () async {
                                                 final gif =
-                                                    await showModalBottomSheet<
+                                                    await showSadaContentSheet<
                                                       RoomGif
                                                     >(
                                                       context: context,
-                                                      useSafeArea: true,
                                                       isScrollControlled: true,
                                                       showDragHandle: true,
-                                                      sheetAnimationStyle:
-                                                          SadaMotion.controlSheet(
-                                                            context,
-                                                          ),
                                                       builder: (_) =>
                                                           RoomGifPicker(
                                                             apiKey: gifKey,
@@ -651,12 +647,14 @@ class _ThreadState extends ConsumerState<LiveDmThreadScreen> {
                                         ref.watch(dmAudioSupportedProvider)
                                     ? ListenableBuilder(
                                         listenable: voice,
-                                        builder: (context, _) => IconButton.filled(
-                                          tooltip:
+                                        builder: (context, _) => ChatComposerAction(
+                                          key: const ValueKey('dm-send'),
+                                          tonal: true,
+                                          label:
                                               voice.roomId != null || voice.busy
                                               ? context.l.dmVoiceRoomActive
                                               : context.l.dmVoiceNote,
-                                          icon: const Icon(Icons.mic_none),
+                                          icon: Icons.mic_none,
                                           onPressed:
                                               thread.busy ||
                                                   draft.hasContent ||

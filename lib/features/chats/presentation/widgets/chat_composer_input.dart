@@ -1,5 +1,14 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoButton,
+        CupertinoAlertDialog,
+        CupertinoDialogAction,
+        CupertinoTextField,
+        GlobalCupertinoLocalizations;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/design_system/text_selection_menu.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
 /// Layout, controls, and keyboard behavior are shared; callers own delivery.
@@ -46,67 +55,62 @@ class ChatComposerInput extends StatelessWidget {
       borderRadius: insetShape,
       borderSide: BorderSide.none,
     );
-    final tray = Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      spacing: Space.xs,
-      children: [
-        Expanded(
-          child: TextField(
-            key: const ValueKey('dm-composer'),
-            controller: controller,
-            focusNode: focusNode,
-            enabled: enabled,
-            minLines: 1,
-            maxLines: maxLines,
-            maxLength: maxLength,
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.newline,
-            decoration: InputDecoration(
-              hintText: hint,
-              counterText: '',
-              isDense: true,
-              suffixIcon: attachment,
-              constraints: const BoxConstraints(minHeight: 48),
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: Space.md,
-                vertical: Space.sm,
-              ),
-              filled: true,
-              fillColor: status == null
-                  ? colors.surfaceContainerHigh
-                  : colors.surfaceContainerLowest,
-              border: insetBorder,
-              enabledBorder: insetBorder,
-              disabledBorder: insetBorder,
-              focusedBorder: OutlineInputBorder(
-                borderRadius: insetShape,
-                borderSide: BorderSide(color: tone.ink, width: 2),
-              ),
-            ),
-            onChanged: onChanged,
-          ),
-        ),
-        idleAction ??
-            IconButton.filled(
-              key: const ValueKey('dm-send'),
-              tooltip: retry
-                  ? context.l.tryAgain
-                  : (sendLabel ?? context.l.send),
-              icon: Icon(retry ? Icons.refresh : sendIcon),
-              style: IconButton.styleFrom(
-                minimumSize: const Size.square(Space.xxxxl),
-                animationDuration: SadaMotion.duration(
-                  context,
-                  SadaMotion.fast,
+    final tray = TextFieldTapRegion(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: Space.xs,
+        children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('dm-composer'),
+              controller: controller,
+              focusNode: focusNode,
+              enabled: enabled,
+              minLines: 1,
+              maxLines: maxLines,
+              maxLength: maxLength,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.newline,
+              decoration: InputDecoration(
+                hintText: hint,
+                counterText: '',
+                isDense: true,
+                suffixIcon: attachment,
+                constraints: const BoxConstraints(minHeight: 48),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: Space.md,
+                  vertical: Space.sm,
                 ),
-                backgroundColor: tone.ink,
-                foregroundColor: accent == SadaAccent.lavender
-                    ? colors.onTertiary
-                    : colors.onPrimary,
-              ).copyWith(shape: SadaShapes.press(context)),
-              onPressed: onSend,
+                filled: true,
+                fillColor: status == null
+                    ? colors.surfaceContainerHigh
+                    : colors.surfaceContainerLowest,
+                border: insetBorder,
+                enabledBorder: insetBorder,
+                disabledBorder: insetBorder,
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: insetShape,
+                  borderSide: BorderSide(color: tone.ink, width: 2),
+                ),
+              ),
+              onChanged: onChanged,
+              contextMenuBuilder: sadaTextSelectionMenu,
+              textAlignVertical: TextAlignVertical.center,
+              style: context.text.bodyLarge,
             ),
-      ],
+          ),
+          idleAction ??
+              ChatComposerAction(
+                key: const ValueKey('dm-send'),
+                label: retry
+                    ? context.l.tryAgain
+                    : (sendLabel ?? context.l.send),
+                icon: retry ? Icons.refresh : sendIcon,
+                accent: accent,
+                onPressed: onSend,
+              ),
+        ],
+      ),
     );
     if (status == null) return tray;
     return Material(
@@ -123,6 +127,91 @@ class ChatComposerInput extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+bool _usesCupertino(BuildContext context) =>
+    !kIsWeb && Theme.of(context).platform == TargetPlatform.iOS;
+
+/// Stable 48dp slot: idle microphone is tonal, Send/Save is filled. Android
+/// uses the actual Material Expressive size/shape defaults, iOS a Cupertino
+/// press control with the bundled SadaFM icon font. Disabled controls never send.
+class ChatComposerAction extends StatelessWidget {
+  const ChatComposerAction({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.tonal = false,
+    this.accent = SadaAccent.ocean,
+    super.key,
+  });
+  final String label;
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final bool tonal;
+  final SadaAccent accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final tone = accent.colors(colors);
+    final background = tonal ? tone.container : tone.ink;
+    final foreground = tonal
+        ? tone.onContainer
+        : switch (accent) {
+            SadaAccent.lavender => colors.onTertiary,
+            SadaAccent.coral => colors.onSecondary,
+            _ => colors.onPrimary,
+          };
+    if (_usesCupertino(context)) {
+      return Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: CupertinoButton(
+          minimumSize: const Size.square(48),
+          padding: EdgeInsets.zero,
+          color: background,
+          disabledColor: colors.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(24),
+          onPressed: onPressed,
+          child: Semantics(
+            label: label,
+            excludeSemantics: true,
+            child: Icon(
+              icon,
+              size: 23,
+              color: onPressed == null ? colors.onSurfaceVariant : foreground,
+            ),
+          ),
+        ),
+      );
+    }
+    final reduce = SadaMotion.shouldReduceMotion(context);
+    final style = IconButton.styleFrom(
+      minimumSize: const Size.square(48),
+      sizeVariant: ButtonSizeVariant.small,
+      shapeVariant: tonal
+          ? ButtonShapeVariant.square
+          : ButtonShapeVariant.round,
+      backgroundColor: background,
+      foregroundColor: foreground,
+      animationDuration: reduce ? Duration.zero : null,
+      shape: reduce ? (tonal ? SadaShapes.large : SadaShapes.pill) : null,
+    );
+    final glyph = Icon(icon);
+    return tonal
+        ? IconButton.filledTonal(
+            tooltip: label,
+            style: style,
+            icon: glyph,
+            onPressed: onPressed,
+          )
+        : IconButton.filled(
+            tooltip: label,
+            style: style,
+            icon: glyph,
+            onPressed: onPressed,
+          );
   }
 }
 
@@ -276,6 +365,17 @@ class ChatRequestDecision extends StatelessWidget {
                 child: Text(context.l.decline),
               );
               final accept = FilledButton(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(48, 56),
+                  sizeVariant: ButtonSizeVariant.medium,
+                  shapeVariant: ButtonShapeVariant.round,
+                  animationDuration: SadaMotion.shouldReduceMotion(context)
+                      ? Duration.zero
+                      : null,
+                  shape: SadaMotion.shouldReduceMotion(context)
+                      ? SadaShapes.pill
+                      : null,
+                ),
                 onPressed: onAccept,
                 child: Text(context.l.accept),
               );
@@ -392,32 +492,82 @@ class _ChatTextDialogState extends State<ChatTextDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    scrollable: true,
-    title: Text(widget.title),
-    content: TextField(
-      controller: _controller,
-      maxLength: widget.maxLength,
-      minLines: 2,
-      maxLines: 4,
-      autofocus: true,
-      decoration: InputDecoration(labelText: widget.fieldLabel),
-      textCapitalization: TextCapitalization.sentences,
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(context.l.cancel),
-      ),
-      ValueListenableBuilder<TextEditingValue>(
-        valueListenable: _controller,
-        builder: (context, value, _) => FilledButton(
-          onPressed: value.text.trim().isEmpty
-              ? null
-              : () => Navigator.pop(context, value.text.trim()),
-          child: Text(widget.actionLabel),
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    if (_usesCupertino(context)) {
+      return Localizations.override(
+        context: context,
+        delegates: const [GlobalCupertinoLocalizations.delegate],
+        child: CupertinoAlertDialog(
+          title: Text(widget.title),
+          content: Padding(
+            padding: const EdgeInsets.only(top: Space.sm),
+            child: Semantics(
+              label: widget.fieldLabel,
+              child: CupertinoTextField(
+                controller: _controller,
+                placeholder: widget.fieldLabel,
+                maxLength: widget.maxLength,
+                minLines: 2,
+                maxLines: 4,
+                autofocus: true,
+                style: context.text.bodyLarge,
+                textCapitalization: TextCapitalization.sentences,
+                contextMenuBuilder: sadaTextSelectionMenu,
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(SadaRadii.medium),
+                ),
+              ),
+            ),
+          ),
+          actions: [
+            CupertinoDialogAction(
+              onPressed: () => Navigator.pop(context),
+              child: Text(context.l.cancel),
+            ),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _controller,
+              builder: (context, value, _) => CupertinoDialogAction(
+                isDefaultAction: true,
+                onPressed: value.text.trim().isEmpty
+                    ? null
+                    : () => Navigator.pop(context, value.text.trim()),
+                child: Text(widget.actionLabel),
+              ),
+            ),
+          ],
         ),
+      );
+    }
+    return AlertDialog(
+      scrollable: true,
+      title: Text(widget.title),
+      content: TextField(
+        controller: _controller,
+        maxLength: widget.maxLength,
+        minLines: 2,
+        maxLines: 4,
+        autofocus: true,
+        decoration: InputDecoration(labelText: widget.fieldLabel),
+        textCapitalization: TextCapitalization.sentences,
+        contextMenuBuilder: sadaTextSelectionMenu,
       ),
-    ],
-  );
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.l.cancel),
+        ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _controller,
+          builder: (context, value, _) => FilledButton(
+            onPressed: value.text.trim().isEmpty
+                ? null
+                : () => Navigator.pop(context, value.text.trim()),
+            child: Text(widget.actionLabel),
+          ),
+        ),
+      ],
+    );
+  }
 }

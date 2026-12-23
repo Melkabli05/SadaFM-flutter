@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
 import 'package:sadafm_mobile/features/chats/presentation/widgets/chat_thread_title.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDialogAction;
 import 'package:sadafm_mobile/design_system/context_menu.dart';
@@ -271,14 +272,13 @@ class _ConversationScreenState extends ConsumerState<ConversationScreen> {
   Future<void> _showAttachSheet() async {
     HapticFeedback.selectionClick();
     const quickEmojis = ['😊', '👋', '🙌', '🔥', '👏', '❤️', '🎙️', '✨'];
-    await showModalBottomSheet<void>(
+    await showSadaContentSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      useSafeArea: true,
-      sheetAnimationStyle: SadaMotion.controlSheet(context),
       builder: (sheetContext) => SafeArea(
         child: SingleChildScrollView(
+          controller: sadaSheetScrollController(sheetContext),
           padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.lg),
           child: Column(
             mainAxisSize: MainAxisSize.min,

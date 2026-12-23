@@ -248,13 +248,11 @@ class _MessageComposerState extends State<MessageComposer> {
                     )
                   : null,
               idleAction: !hasText && !editing && !correcting
-                  ? IconButton.filled(
+                  ? ChatComposerAction(
                       key: const ValueKey('dm-send'),
-                      tooltip: context.l.dmVoiceNote,
-                      icon: const Icon(Icons.mic_none_rounded),
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size.square(Space.xxxxl),
-                      ).copyWith(shape: SadaShapes.press(context)),
+                      label: context.l.dmVoiceNote,
+                      icon: Icons.mic_none_rounded,
+                      tonal: true,
                       onPressed: _startRecording,
                     )
                   : null,
@@ -328,15 +326,10 @@ class _MessageComposerState extends State<MessageComposer> {
             ),
           ),
         ),
-        IconButton.filled(
-          tooltip: context.l.dmStopRecording,
-          style: IconButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            shape: const CircleBorder(),
-            backgroundColor: accent.ink,
-            foregroundColor: colors.onSecondary,
-          ),
-          icon: const Icon(Icons.stop_rounded, size: 22),
+        ChatComposerAction(
+          label: context.l.dmStopRecording,
+          icon: Icons.stop_rounded,
+          accent: SadaAccent.coral,
           onPressed: _stopRecording,
         ),
       ],
@@ -376,12 +369,10 @@ class _MessageComposerState extends State<MessageComposer> {
       icon: const Icon(Icons.delete_outline),
       onPressed: _cancelVoice,
     );
-    final send = IconButton.filled(
+    final send = ChatComposerAction(
       key: const ValueKey('dm-send'),
-      tooltip: context.l.send,
-      icon: const Icon(Icons.arrow_upward_rounded),
-      style: IconButton.styleFrom(minimumSize: const Size.square(48))
-          .copyWith(shape: SadaShapes.press(context)),
+      label: context.l.send,
+      icon: Icons.arrow_upward_rounded,
       onPressed: _sendVoicePreview,
     );
     final indicator = LinearProgressIndicator(
