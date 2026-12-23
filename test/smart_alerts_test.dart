@@ -177,6 +177,184 @@ void main() {
     },
   );
 
+  testWidgets('preview alerts do not advertise unavailable account settings', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const ProviderScope(child: SadaApp.preview()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('sada-nav-destination-3')));
+    await tester.pumpAndSettle();
+    final header = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byTooltip('More actions'),
+    );
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+    expect(find.text('Notification settings'), findsNothing);
+    expect(find.text('Clear notification history'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('native alert list exposes unread badge and long press menu', (
+    tester,
+  ) async {
+    final item = _item('native', type: 'COMMENT_REPLY');
+    var reads = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: _view([item], onMarkRead: (_) => reads++),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final row = find.byKey(const ValueKey('alert-content-native'));
+    expect(tester.widget(row), isA<ListTile>());
+    final badge = find.descendant(of: row, matching: find.byType(Badge));
+    expect(tester.widget<Badge>(badge).isLabelVisible, isTrue);
+    expect(tester.getSize(badge), const Size.square(48));
+    expect(
+      tester
+          .getRect(row)
+          .contains(tester.getBottomRight(badge) - const Offset(1, 1)),
+      isTrue,
+    );
+    final more = find.descendant(
+      of: row,
+      matching: find.byTooltip('More actions'),
+    );
+    expect(tester.getSize(more).height, greaterThanOrEqualTo(48));
+    await tester.longPress(find.text('English practice'));
+    await tester.pumpAndSettle();
+    final markRead = find.widgetWithText(MenuItemButton, 'Mark as read');
+    expect(markRead, findsOneWidget);
+    await tester.tap(markRead);
+    await tester.pumpAndSettle();
+    expect(reads, 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'comment alert opens only when its room is verified and uses the row action',
+    (tester) async {
+      final item = _item('discussion', type: 'COMMENT_REPLY');
+      var opens = 0;
+      var status = AlertRoomStatus.unknown;
+      late StateSetter rebuild;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: SadaTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: StatefulBuilder(
+              builder: (context, setState) {
+                rebuild = setState;
+                return _view([item], status: status, onOpen: (_) => opens++);
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English practice'));
+      expect(opens, 0);
+      expect(find.text('Open room'), findsNothing);
+      rebuild(() => status = AlertRoomStatus.live);
+      await tester.pumpAndSettle();
+      expect(find.text('Open room'), findsOneWidget);
+      await tester.tap(find.text('English practice'));
+      expect(opens, 1);
+      rebuild(() => status = AlertRoomStatus.ended);
+      await tester.pumpAndSettle();
+      expect(find.text('Open room'), findsNothing);
+      await tester.tap(find.text('English practice'));
+      expect(opens, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'recovery retains visible alerts and honors reduced motion at high contrast',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var retries = 0;
+      final item = _item('loaded', type: 'COMMENT_REPLY');
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: SadaTheme.highContrastDark,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                disableAnimations: true,
+                textScaler: const TextScaler.linear(2),
+              ),
+              child: child!,
+            ),
+            home: _view(
+              [item],
+              loading: true,
+              streamError: StateError('offline'),
+              onRetryStream: () => retries++,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(Card), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      final row = find.byKey(const ValueKey('alert-content-loaded'));
+      await tester.scrollUntilVisible(row, 150);
+      expect(
+        tester.getRect(row).overlaps(const Rect.fromLTWH(0, 0, 320, 720)),
+        isTrue,
+      );
+      final retry = find.text('Try again');
+      await tester.scrollUntilVisible(retry, -150);
+      await tester.tap(retry);
+      expect(retries, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('unread notifications from earlier days keep date context', (
+    tester,
+  ) async {
+    final item = InboxItem.fromJson({
+      'id': 'yesterday',
+      'type': 'COMMENT_REPLY',
+      'actorName': 'Sara',
+      'createdAt': DateTime.now()
+          .subtract(const Duration(days: 1))
+          .toIso8601String(),
+      'title': 'Previous conversation',
+      'read': false,
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: _view([item], filter: NotificationFilter.unread),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Yesterday'), findsOneWidget);
+    expect(find.text('Previous conversation'), findsOneWidget);
+  });
+
   test('historical events cannot look joinable without fresh availability', () {
     final room = _item('room-notification');
     final invite = _item('invite', type: 'ROOM_DIRECT_INVITE');
@@ -1186,7 +1364,12 @@ void main() {
 LiveAlertsView _view(
   List<InboxItem> items, {
   AlertRoomStatus status = AlertRoomStatus.unknown,
+  NotificationFilter filter = NotificationFilter.all,
   ValueChanged<InboxItem>? onFollowBack,
+  ValueChanged<InboxItem>? onOpen,
+  bool loading = false,
+  Object? streamError,
+  VoidCallback? onRetryStream,
   AlertSwipe? revealedAlert,
   void Function(String, SwipeRevealSide?)? onSwipeChanged,
   ValueChanged<InboxItem>? onMarkRead,
@@ -1194,13 +1377,13 @@ LiveAlertsView _view(
 }) => LiveAlertsView(
   items: items,
   imageOrigin: Uri.parse('https://example.test'),
-  filter: NotificationFilter.all,
+  filter: filter,
   unreadCount: items.length,
   busy: false,
-  isLoading: false,
+  isLoading: loading,
   isLoadingMore: false,
   error: null,
-  streamError: null,
+  streamError: streamError,
   moreError: null,
   nextCursor: null,
   actionFor: (item) => alertAction(item, room: status),
@@ -1210,7 +1393,7 @@ LiveAlertsView _view(
   onUnfollow: (_) {},
   onToggleLiveAlerts: (_, _) {},
   onSetFilter: (_) {},
-  onOpen: (_) {},
+  onOpen: onOpen ?? (_) {},
   onOpenProfile: (_) {},
   onMarkRead: onMarkRead ?? (_) {},
   onMarkAllRead: () {},
@@ -1220,7 +1403,7 @@ LiveAlertsView _view(
   onClearHistory: () {},
   onOpenSettings: () {},
   onRetry: () {},
-  onRetryStream: () {},
+  onRetryStream: onRetryStream ?? () {},
   onLoadMore: () {},
   onEmptyAction: () {},
 );

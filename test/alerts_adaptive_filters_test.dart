@@ -7,6 +7,7 @@ void main() {
   for (final (size, pinned) in [
     (const Size(320, 400), false),
     (const Size(390, 844), true),
+    (const Size(1024, 768), true),
   ]) {
     testWidgets('alert categories are pinned only with enough space: $size', (
       tester,
@@ -35,6 +36,11 @@ void main() {
           ),
         ),
       );
+      final all = find.widgetWithText(ChoiceChip, 'All');
+      final chip = tester.widget<ChoiceChip>(all);
+      expect(chip.selected, isTrue);
+      expect(chip.showCheckmark, isTrue);
+      expect(tester.getSize(all).height, greaterThanOrEqualTo(48));
       final live = find.widgetWithText(ChoiceChip, 'Live rooms');
       await tester.tap(live);
       expect(selected, 'live');

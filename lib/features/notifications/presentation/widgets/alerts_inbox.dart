@@ -33,66 +33,41 @@ class AlertsInbox<T> extends StatelessWidget {
             ? 480.0
             : 360.0;
         final pinned = !large && bounds.maxHeight >= pinHeight;
-        final filters = Material(
-          color: context.colors.surfaceContainer,
-          shape: large ? SadaShapes.surface : SadaShapes.pill,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-            child: Wrap(
-              alignment: WrapAlignment.spaceEvenly,
-              children: [
-                for (final entry in options.entries)
-                  ChoiceChip(
-                    key: ValueKey(entry.key),
-                    label: Text(entry.value, textAlign: TextAlign.center),
-                    selected: value == entry.key,
-                    labelStyle: context.text.labelLarge?.copyWith(
-                      fontWeight: entry.key == value
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: entry.key == value
-                          ? context.colors.onPrimaryContainer
-                          : context.colors.onSurfaceVariant,
-                    ),
-                    color: WidgetStateProperty.resolveWith(
-                      (states) => states.contains(WidgetState.selected)
-                          ? context.colors.primaryContainer
-                          : context.colors.surfaceContainer,
-                    ),
-                    chipAnimationStyle: SadaMotion.shouldReduceMotion(context)
-                        ? ChipAnimationStyle(
-                            enableAnimation: AnimationStyle.noAnimation,
-                            selectAnimation: AnimationStyle.noAnimation,
-                          )
-                        : ChipAnimationStyle(
-                            selectAnimation: const AnimationStyle(
-                              duration: SadaMotion.standard,
-                              curve: SadaMotion.effectsCurve,
-                            ),
-                          ),
-                    showCheckmark: false,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: Space.sm,
-                      horizontal: Space.xs,
-                    ),
-                    labelPadding: const EdgeInsets.symmetric(
-                      horizontal: Space.sm,
-                    ),
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                    visualDensity: VisualDensity.standard,
-                    shape: SadaShapes.pill,
-                    side: BorderSide.none,
-                    onSelected: onChanged == null
-                        ? null
-                        : (selected) {
-                            if (!selected) return;
-                            HapticFeedback.selectionClick();
-                            onChanged!(entry.key);
-                          },
-                  ),
-              ],
-            ),
-          ),
+        final filters = Wrap(
+          spacing: Space.xs,
+          runSpacing: Space.xxs,
+          children: [
+            for (final entry in options.entries)
+              ChoiceChip(
+                key: ValueKey(entry.key),
+                label: Text(entry.value, textAlign: TextAlign.center),
+                selected: value == entry.key,
+                showCheckmark: true,
+                selectedColor: context.colors.primaryContainer,
+                checkmarkColor: context.colors.onPrimaryContainer,
+                backgroundColor: Colors.transparent,
+                shape: value == entry.key ? SadaShapes.pill : SadaShapes.small,
+                side: entry.key == value
+                    ? BorderSide.none
+                    : BorderSide(color: context.colors.outline),
+                chipAnimationStyle: SadaMotion.shouldReduceMotion(context)
+                    ? ChipAnimationStyle(
+                        enableAnimation: AnimationStyle.noAnimation,
+                        selectAnimation: AnimationStyle.noAnimation,
+                        avatarDrawerAnimation: AnimationStyle.noAnimation,
+                      )
+                    : null,
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                visualDensity: VisualDensity.standard,
+                onSelected: onChanged == null
+                    ? null
+                    : (selected) {
+                        if (!selected) return;
+                        HapticFeedback.selectionClick();
+                        onChanged!(entry.key);
+                      },
+              ),
+          ],
         );
         final list = PageBody(
           key: PageStorageKey('alerts-$value'),

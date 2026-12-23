@@ -53,6 +53,7 @@ class LiveAlertRow extends ConsumerStatefulWidget {
 
 class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
   bool _menuOpen = false;
+  final _menu = MenuController();
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +88,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
     final createdAt = DateTime.tryParse(item.createdAt)?.toLocal();
     final time = createdAt == null
         ? ''
-        : alertDay(item, DateTime.now()) != AlertDay.today
+        : alertDay(item, DateTime.now()) == AlertDay.earlier
         ? DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag())
               .format(createdAt)
         : MaterialLocalizations.of(context).formatTimeOfDay(
@@ -105,6 +106,8 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
         ? AlertAction.none
         : widget.action;
     final actionLabel = alertActionLabel(context, action);
+    final opensFromRow =
+        action == AlertAction.profile || action == AlertAction.discussion;
     final featuredRoom =
         action == AlertAction.join ||
         action == AlertAction.returnToRoom ||
@@ -165,6 +168,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
       label: item.read ? null : context.l.unread,
       child: Material(
         key: ValueKey('alert-surface-${item.id}'),
+        clipBehavior: Clip.antiAlias,
         color: Color.lerp(
           tones.surfaceContainerLow,
           tones.primaryContainer,
@@ -184,189 +188,172 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (!widget.compact)
-                    if (canOpenProfile)
-                      IconButton(
-                        tooltip: item.actor?.trim().isNotEmpty == true
-                            ? context.l.roomBannerHostProfile(item.actor!)
-                            : context.l.profile,
-                        onPressed: widget.busy ? null : widget.onOpenProfile,
-                        icon: avatar,
-                      )
-                    else
-                      Padding(
-                        padding: const EdgeInsets.all(Space.xs),
-                        child: avatar,
-                      )
-                  else
-                    Padding(
-                      padding: const EdgeInsets.all(Space.sm),
-                      child: eventMark,
+              ListTile(
+                key: ValueKey('alert-content-${item.id}'),
+                contentPadding: EdgeInsets.zero,
+                minTileHeight: Space.xxxxl + Space.lg,
+                minVerticalPadding: Space.xs,
+                minLeadingWidth: Space.xxxxl,
+                horizontalTitleGap: Space.xs,
+                titleAlignment: ListTileTitleAlignment.center,
+                onTap: widget.busy || !opensFromRow ? null : widget.onOpen,
+                onLongPress: widget.busy ? null : _menu.open,
+                leading: ExcludeSemantics(
+                  excluding: !canOpenProfile || widget.compact,
+                  child: Badge(
+                    isLabelVisible: !item.read,
+                    smallSize: Space.sm,
+                    backgroundColor: tones.primary,
+                    alignment: AlignmentDirectional.topStart,
+                    offset: Offset.zero,
+                    child: SizedBox.square(
+                      dimension: Space.xxxxl,
+                      child: !widget.compact && canOpenProfile
+                          ? IconButton(
+                              style: IconButton.styleFrom(
+                                padding: const EdgeInsets.all(Space.xs),
+                                minimumSize: const Size.square(Space.xxxxl),
+                              ),
+                              tooltip: item.actor?.trim().isNotEmpty == true
+                                  ? context.l.roomBannerHostProfile(item.actor!)
+                                  : context.l.profile,
+                              onPressed: widget.busy
+                                  ? null
+                                  : widget.onOpenProfile,
+                              icon: avatar,
+                            )
+                          : Padding(
+                              padding: const EdgeInsets.all(Space.xs),
+                              child: widget.compact ? eventMark : avatar,
+                            ),
                     ),
-                  const SizedBox(width: Space.xs),
-                  Expanded(
-                    child: InkWell(
-                      key: ValueKey('alert-content-${item.id}'),
-                      borderRadius: BorderRadius.circular(SadaRadii.medium),
-                      onTap: widget.busy || action != AlertAction.profile
-                          ? null
-                          : widget.onOpen,
-                      child: Container(
-                        constraints: const BoxConstraints(
-                          minHeight: Space.xxxxl,
+                  ),
+                ),
+                title: Text(
+                  widget.title,
+                  style: context.text.bodyMedium?.copyWith(
+                    fontWeight: item.read ? FontWeight.w500 : FontWeight.w700,
+                    color: tones.onSurface,
+                  ),
+                ),
+                subtitle: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!widget.compact &&
+                        item.body?.trim().isNotEmpty == true &&
+                        item.body!.trim() != widget.title.trim())
+                      Text(
+                        item.body!,
+                        style: context.text.bodyMedium?.copyWith(
+                          color: tones.onSurfaceVariant,
                         ),
-                        padding: EdgeInsets.only(
-                          top: Space.sm,
-                          bottom:
-                              actionLabel != null &&
-                                  action != AlertAction.profile
-                              ? Space.xxs
-                              : Space.sm,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
+                      ),
+                    if (time.isNotEmpty || isRoomAlert(item))
+                      Wrap(
+                        spacing: Space.sm,
+                        runSpacing: Space.xxs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (time.isNotEmpty)
                             Text(
-                              widget.title,
-                              style: context.text.bodyMedium?.copyWith(
-                                fontWeight: item.read
-                                    ? FontWeight.w500
-                                    : FontWeight.w700,
+                              time,
+                              style: context.text.bodySmall?.copyWith(
+                                color: tones.onSurfaceVariant,
                               ),
                             ),
-                            if (!widget.compact &&
-                                item.body?.trim().isNotEmpty == true &&
-                                item.body!.trim() != widget.title.trim())
-                              Text(
-                                item.body!,
-                                style: context.text.bodyMedium?.copyWith(
-                                  color: tones.onSurfaceVariant,
-                                ),
-                              ),
-                            if (time.isNotEmpty || isRoomAlert(item))
-                              Wrap(
-                                spacing: Space.sm,
-                                runSpacing: Space.xxs,
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  if (time.isNotEmpty)
-                                    Text(
-                                      time,
-                                      style: context.text.bodySmall?.copyWith(
-                                        color: tones.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  if (isRoomAlert(item))
-                                    SadaStateArrival(
-                                      identity: item.id,
-                                      ready:
-                                          widget.roomStatus ==
-                                          AlertRoomStatus.live,
-                                      eventAt:
-                                          item.type == 'HOST_WENT_LIVE' &&
-                                              action == AlertAction.join
-                                          ? createdAt
-                                          : null,
-                                      accent: SadaEnergy.guava,
-                                      child: status.isEmpty
-                                          ? const SizedBox.shrink()
-                                          : SadaStatusCue(
-                                              icon:
-                                                  widget.roomStatus ==
-                                                      AlertRoomStatus.live
-                                                  ? Icons.sensors
-                                                  : Icons.info_outline,
-                                              label: status,
-                                              color:
-                                                  widget.roomStatus ==
-                                                      AlertRoomStatus.live
-                                                  ? tones.secondary
-                                                  : tones.onSurfaceVariant,
-                                            ),
-                                    ),
-                                ],
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (!item.read)
-                    Padding(
-                      padding: const EdgeInsets.only(top: Space.md),
-                      child: ExcludeSemantics(
-                        child: SizedBox.square(
-                          dimension: 8,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
+                          if (action == AlertAction.discussion)
+                            SadaStatusCue(
+                              icon: Icons.arrow_forward_rounded,
+                              label: actionLabel!,
                               color: tones.primary,
-                              shape: BoxShape.circle,
                             ),
-                          ),
-                        ),
+                          if (isRoomAlert(item))
+                            SadaStateArrival(
+                              identity: item.id,
+                              ready: widget.roomStatus == AlertRoomStatus.live,
+                              eventAt:
+                                  item.type == 'HOST_WENT_LIVE' &&
+                                      action == AlertAction.join
+                                  ? createdAt
+                                  : null,
+                              accent: SadaEnergy.guava,
+                              child: status.isEmpty
+                                  ? const SizedBox.shrink()
+                                  : SadaStatusCue(
+                                      icon:
+                                          widget.roomStatus ==
+                                              AlertRoomStatus.live
+                                          ? Icons.sensors
+                                          : Icons.info_outline,
+                                      label: status,
+                                      color:
+                                          widget.roomStatus ==
+                                              AlertRoomStatus.live
+                                          ? tones.secondary
+                                          : tones.onSurfaceVariant,
+                                    ),
+                            ),
+                        ],
                       ),
-                    ),
-                  SadaContextMenu(
-                    enabled: !widget.busy,
-                    onOpen: () => setState(() => _menuOpen = true),
-                    onClose: () => setState(() => _menuOpen = false),
-                    items: [
-                      if (!item.read)
-                        SadaMenuAction(
-                          icon: Icons.done,
-                          label: context.l.markOneRead,
-                          onPressed: widget.onMarkRead,
-                        ),
-                      if (canOpenProfile && widget.onMessage != null)
-                        SadaMenuAction(
-                          icon: Icons.chat_bubble_outline,
-                          label: context.l.message,
-                          onPressed: widget.messageBusy
-                              ? null
-                              : widget.onMessage,
-                        ),
-                      if (canOpenProfile)
-                        SadaMenuAction(
-                          icon: Icons.person_outline,
-                          label: context.l.profile,
-                          onPressed: widget.onOpenProfile,
-                        ),
-                      if (known?.following == true)
-                        SadaMenuAction(
-                          icon: Icons.person_remove_outlined,
-                          label: context.l.unfollow,
-                          onPressed: widget.relationshipBusy
-                              ? null
-                              : widget.onUnfollow,
-                        ),
-                      if (muted != null)
-                        SadaMenuAction(
-                          icon: muted
-                              ? Icons.notifications_active_outlined
-                              : Icons.notifications_off_outlined,
-                          label: muted
-                              ? context.l.alertUnmute
-                              : context.l.alertMute,
-                          onPressed: widget.relationshipBusy
-                              ? null
-                              : () => widget.onToggleLiveAlerts(muted),
-                        ),
+                  ],
+                ),
+                trailing: SadaContextMenu(
+                  controller: _menu,
+                  enabled: !widget.busy,
+                  onOpen: () => setState(() => _menuOpen = true),
+                  onClose: () => setState(() => _menuOpen = false),
+                  items: [
+                    if (!item.read)
                       SadaMenuAction(
-                        icon: Icons.delete_outline,
-                        label: context.l.remove,
-                        onPressed: widget.onRemove,
-                        destructive: true,
+                        icon: Icons.done,
+                        label: context.l.markOneRead,
+                        onPressed: widget.onMarkRead,
                       ),
-                    ],
-                  ),
-                ],
+                    if (canOpenProfile && widget.onMessage != null)
+                      SadaMenuAction(
+                        icon: Icons.chat_bubble_outline,
+                        label: context.l.message,
+                        onPressed: widget.messageBusy ? null : widget.onMessage,
+                      ),
+                    if (canOpenProfile)
+                      SadaMenuAction(
+                        icon: Icons.person_outline,
+                        label: context.l.profile,
+                        onPressed: widget.onOpenProfile,
+                      ),
+                    if (known?.following == true)
+                      SadaMenuAction(
+                        icon: Icons.person_remove_outlined,
+                        label: context.l.unfollow,
+                        onPressed: widget.relationshipBusy
+                            ? null
+                            : widget.onUnfollow,
+                      ),
+                    if (muted != null)
+                      SadaMenuAction(
+                        icon: muted
+                            ? Icons.notifications_active_outlined
+                            : Icons.notifications_off_outlined,
+                        label: muted
+                            ? context.l.alertUnmute
+                            : context.l.alertMute,
+                        onPressed: widget.relationshipBusy
+                            ? null
+                            : () => widget.onToggleLiveAlerts(muted),
+                      ),
+                    SadaMenuAction(
+                      icon: Icons.delete_outline,
+                      label: context.l.remove,
+                      onPressed: widget.onRemove,
+                      destructive: true,
+                    ),
+                  ],
+                ),
               ),
               if (known?.following == true ||
                   (known?.followsMe == true && known?.following == false) ||
-                  (actionLabel != null && action != AlertAction.profile))
+                  (actionLabel != null && !opensFromRow))
                 Padding(
                   padding: EdgeInsetsDirectional.only(
                     start: contentInset,
@@ -406,19 +393,7 @@ class _LiveAlertRowState extends ConsumerState<LiveAlertRow> {
                               : const Icon(Icons.refresh),
                           label: Text(actionLabel!),
                         )
-                      else if (action == AlertAction.discussion)
-                        TextButton.icon(
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsetsDirectional.only(
-                              end: Space.md,
-                            ),
-                          ),
-                          onPressed: widget.busy ? null : widget.onOpen,
-                          icon: const Icon(Icons.arrow_forward_rounded),
-                          label: Text(actionLabel!),
-                        )
-                      else if (actionLabel != null &&
-                          action != AlertAction.profile)
+                      else if (actionLabel != null && !opensFromRow)
                         FilledButton.icon(
                           style: ButtonStyle(shape: SadaShapes.press(context)),
                           onPressed:

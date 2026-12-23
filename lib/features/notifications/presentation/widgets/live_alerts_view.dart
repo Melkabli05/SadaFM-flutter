@@ -116,11 +116,12 @@ class LiveAlertsView extends StatelessWidget {
                   label: context.l.markRead,
                   onPressed: onMarkAllRead,
                 ),
-              SadaMenuAction(
-                icon: Icons.settings_outlined,
-                label: context.l.notificationSettings,
-                onPressed: onOpenSettings,
-              ),
+              if (!preview)
+                SadaMenuAction(
+                  icon: Icons.settings_outlined,
+                  label: context.l.notificationSettings,
+                  onPressed: onOpenSettings,
+                ),
               if (canClear)
                 SadaMenuAction(
                   icon: Icons.delete_sweep_outlined,
@@ -146,14 +147,17 @@ class LiveAlertsView extends StatelessWidget {
         onChanged: busy ? null : onSetFilter,
         children: [
           if (preview) const DemoNote(),
-          if (streamError != null) RequestFeedback(streamError!, onRetryStream),
+          if (streamError != null)
+            _recovery(context, streamError!, onRetryStream),
 
           if (error != null && items.isEmpty)
-            RequestFeedback(error!, onRetry)
+            _recovery(context, error!, onRetry)
           else if (isLoading && items.isEmpty)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: Space.xxl),
-              child: Center(child: SadaLoadingIndicator(showLabel: true)),
+              child: Center(
+                child: SadaLoadingIndicator(showLabel: true, expressive: true),
+              ),
             )
           else if (visibleItems.isEmpty &&
               error == null &&
@@ -174,17 +178,19 @@ class LiveAlertsView extends StatelessWidget {
           if (error != null && items.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: Space.md),
-              child: RequestFeedback(error!, onRetry),
+              child: _recovery(context, error!, onRetry),
             ),
           if (isLoading && items.isNotEmpty || isLoadingMore)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: Space.sm),
-              child: LinearProgressIndicator(),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.sm),
+              child: SadaMotion.shouldReduceMotion(context)
+                  ? SadaLoadingIndicator(showLabel: true)
+                  : LinearProgressIndicator(semanticsLabel: context.l.loading),
             ),
           if (moreError != null)
             Padding(
               padding: const EdgeInsets.only(top: Space.md),
-              child: RequestFeedback(moreError!, onRetry),
+              child: _recovery(context, moreError!, onRetry),
             ),
           if (nextCursor != null && moreError == null && !isLoadingMore)
             Padding(
@@ -202,6 +208,14 @@ class LiveAlertsView extends StatelessWidget {
     );
   }
 
+  Widget _recovery(BuildContext context, Object failure, VoidCallback retry) =>
+      Card.filled(
+        margin: EdgeInsets.zero,
+        color: context.colors.surfaceContainerHigh,
+        shape: SadaShapes.surface,
+        child: RequestFeedback(failure, retry),
+      );
+
   Iterable<Widget> _buildInbox(
     BuildContext context,
     List<InboxItem> items,
@@ -211,7 +225,7 @@ class LiveAlertsView extends StatelessWidget {
       final entries = items.where((item) => alertDay(item, now) == day);
       final groups = groupAlerts(entries);
       if (groups.isEmpty) continue;
-      if (filter != NotificationFilter.unread) {
+      if (filter != NotificationFilter.unread || day != AlertDay.today) {
         yield Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(
             Space.sm,
@@ -335,7 +349,8 @@ class LiveAlertsView extends StatelessWidget {
       }
     }
     final shortcut = live.length == 1 ? live.values.first : null;
-    return Material(
+    return Card.filled(
+      margin: EdgeInsets.zero,
       color: unread == 0
           ? context.colors.surfaceContainerLow
           : context.colors.surfaceContainer,
