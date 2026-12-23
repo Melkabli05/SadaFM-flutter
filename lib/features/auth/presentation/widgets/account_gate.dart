@@ -139,6 +139,10 @@ class _SignedOutPageState extends State<_SignedOutPage> {
                 ? const Size.square(108)
                 : const Size(48, 48),
             fixedSize: editorial ? const Size.square(108) : null,
+            sizeVariant: editorial
+                ? ButtonSizeVariant.xLarge
+                : ButtonSizeVariant.small,
+            shapeVariant: ButtonShapeVariant.round,
             padding: editorial ? EdgeInsets.zero : null,
             backgroundColor: colors.primary,
             foregroundColor: colors.onPrimary,
@@ -181,16 +185,19 @@ class _SignedOutPageState extends State<_SignedOutPage> {
             )
           : Text(context.l.signIn, textAlign: TextAlign.center),
     );
-    final create = OutlinedButton(
+    final create = FilledButton.tonal(
       key: const ValueKey('account-entry-create'),
       style:
-          OutlinedButton.styleFrom(
-            minimumSize: Size(48, editorial ? 58 : 48),
+          FilledButton.styleFrom(
+            minimumSize: Size(48, editorial ? 56 : 48),
+            sizeVariant: editorial
+                ? ButtonSizeVariant.medium
+                : ButtonSizeVariant.small,
+            shapeVariant: ButtonShapeVariant.round,
             tapTargetSize: MaterialTapTargetSize.padded,
             animationDuration: SadaMotion.duration(context, SadaMotion.fast),
             backgroundColor: colors.tertiaryContainer,
             foregroundColor: colors.onTertiaryContainer,
-            side: BorderSide.none,
           ).copyWith(
             shape: SadaShapes.press(
               context,
@@ -280,6 +287,7 @@ class _SignedOutPageState extends State<_SignedOutPage> {
                       ] else ...[
                         const SizedBox(height: Space.lg),
                         if (editorial) ...[
+                          if (widget.loading) _EntryProgress(reduced: reduced),
                           preview,
                           const SizedBox(height: Space.sm),
                           create,
@@ -297,13 +305,8 @@ class _SignedOutPageState extends State<_SignedOutPage> {
                             spacing: Space.xxs,
                             children: [signIn, create],
                           ),
-                        if (widget.loading)
-                          Padding(
-                            padding: const EdgeInsets.only(top: Space.md),
-                            child: LinearProgressIndicator(
-                              semanticsLabel: context.l.authConnecting,
-                            ),
-                          ),
+                        if (widget.loading && !editorial)
+                          _EntryProgress(reduced: reduced),
                       ],
                       if (widget.error case final problem?)
                         Padding(
@@ -345,6 +348,22 @@ class _SignedOutPageState extends State<_SignedOutPage> {
       ),
     );
   }
+}
+
+class _EntryProgress extends StatelessWidget {
+  const _EntryProgress({required this.reduced});
+  final bool reduced;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: Space.sm),
+    child: reduced
+        ? SadaLoadingIndicator(
+            showLabel: true,
+            semanticsLabel: context.l.authConnecting,
+          )
+        : LinearProgressIndicator(semanticsLabel: context.l.authConnecting),
+  );
 }
 
 class _WelcomeHeading extends StatelessWidget {

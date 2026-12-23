@@ -184,7 +184,7 @@ void main() {
     expect(style.shape!.resolve({}), const CircleBorder());
     expect(style.backgroundColor!.resolve({}), brand.primary);
     expect(style.foregroundColor!.resolve({}), brand.onPrimary);
-    final createStyle = tester.widget<OutlinedButton>(create).style!;
+    final createStyle = tester.widget<FilledButton>(create).style!;
     expect(createStyle.backgroundColor!.resolve({}), brand.tertiaryContainer);
     expect(createStyle.foregroundColor!.resolve({}), brand.onTertiaryContainer);
     expect(
@@ -313,12 +313,12 @@ void main() {
       await tester.pump();
       expect(login.requests, [true]);
       expect(tester.widget<FilledButton>(signIn).onPressed, isNull);
-      expect(tester.widget<OutlinedButton>(create).onPressed, isNull);
+      expect(tester.widget<FilledButton>(create).onPressed, isNull);
 
       login.pending!.completeError(StateError('Test interruption'));
       await tester.pumpAndSettle();
       expect(tester.widget<FilledButton>(signIn).onPressed, isNotNull);
-      expect(tester.widget<OutlinedButton>(create).onPressed, isNotNull);
+      expect(tester.widget<FilledButton>(create).onPressed, isNotNull);
       await tester.tap(signIn);
       await tester.pump();
       expect(login.requests, [true, false]);

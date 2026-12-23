@@ -1,4 +1,6 @@
 import 'package:flag/flag.dart';
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
+import 'package:sadafm_mobile/design_system/text_selection_menu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/language_picker.dart'
     show normalizeLanguageSearch;
@@ -19,6 +21,7 @@ class OnboardingCountryPicker extends StatelessWidget {
   final ValueChanged<String?> onChanged;
 
   Future<void> _open(BuildContext context) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final wide = MediaQuery.sizeOf(context).width >= SadaBreakpoints.medium;
     final result = wide
         ? await showDialog<String>(
@@ -31,30 +34,40 @@ class OnboardingCountryPicker extends StatelessWidget {
               ),
             ),
           )
-        : await showModalBottomSheet<String>(
+        : await showSadaContentSheet<String>(
             context: context,
             isScrollControlled: true,
-            useSafeArea: true,
             showDragHandle: true,
-            builder: (context) => LayoutBuilder(
-              builder: (context, bounds) {
-                final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-                final height = (bounds.maxHeight - keyboard).clamp(
-                  0.0,
-                  bounds.maxHeight,
-                );
-                return Padding(
-                  padding: EdgeInsets.only(bottom: keyboard),
-                  child: SizedBox(
-                    height: height * .9,
+            shape: SadaShapes.sheet,
+            builder: (context) => sadaSheetScrollController(context) != null
+                ? Padding(
+                    padding: EdgeInsets.only(
+                      bottom: MediaQuery.viewInsetsOf(context).bottom,
+                    ),
                     child: SafeArea(
                       top: false,
                       child: _CountryOptions(countryCode: countryCode),
                     ),
+                  )
+                : LayoutBuilder(
+                    builder: (context, bounds) {
+                      final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+                      final height = (bounds.maxHeight - keyboard).clamp(
+                        0.0,
+                        bounds.maxHeight,
+                      );
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: keyboard),
+                        child: SizedBox(
+                          height: height * .9,
+                          child: SafeArea(
+                            top: false,
+                            child: _CountryOptions(countryCode: countryCode),
+                          ),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
           );
     if (!context.mounted || result == null) return;
     onChanged(result.isEmpty ? null : result);
@@ -74,7 +87,13 @@ class OnboardingCountryPicker extends StatelessWidget {
     return OutlinedButton(
       key: const ValueKey('onboarding-country'),
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(0, 52),
+        minimumSize: const Size(48, 56),
+        sizeVariant: ButtonSizeVariant.medium,
+        shapeVariant: ButtonShapeVariant.square,
+        animationDuration: SadaMotion.shouldReduceMotion(context)
+            ? Duration.zero
+            : null,
+        shape: SadaMotion.shouldReduceMotion(context) ? SadaShapes.large : null,
         padding: const EdgeInsetsDirectional.symmetric(
           horizontal: Space.md,
           vertical: Space.sm,
@@ -170,29 +189,30 @@ class _CountryOptionsState extends State<_CountryOptions> {
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
-              ),
+              if (sadaSheetScrollController(context) == null)
+                IconButton(
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
             ],
           ),
-          TextField(
+          SearchBar(
             key: const ValueKey('onboarding-country-search'),
             controller: _search,
             onChanged: (_) => setState(() {}),
             textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: context.l.onboardingSearchCountries,
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _search.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: context.l.clearSearch,
-                      onPressed: () => setState(_search.clear),
-                      icon: const Icon(Icons.clear),
-                    ),
-            ),
+            contextMenuBuilder: sadaTextSelectionMenu,
+            hintText: context.l.onboardingSearchCountries,
+            leading: const Icon(Icons.search),
+            trailing: [
+              if (_search.text.isNotEmpty)
+                IconButton(
+                  tooltip: context.l.clearSearch,
+                  onPressed: () => setState(_search.clear),
+                  icon: const Icon(Icons.clear),
+                ),
+            ],
           ),
           const SizedBox(height: Space.sm),
           Expanded(
@@ -204,6 +224,7 @@ class _CountryOptionsState extends State<_CountryOptions> {
                     ),
                   )
                 : ListView.builder(
+                    controller: sadaSheetScrollController(context),
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     itemCount: countries.length + (showUnset ? 1 : 0),

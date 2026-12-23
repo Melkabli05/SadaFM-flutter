@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:flag/flag.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
+import 'package:sadafm_mobile/design_system/text_selection_menu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -17,6 +20,7 @@ Future<void> showLanguagePicker(
   Iterable<String>? allowedLanguages,
   bool allowAll = false,
 }) async {
+  FocusManager.instance.primaryFocus?.unfocus();
   final preferences = preferredLanguages.toList(growable: false);
   final allowed = allowedLanguages
       ?.map(baseLanguageCode)
@@ -27,7 +31,29 @@ Future<void> showLanguagePicker(
       compact &&
       (size.height < 500 || SadaLayout.stacksForLargeText(context, at: 22));
   final String? result;
-  if (fullScreen) {
+  if (compact && !kIsWeb && Theme.of(context).platform == TargetPlatform.iOS) {
+    result = await showSadaContentSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+        ),
+        child: SafeArea(
+          top: false,
+          child: LanguagePickerContent(
+            title: title,
+            selectedLanguage: selectedLanguage,
+            preferredLanguages: preferences,
+            allowedLanguages: allowed,
+            allowAll: allowAll,
+            onSelected: (value) => Navigator.pop(sheetContext, value),
+            onClose: () => Navigator.pop(sheetContext),
+          ),
+        ),
+      ),
+    );
+  } else if (fullScreen) {
     result = await Navigator.of(context).push<String>(
       MaterialPageRoute(
         builder: (_) => LanguagePickerScreen(
@@ -217,11 +243,12 @@ class _LanguagePickerContentState extends State<LanguagePickerContent> {
                     style: context.text.dialogTitle,
                   ),
                 ),
-                IconButton(
-                  tooltip: context.l.close,
-                  onPressed: widget.onClose,
-                  icon: const Icon(Icons.close),
-                ),
+                if (sadaSheetScrollController(context) == null)
+                  IconButton(
+                    tooltip: context.l.close,
+                    onPressed: widget.onClose,
+                    icon: const Icon(Icons.close),
+                  ),
               ],
             ),
           ),
@@ -233,6 +260,7 @@ class _LanguagePickerContentState extends State<LanguagePickerContent> {
             child: SearchBar(
               key: const ValueKey('language-picker-search'),
               controller: _search,
+              contextMenuBuilder: sadaTextSelectionMenu,
               textInputAction: TextInputAction.search,
               onChanged: (_) => setState(() {}),
               hintText: context.l.searchLanguages,
@@ -258,6 +286,9 @@ class _LanguagePickerContentState extends State<LanguagePickerContent> {
                 )
               : ListView.builder(
                   key: const ValueKey('language-picker-list'),
+                  controller: sadaSheetScrollController(context),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsetsDirectional.fromSTEB(
                     Space.sm,
                     Space.sm,

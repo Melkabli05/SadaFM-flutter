@@ -1,6 +1,9 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoNavigationBar, CupertinoSheetRoute;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/profile/models/member_profile.dart';
 import 'package:sadafm_mobile/features/profile/models/profile_creation.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
@@ -69,6 +72,100 @@ void main() {
     expect(find.widgetWithText(OutlinedButton, 'No country'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'iOS onboarding adapts search, proficiency and Back without losing the draft',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const OnboardingForm(),
+          ),
+        ),
+      );
+      final progress = find.byKey(const ValueKey('onboarding-progress'));
+      expect(find.byType(CupertinoNavigationBar), findsOneWidget);
+      expect(
+        tester.widget<LinearProgressIndicator>(progress).value,
+        closeTo(1 / 3, 0.001),
+      );
+      final name = find.byKey(const ValueKey('onboarding-name'));
+      await tester.enterText(name, 'Salma');
+      await tester.tap(find.byKey(const ValueKey('onboarding-gender-FEMALE')));
+      final country = find.byKey(const ValueKey('onboarding-country'));
+      await tester.ensureVisible(country);
+      await tester.tap(country);
+      await tester.pumpAndSettle();
+      final search = find.byKey(const ValueKey('onboarding-country-search'));
+      expect(
+        ModalRoute.of(tester.element(search)),
+        isA<CupertinoSheetRoute<String>>(),
+      );
+      expect(find.text('Close'), findsOneWidget);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.enterText(search, 'Morocco');
+      await tester.pumpAndSettle();
+      final morocco = find.byKey(
+        const ValueKey('onboarding-country-option-MA'),
+      );
+      expect(morocco.hitTestable(), findsOneWidget);
+      await tester.tap(morocco);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      final primary = find.byKey(const ValueKey('onboarding-primary'));
+      await tester.tap(primary);
+      await tester.pumpAndSettle();
+      expect(tester.getSize(primary).height, greaterThanOrEqualTo(56));
+      expect(
+        tester.widget<LinearProgressIndicator>(progress).value,
+        closeTo(2 / 3, 0.001),
+      );
+      Future<void> pick(Key key, String query, String code) async {
+        await tester.ensureVisible(find.byKey(key));
+        await tester.tap(find.byKey(key));
+        await tester.pumpAndSettle();
+        final search = find.byKey(const ValueKey('language-picker-search'));
+        expect(
+          ModalRoute.of(tester.element(search)),
+          isA<CupertinoSheetRoute<String>>(),
+        );
+        await tester.enterText(search, query);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ValueKey('language-option-$code')));
+        await tester.pumpAndSettle();
+      }
+
+      await pick(const ValueKey('onboarding-native'), 'French', 'fr');
+      await pick(const ValueKey('onboarding-add-learning'), 'English', 'en');
+      final learning = find.byKey(const ValueKey('onboarding-learning-en'));
+      await tester.tap(learning);
+      await tester.pumpAndSettle();
+      final level = find.byKey(
+        const ValueKey('profile-language-choice-INTERMEDIATE'),
+      );
+      expect(
+        ModalRoute.of(tester.element(level)),
+        isA<CupertinoSheetRoute<String>>(),
+      );
+      await tester.tap(level);
+      await tester.pumpAndSettle();
+      expect(find.text('Intermediate'), findsOneWidget);
+      await tester.tap(find.byType(BackButtonIcon));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextFormField>(name).controller!.text, 'Salma');
+      expect(find.text('Morocco'), findsOneWidget);
+      await tester.tap(primary);
+      await tester.pumpAndSettle();
+      expect(find.text('Intermediate'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Arabic onboarding fits a narrow phone at large text sizes', (
     tester,

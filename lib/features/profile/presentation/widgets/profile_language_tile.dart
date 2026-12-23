@@ -40,6 +40,7 @@ class ProfileLanguageTile extends StatelessWidget {
     required this.code,
     this.level,
     this.onManage,
+    this.manageLabel,
     this.busy = false,
     this.paired = false,
     this.ownerLayout = false,
@@ -49,6 +50,7 @@ class ProfileLanguageTile extends StatelessWidget {
   final String code;
   final String? level;
   final VoidCallback? onManage;
+  final String? manageLabel;
   final bool busy, paired, ownerLayout;
 
   @override
@@ -137,7 +139,10 @@ class ProfileLanguageTile extends StatelessWidget {
     );
     return onManage == null
         ? tile
-        : Tooltip(message: context.l.manageLanguage, child: tile);
+        : Tooltip(
+            message: manageLabel ?? context.l.manageLanguage,
+            child: tile,
+          );
   }
 }
 
