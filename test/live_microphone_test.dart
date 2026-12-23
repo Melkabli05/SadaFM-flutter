@@ -660,9 +660,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final inviteTitle = find.text('تمت دعوتك للتحدث لفترة قصيرة.');
+    final inviteTitle = find.text('دعوة للتحدث');
     expect(inviteTitle, findsOneWidget);
-    expect(find.textContaining('تنتهي صلاحية الدعوة خلال'), findsOneWidget);
+    expect(find.textContaining('باقٍ'), findsOneWidget);
     final semantics = tester.ensureSemantics();
     expect(
       tester.getSemantics(inviteTitle).flagsCollection.isLiveRegion,

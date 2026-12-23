@@ -38,12 +38,14 @@ class RoomReactionShortcut extends StatelessWidget {
             icon: const Icon(Icons.sentiment_satisfied_alt_outlined, size: 18),
             selectedIcon: const Icon(Icons.sentiment_satisfied_alt, size: 18),
             style: IconButton.styleFrom(
+              sizeVariant: ButtonSizeVariant.small,
+              shapeVariant: ButtonShapeVariant.round,
               foregroundColor: context.colors.onPrimaryContainer,
               backgroundColor: selected
                   ? context.colors.primaryContainer
                   : null,
               animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-            ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.pill)),
+            ),
             constraints: const BoxConstraints.tightFor(
               width: Space.xxxxl,
               height: Space.xxxxl,

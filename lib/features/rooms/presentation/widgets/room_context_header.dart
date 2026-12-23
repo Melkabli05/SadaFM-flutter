@@ -250,7 +250,6 @@ class RoomHeaderButton extends StatelessWidget {
             : Icon(glyph, size: 20),
       );
     }
-    final pressShape = SadaShapes.press(context, rest: SadaShapes.pill);
     final duration = SadaMotion.duration(context, SadaMotion.fast);
     if (kind == RoomHeaderAction.invite &&
         MediaQuery.sizeOf(context).width >= 480 &&
@@ -265,11 +264,13 @@ class RoomHeaderButton extends StatelessWidget {
             label: Text(l.roomInviteAction, semanticsLabel: label),
             style: FilledButton.styleFrom(
               minimumSize: const Size(48, 48),
+              sizeVariant: ButtonSizeVariant.small,
+              shapeVariant: ButtonShapeVariant.round,
               padding: const EdgeInsets.symmetric(horizontal: Space.md),
               backgroundColor: coral.container,
               foregroundColor: coral.onContainer,
               animationDuration: duration,
-            ).copyWith(shape: pressShape),
+            ),
           ),
         ),
       );
@@ -282,8 +283,10 @@ class RoomHeaderButton extends StatelessWidget {
         RoomHeaderAction.leave => colors.onSurface,
       },
       minimumSize: const Size.square(Space.xxxxl),
+      sizeVariant: ButtonSizeVariant.small,
+      shapeVariant: ButtonShapeVariant.round,
       animationDuration: duration,
-    ).copyWith(shape: pressShape);
+    );
     return Center(
       child: switch (kind) {
         RoomHeaderAction.invite => IconButton.filledTonal(

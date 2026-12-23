@@ -39,6 +39,11 @@ void main() {
       final audience = find.byTooltip('View all listeners');
       final lastListener = find.byKey(const ValueKey('listener-14'));
       final count = find.byKey(const ValueKey('room-listener-count'));
+      expect(tester.widget(count), isA<FilledButton>());
+      expect(
+        tester.widget<FilledButton>(count).style?.sizeVariant,
+        ButtonSizeVariant.xSmall,
+      );
       expect(find.text('Listening · 20'), findsNothing);
       expect(
         find.descendant(of: count, matching: find.text('+15')),

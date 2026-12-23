@@ -71,10 +71,11 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
     }
 
     final tone = activityAccent('POLL').colors(context.colors);
-    return Material(
+    return Card.filled(
       key: const ValueKey('room-expanded-poll'),
+      margin: EdgeInsets.zero,
       color: tone.container,
-      shape: SadaShapes.expressiveSurface,
+      shape: SadaShapes.surface,
       child: Padding(
         padding: const EdgeInsets.all(Space.md),
         child: Column(

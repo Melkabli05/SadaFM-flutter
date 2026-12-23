@@ -139,12 +139,14 @@ class RoomCommentTools extends StatelessWidget {
     required this.onOpenGif,
     this.offerKeyboardDismiss = false,
     this.additionalActions = const [],
+    this.menuLabel,
     super.key,
   });
 
   final VoidCallback onOpenGif;
   final bool offerKeyboardDismiss;
   final List<SadaMenuAction> additionalActions;
+  final String? menuLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -162,9 +164,7 @@ class RoomCommentTools extends StatelessWidget {
     }
     return SadaContextMenu(
       key: const ValueKey('room-comment-tools'),
-      tooltip: additionalActions.isEmpty
-          ? context.l.roomCommentTools
-          : context.l.moreActions,
+      tooltip: menuLabel ?? context.l.roomCommentTools,
       icon: Icons.more_horiz_rounded,
       alignToStart: true,
       items: [
@@ -215,6 +215,8 @@ class RoomCommentSendButton extends StatelessWidget {
       key: const ValueKey('room-send-comment'),
       tooltip: context.l.roomSendComment,
       style: IconButton.styleFrom(
+        sizeVariant: ButtonSizeVariant.small,
+        shapeVariant: ButtonShapeVariant.round,
         minimumSize: roomDockButtonSize,
         fixedSize: roomDockButtonSize,
         visualDensity: VisualDensity.standard,
@@ -222,8 +224,8 @@ class RoomCommentSendButton extends StatelessWidget {
         animationDuration: SadaMotion.duration(context, SadaMotion.fast),
         backgroundColor: colors.primary,
         foregroundColor: colors.onPrimary,
-      ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.extraLarge)),
-      icon: const Icon(Icons.arrow_upward_rounded, size: 18),
+      ),
+      icon: const Icon(Icons.arrow_upward_rounded, size: 20),
       onPressed: onSend == null ? null : send,
     );
   }

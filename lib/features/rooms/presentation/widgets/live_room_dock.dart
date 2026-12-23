@@ -133,22 +133,25 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
               toggled: isLive,
               onPressed: toggleMic,
             )
-          : Semantics(
-              button: true,
-              toggled: isLive,
-              child: IconButton(
-                key: const ValueKey('room-dock-mic'),
-                tooltip: micLabel,
-                onPressed: toggleMic,
-                icon: Icon(micIcon, size: 18),
-                style: IconButton.styleFrom(
-                  minimumSize: roomDockButtonSize,
-                  fixedSize: roomDockButtonSize,
-                  visualDensity: VisualDensity.standard,
-                  tapTargetSize: MaterialTapTargetSize.padded,
-                  shape: const CircleBorder(),
-                  backgroundColor: micBackground,
-                  foregroundColor: micForeground,
+          : IconButton.filledTonal(
+              key: const ValueKey('room-dock-mic'),
+              tooltip: micLabel,
+              isSelected: isLive,
+              onPressed: toggleMic,
+              icon: const Icon(Icons.mic_off_outlined, size: 20),
+              selectedIcon: const Icon(Icons.mic, size: 20),
+              style: IconButton.styleFrom(
+                sizeVariant: ButtonSizeVariant.small,
+                shapeVariant: ButtonShapeVariant.round,
+                minimumSize: roomDockButtonSize,
+                fixedSize: roomDockButtonSize,
+                visualDensity: VisualDensity.standard,
+                tapTargetSize: MaterialTapTargetSize.padded,
+                backgroundColor: micBackground,
+                foregroundColor: micForeground,
+                animationDuration: SadaMotion.duration(
+                  context,
+                  SadaMotion.fast,
                 ),
               ),
             );
@@ -184,8 +187,12 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
           },
           icon: Icon(handIcon, size: 22),
           style: IconButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            shape: const CircleBorder(),
+            sizeVariant: ButtonSizeVariant.small,
+            shapeVariant: ButtonShapeVariant.round,
+            minimumSize: roomDockButtonSize,
+            fixedSize: roomDockButtonSize,
+            tapTargetSize: MaterialTapTargetSize.padded,
+            animationDuration: SadaMotion.duration(context, SadaMotion.fast),
             backgroundColor: widget.handRaised
                 ? ocean.ink
                 : colors.surfaceContainerLowest,
@@ -257,67 +264,70 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
               endAction = const SizedBox.shrink();
             }
 
-            return Container(
+            return Material(
               key: const ValueKey('live-room-dock'),
-              decoration: BoxDecoration(
-                color: ocean.container,
-                borderRadius: BorderRadius.circular(SadaRadii.extraLarge),
-              ),
-              padding: const EdgeInsets.all(2),
-              child: Row(
-                // Anchor the two seat actions on opposite physical edges.
-                // Child text and the composer's accessories keep their locale.
-                textDirection: widget.onStage ? TextDirection.ltr : null,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                spacing: 2,
-                children: [
-                  if (widget.showStartAction && !widget.onStage) startAction,
-                  if (!returnInTools)
-                    if (widget.onReturnToAudience case final onReturn?)
-                      RoomReturnToAudienceButton(
-                        onPressed: onReturn,
-                        compact: true,
+              color: ocean.container,
+              shape: SadaShapes.extraLarge,
+              child: Padding(
+                padding: const EdgeInsets.all(Space.xxs),
+                child: Row(
+                  // Anchor the two seat actions on opposite physical edges.
+                  // Child text and the composer's accessories keep their locale.
+                  textDirection: widget.onStage ? TextDirection.ltr : null,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 2,
+                  children: [
+                    if (widget.showStartAction && !widget.onStage) startAction,
+                    if (!returnInTools)
+                      if (widget.onReturnToAudience case final onReturn?)
+                        RoomReturnToAudienceButton(
+                          onPressed: onReturn,
+                          compact: true,
+                        ),
+                    Expanded(
+                      key: const ValueKey('room-dock-composer-slot'),
+                      child: RoomCommentInput(
+                        fieldKey: widget.fieldKey,
+                        controller: widget.controller,
+                        focusNode: _focusNode,
+                        onChanged: widget.onChanged,
+                        onSend: chatMuted ? null : widget.onSend,
+                        disabledReason: widget.chatMutedReason,
+                        inDock: true,
+                        compact: widget.keyboardOpen,
+                        showSend: false,
+                        attachmentAction: !chatMuted && widget.onOpenGif != null
+                            ? RoomCommentTools(
+                                onOpenGif: widget.onOpenGif!,
+                                offerKeyboardDismiss: hideKeyboardInTools,
+                                menuLabel: widget.roomActions.isNotEmpty
+                                    ? context.l.moreActions
+                                    : null,
+                                additionalActions: [
+                                  if (returnInTools)
+                                    SadaMenuAction(
+                                      label: context.l.roomBackToAudience,
+                                      icon: roomBackToAudienceIcon,
+                                      onPressed: widget.onReturnToAudience,
+                                    ),
+                                  ...widget.roomActions,
+                                ],
+                              )
+                            : null,
+                        reactionAction: widget.onOpenReactions == null
+                            ? null
+                            : RoomReactionShortcut(
+                                onPressed: widget.onOpenReactions,
+                                selected: widget.reactionsOpen,
+                              ),
                       ),
-                  Expanded(
-                    key: const ValueKey('room-dock-composer-slot'),
-                    child: RoomCommentInput(
-                      fieldKey: widget.fieldKey,
-                      controller: widget.controller,
-                      focusNode: _focusNode,
-                      onChanged: widget.onChanged,
-                      onSend: chatMuted ? null : widget.onSend,
-                      disabledReason: widget.chatMutedReason,
-                      inDock: true,
-                      compact: widget.keyboardOpen,
-                      showSend: false,
-                      attachmentAction: !chatMuted && widget.onOpenGif != null
-                          ? RoomCommentTools(
-                              onOpenGif: widget.onOpenGif!,
-                              offerKeyboardDismiss: hideKeyboardInTools,
-                              additionalActions: [
-                                if (returnInTools)
-                                  SadaMenuAction(
-                                    label: context.l.roomBackToAudience,
-                                    icon: roomBackToAudienceIcon,
-                                    onPressed: widget.onReturnToAudience,
-                                  ),
-                                ...widget.roomActions,
-                              ],
-                            )
-                          : null,
-                      reactionAction: widget.onOpenReactions == null
-                          ? null
-                          : RoomReactionShortcut(
-                              onPressed: widget.onOpenReactions,
-                              selected: widget.reactionsOpen,
-                            ),
                     ),
-                  ),
-                  if (endSlot) endAction,
-                  if (widget.keyboardOpen && !hideKeyboardInTools)
-                    const RoomHideKeyboardButton(),
-                  if (widget.showStartAction && widget.onStage) startAction,
-                ],
+                    if (endSlot) endAction,
+                    if (widget.keyboardOpen && !hideKeyboardInTools)
+                      const RoomHideKeyboardButton(),
+                    if (widget.showStartAction && widget.onStage) startAction,
+                  ],
+                ),
               ),
             );
           },

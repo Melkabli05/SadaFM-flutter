@@ -62,9 +62,10 @@ class RoomActivityPeek extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = activityAccent(code).colors(Theme.of(context).colorScheme);
-    return Material(
+    return Card.filled(
+      margin: EdgeInsets.zero,
       color: tone.container,
-      shape: SadaShapes.expressiveSurface,
+      shape: SadaShapes.large,
       child: ListTile(
         minTileHeight: Space.xxxxl,
         contentPadding: const EdgeInsetsDirectional.symmetric(

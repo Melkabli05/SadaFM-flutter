@@ -96,31 +96,31 @@ class ActivityAnswerOption extends StatelessWidget {
         ),
       );
     }
-    return Semantics(
-      selected: selected,
-      child: OutlinedButton(
-        key: key,
-        onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: background,
-          disabledBackgroundColor: selected ? background : null,
-          foregroundColor: foreground,
-          disabledForegroundColor: selected ? foreground : null,
-          side: BorderSide(
-            color: selected ? colors.primary : colors.outlineVariant,
-          ),
-          alignment: AlignmentDirectional.centerStart,
-          minimumSize: const Size.square(Space.xxxxl),
-          visualDensity: VisualDensity.standard,
-          tapTargetSize: MaterialTapTargetSize.padded,
-          animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.md,
-            vertical: Space.sm,
-          ),
-        ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.medium)),
-        child: content,
+    return OutlinedButton(
+      key: key,
+      isSelected: selected,
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        sizeVariant: ButtonSizeVariant.small,
+        shapeVariant: ButtonShapeVariant.square,
+        backgroundColor: background,
+        disabledBackgroundColor: selected ? background : null,
+        foregroundColor: foreground,
+        disabledForegroundColor: selected ? foreground : null,
+        side: BorderSide(
+          color: selected ? colors.primary : colors.outlineVariant,
+        ),
+        alignment: AlignmentDirectional.centerStart,
+        minimumSize: const Size.square(Space.xxxxl),
+        visualDensity: VisualDensity.standard,
+        tapTargetSize: MaterialTapTargetSize.padded,
+        animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.md,
+          vertical: Space.sm,
+        ),
       ),
+      child: content,
     );
   }
 }

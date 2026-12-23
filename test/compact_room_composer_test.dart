@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/live_room_dock.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_controller.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
@@ -30,7 +31,7 @@ void main() {
         var reactions = 0;
         await tester.pumpWidget(
           MaterialApp(
-            theme: ThemeData(platform: platform),
+            theme: SadaTheme.build(Brightness.light, platform: platform),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Builder(
@@ -77,6 +78,11 @@ void main() {
         final reaction = find.byKey(const ValueKey('room-reaction-shortcut'));
         final micX = tester.getCenter(mic).dx;
         final ios = platform == TargetPlatform.iOS;
+        final foldedReturn = width < 360;
+        final returnAction = find.byKey(
+          const ValueKey('room-return-to-audience'),
+        );
+        expect(returnAction, foldedReturn ? findsNothing : findsOneWidget);
         expect(tester.widget<TextField>(field).style?.fontSize, ios ? 15 : 14);
         expect(
           find.descendant(
@@ -102,7 +108,7 @@ void main() {
         for (final key in [
           'room-dock-mic',
           'room-send-comment',
-          'room-return-to-audience',
+          if (!foldedReturn) 'room-return-to-audience',
           'room-reaction-shortcut',
         ]) {
           expect(
@@ -127,6 +133,10 @@ void main() {
         await tester.tap(tools);
         await tester.pumpAndSettle();
         expect(find.text('Choose a GIF').hitTestable(), findsOneWidget);
+        expect(
+          find.text('Back to audience').hitTestable(),
+          foldedReturn ? findsOneWidget : findsNothing,
+        );
         expect(find.text('Hide keyboard').hitTestable(), findsOneWidget);
         expect(find.text('React to the room'), findsNothing);
         expect(find.text('Mention a participant'), findsNothing);

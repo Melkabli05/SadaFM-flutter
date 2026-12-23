@@ -3,9 +3,9 @@ import 'package:sadafm_mobile/design_system/message_actions.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
 Future<void> explainUnavailableRoomCommentReport(BuildContext context) =>
-    showDialog<void>(
+    showAdaptiveDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AlertDialog.adaptive(
         title: Text(context.l.roomReportComment),
         content: Text(context.l.roomCommentReportUnavailable),
         actions: [

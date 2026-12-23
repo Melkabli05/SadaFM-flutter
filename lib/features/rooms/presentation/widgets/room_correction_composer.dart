@@ -222,12 +222,14 @@ class _RoomCorrectionComposerState extends State<RoomCorrectionComposer> {
                     Expanded(
                       child: FilledButton(
                         style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, Space.xxxxl),
+                          minimumSize: const Size(0, Space.xxxxl + Space.sm),
+                          sizeVariant: ButtonSizeVariant.medium,
+                          shapeVariant: ButtonShapeVariant.round,
                           animationDuration: SadaMotion.duration(
                             context,
                             SadaMotion.fast,
                           ),
-                        ).copyWith(shape: SadaShapes.press(context)),
+                        ),
                         onPressed: _canSend ? _submit : null,
                         child: _submitting
                             ? SizedBox.square(

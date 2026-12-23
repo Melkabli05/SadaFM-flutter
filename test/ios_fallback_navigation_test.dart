@@ -20,11 +20,19 @@ void main() {
     expect(fab, findsOneWidget);
     expect(tester.getRect(fab).bottom, lessThan(tester.getRect(tabBar).top));
 
-    final join = find.text('Join room').first;
+    final join = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text && widget.semanticsLabel == 'Join English practice',
+    );
     await tester.ensureVisible(join);
     await tester.tap(join);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Minimize room'));
+    final minimize = find.byKey(const ValueKey('room-header-minimize'));
+    expect(minimize.hitTestable(), findsOneWidget);
+    final semantics = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('Minimize room'), findsOneWidget);
+    semantics.dispose();
+    await tester.tap(minimize);
     await tester.pumpAndSettle();
     final player = find.byKey(const ValueKey('room-player-surface'));
     expect(player, findsOneWidget);

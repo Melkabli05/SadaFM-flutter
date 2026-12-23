@@ -53,9 +53,12 @@ void main() {
         final action = find.byKey(const ValueKey('room-send-comment'));
         final button = tester.widget<IconButton>(action);
         expect(tester.getSize(action), const Size(48, 48));
+        expect(button.style!.shapeVariant, ButtonShapeVariant.round);
+        expect(button.style!.sizeVariant, ButtonSizeVariant.small);
+        expect(button.style!.shape, isNull);
         expect(
-          button.style!.shape!.resolve({WidgetState.pressed}),
-          reduceMotion ? SadaShapes.extraLarge : SadaShapes.medium,
+          button.style!.animationDuration,
+          reduceMotion ? Duration.zero : SadaMotion.fast,
         );
         final quote = find.byType(RoomCommentQuoteButton);
         expect(tester.getSize(quote).height, greaterThanOrEqualTo(48));

@@ -195,8 +195,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('French practice'), findsOneWidget);
+    final attendance = find.byKey(const ValueKey('room-header-attendance'));
+    expect(find.text('French'), findsOneWidget);
+    expect(attendance, findsOneWidget);
     expect(
-      find.text('French · 2 participants', findRichText: true),
+      tester.widget<Semantics>(attendance).properties.label,
+      '2 participants',
+    );
+    expect(
+      find.descendant(of: attendance, matching: find.text('2')),
       findsOneWidget,
     );
     expect(find.text('Travel stories'), findsOneWidget);

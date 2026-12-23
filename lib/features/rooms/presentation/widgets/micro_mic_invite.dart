@@ -524,9 +524,10 @@ class MicroMicInvitationCard extends StatelessWidget {
         ),
       );
     }
-    return Material(
+    return Card.filled(
+      margin: EdgeInsets.zero,
       color: tone.container,
-      borderRadius: BorderRadius.circular(SadaRadii.surface),
+      shape: SadaShapes.surface,
       child: Padding(
         padding: const EdgeInsets.all(Space.md),
         child: Column(
@@ -598,12 +599,16 @@ class MicroMicInvitationCard extends StatelessWidget {
                       ? const SadaLoadingIndicator(strokeWidth: 2)
                       : Text(context.l.passMicroMicInvite),
                 ),
-                FilledButton.tonal(
+                FilledButton(
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(48, 48),
-                    backgroundColor: context.colors.primary,
-                    foregroundColor: context.colors.onPrimary,
-                  ).copyWith(shape: SadaShapes.press(context)),
+                    sizeVariant: ButtonSizeVariant.small,
+                    shapeVariant: ButtonShapeVariant.round,
+                    animationDuration: SadaMotion.duration(
+                      context,
+                      SadaMotion.fast,
+                    ),
+                  ),
                   onPressed: onAccept,
                   child: Text(
                     joining

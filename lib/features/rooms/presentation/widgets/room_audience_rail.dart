@@ -62,37 +62,31 @@ class RoomAudienceRail extends StatelessWidget {
               width: countWidth,
               child: Tooltip(
                 message: context.l.viewAllListeners,
-                child: TextButton(
+                child: FilledButton.tonal(
                   key: const ValueKey('room-listener-count'),
                   onPressed: onViewAll,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(Space.xxxxl, Space.xxxxl),
-                    padding: EdgeInsets.zero,
-                  ).copyWith(shape: SadaShapes.press(context)),
-                  child: DecoratedBox(
-                    decoration: ShapeDecoration(
-                      color: ocean.container,
-                      shape: SadaShapes.pill,
+                  style: FilledButton.styleFrom(
+                    sizeVariant: ButtonSizeVariant.xSmall,
+                    shapeVariant: ButtonShapeVariant.round,
+                    backgroundColor: ocean.container,
+                    foregroundColor: ocean.onContainer,
+                    minimumSize: const Size(32, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+                    tapTargetSize: MaterialTapTargetSize.padded,
+                    animationDuration: SadaMotion.duration(
+                      context,
+                      SadaMotion.fast,
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Space.xs,
-                        vertical: Space.xxs,
-                      ),
-                      child: Text(
-                        hidden > 0 && visible > 0
-                            ? '+${NumberFormat.compact(locale: context.l.localeName).format(hidden)}'
-                            : NumberFormat.compact(locale: context.l.localeName)
-                                  .format(count),
-                        semanticsLabel: '${context.l.listeners}: $count',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.labelMedium?.copyWith(
-                          color: ocean.onContainer,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
+                    textStyle: context.text.labelMediumEmphasized,
+                  ),
+                  child: Text(
+                    hidden > 0 && visible > 0
+                        ? '+${NumberFormat.compact(locale: context.l.localeName).format(hidden)}'
+                        : NumberFormat.compact(locale: context.l.localeName)
+                              .format(count),
+                    semanticsLabel: '${context.l.listeners}: $count',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),

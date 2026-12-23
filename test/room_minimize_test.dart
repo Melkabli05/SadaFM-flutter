@@ -1131,6 +1131,10 @@ void main() {
     await tester.tap(pollStrip);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('room-expanded-poll')), findsOneWidget);
+    expect(
+      tester.widget(find.byKey(const ValueKey('room-expanded-poll'))),
+      isA<Card>(),
+    );
     expect(find.byTooltip('Close voting'), findsNothing);
     final option = find.byKey(const ValueKey('room-poll-option-A'));
     await tester.ensureVisible(option);
@@ -1146,6 +1150,7 @@ void main() {
       findsOneWidget,
     );
     expect(tester.widget<OutlinedButton>(option).onPressed, isNull);
+    expect(tester.widget<OutlinedButton>(option).isSelected, isTrue);
     final other = find.byKey(const ValueKey('room-poll-option-B'));
     expect(tester.widget<OutlinedButton>(other).onPressed, isNotNull);
     await tester.ensureVisible(other);

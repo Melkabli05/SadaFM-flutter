@@ -388,10 +388,14 @@ void main() {
     await tester.enterText(input, 'Hello from the preview');
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     await tester.pumpAndSettle();
-    expect(find.text('On stage · 8/8'), findsOneWidget);
+    final stage = find.byKey(const ValueKey('preview-room-stage-summary'));
+    expect(stage.hitTestable(), findsOneWidget);
+    expect(find.textContaining('On stage · 8/8'), findsOneWidget);
     expect(find.byKey(const ValueKey('live-room-dock')), findsOneWidget);
     expect(find.byTooltip('Mute'), findsOneWidget);
-    expect(find.byTooltip('Leave room'), findsOneWidget);
+    // The room header owns Leave rather than duplicating it in the dock.
+    final menu = find.byKey(const ValueKey('preview-guest-menu'));
+    expect(menu.hitTestable(), findsOneWidget);
     final send = find.byTooltip('Send comment');
     expect(tester.getRect(send).bottom, lessThanOrEqualTo(340));
     await tester.tap(send);

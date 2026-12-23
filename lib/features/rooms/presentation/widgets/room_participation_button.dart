@@ -10,9 +10,8 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 const roomJoinStageIcon = Icons.arrow_circle_up_outlined;
 const roomBackToAudienceIcon = Icons.arrow_circle_down_outlined;
 
-// Compact painted background. Use padded, standard-density buttons so the
-// accessible Material tap target remains 48dp.
-const roomDockButtonSize = Size.square(36);
+// Material Expressive small icon button: 40dp painted, 48dp padded target.
+const roomDockButtonSize = Size.square(40);
 
 /// The same motion, shape, and focus feedback for live and preview controls.
 /// Only confirmed state changes morph the shape; the touch target never moves.
@@ -177,9 +176,13 @@ class _RoomParticipationButtonState extends State<RoomParticipationButton>
                 : IconButton(
                     key: const ValueKey('room-participation'),
                     tooltip: widget.label,
+                    isSelected: widget.toggled,
                     onPressed: widget.onPressed,
                     style: IconButton.styleFrom(
+                      sizeVariant: ButtonSizeVariant.medium,
+                      shapeVariant: ButtonShapeVariant.round,
                       shape: shape,
+                      animationDuration: Duration.zero,
                       foregroundColor: emphasized
                           ? context.colors.onPrimary
                           : context.colors.onPrimaryContainer,
@@ -231,11 +234,13 @@ class RoomReturnToAudienceButton extends StatelessWidget {
             : const Size.square(Space.xxxxl),
         fixedSize: compact ? roomDockButtonSize : null,
         visualDensity: compact ? VisualDensity.standard : null,
-        tapTargetSize: compact ? MaterialTapTargetSize.padded : null,
+        tapTargetSize: MaterialTapTargetSize.padded,
+        sizeVariant: ButtonSizeVariant.small,
+        shapeVariant: ButtonShapeVariant.square,
         backgroundColor: tone.container,
         foregroundColor: tone.onContainer,
         animationDuration: SadaMotion.duration(context, SadaMotion.fast),
-      ).copyWith(shape: SadaShapes.press(context, rest: SadaShapes.large)),
+      ),
       onPressed: onPressed == null ? null : onReturn,
       icon: Icon(roomBackToAudienceIcon, size: compact ? 18 : 22),
     );
