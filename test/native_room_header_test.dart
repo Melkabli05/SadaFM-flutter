@@ -20,7 +20,7 @@ void main() {
     var ended = 0;
     await tester.pumpWidget(
       MaterialApp(
-        theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
+        theme: SadaTheme.build(Brightness.light, platform: TargetPlatform.iOS),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
@@ -122,7 +122,10 @@ void main() {
   ) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: SadaTheme.light.copyWith(platform: TargetPlatform.android),
+        theme: SadaTheme.build(
+          Brightness.light,
+          platform: TargetPlatform.android,
+        ),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
@@ -175,8 +178,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           locale: const Locale('ar'),
-          theme: SadaTheme.highContrastDark.copyWith(
+          theme: SadaTheme.build(
+            Brightness.dark,
             platform: TargetPlatform.iOS,
+            highContrast: true,
           ),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,

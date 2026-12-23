@@ -184,6 +184,20 @@ class _MemberDirectoryFilterSheetState
 
   Widget _buildFilters(BuildContext context) {
     final appleSheet = ModalRoute.of(context) is CupertinoSheetRoute;
+    // Leave enough scroll viewport for a full language chip at accessibility
+    // sizes on short phones. Only the primary action needs to stay pinned.
+    final shortLargeText =
+        MediaQuery.sizeOf(context).height < 560 &&
+        SadaLayout.stacksForLargeText(context, at: 16);
+    final reset = TextButton(
+      onPressed: _spokenLanguage == null && _learningLanguage == null
+          ? null
+          : () => setState(() {
+              _spokenLanguage = null;
+              _learningLanguage = null;
+            }),
+      child: Text(context.l.resetPeopleFilters),
+    );
     return Column(
       mainAxisSize: appleSheet ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -226,6 +240,7 @@ class _MemberDirectoryFilterSheetState
                 _group(context, _LanguageRole.spoken),
                 const SizedBox(height: Space.sm),
                 _group(context, _LanguageRole.learning),
+                if (shortLargeText) reset,
               ],
             ),
           ),
@@ -239,15 +254,6 @@ class _MemberDirectoryFilterSheetState
           ),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final reset = TextButton(
-                onPressed: _spokenLanguage == null && _learningLanguage == null
-                    ? null
-                    : () => setState(() {
-                        _spokenLanguage = null;
-                        _learningLanguage = null;
-                      }),
-                child: Text(context.l.resetPeopleFilters),
-              );
               final reduce = SadaMotion.shouldReduceMotion(context);
               final apply = FilledButton.icon(
                 style: FilledButton.styleFrom(
@@ -268,6 +274,7 @@ class _MemberDirectoryFilterSheetState
                   textAlign: TextAlign.center,
                 ),
               );
+              if (shortLargeText) return apply;
               if (constraints.maxWidth < 240 ||
                   SadaLayout.stacksForLargeText(context, at: 16)) {
                 return Column(

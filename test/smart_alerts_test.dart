@@ -1332,6 +1332,9 @@ void main() {
         of: row,
         matching: find.widgetWithIcon(IconButton, Icons.more_horiz),
       );
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      expect(more.hitTestable(), findsOneWidget);
       await tester.tap(more);
       await tester.pumpAndSettle();
       final remove = find.widgetWithText(MenuItemButton, labels.remove);

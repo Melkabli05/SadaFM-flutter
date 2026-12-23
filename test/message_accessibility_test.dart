@@ -19,7 +19,11 @@ void main() {
         void activate() => taps++;
         await tester.pumpWidget(
           MaterialApp(
-            theme: SadaTheme.highContrastDark.copyWith(platform: platform),
+            theme: SadaTheme.build(
+              Brightness.dark,
+              platform: platform,
+              highContrast: true,
+            ),
             locale: const Locale('ar'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,

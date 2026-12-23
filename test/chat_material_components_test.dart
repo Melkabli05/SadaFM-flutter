@@ -35,7 +35,11 @@ void main() {
             locale: const Locale('ar'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            theme: SadaTheme.highContrastDark.copyWith(platform: platform),
+            theme: SadaTheme.build(
+              Brightness.dark,
+              platform: platform,
+              highContrast: true,
+            ),
             builder: (context, child) => MediaQuery(
               data: MediaQuery.of(context).copyWith(
                 textScaler: TextScaler.linear(2),
@@ -193,7 +197,10 @@ void main() {
         ProviderScope(
           child: Consumer(
             builder: (context, ref, _) => MaterialApp.router(
-              theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
+              theme: SadaTheme.build(
+                Brightness.light,
+                platform: TargetPlatform.iOS,
+              ),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               routerConfig: ref.watch(routerProvider),

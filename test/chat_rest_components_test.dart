@@ -233,7 +233,7 @@ void main() {
     String? result;
     await tester.pumpWidget(
       MaterialApp(
-        theme: SadaTheme.dark.copyWith(platform: TargetPlatform.iOS),
+        theme: SadaTheme.build(Brightness.dark, platform: TargetPlatform.iOS),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(

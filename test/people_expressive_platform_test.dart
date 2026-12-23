@@ -26,7 +26,10 @@ void main() {
         ProviderScope(
           child: Consumer(
             builder: (context, ref, _) => MaterialApp.router(
-              theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
+              theme: SadaTheme.build(
+                Brightness.light,
+                platform: TargetPlatform.iOS,
+              ),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               routerConfig: ref.watch(routerProvider),
@@ -129,8 +132,10 @@ void main() {
       var selected = 'for-you';
       await tester.pumpWidget(
         MaterialApp(
-          theme: SadaTheme.highContrastDark.copyWith(
+          theme: SadaTheme.build(
+            Brightness.dark,
             platform: TargetPlatform.iOS,
+            highContrast: true,
           ),
           locale: const Locale('ar'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -197,8 +202,10 @@ void main() {
       PeopleFiltersSelection? saved;
       await tester.pumpWidget(
         MaterialApp(
-          theme: SadaTheme.highContrastDark.copyWith(
+          theme: SadaTheme.build(
+            Brightness.dark,
             platform: TargetPlatform.iOS,
+            highContrast: true,
           ),
           locale: const Locale('ar'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -256,7 +263,10 @@ void main() {
       var enabled = false;
       await tester.pumpWidget(
         MaterialApp(
-          theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
+          theme: SadaTheme.build(
+            Brightness.light,
+            platform: TargetPlatform.iOS,
+          ),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(

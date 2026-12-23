@@ -74,7 +74,7 @@ void main() {
       String? result;
       await tester.pumpWidget(
         MaterialApp(
-          theme: SadaTheme.light.copyWith(platform: platform),
+          theme: SadaTheme.build(Brightness.light, platform: platform),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(

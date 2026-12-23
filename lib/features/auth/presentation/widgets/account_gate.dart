@@ -152,6 +152,7 @@ class _SignedOutPageState extends State<_SignedOutPage> {
                 : ButtonSizeVariant.small,
             shapeVariant: ButtonShapeVariant.round,
             padding: editorial ? EdgeInsets.zero : null,
+            textStyle: editorial ? context.text.labelLarge : null,
             backgroundColor: colors.primary,
             foregroundColor: colors.onPrimary,
             tapTargetSize: MaterialTapTargetSize.padded,
@@ -239,8 +240,8 @@ class _SignedOutPageState extends State<_SignedOutPage> {
                       ? 48
                       : null,
                   fontWeight: FontWeight.w900,
-                  height: .98,
-                  letterSpacing: editorial ? -3 : null,
+                  height: editorial || wide ? 1.12 : null,
+                  letterSpacing: editorial ? -.5 : null,
                   color: colors.onSurface,
                 ),
       ),

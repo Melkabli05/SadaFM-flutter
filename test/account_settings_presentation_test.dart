@@ -165,8 +165,10 @@ void main() {
       final changes = <Object?>[];
       await tester.pumpWidget(
         MaterialApp(
-          theme: SadaTheme.highContrastLight.copyWith(
+          theme: SadaTheme.build(
+            Brightness.light,
             platform: TargetPlatform.iOS,
+            highContrast: true,
           ),
           locale: const Locale('ar'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -222,7 +224,10 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         MaterialApp(
-          theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
+          theme: SadaTheme.build(
+            Brightness.light,
+            platform: TargetPlatform.iOS,
+          ),
           home: const Scaffold(
             body: SettingsToggle(
               title: 'Request alerts',

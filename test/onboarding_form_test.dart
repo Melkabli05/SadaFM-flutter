@@ -82,7 +82,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
+            theme: SadaTheme.build(
+              Brightness.light,
+              platform: TargetPlatform.iOS,
+            ),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: const OnboardingForm(),
@@ -176,7 +179,10 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: SadaTheme.light.copyWith(platform: TargetPlatform.android),
+            theme: SadaTheme.build(
+              Brightness.light,
+              platform: TargetPlatform.android,
+            ),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: const OnboardingForm(),

@@ -184,42 +184,67 @@ extension SadaTypography on TextTheme {
   TextStyle? get pageTitle => titleLarge?.copyWith(fontWeight: FontWeight.w600);
 
   TextStyle? get sectionTitle =>
-      titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.3);
+      titleMedium?.copyWith(fontWeight: FontWeight.w600);
 
   TextStyle? get sheetTitle => sectionTitle;
 
-  TextStyle? get dialogTitle =>
-      titleMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.35);
+  TextStyle? get dialogTitle => sectionTitle;
 
-  TextStyle? get roomTitle => titleMedium?.copyWith(fontSize: 18, height: 1.35);
+  // Keep the room chrome compact without reducing reading text or input.
+  TextStyle? get roomTitle => titleMedium;
 
-  // Voice rooms are working surfaces rather than editorial pages. Keep the
-  // content readable and use smaller semantic roles for surrounding chrome.
-  TextStyle? get roomSectionTitle => titleSmall?.copyWith(
-    fontSize: 14,
-    fontWeight: FontWeight.w600,
-    height: 1.35,
-  );
+  TextStyle? get roomSectionTitle =>
+      titleSmall?.copyWith(fontWeight: FontWeight.w600);
 
   TextStyle? get roomSheetTitle => sheetTitle;
 
-  TextStyle? get roomPersonName => labelMedium?.copyWith(
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    height: 1.4,
-  );
+  TextStyle? get roomPersonName => labelMedium;
 
-  TextStyle? get roomActivityPrompt =>
-      bodyMedium?.copyWith(fontWeight: FontWeight.w500);
+  TextStyle? get roomActivityPrompt => bodyMediumEmphasized;
 
-  TextStyle? get profileName =>
-      roomTitle?.copyWith(fontWeight: FontWeight.w600, height: 1.3);
+  TextStyle? get profileName => sectionTitle;
 
   TextStyle? get brandTitle =>
-      titleLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w700);
+      titleLarge?.copyWith(fontWeight: FontWeight.w700);
 
   TextStyle? get onboardingHeadline =>
-      headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.33);
+      headlineSmall?.copyWith(fontWeight: FontWeight.w600);
+}
+
+/// Preserve Material's script-specific geometry (including both baseline and
+/// emphasized roles). On iOS, map the everyday reading and title roles to
+/// Apple's default Dynamic Type sizes and leading; editorial display styles
+/// remain available for the welcome screen. System TextScaler is independent.
+TextTheme _iosTextGeometry(TextTheme source) {
+  TextStyle? role(TextStyle? style, double size, double line) =>
+      style?.copyWith(fontSize: size, height: line / size, letterSpacing: 0);
+
+  return source.copyWith(
+    headlineLarge: role(source.headlineLarge, 34, 41),
+    headlineLargeEmphasized: role(source.headlineLargeEmphasized, 34, 41),
+    headlineMedium: role(source.headlineMedium, 28, 34),
+    headlineMediumEmphasized: role(source.headlineMediumEmphasized, 28, 34),
+    headlineSmall: role(source.headlineSmall, 22, 28),
+    headlineSmallEmphasized: role(source.headlineSmallEmphasized, 22, 28),
+    titleLarge: role(source.titleLarge, 22, 28),
+    titleLargeEmphasized: role(source.titleLargeEmphasized, 22, 28),
+    titleMedium: role(source.titleMedium, 17, 22),
+    titleMediumEmphasized: role(source.titleMediumEmphasized, 17, 22),
+    titleSmall: role(source.titleSmall, 15, 20),
+    titleSmallEmphasized: role(source.titleSmallEmphasized, 15, 20),
+    bodyLarge: role(source.bodyLarge, 17, 22),
+    bodyLargeEmphasized: role(source.bodyLargeEmphasized, 17, 22),
+    bodyMedium: role(source.bodyMedium, 15, 20),
+    bodyMediumEmphasized: role(source.bodyMediumEmphasized, 15, 20),
+    bodySmall: role(source.bodySmall, 13, 18),
+    bodySmallEmphasized: role(source.bodySmallEmphasized, 13, 18),
+    labelLarge: role(source.labelLarge, 15, 20),
+    labelLargeEmphasized: role(source.labelLargeEmphasized, 15, 20),
+    labelMedium: role(source.labelMedium, 12, 16),
+    labelMediumEmphasized: role(source.labelMediumEmphasized, 12, 16),
+    labelSmall: role(source.labelSmall, 11, 13),
+    labelSmallEmphasized: role(source.labelSmallEmphasized, 11, 13),
+  );
 }
 
 /// Semantic accent colors shared by live state, event badges and activities.
@@ -361,7 +386,9 @@ abstract final class SadaTheme {
     Brightness brightness, {
     bool highContrast = false,
     SadaContrast contrast = SadaContrast.standard,
+    TargetPlatform? platform,
   }) {
+    final target = platform ?? defaultTargetPlatform;
     final dark = brightness == Brightness.dark;
     final level = highContrast
         ? 1.0
@@ -461,73 +488,37 @@ abstract final class SadaTheme {
             // ignore: deprecated_member_use
             surfaceVariant: Color(dark ? 0xff34454b : 0xffe5edef),
           );
+    final typography = Typography.material2025(
+      platform: target,
+      colorScheme: effectiveScheme,
+      englishLike: target == TargetPlatform.iOS
+          ? _iosTextGeometry(Typography.englishLike2025)
+          : null,
+      dense: target == TargetPlatform.iOS
+          ? _iosTextGeometry(Typography.dense2025)
+          : null,
+      tall: target == TargetPlatform.iOS
+          ? _iosTextGeometry(Typography.tall2025)
+          : null,
+    );
     final base = ThemeData(
       useMaterial3: true,
+      platform: target,
       colorScheme: effectiveScheme,
-      typography: Typography.material2025(
-        platform: defaultTargetPlatform,
-        colorScheme: effectiveScheme,
-      ),
+      typography: typography,
     );
-    final text = base.textTheme.copyWith(
-      displaySmall: base.textTheme.displaySmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -1.1,
-        height: 1.04,
-      ),
-      headlineLarge: base.textTheme.headlineLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.75,
-        height: 1.08,
-      ),
-      headlineMedium: base.textTheme.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.55,
-        height: 1.1,
-      ),
-      headlineSmall: base.textTheme.headlineSmall?.copyWith(
-        fontSize: 24,
-        fontWeight: FontWeight.w600,
-        letterSpacing: -0.25,
-        height: 1.25,
-      ),
-      titleLarge: base.textTheme.titleLarge?.copyWith(
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
-        height: 1.3,
-      ),
-      titleMedium: base.textTheme.titleMedium?.copyWith(
-        fontSize: 16,
-        fontWeight: FontWeight.w500,
-        height: 1.4,
-      ),
-      labelLarge: base.textTheme.labelLarge?.copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        height: 1.4,
-      ),
-      bodyLarge: (base.textTheme.bodyLarge ?? const TextStyle()).copyWith(
-        fontSize: 16,
-        fontWeight: FontWeight.w400,
-        height: 1.5,
-      ),
-      bodyMedium: (base.textTheme.bodyMedium ?? const TextStyle()).copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w400,
-        height: 1.45,
-      ),
-    );
+    // Theme.of localizes text geometry using the current script category.
+    // Component defaults below need concrete metrics before localization.
+    final text = typography.englishLike.merge(base.textTheme);
     final accessibleButton = ButtonStyle(
       minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: 16),
       ),
-      textStyle: WidgetStatePropertyAll(text.labelLarge),
     );
 
     return base.copyWith(
       scaffoldBackgroundColor: effectiveScheme.surface,
-      textTheme: text,
       appBarTheme: AppBarTheme(
         backgroundColor: effectiveScheme.surface,
         foregroundColor: effectiveScheme.onSurface,
@@ -553,9 +544,7 @@ abstract final class SadaTheme {
                 : effectiveScheme.onSurfaceVariant,
           ),
         ),
-        labelTextStyle: WidgetStatePropertyAll(
-          text.labelMedium?.copyWith(fontSize: 12, fontWeight: FontWeight.w500),
-        ),
+        labelTextStyle: WidgetStatePropertyAll(text.labelMedium),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: effectiveScheme.surfaceContainer,
@@ -681,7 +670,7 @@ abstract final class SadaTheme {
         horizontalTitleGap: Space.md,
         minLeadingWidth: Space.xxl,
         titleTextStyle: text.bodyMedium,
-        subtitleTextStyle: text.bodySmall?.copyWith(fontSize: 12),
+        subtitleTextStyle: text.bodySmall,
         shape: SadaShapes.surface,
       ),
       iconButtonTheme: IconButtonThemeData(

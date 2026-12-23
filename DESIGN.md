@@ -153,28 +153,49 @@ Verify each screen and its component interactions separately. Similarity of a la
 
 ## Typography
 
-Use the Material 2021 `TextTheme` and semantic styles (`display`, `headline`, `title`, `body`, `label`). SadaFM adjusts headline weight, tracking and body line height centrally in `lib/design_system/theme.dart`. Keep supporting information in body or label styles. Do not hardcode text size or font family in feature UI.
+Use [Material 3 typography](https://m3.material.io/styles/typography/overview)
+and [Apple HIG typography](https://developer.apple.com/design/human-interface-guidelines/typography).
+The locked Flutter-team `Typography.material2025` supplies all 15 baseline
+and 15 emphasized styles, platform typefaces and script geometry. Use semantic
+roles instead of feature-specific font sizes and global text shrinking.
+Android uses Material's native baseline geometry; iOS maps everyday roles to
+Apple's default Dynamic Type metrics through the same shared theme.
 
-Across the app, page titles use 20sp and section/sheet/dialog titles use
-16sp. Navigation labels use 12sp, list titles 14sp and supporting detail 12sp.
-Keep body text at 14–16sp and buttons at 14sp with at least 48dp targets.
+| Semantic role | Android | iOS |
+| --- | --- | --- |
+| Page title | 22sp / 28 | 22pt / 28 |
+| Onboarding headline | 24sp / 32 | 22pt / 28 |
+| Section, sheet, dialog title | 16sp / 24 | 17pt / 22 |
+| Reading / input (body large) | 16sp / 24 | 17pt / 22 |
+| Compact reading / conversation | 14sp / 20 | 15pt / 20 |
+| Small buttons | 14sp / 20 | 15pt / 20 |
+| Medium buttons | 16sp / 24 | 17pt / 22 |
+| Supporting detail | 12sp / 16 | 13pt / 18 |
+| Navigation label / participant name | 12sp / 16 | 12pt / 16 |
+
+Use emphasized variants for meaningful information (for example an activity
+prompt) and semibold for semantic titles; do not make every headline heavy.
+The welcome screen retains its editorial type and special circular sign-in
+caption. Expressive button sizes select their built-in typography; the theme
+sets the 48dp target floor, not a single font size for every button.
 Standard Material bars and list tiles use a 56dp baseline; text inputs have a
 48dp minimum, search bars 56dp, and the bottom navigation bar 64dp before system
-insets. These are minimum or ordinary-text dimensions, not height limits for
-content. Page gutters are shared: 8dp below 360dp, 12dp below 600dp, 16dp
-at medium widths, with centered content on larger windows.
+insets. These are minimum or ordinary-text dimensions, not height limits.
+Page gutters remain 8dp below 360dp, 12dp below 600dp, and 16dp at medium widths.
 
-Voice rooms and activities are compact working surfaces: use the centralized
-room title/sheet (16sp), section title (14sp), participant name (12sp) and
-activity prompt (14sp) semantic roles in `SadaTypography`. Keep conversation
-text, corrections, answer options and editor input at the readable body-medium
-size (14sp); supporting metadata uses body-small/label-medium (12sp), with the
-existing 11sp header and badge cues. Emphasize state using weight and tonal
-contrast instead of oversized text. Tabular timer numerals avoid shifting as
-counts change. These are unscaled baseline values, not font-size limits. Retain
-the native 48dp action targets and full system text scaling.
+Voice rooms retain compact 16sp/17pt titles, 14sp/15pt section titles,
+12sp participant names and 14sp/15pt activity prompts. Use readable body
+styles for conversation and corrections, with 11sp metadata reserved for
+header/badge cues. Tabular timer numerals avoid shifting as counts change.
+All sizes are unscaled defaults; retain full nonlinear system TextScaler,
+reflow or scroll at larger sizes, and keep interactive targets at least 48dp.
 
-No font asset or font dependency is bundled. The app uses Material/platform font fallback, including platform Arabic shaping. Check real Arabic text and large text before changing fonts. Preserve user text scaling and allow important names and titles to wrap.
+No font asset or dependency is bundled: use Material's Roboto and Cupertino
+system typefaces and platform script fallback, including Arabic shaping.
+Keep locale-specific geometry in Typography rather than overriding every
+headline's line height and tracking in TextTheme. Verify English, French and
+Arabic, dark and high contrast, and actual Android/iOS device scaling before
+claiming physical-device compliance.
 
 ## Spacing and shapes
 
@@ -229,7 +250,7 @@ The project uses Flutter 3.50.3 and Flutter team's `material_ui` 1.14.0, already
 | Expressive selectable icon-button states | Use native `isSelected`/`selectedIcon` where that interaction is genuinely a toggle |
 | Material shape catalog and morphable `MaterialShapeBorder` | Used for the voice mark and achievements; otherwise prefer standard shapes |
 | Material Expressive physics-based spring system | Official `Springs` tokens are used for reaction feedback; route and layout transitions remain bounded |
-| Material Expressive emphasized type | Official `Typography.material2025` enabled; existing compact semantic text roles preserved |
+| Material Expressive emphasized type | Official `Typography.material2025` baseline and emphasized roles; iOS Dynamic Type baseline mapping |
 | Material Expressive loading | Official `LoadingIndicator` available from 1.14; targeted adoption requires reduced-motion and layout checks |
 | Search, segmented selection, navigation, sheets, dialogs, chips, progress and forms | Use native `material_ui` widgets and standard component theming |
 | Expressive button groups, split buttons and expressive toolbars | No matching stable component is used in this app; use simple native actions and standard selection/menu patterns |

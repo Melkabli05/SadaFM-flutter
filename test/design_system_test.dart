@@ -198,73 +198,130 @@ void main() {
     }
   });
 
-  test('signed-in typography separates headings, content and controls', () {
-    for (final theme in [SadaTheme.light, SadaTheme.dark]) {
-      final text = theme.textTheme;
-      final buttons = theme.filledButtonTheme.style!;
-      for (final (style, size, weight) in [
-        (theme.appBarTheme.titleTextStyle, 20, FontWeight.w600),
-        (text.titleLarge, 20, FontWeight.w600),
-        (theme.dialogTheme.titleTextStyle, 16, FontWeight.w600),
-        (text.roomTitle, 18, FontWeight.w500),
-        (text.profileName, 18, FontWeight.w600),
-        (text.titleMedium, 16, FontWeight.w500),
-        (text.bodyLarge, 16, FontWeight.w400),
-        (buttons.textStyle!.resolve({}), 14, FontWeight.w500),
-        (
-          theme.navigationBarTheme.labelTextStyle!.resolve({}),
-          12,
-          FontWeight.w500,
-        ),
-        (
-          theme.navigationBarTheme.labelTextStyle!.resolve({
-            WidgetState.selected,
-          }),
-          12,
-          FontWeight.w500,
-        ),
-      ]) {
-        expect(style?.fontSize, size);
-        expect(style?.fontWeight, weight);
+  test('platform typography separates headings, content and controls', () {
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      final ios = platform == TargetPlatform.iOS;
+      for (final brightness in Brightness.values) {
+        final theme = SadaTheme.build(brightness, platform: platform);
+        final typography = theme.typography;
+        final text = ThemeData.localize(
+          theme,
+          typography.englishLike,
+        ).textTheme;
+        final buttons = theme.filledButtonTheme.style!;
+        for (final (style, size, weight) in [
+          (theme.appBarTheme.titleTextStyle, 22, FontWeight.w600),
+          (text.titleLarge, 22, FontWeight.w400),
+          (theme.dialogTheme.titleTextStyle, ios ? 17 : 16, FontWeight.w600),
+          (text.roomTitle, ios ? 17 : 16, FontWeight.w500),
+          (text.profileName, ios ? 17 : 16, FontWeight.w600),
+          (text.bodyLarge, ios ? 17 : 16, FontWeight.w400),
+          (text.bodyMedium, ios ? 15 : 14, FontWeight.w400),
+          (text.labelLarge, ios ? 15 : 14, FontWeight.w500),
+          (
+            theme.navigationBarTheme.labelTextStyle!.resolve({}),
+            12,
+            FontWeight.w500,
+          ),
+        ]) {
+          expect(style?.fontSize, size);
+          expect(style?.fontWeight, weight);
+        }
+        // Expressive buttons select their own typography for each size.
+        expect(buttons.textStyle, isNull);
+        expect(buttons.minimumSize!.resolve({}), const Size(48, 48));
+        expect(text.sectionTitle?.fontSize, ios ? 17 : 16);
+        expect(text.onboardingHeadline?.fontSize, ios ? 22 : 24);
+        expect(text.brandTitle?.fontWeight, FontWeight.w700);
+        expect(text.displaySmall?.height, 1.22);
+        expect(text.headlineLarge?.letterSpacing, 0);
+        expect(theme.appBarTheme.toolbarHeight, 56);
+        expect(theme.navigationBarTheme.height, 64);
+        expect(theme.listTileTheme.minTileHeight, 56);
+        expect(theme.listTileTheme.titleTextStyle?.fontSize, ios ? 15 : 14);
+        expect(theme.listTileTheme.subtitleTextStyle?.fontSize, ios ? 13 : 12);
+        expect(theme.inputDecorationTheme.constraints?.minHeight, 48);
+        expect(theme.searchBarTheme.constraints?.minHeight, 56);
+        expect(
+          text.bodyLarge?.fontFamily,
+          ios ? 'CupertinoSystemText' : 'Roboto',
+        );
       }
-      expect(buttons.minimumSize!.resolve({}), const Size(48, 48));
-      expect(text.sectionTitle?.fontSize, 16);
-      expect(text.sheetTitle?.fontSize, 16);
-      expect(theme.appBarTheme.toolbarHeight, 56);
-      expect(theme.navigationBarTheme.height, 64);
-      expect(theme.listTileTheme.minTileHeight, 56);
-      expect(theme.listTileTheme.titleTextStyle?.fontSize, 14);
-      expect(theme.listTileTheme.subtitleTextStyle?.fontSize, 12);
-      expect(theme.inputDecorationTheme.constraints?.minHeight, 48);
-      expect(theme.searchBarTheme.constraints?.minHeight, 56);
-      expect(text.brandTitle?.fontWeight, FontWeight.w700);
-      expect(text.displaySmall?.fontWeight, FontWeight.w700);
     }
   });
 
-  test(
-    'voice room type is compact without changing the reading or target sizes',
-    () {
-      for (final theme in [
-        SadaTheme.light,
-        SadaTheme.dark,
-        SadaTheme.highContrastLight,
-        SadaTheme.highContrastDark,
-      ]) {
-        final text = theme.textTheme;
-        expect(text.roomSheetTitle?.fontSize, 16);
-        expect(text.roomSectionTitle?.fontSize, 14);
-        expect(text.roomPersonName?.fontSize, 12);
-        expect(text.roomActivityPrompt?.fontSize, 14);
-        expect(text.bodyMedium?.fontSize, 14);
-        expect(text.bodyMedium?.height, greaterThanOrEqualTo(1.4));
-        expect(
-          theme.filledButtonTheme.style!.minimumSize!.resolve({}),
-          const Size(48, 48),
+  test('room type retains native reading sizes and compact chrome', () {
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      final ios = platform == TargetPlatform.iOS;
+      for (final contrast in SadaContrast.values) {
+        final theme = SadaTheme.build(
+          Brightness.light,
+          platform: platform,
+          contrast: contrast,
         );
+        for (final geometry in [
+          theme.typography.englishLike,
+          theme.typography.dense,
+          theme.typography.tall,
+        ]) {
+          final text = ThemeData.localize(theme, geometry).textTheme;
+          expect(text.roomSheetTitle?.fontSize, ios ? 17 : 16);
+          expect(text.roomSectionTitle?.fontSize, ios ? 15 : 14);
+          expect(text.roomPersonName?.fontSize, 12);
+          expect(text.roomActivityPrompt?.fontSize, ios ? 15 : 14);
+          expect(text.bodyMedium?.fontSize, ios ? 15 : 14);
+          expect(text.roomActivityPrompt?.fontWeight, FontWeight.w500);
+          expect(text.bodyMedium?.height, closeTo(ios ? 20 / 15 : 1.43, .01));
+          expect(
+            text.bodyMediumEmphasized?.fontSize,
+            text.bodyMedium?.fontSize,
+          );
+          expect(text.bodyMediumEmphasized?.height, text.bodyMedium?.height);
+          expect(
+            theme.filledButtonTheme.style!.minimumSize!.resolve({}),
+            const Size(48, 48),
+          );
+        }
       }
-    },
-  );
+    }
+  });
+
+  testWidgets('native button sizes retain their localized type and scaling', (
+    tester,
+  ) async {
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      final ios = platform == TargetPlatform.iOS;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SadaTheme.build(Brightness.dark, platform: platform),
+          home: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: Scaffold(
+              body: Column(
+                children: [
+                  FilledButton(onPressed: () {}, child: const Text('Small')),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      sizeVariant: ButtonSizeVariant.medium,
+                    ),
+                    onPressed: () {},
+                    child: const Text('Medium'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final small = tester.element(find.text('Small'));
+      final medium = tester.element(find.text('Medium'));
+      expect(DefaultTextStyle.of(small).style.fontSize, ios ? 15 : 14);
+      expect(DefaultTextStyle.of(medium).style.fontSize, ios ? 17 : 16);
+      expect(MediaQuery.textScalerOf(medium).scale(17), 34);
+      expect(tester.takeException(), isNull);
+    }
+  });
 
   test(
     'window modes use the available width rather than device categories',
