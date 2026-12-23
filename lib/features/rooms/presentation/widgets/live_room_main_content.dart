@@ -92,7 +92,23 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
           showingPoll &&
           !activityFocus &&
           poll?['status'] == 'OPEN' &&
-          InlineRoomPollChoices.fits(context, paneWidth, options);
+          InlineRoomChoices.fits(context, paneWidth, options);
+      final game = room.activity;
+      final rawGameOptions = game?['options'] ?? game?['statements'];
+      final gameOptions =
+          rawGameOptions is List && rawGameOptions.every((v) => v is String)
+          ? rawGameOptions.cast<String>()
+          : <String>[];
+      final inlineGame =
+          !showingPoll &&
+          !activityFocus &&
+          (game?['type'] == 'QUIZ_ROUND' || game?['type'] == 'TWO_TRUTHS') &&
+          game?['answerIndex'] == null &&
+          game?['oddIndex'] == null &&
+          game?['flagAssetId'] == null &&
+          !(game?['type'] == 'TWO_TRUTHS' &&
+              game?['authorId'] == widget.currentUserId) &&
+          InlineRoomChoices.fits(context, paneWidth, gameOptions);
       final canSwitchActivity = hasGame && hasPoll;
       final fit = fitRoomStage(
         paneWidth: paneWidth,
@@ -104,7 +120,9 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         split: wide,
         hasActivityPeek: hasActivity && !activityFocus,
         inlineActivityHeight: inlinePoll
-            ? InlineRoomPollChoices.reservedHeight
+            ? InlineRoomChoices.reservedHeight
+            : inlineGame
+            ? InlineRoomChoices.heightFor(gameOptions)
             : 0,
       );
       final canShowGrid = fit.grid && !activityFocus && !commentsFocus;
@@ -156,13 +174,12 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               widget.currentUserId,
               key: _activityKey,
               onOpenFocus: openActivity,
+              inlineAnswer: fit.activityInline && inlineGame,
+              alternate: canSwitchActivity && !activityFocus
+                  ? switchActivity()
+                  : null,
             );
-      Widget activityPreview() => showingPoll
-          ? activity
-          : RoomActivityRail(
-              peek: activity,
-              alternate: canSwitchActivity ? switchActivity() : null,
-            );
+      Widget activityPreview() => activity;
       final stage = Column(
         key: const ValueKey('room-fixed-stage'),
         mainAxisSize: MainAxisSize.min,

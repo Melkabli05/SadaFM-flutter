@@ -1393,5 +1393,24 @@
       }
     }
   },
-  "microMicInviteDetails": "Invitation details"
+  "microMicInviteDetails": "Invitation details",
+  "activityStudio": "Activity studio",
+  "activityRecommended": "For this room",
+  "activityCustomize": "Customize",
+  "activityQuickStart": "Quick start",
+  "activityTimer": "Timer",
+  "activityDefaultTimer": "Game default",
+  "activityHideResults": "Hide results until voting closes",
+  "activityResultsHidden": "Results hidden until voting closes",
+  "activityWordSolved": "You solved it!",
+  "activityWordTryAgain": "Not quite. Try another guess.",
+  "activityDurationSeconds": "{seconds} sec",
+  "activityStoryProgress": "{count} of {total} story lines",
+  "@activityDurationSeconds": {"placeholders": {"seconds": {"type": "int"}}},
+  "@activityStoryProgress": {"placeholders": {"count": {"type": "int"}, "total": {"type": "int"}}},
+  "activityAutoAdvance": "Auto next turn",
+  "activityAutoReveal": "Auto reveal",
+  "activityNoTimer": "No timer",
+  "activityPacingForeground": "While this app is open",
+  "activityChooseSpeaker": "Choose next speaker"
 }

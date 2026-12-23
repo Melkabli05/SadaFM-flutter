@@ -784,3 +784,37 @@ The same activity rail handles the live and preview room, with a clearly named, 
 A poll offers two full-width native vote targets directly below its compact prompt only when both options fit and the measured body can still retain the complete visible stage grid plus a readable comments reserve. Otherwise use the familiar expandable card. The keyboard always suppresses inline votes; the same existing backend vote or local preview controller handles every entry point. Counts, selection, pending state and progress remain authoritative. No duplicate Answer submitted text in the inline rail; the selected check and count provide the feedback. Alternate switches use each game's semantic accent and native press affordance; a game and poll remain independent.
 
 Host quick setup selects a valid mode from the room category; known categories prioritize relevant local packs in the practice language. An authored question can prefill Hot Seat. Only untouched, still-eligible forms receive the suggestion, with manual editing and browsing available. No automatic launch. Remember confirmed pack and quiz count/difficulty choices in the active account's app session when personalization is enabled, with room topic taking precedence for pack relevance. No request for extra profile data or new storage API. A different account never inherits a previous account's choices.
+
+### Web-parity Activity Studio and smart pacing
+
+Adapt the web engagement peek, Activity Studio and Autopilot to the room's
+native mobile layout instead of copying the desktop dashboard. Refer to the
+[web activity peek](https://github.com/Melkabli05/SadaFM-frontend/blob/6cfc7cc5fc350be130d2f01604a26fc591667f5f/src/app/features/room/ui/room-engagement-peek/room-engagement-peek.html),
+[Activity Studio](https://github.com/Melkabli05/SadaFM-frontend/blob/6cfc7cc5fc350be130d2f01604a26fc591667f5f/src/app/features/room/ui/room-engagement-dialog/room-engagement-dialog.html)
+and [Google's expressive research](https://design.google/library/expressive-material-design-google-research).
+The recommendation uses the real room's topic, authored question and attendance;
+the host chooses Quick start explicitly or customizes the ready pack, question,
+difficulty, timing and options. The demo launcher has the same recommended-first
+hierarchy. All six games remain available as permitted; no launch replaces an
+active game or poll without permission.
+
+Use native Material/Cupertino choice targets for each available short Poll,
+Quick Quiz or Two Truths option; reserve space for every visible choice before
+offering inline interaction. No inline flag clues, revealed answers, or choices
+authored by the requesting player in Two Truths. Collapse to a compact peek
+while typing, when stage/reading space is constrained or with enlarged text.
+Retain separate game and poll responses, comment draft and voice connection.
+Hidden poll results must omit both counts and proportion bars even if a
+snapshot supplies masked counts; only the server can release results.
+
+The service's epoch-millisecond deadlines and synchronized clock drive local
+display, not results. Poll expiry and quiz reveal/review/advance run on the
+backend. Hosts may opt into in-app timed Hot Seat advancement or Word Clue
+reveal; the timer is scoped to the room and current activity, checks fresh
+connection, host role, foreground, activity ID, deadline and expected turn,
+and stops on stale state, failure, manual pause or room release. Never infer
+all voters from hidden totals or auto-reveal based on a local answer.
+The optional chooser sends a real selected current stage member and expected
+turn; the server validates both. Story starter text only edits the eligible
+speaker's draft in the practice language. Actual story progress and word-guess
+feedback are read from the snapshot; vocabulary save remains reveal-only.

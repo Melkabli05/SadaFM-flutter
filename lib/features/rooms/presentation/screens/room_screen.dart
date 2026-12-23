@@ -483,15 +483,22 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                 showLabel: paneWidth >= 352,
                 onPressed: () => setState(() => _preferredActivity = alternate),
               ),
-        inlineContent: inlineVote && activity == DemoActivity.poll
-            ? InlineRoomPollChoices(
-                key: const ValueKey('preview-inline-poll'),
+        inlineContent: inlineVote
+            ? InlineRoomChoices(
+                key: ValueKey(
+                  activity == DemoActivity.poll
+                      ? 'preview-inline-poll'
+                      : 'preview-inline-game',
+                ),
+                poll: activity == DemoActivity.poll,
                 options: activity.options(context),
                 selectedIndex: response.choice,
-                counts: [
-                  6 + (response.choice == 0 ? 1 : 0),
-                  4 + (response.choice == 1 ? 1 : 0),
-                ],
+                counts: activity == DemoActivity.poll
+                    ? [
+                        6 + (response.choice == 0 ? 1 : 0),
+                        4 + (response.choice == 1 ? 1 : 0),
+                      ]
+                    : const [],
                 onVote: (index) => ref
                     .read(roomSessionProvider.notifier)
                     .chooseActivityAnswer(activity, index),
@@ -892,13 +899,17 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           split: splitLayout,
           hasActivityPeek: hasActivity,
           inlineActivityHeight:
-              activity == DemoActivity.poll &&
-                  InlineRoomPollChoices.fits(
+              (activity == DemoActivity.poll ||
+                      activity == DemoActivity.quiz ||
+                      activity == DemoActivity.twoTruths) &&
+                  (activity == DemoActivity.poll ||
+                      session.responseFor(activity!).choice == null) &&
+                  InlineRoomChoices.fits(
                     context,
                     metrics.paneWidth,
                     activity!.options(context),
                   )
-              ? InlineRoomPollChoices.reservedHeight
+              ? InlineRoomChoices.heightFor(activity.options(context))
               : 0,
           gridExtra: topic == null ? 0 : textSize * 2 + Space.sm,
         );

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -168,11 +170,13 @@ class RoomActivityPeek extends StatelessWidget {
     this.detail,
     this.status,
     this.detailLines = 1,
+    this.countdown,
     super.key,
   });
 
   final String? code, detail, status;
   final int detailLines;
+  final Widget? countdown;
   final String title;
   final VoidCallback onOpen;
 
@@ -219,7 +223,14 @@ class RoomActivityPeek extends StatelessWidget {
                 maxLines: detailLines,
                 overflow: TextOverflow.ellipsis,
               ),
-        trailing: Icon(Icons.open_in_full, color: tone.onContainer, size: 20),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: Space.xs,
+          children: [
+            ?countdown,
+            Icon(Icons.open_in_full, color: tone.onContainer, size: 20),
+          ],
+        ),
         onTap: onOpen,
       ),
     );
@@ -343,4 +354,103 @@ class RoomActivityRail extends StatelessWidget {
       ?inlineContent,
     ],
   );
+}
+
+/// Presentation of a confirmed server deadline only. Never advances a round,
+/// reveals an answer or closes a poll locally.
+class ActivityCountdown extends StatefulWidget {
+  const ActivityCountdown({
+    required this.endsAt,
+    required this.now,
+    this.startedAt,
+    this.compact = true,
+    super.key,
+  });
+  final int endsAt;
+  final int? startedAt;
+  final int Function() now;
+  final bool compact;
+
+  @override
+  State<ActivityCountdown> createState() => _ActivityCountdownState();
+}
+
+class _ActivityCountdownState extends State<ActivityCountdown> {
+  Timer? _timer;
+
+  int get _seconds =>
+      ((widget.endsAt - widget.now()) / 1000).ceil().clamp(0, 3600);
+
+  void _schedule() {
+    _timer?.cancel();
+    if (_seconds == 0) return;
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_seconds == 0) timer.cancel();
+      setState(() {});
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _schedule();
+  }
+
+  @override
+  void didUpdateWidget(ActivityCountdown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.endsAt != widget.endsAt ||
+        (_timer?.isActive != true && _seconds > 0)) {
+      _schedule();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final seconds = _seconds;
+    final color = seconds <= 10
+        ? context.colors.error
+        : context.colors.onSurfaceVariant;
+    final label = context.l.roomStageInviteTimeLeft(seconds);
+    final started = widget.startedAt;
+    final progress = started != null && widget.endsAt > started
+        ? ((widget.endsAt - widget.now()) / (widget.endsAt - started)).clamp(
+            0.0,
+            1.0,
+          )
+        : null;
+    final time = Semantics(
+      label: label,
+      excludeSemantics: true,
+      child: Text(
+        '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
+        style: context.text.labelMedium?.copyWith(
+          color: color,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+    if (widget.compact || progress == null) return time;
+    return Row(
+      spacing: Space.sm,
+      children: [
+        Expanded(
+          child: ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: progress,
+              color: color,
+              borderRadius: BorderRadius.circular(Space.xs),
+            ),
+          ),
+        ),
+        time,
+      ],
+    );
+  }
 }

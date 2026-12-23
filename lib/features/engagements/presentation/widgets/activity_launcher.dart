@@ -6,6 +6,7 @@ import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity_topics.dart';
 import 'package:sadafm_mobile/l10n/language_labels.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/demo_activity_workspace.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
@@ -21,7 +22,8 @@ Future<DemoActivity?> showActivityLauncher(
   wideDialog: true,
   builder: (context) => Consumer(
     builder: (context, ref, _) {
-      final choices = ref.watch(roomSessionProvider).startableActivities;
+      final session = ref.watch(roomSessionProvider);
+      final choices = session.startableActivities;
       final gutter =
           MediaQuery.sizeOf(context).width < SadaBreakpoints.extraCompact
           ? Space.sm
@@ -37,7 +39,14 @@ Future<DemoActivity?> showActivityLauncher(
       final recommended = ordered
           .where(
             (choice) =>
-                choice.code == recommendedActivityCode(topic ?? '') &&
+                choice.code ==
+                    recommendedActivityCode(
+                      topic ?? '',
+                      speakers: session.speakers.length,
+                      listeners:
+                          ((session.room?.count ?? 0) - session.speakers.length)
+                              .clamp(0, 100000),
+                    ) &&
                 choices.contains(choice),
           )
           .firstOrNull;
@@ -67,7 +76,38 @@ Future<DemoActivity?> showActivityLauncher(
                 ),
               ],
               const SizedBox(height: Space.sm),
-              for (final choice in visible)
+              if (recommended != null && visible.length > 1)
+                Card.filled(
+                  margin: const EdgeInsets.only(bottom: Space.sm),
+                  color: activityAccent(recommended.code)
+                      .colors(context.colors)
+                      .container,
+                  shape: SadaShapes.medium,
+                  child: ListTile(
+                    minTileHeight: 72,
+                    leading: SadaAccentIcon(
+                      icon: activityIcon(recommended.code),
+                      accent: activityAccent(recommended.code),
+                    ),
+                    title: Text(
+                      recommended.label(context),
+                      style: context.text.roomSectionTitle,
+                    ),
+                    subtitle: Text(
+                      recommended.prompt(context),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: Tooltip(
+                      message: context.l.activityQuickStart,
+                      child: const Icon(Icons.play_arrow_rounded),
+                    ),
+                    onTap: () => Navigator.pop(context, recommended),
+                  ),
+                ),
+              for (final choice in visible.where(
+                (choice) => visible.length == 1 || choice != recommended,
+              ))
                 ListTile(
                   minTileHeight: 56,
                   contentPadding: const EdgeInsetsDirectional.symmetric(

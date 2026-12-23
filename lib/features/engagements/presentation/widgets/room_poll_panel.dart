@@ -50,8 +50,20 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
     final poll = room.poll;
     if (poll == null) return const SizedBox.shrink();
     final open = poll['status'] == 'OPEN';
+    final resultsHidden = poll['resultsHidden'] == true;
     final selected = room.snapshot['engagement']['myPollVote'];
     final question = poll['question'] as String;
+    final deadline = poll['endsAt'];
+    final startedAt = poll['startedAt'];
+    Widget? countdown({bool compact = true}) =>
+        open && deadline is int && deadline > 0
+        ? ActivityCountdown(
+            endsAt: deadline,
+            startedAt: startedAt is int ? startedAt : null,
+            now: () => voice.serverNowMillis,
+            compact: compact,
+          )
+        : null;
     final pollId = poll['id'] as String;
     final canVote =
         open &&
@@ -73,15 +85,22 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
               ? context.l.activityAnswerSubmitted
               : null,
           detail: question,
+          countdown: countdown(),
           onOpen: expand,
         ),
         inlineContent: widget.inlineVote && open
-            ? InlineRoomPollChoices(
+            ? InlineRoomChoices(
                 key: const ValueKey('room-inline-poll'),
                 options: [poll['optionA'] as String, poll['optionB'] as String],
                 counts: [
-                  if (poll['countA'] is int) poll['countA'] as int else null,
-                  if (poll['countB'] is int) poll['countB'] as int else null,
+                  if (!resultsHidden && poll['countA'] is int)
+                    poll['countA'] as int
+                  else
+                    null,
+                  if (!resultsHidden && poll['countB'] is int)
+                    poll['countB'] as int
+                  else
+                    null,
                 ],
                 selectedIndex: selected == 'A'
                     ? 0
@@ -101,7 +120,9 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
     }
 
     final a = poll['countA'], b = poll['countB'];
-    final total = a is int && b is int && a >= 0 && b >= 0 ? a + b : null;
+    final total = !resultsHidden && a is int && b is int && a >= 0 && b >= 0
+        ? a + b
+        : null;
     return Card.filled(
       semanticContainer: false,
       key: const ValueKey('room-expanded-poll'),
@@ -130,12 +151,18 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
                   : null,
             ),
             ActivityPromptCard(code: 'POLL', prompt: question),
+            ?countdown(compact: false),
             if (!open)
               Text(
                 context.l.activityResultsReady,
                 style: context.text.labelMedium?.copyWith(
                   color: context.colors.onSurfaceVariant,
                 ),
+              ),
+            if (open && resultsHidden)
+              Text(
+                context.l.activityResultsHidden,
+                style: context.text.bodySmall,
               ),
             if (open && selected != null)
               Text(
@@ -149,7 +176,7 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
                 optionKey: ValueKey('room-poll-option-$choice'),
                 text: poll['option$choice'] as String,
                 selected: selected == choice,
-                count: poll['count$choice'] is int
+                count: !resultsHidden && poll['count$choice'] is int
                     ? poll['count$choice'] as int
                     : null,
                 total: total,

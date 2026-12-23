@@ -251,30 +251,34 @@ class ActivityRevealedAnswer extends StatelessWidget {
   }
 }
 
-/// Two native voting targets shared by the live and preview activity rails.
-/// This layout is only offered when both options fit the reserved stage space.
-class InlineRoomPollChoices extends StatelessWidget {
-  const InlineRoomPollChoices({
+/// Native choice targets shared by live and preview activity rails.
+/// The stage layout reserves space for every visible option.
+class InlineRoomChoices extends StatelessWidget {
+  const InlineRoomChoices({
     required this.options,
     required this.selectedIndex,
     required this.onVote,
     this.pendingIndex,
     this.counts = const [null, null],
     this.enabled = true,
+    this.poll = true,
     super.key,
   });
 
   final List<String> options;
   final int? selectedIndex, pendingIndex;
   final List<int?> counts;
-  final bool enabled;
+  final bool enabled, poll;
   final ValueChanged<int> onVote;
 
   static const reservedHeight = 144.0;
 
+  static double heightFor(List<String> options) => options.length * 72.0;
+
   static bool fits(BuildContext context, double width, List<String> options) {
     if (width < 336 ||
-        options.length != 2 ||
+        options.length < 2 ||
+        options.length > 4 ||
         SadaLayout.stacksForLargeText(context)) {
       return false;
     }
@@ -306,17 +310,31 @@ class InlineRoomPollChoices extends StatelessWidget {
       spacing: Space.xs,
       children: [
         for (final (index, text) in options.indexed)
-          ActivityAnswerOption.poll(
-            optionKey: ValueKey('room-inline-poll-option-$index'),
-            text: text,
-            selected: selectedIndex == index,
-            count: counts.length == 2 ? counts[index] : null,
-            total: sum,
-            pending: pendingIndex == index,
-            onPressed: enabled && pendingIndex == null && selectedIndex != index
-                ? () => onVote(index)
-                : null,
-          ),
+          if (!poll)
+            ActivityAnswerOption(
+              key: ValueKey('room-inline-game-option-$index'),
+              index: index,
+              text: text,
+              selected: selectedIndex == index,
+              pending: pendingIndex == index,
+              onPressed:
+                  enabled && pendingIndex == null && selectedIndex != index
+                  ? () => onVote(index)
+                  : null,
+            )
+          else
+            ActivityAnswerOption.poll(
+              optionKey: ValueKey('room-inline-poll-option-$index'),
+              text: text,
+              selected: selectedIndex == index,
+              count: counts.length == 2 ? counts[index] : null,
+              total: sum,
+              pending: pendingIndex == index,
+              onPressed:
+                  enabled && pendingIndex == null && selectedIndex != index
+                  ? () => onVote(index)
+                  : null,
+            ),
       ],
     );
   }

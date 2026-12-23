@@ -1121,5 +1121,22 @@
   "roomAudioPreferSpeaker": "تفضيل مكبر الصوت",
   "roomAudioPreferEarpiece": "تفضيل سماعة الهاتف",
   "roomAudioAccessoryPriority": "قد تكون الأولوية للسماعات المتصلة.",
-  "microMicInviteDetails": "تفاصيل الدعوة"
+  "microMicInviteDetails": "تفاصيل الدعوة",
+  "activityStudio": "استوديو الأنشطة",
+  "activityRecommended": "لهذه الغرفة",
+  "activityCustomize": "تخصيص",
+  "activityQuickStart": "بدء سريع",
+  "activityTimer": "المؤقت",
+  "activityDefaultTimer": "الافتراضي",
+  "activityHideResults": "إخفاء النتائج حتى انتهاء التصويت",
+  "activityResultsHidden": "النتائج مخفية حتى انتهاء التصويت",
+  "activityWordSolved": "لقد وجدت الكلمة!",
+  "activityWordTryAgain": "ليست الكلمة الصحيحة. حاول مجددًا.",
+  "activityDurationSeconds": "{seconds} ث",
+  "activityStoryProgress": "{count} من {total} جمل القصة",
+  "activityAutoAdvance": "الدور التالي تلقائيًا",
+  "activityAutoReveal": "كشف الإجابة تلقائيًا",
+  "activityNoTimer": "بدون مؤقت",
+  "activityPacingForeground": "أثناء فتح التطبيق",
+  "activityChooseSpeaker": "اختيار المتحدث التالي"
 }

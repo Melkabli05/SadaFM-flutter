@@ -1121,5 +1121,22 @@
   "roomAudioPreferSpeaker": "Privilégier le haut-parleur",
   "roomAudioPreferEarpiece": "Privilégier l’écouteur",
   "roomAudioAccessoryPriority": "Le casque peut être prioritaire.",
-  "microMicInviteDetails": "Détails de l’invitation"
+  "microMicInviteDetails": "Détails de l’invitation",
+  "activityStudio": "Studio d’activités",
+  "activityRecommended": "Pour ce salon",
+  "activityCustomize": "Personnaliser",
+  "activityQuickStart": "Démarrer",
+  "activityTimer": "Minuteur",
+  "activityDefaultTimer": "Par défaut",
+  "activityHideResults": "Masquer les résultats jusqu’à la clôture",
+  "activityResultsHidden": "Résultats masqués jusqu’à la clôture",
+  "activityWordSolved": "Mot trouvé !",
+  "activityWordTryAgain": "Pas tout à fait. Réessayez.",
+  "activityDurationSeconds": "{seconds} s",
+  "activityStoryProgress": "{count} lignes sur {total}",
+  "activityAutoAdvance": "Tour suivant automatique",
+  "activityAutoReveal": "Révélation automatique",
+  "activityNoTimer": "Sans minuteur",
+  "activityPacingForeground": "Tant que l’application est ouverte",
+  "activityChooseSpeaker": "Choisir le prochain intervenant"
 }

@@ -17,6 +17,49 @@ import 'package:sadafm_mobile/features/settings/presentation/widgets/account_pre
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
+  test(
+    'smart recommendations prioritize the room topic, then actual attendance',
+    () {
+      expect(
+        recommendedActivityCode(
+          'Grammar & vocabulary',
+          speakers: 2,
+          listeners: 15,
+        ),
+        'WORD_CHALLENGE',
+      );
+      expect(
+        recommendedActivityCode('Daily life', speakers: 2, listeners: 15),
+        'QUIZ_ROUND',
+      );
+      expect(
+        recommendedActivityCode(
+          'Daily life',
+          speakers: 2,
+          listeners: 15,
+          quizAvailable: false,
+        ),
+        'POLL',
+      );
+      expect(
+        recommendedActivityCode('Daily life', speakers: 4, listeners: 2),
+        'FINISH_SENTENCE',
+      );
+      expect(
+        recommendedActivityCode(
+          'Daily life',
+          speakers: 2,
+          listeners: 15,
+          hasRoomQuestion: true,
+        ),
+        'HOT_SEAT',
+      );
+      expect(storyTwistStarter('fr-FR'), 'Soudain, ');
+      expect(storyTwistStarter('ar'), 'فجأة، ');
+      expect(storyTwistStarter('de'), isNull);
+    },
+  );
+
   test('favorite topics reorder localized packs without dropping options', () {
     final catalog = ReadyQuizPack.forLanguage('ar-MA');
     final ranked = prioritizeActivityTopics(catalog, [

@@ -15,11 +15,19 @@ class EngagementApi {
     String id,
     String question,
     String a,
-    String b,
-  ) => http.request(
+    String b, {
+    int? durationSeconds,
+    bool? hideResultsUntilClose,
+  }) => http.request(
     'POST',
     _room(id, ['activity', 'poll']),
-    body: {'question': question, 'optionA': a, 'optionB': b},
+    body: {
+      'question': question,
+      'optionA': a,
+      'optionB': b,
+      'durationSeconds': ?durationSeconds,
+      'hideResultsUntilClose': ?hideResultsUntilClose,
+    },
   );
   Future<ApiResponse> closeCurrentPoll(String id, String poll) => http.request(
     'DELETE',
@@ -37,10 +45,19 @@ class EngagementApi {
     _room(id, ['activity', 'reveal']),
     body: {'id': round},
   );
-  Future<ApiResponse> nextTurn(String id, String round) => http.request(
+  Future<ApiResponse> nextTurn(
+    String id,
+    String round, {
+    int? expectedTurn,
+    String? speakerUserId,
+  }) => http.request(
     'POST',
     _room(id, ['activity', 'next-turn']),
-    body: {'id': round},
+    body: {
+      'id': round,
+      'expectedTurn': ?expectedTurn,
+      'speakerUserId': ?speakerUserId,
+    },
   );
   Future<ApiResponse> advanceWordChain(String id, String activityId) =>
       http.request(
@@ -59,15 +76,24 @@ class EngagementApi {
     _room(id, ['activity', 'word-hint']),
     body: {'id': round},
   );
-  Future<ApiResponse> wordGuess(String id, String guess) => http.request(
+  Future<ApiResponse> wordGuess(
+    String id,
+    String guess, {
+    String? activityId,
+  }) => http.request(
     'POST',
     _room(id, ['activity', 'word-guess']),
-    body: {'guess': guess},
+    body: {'guess': guess, 'id': ?activityId},
   );
-  Future<ApiResponse> storyLine(String id, String text) => http.request(
+  Future<ApiResponse> storyLine(
+    String id,
+    String text, {
+    String? activityId,
+    int? expectedTurn,
+  }) => http.request(
     'POST',
     _room(id, ['activity', 'story-line']),
-    body: {'text': text},
+    body: {'text': text, 'id': ?activityId, 'expectedTurn': ?expectedTurn},
   );
   Future<ApiResponse> clearActivity(String id) =>
       http.request('DELETE', _room(id, ['activity']));

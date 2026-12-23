@@ -87,6 +87,7 @@ Future<void> showRoomActivityPicker(
       roomTitle: room.room.title,
       roomLanguage: room.room.language,
       smartDefaults: true,
+      studio: true,
     ),
   );
 }
@@ -99,12 +100,13 @@ class ActivityEditor extends ConsumerStatefulWidget {
     this.roomTitle = '',
     this.roomLanguage = '',
     this.smartDefaults = false,
+    this.studio = false,
     super.key,
   });
   final LiveVoice voice;
   final List<RoomActivity> modes;
   final String roomTopic, roomTitle, roomLanguage;
-  final bool smartDefaults;
+  final bool smartDefaults, studio;
   @override
   ConsumerState<ActivityEditor> createState() => _EditState();
 }
@@ -114,13 +116,54 @@ class _EditState extends ConsumerState<ActivityEditor> {
       ? widget.modes
                 .where(
                   (item) =>
-                      item.code == recommendedActivityCode(widget.roomTopic),
+                      item.code ==
+                      recommendedActivityCode(
+                        widget.roomTopic,
+                        speakers: widget.studio
+                            ? widget.voice.joined?.speakers.length ?? 0
+                            : 0,
+                        listeners: widget.studio
+                            ? widget.voice.joined?.audienceCount ?? 0
+                            : 0,
+                        hasRoomQuestion:
+                            widget.roomTitle.trim().endsWith('?') ||
+                            widget.roomTitle.trim().endsWith('؟'),
+                        quizAvailable: ReadyQuizPack.forLanguage(
+                          widget.roomLanguage,
+                        ).isNotEmpty,
+                      ),
                 )
                 .firstOrNull ??
             widget.modes.first
       : widget.modes.first;
   final Set<RoomActivity> _suggestionAttempted = {};
   final Set<RoomActivity> _edited = {};
+  bool _customize = false;
+  bool _hidePollResults = false;
+  final Map<RoomActivity, int?> _durations = {};
+  int? get _duration => _durations[mode];
+  bool get _timedMode => const [
+    RoomActivity.poll,
+    RoomActivity.quiz,
+    RoomActivity.word,
+    RoomActivity.hotSeat,
+  ].contains(mode);
+
+  bool get _quickReady {
+    if (!widget.studio || _customize) return false;
+    if (mode == RoomActivity.quiz) {
+      return _activePack != null && _quizPreview.isNotEmpty;
+    }
+    final requiredCount = switch (mode) {
+      RoomActivity.poll || RoomActivity.truths => 3,
+      RoomActivity.word => 2,
+      _ => 1,
+    };
+    return fields
+            .take(requiredCount)
+            .every((field) => field.text.trim().isNotEmpty) &&
+        (mode != RoomActivity.truths || answer != null);
+  }
 
   (String, String)? get _preferenceKey {
     if (!widget.smartDefaults ||
@@ -521,6 +564,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
     if (!_canStart) return;
     final invalid = form.currentState!.validateGranularly();
     if (invalid.isNotEmpty) {
+      if (_quickReady) setState(() => _customize = true);
       // The fixed action can be pressed while an invalid field is off screen.
       final field = invalid.first;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -544,12 +588,23 @@ class _EditState extends ConsumerState<ActivityEditor> {
     final preferenceKey = _preferenceKey;
     final selectedMode = mode;
     final selectedGame = _gameSelection;
+    final duration = _duration;
     final success = pack != null
-        ? await actions.start(pack.selectionFields(quizIds))
+        ? await actions.start({
+            ...pack.selectionFields(quizIds),
+            'durationSeconds': ?duration,
+          })
         : mode == RoomActivity.poll
-        ? await actions.openPoll(values[0], values[1], values[2])
+        ? await actions.openPoll(
+            values[0],
+            values[1],
+            values[2],
+            durationSeconds: duration,
+            hideResultsUntilClose: _hidePollResults ? true : null,
+          )
         : await actions.start({
             'type': mode.code,
+            'durationSeconds': ?duration,
             ..._curatedFields(values),
             ...switch (mode) {
               RoomActivity.truths => {
@@ -654,6 +709,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       mode = next;
+      _customize = true;
       error = null;
       if (prompt != null) {
         _gameSelection = null;
@@ -677,6 +733,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
     final choices = mode == RoomActivity.poll;
     final truths = mode == RoomActivity.truths;
     final readyQuiz = _activePack != null;
+    final quickView = _quickReady;
     final labels = truths
         ? [for (var n = 1; n <= 3; n++) c.l.statementNumber(n)]
         : [
@@ -690,9 +747,36 @@ class _EditState extends ConsumerState<ActivityEditor> {
             if (mode == RoomActivity.word) c.l.secretWord,
           ];
     final content = <Widget>[
-      Text(c.l.activities, style: c.text.roomSheetTitle),
+      Text(
+        widget.studio ? c.l.activityStudio : c.l.activities,
+        style: c.text.roomSheetTitle,
+      ),
       const SizedBox(height: Space.md),
-      if (quickPrompt != null && widget.modes.length > 1)
+      if (quickView) ...[
+        ActivityHeading(
+          code: mode.code,
+          title: mode.label(c),
+          subtitle: c.l.activityRecommended,
+        ),
+        ActivityPromptCard(
+          code: mode.code,
+          prompt: readyQuiz ? _activePack!.title : fields.first.text,
+        ),
+        if (mode == RoomActivity.poll || mode == RoomActivity.truths)
+          for (final field in fields.take(3).skip(1))
+            Text(field.text, style: c.text.bodyMedium),
+        if (readyQuiz)
+          Text(
+            c.l.quizPackQuestionCount(_quizPreview.length),
+            style: c.text.bodySmall,
+          ),
+        TextButton.icon(
+          onPressed: busy ? null : () => setState(() => _customize = true),
+          icon: const Icon(Icons.tune),
+          label: Text(c.l.activityCustomize),
+        ),
+      ],
+      if (!quickView && quickPrompt != null && widget.modes.length > 1)
         ListTile(
           titleTextStyle: c.text.bodyMedium,
           subtitleTextStyle: c.text.bodySmall,
@@ -745,157 +829,215 @@ class _EditState extends ConsumerState<ActivityEditor> {
           ),
       ],
       const SizedBox(height: Space.sm),
-      Text(activityRule(c, mode.code), style: c.text.bodySmall),
-      const SizedBox(height: Space.sm),
-      if (_hasGamePacks)
-        ListTile(
-          titleTextStyle: c.text.bodyMedium,
-          subtitleTextStyle: c.text.bodySmall,
-          contentPadding: EdgeInsets.zero,
-          leading: SadaAccentIcon(
-            icon: Icons.style_outlined,
-            accent: activityAccent(mode.code),
-            extent: Space.xxxl,
+      ExcludeFocus(
+        excluding: quickView,
+        child: Offstage(
+          offstage: quickView,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(activityRule(c, mode.code), style: c.text.bodySmall),
+              const SizedBox(height: Space.sm),
+              if (_hasGamePacks)
+                ListTile(
+                  titleTextStyle: c.text.bodyMedium,
+                  subtitleTextStyle: c.text.bodySmall,
+                  contentPadding: EdgeInsets.zero,
+                  leading: SadaAccentIcon(
+                    icon: Icons.style_outlined,
+                    accent: activityAccent(mode.code),
+                    extent: Space.xxxl,
+                  ),
+                  title: Text(c.l.browseActivityPacks),
+                  subtitle: _gameSelection == null
+                      ? null
+                      : Text(_gameSelection!.pack.title),
+                  trailing: const Icon(Icons.keyboard_arrow_down),
+                  onTap: busy ? null : _browseGamePacks,
+                ),
+              if (mode == RoomActivity.quiz && _quizPacks.isNotEmpty) ...[
+                Wrap(
+                  spacing: Space.sm,
+                  children: [
+                    ChoiceChip(
+                      label: Text(c.l.readyQuizPacks),
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      visualDensity: VisualDensity.standard,
+                      selected: !_customQuiz,
+                      onSelected: busy
+                          ? null
+                          : (_) => setState(() => _customQuiz = false),
+                    ),
+                    ChoiceChip(
+                      label: Text(c.l.writeQuiz),
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      visualDensity: VisualDensity.standard,
+                      selected: _customQuiz,
+                      onSelected: busy
+                          ? null
+                          : (_) => setState(() => _customQuiz = true),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Space.sm),
+              ],
+              if (readyQuiz)
+                ReadyQuizSetup(
+                  pack: _activePack!,
+                  count: _quizLength,
+                  difficulty: _quizDifficulty,
+                  shuffled: _quizShuffled,
+                  onBrowse: _browseQuizPacks,
+                  onCount: (count) => setState(() {
+                    if (count == _quizLength) return;
+                    _quizLength = count;
+                    _refreshQuizPreview();
+                  }),
+                  onDifficulty: (difficulty) => setState(() {
+                    if (difficulty == _quizDifficulty) return;
+                    _quizDifficulty = difficulty;
+                    _refreshQuizPreview();
+                  }),
+                  onShuffle: () =>
+                      setState(() => _refreshQuizPreview(shuffle: true)),
+                  busy: busy || _rotationLoading,
+                ),
+              if (readyQuiz && _rotationLoading)
+                const LinearProgressIndicator(),
+              if (mode == RoomActivity.quiz && !readyQuiz) ...[
+                for (var i = 0; i < _quizQuestions.length; i++)
+                  _quizQuestionFields(c, _quizQuestions[i], i),
+                if (_quizQuestions.length < _quizQuestionLimit)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () {
+                              if (_quizQuestions.length < _quizQuestionLimit) {
+                                setState(
+                                  () =>
+                                      _quizQuestions.add(_QuizQuestionDraft()),
+                                );
+                              }
+                            },
+                      icon: const Icon(Icons.add),
+                      label: Text(c.l.quizAddQuestion),
+                    ),
+                  ),
+              ],
+              for (
+                var i = 0;
+                mode != RoomActivity.quiz && i < labels.length;
+                i++
+              )
+                TextFormField(
+                  key: ValueKey((mode, i)),
+                  style: c.text.bodyMedium,
+                  controller: fields[i],
+                  onChanged: (_) => _edited.add(mode),
+                  minLines: 1,
+                  maxLines: mode == RoomActivity.word && i == 1 ? 2 : 3,
+                  enabled: !busy,
+                  maxLength: truths
+                      ? 140
+                      : mode == RoomActivity.poll
+                      ? (i == 0 ? 140 : 60)
+                      : mode == RoomActivity.story
+                      ? 160
+                      : i == 0
+                      ? 200
+                      : mode == RoomActivity.word
+                      ? 120
+                      : 160,
+                  decoration: InputDecoration(labelText: labels[i]),
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty ? c.l.requiredField : null,
+                ),
+              if (mode == RoomActivity.word) ...[
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: wordChainEnabled,
+                  onChanged: busy
+                      ? null
+                      : (enabled) => setState(() {
+                          _edited.add(mode);
+                          wordChainEnabled = enabled;
+                          if (enabled && queuedWordClues.isEmpty) {
+                            queuedWordClues.add(_WordClueDraft());
+                          }
+                        }),
+                  title: Text(c.l.addMoreWordClues),
+                ),
+                if (wordChainEnabled) ...[
+                  for (var i = 0; i < queuedWordClues.length; i++)
+                    _queuedClueFields(c, queuedWordClues[i], i),
+                  if (queuedWordClues.length < 9)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () => setState(
+                                () => queuedWordClues.add(_WordClueDraft()),
+                              ),
+                        icon: const Icon(Icons.add),
+                        label: Text(c.l.addAnotherClue),
+                      ),
+                    ),
+                ],
+              ],
+              if (widget.studio && mode == RoomActivity.poll)
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: _hidePollResults,
+                  title: Text(c.l.activityHideResults),
+                  onChanged: busy
+                      ? null
+                      : (value) => setState(() => _hidePollResults = value),
+                ),
+              if (widget.studio && _timedMode)
+                DropdownButtonFormField<int>(
+                  key: ValueKey(('duration', mode)),
+                  initialValue: _duration ?? 0,
+                  decoration: InputDecoration(labelText: c.l.activityTimer),
+                  items: [
+                    DropdownMenuItem(
+                      value: 0,
+                      child: Text(
+                        mode == RoomActivity.poll ||
+                                mode == RoomActivity.hotSeat
+                            ? c.l.activityNoTimer
+                            : c.l.activityDefaultTimer,
+                      ),
+                    ),
+                    for (final seconds in [15, 30, 60, 120, 180, 300])
+                      DropdownMenuItem(
+                        value: seconds,
+                        child: Text(c.l.activityDurationSeconds(seconds)),
+                      ),
+                  ],
+                  onChanged: busy
+                      ? null
+                      : (value) => setState(
+                          () => _durations[mode] = value == 0 ? null : value,
+                        ),
+                ),
+              if (truths)
+                _answerField(
+                  c,
+                  key: ValueKey((mode, _draftRevision)),
+                  selected: answer,
+                  label: c.l.oddStatement,
+                  choices: [
+                    for (var i = 1; i <= 3; i++) c.l.statementNumber(i),
+                  ],
+                  onChanged: (value) => answer = value,
+                ),
+            ],
           ),
-          title: Text(c.l.browseActivityPacks),
-          subtitle: _gameSelection == null
-              ? null
-              : Text(_gameSelection!.pack.title),
-          trailing: const Icon(Icons.keyboard_arrow_down),
-          onTap: busy ? null : _browseGamePacks,
         ),
-      if (mode == RoomActivity.quiz && _quizPacks.isNotEmpty) ...[
-        Wrap(
-          spacing: Space.sm,
-          children: [
-            ChoiceChip(
-              label: Text(c.l.readyQuizPacks),
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-              visualDensity: VisualDensity.standard,
-              selected: !_customQuiz,
-              onSelected: busy
-                  ? null
-                  : (_) => setState(() => _customQuiz = false),
-            ),
-            ChoiceChip(
-              label: Text(c.l.writeQuiz),
-              materialTapTargetSize: MaterialTapTargetSize.padded,
-              visualDensity: VisualDensity.standard,
-              selected: _customQuiz,
-              onSelected: busy
-                  ? null
-                  : (_) => setState(() => _customQuiz = true),
-            ),
-          ],
-        ),
-        const SizedBox(height: Space.sm),
-      ],
-      if (readyQuiz)
-        ReadyQuizSetup(
-          pack: _activePack!,
-          count: _quizLength,
-          difficulty: _quizDifficulty,
-          shuffled: _quizShuffled,
-          onBrowse: _browseQuizPacks,
-          onCount: (count) => setState(() {
-            if (count == _quizLength) return;
-            _quizLength = count;
-            _refreshQuizPreview();
-          }),
-          onDifficulty: (difficulty) => setState(() {
-            if (difficulty == _quizDifficulty) return;
-            _quizDifficulty = difficulty;
-            _refreshQuizPreview();
-          }),
-          onShuffle: () => setState(() => _refreshQuizPreview(shuffle: true)),
-          busy: busy || _rotationLoading,
-        ),
-      if (readyQuiz && _rotationLoading) const LinearProgressIndicator(),
-      if (mode == RoomActivity.quiz && !readyQuiz) ...[
-        for (var i = 0; i < _quizQuestions.length; i++)
-          _quizQuestionFields(c, _quizQuestions[i], i),
-        if (_quizQuestions.length < _quizQuestionLimit)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: busy
-                  ? null
-                  : () {
-                      if (_quizQuestions.length < _quizQuestionLimit) {
-                        setState(
-                          () => _quizQuestions.add(_QuizQuestionDraft()),
-                        );
-                      }
-                    },
-              icon: const Icon(Icons.add),
-              label: Text(c.l.quizAddQuestion),
-            ),
-          ),
-      ],
-      for (var i = 0; mode != RoomActivity.quiz && i < labels.length; i++)
-        TextFormField(
-          key: ValueKey((mode, i)),
-          style: c.text.bodyMedium,
-          controller: fields[i],
-          onChanged: (_) => _edited.add(mode),
-          minLines: 1,
-          maxLines: mode == RoomActivity.word && i == 1 ? 2 : 3,
-          enabled: !busy,
-          maxLength: truths
-              ? 140
-              : mode == RoomActivity.poll
-              ? (i == 0 ? 140 : 60)
-              : mode == RoomActivity.story
-              ? 160
-              : i == 0
-              ? 200
-              : mode == RoomActivity.word
-              ? 120
-              : 160,
-          decoration: InputDecoration(labelText: labels[i]),
-          validator: (v) => (v ?? '').trim().isEmpty ? c.l.requiredField : null,
-        ),
-      if (mode == RoomActivity.word) ...[
-        SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
-          value: wordChainEnabled,
-          onChanged: busy
-              ? null
-              : (enabled) => setState(() {
-                  _edited.add(mode);
-                  wordChainEnabled = enabled;
-                  if (enabled && queuedWordClues.isEmpty) {
-                    queuedWordClues.add(_WordClueDraft());
-                  }
-                }),
-          title: Text(c.l.addMoreWordClues),
-        ),
-        if (wordChainEnabled) ...[
-          for (var i = 0; i < queuedWordClues.length; i++)
-            _queuedClueFields(c, queuedWordClues[i], i),
-          if (queuedWordClues.length < 9)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: busy
-                    ? null
-                    : () =>
-                          setState(() => queuedWordClues.add(_WordClueDraft())),
-                icon: const Icon(Icons.add),
-                label: Text(c.l.addAnotherClue),
-              ),
-            ),
-        ],
-      ],
-      if (truths)
-        _answerField(
-          c,
-          key: ValueKey((mode, _draftRevision)),
-          selected: answer,
-          label: c.l.oddStatement,
-          choices: [for (var i = 1; i <= 3; i++) c.l.statementNumber(i)],
-          onChanged: (value) => answer = value,
-        ),
+      ),
     ];
     final footer = ListenableBuilder(
       listenable: widget.voice,
@@ -920,7 +1062,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
               ),
             if (error != null) Text(requestMessage(c, error!)),
             SadaPrimaryAction(
-              label: c.l.startActivity,
+              label: quickView ? c.l.activityQuickStart : c.l.startActivity,
               busy: busy,
               onPressed: _canStart ? start : null,
             ),

@@ -9,6 +9,7 @@ import 'package:livekit_client/livekit_client.dart' as lk;
 import 'package:sadafm_mobile/core/network/api_client.dart';
 import 'package:sadafm_mobile/core/platform/room_audio_gate.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
+import 'package:sadafm_mobile/features/engagements/data/engagement_api.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
@@ -165,6 +166,9 @@ class LiveVoice extends ChangeNotifier {
       _microMicInviteExpiry,
       _seatCountdown,
       _networkModeTimer;
+  Timer? _activityPacingTimer;
+  (String, String)? _pacedActivity;
+  (String, int)? _attemptedDeadline;
   int _nextReactionId = 0;
   int _serverClockOffsetMillis = 0;
   bool _closed = false, _fetching = false, _refreshAgain = false;
@@ -698,6 +702,7 @@ class LiveVoice extends ChangeNotifier {
         soloRoomIdleWarningTargetUserId = null;
       }
       fresh = true;
+      _refreshActivityPacing();
       error = null;
       final participant = media?.localParticipant;
       if (participant != null &&
@@ -909,6 +914,94 @@ class LiveVoice extends ChangeNotifier {
       _participant(userId)?.isSpeaking;
 
   bool? participantIsMuted(String userId) => _participant(userId)?.isMuted;
+
+  /// Host opt-in for timed Hot Seat/Word Clue rounds. Quiz and poll deadlines
+  /// already run on the server, so the client never schedules their mutations.
+  bool get activityPacingEnabled =>
+      _pacedActivity == (roomId, joined?.activity?['id']);
+
+  bool get canPaceActivity {
+    final room = joined;
+    final activity = room?.activity;
+    return room?.isHost == true &&
+        activity?['id'] is String &&
+        activity?['endsAt'] is int &&
+        ((activity?['type'] == 'HOT_SEAT' && activity?['turn'] is int) ||
+            (activity?['type'] == 'WORD_CHALLENGE' &&
+                activity?['answerText'] == null));
+  }
+
+  void setActivityPacing(bool enabled) {
+    if (!enabled) {
+      _clearActivityPacing();
+    } else {
+      if (!canPaceActivity || !connected || !fresh || busy || roomId == null) {
+        return;
+      }
+      _pacedActivity = (roomId!, joined!.activity!['id'] as String);
+      _refreshActivityPacing();
+    }
+    notifyListeners();
+  }
+
+  void _clearActivityPacing() {
+    _activityPacingTimer?.cancel();
+    _activityPacingTimer = null;
+    _pacedActivity = null;
+    _attemptedDeadline = null;
+  }
+
+  void _refreshActivityPacing() {
+    _activityPacingTimer?.cancel();
+    _activityPacingTimer = null;
+    if (_pacedActivity == null) return;
+    if (!activityPacingEnabled || !canPaceActivity || !connected || !fresh) {
+      _clearActivityPacing();
+      return;
+    }
+    final activity = joined!.activity!;
+    final id = activity['id'] as String;
+    final deadline = activity['endsAt'] as int;
+    final turn = activity['turn'];
+    final wait = deadline - serverNowMillis;
+    // Never catch up an expired timer when returning from a stale snapshot.
+    if (wait <= 0 || _attemptedDeadline == (id, deadline)) {
+      _clearActivityPacing();
+      return;
+    }
+    _activityPacingTimer = Timer(Duration(milliseconds: wait), () async {
+      final current = joined?.activity;
+      if (_closed ||
+          !activityPacingEnabled ||
+          !canPaceActivity ||
+          !connected ||
+          !fresh ||
+          busy ||
+          current?['endsAt'] != deadline ||
+          current?['turn'] != turn ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+          serverNowMillis < deadline) {
+        _clearActivityPacing();
+        if (!_closed) notifyListeners();
+        return;
+      }
+      _attemptedDeadline = (id, deadline);
+      final engagement = EngagementApi(api.http);
+      final success = await perform((room) async {
+        if (current?['type'] == 'HOT_SEAT') {
+          await engagement.nextTurn(room, id, expectedTurn: turn as int);
+        } else {
+          await engagement.reveal(room, id);
+        }
+      });
+      if (_closed) return;
+      if (!success) _clearActivityPacing();
+      notifyListeners();
+    });
+  }
+
+  int get serverNowMillis =>
+      DateTime.now().millisecondsSinceEpoch + _serverClockOffsetMillis;
 
   int? microMicSecondsRemaining(String userId) {
     final participant = _participant(userId);
@@ -1472,6 +1565,7 @@ class LiveVoice extends ChangeNotifier {
     _reactionExpiry?.cancel();
     _seatCountdown?.cancel();
     _seatCountdown = null;
+    _clearActivityPacing();
     _networkModeTimer?.cancel();
     _networkModeTimer = null;
     _pendingNetworkMode = null;
@@ -1510,6 +1604,7 @@ class LiveVoice extends ChangeNotifier {
   @override
   void dispose() {
     _closed = true;
+    _clearActivityPacing();
     _lastRoomSummary = null;
     unawaited(_releaseMedia().catchError((Object _) {}));
     super.dispose();

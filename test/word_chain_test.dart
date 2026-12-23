@@ -124,6 +124,10 @@ class _SmartActivityPreferences extends AccountPreferenceController {
 class _ConnectedVoice extends LiveVoice {
   _ConnectedVoice(super.api);
 
+  int? fakeServerNow;
+  @override
+  int get serverNowMillis => fakeServerNow ?? super.serverNowMillis;
+
   @override
   bool get connected => true;
 
@@ -159,6 +163,124 @@ class _ReadyGameTestBundle extends CachingAssetBundle {
 }
 
 void main() {
+  testWidgets(
+    'host pacing advances a confirmed timed turn once and can be paused',
+    (tester) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final requests = <http.Request>[];
+      Map<String, dynamic> hotSeat({String role = 'HOST'}) => _snapshot(
+        role: role,
+        activity: {
+          'id': 'hot-seat',
+          'type': 'HOT_SEAT',
+          'authorId': 'host',
+          'speakerUserId': 'host',
+          'startedAt': 1000,
+          'endsAt': 2000,
+          'turn': 3,
+          'prompt': 'Tell your story',
+        },
+      );
+      final transport = MockClient((request) async {
+        if (request.method == 'POST') {
+          requests.add(request);
+          return http.Response('{}', 200);
+        }
+        return http.Response(jsonEncode(hotSeat()), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..fakeServerNow = 1000
+        ..signalSnapshot(hotSeat());
+      addTearDown(voice.dispose);
+      expect(voice.canPaceActivity, isTrue);
+      voice.setActivityPacing(true);
+      expect(voice.activityPacingEnabled, isTrue);
+      voice.setActivityPacing(false);
+      voice.fakeServerNow = 2000;
+      await tester.pump(const Duration(seconds: 1));
+      expect(requests, isEmpty);
+      voice.fakeServerNow = 1000;
+      voice.setActivityPacing(true);
+      voice.fakeServerNow = 2000;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(requests, hasLength(1));
+      expect(jsonDecode(requests.single.body), {
+        'id': 'hot-seat',
+        'expectedTurn': 3,
+      });
+      await tester.pump(const Duration(seconds: 3));
+      expect(requests, hasLength(1));
+      voice.signalSnapshot(hotSeat(role: 'SPEAKER'));
+      voice.fakeServerNow = 1000;
+      voice.setActivityPacing(true);
+      expect(voice.canPaceActivity, isFalse);
+      await tester.pump(const Duration(seconds: 2));
+      expect(requests, hasLength(1));
+    },
+  );
+
+  test('nominating a speaker sends the expected turn and current stage member only', () async {
+    final writes = <Map<String, dynamic>>[];
+    final data = _snapshot(
+      activity: {
+        'id': 'story-1',
+        'type': 'FINISH_SENTENCE',
+        'turn': 3,
+        'speakerUserId': 'host',
+        'prompt': 'Once upon a time',
+      },
+    );
+    (data['snapshot']['speakers'] as List).add({
+      'userId': 'speaker',
+      'displayName': 'Speaker',
+    });
+    final transport = MockClient((request) async {
+      if (request.method == 'POST') {
+        writes.add(jsonDecode(request.body) as Map<String, dynamic>);
+        return http.Response('{}', 200);
+      }
+      return http.Response(jsonEncode(data), 200);
+    });
+    addTearDown(transport.close);
+    final api = _api(transport);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room-1'
+      ..signalSnapshot(data);
+    addTearDown(voice.dispose);
+    final actions = LiveActivityActions(voice, EngagementApi(api));
+    expect(
+      await actions.nextTurn(
+        'story-1',
+        expectedTurn: 2,
+        speakerUserId: 'speaker',
+      ),
+      isFalse,
+    );
+    expect(
+      await actions.nextTurn(
+        'story-1',
+        expectedTurn: 3,
+        speakerUserId: 'not-on-stage',
+      ),
+      isFalse,
+    );
+    expect(writes, isEmpty);
+    expect(
+      await actions.nextTurn(
+        'story-1',
+        expectedTurn: 3,
+        speakerUserId: 'speaker',
+      ),
+      isTrue,
+    );
+    expect(writes, [
+      {'id': 'story-1', 'expectedTurn': 3, 'speakerUserId': 'speaker'},
+    ]);
+  });
+
   testWidgets(
     'smart setup suggests a relevant editable pack without starting automatically',
     (tester) async {
@@ -196,6 +318,64 @@ void main() {
       await tester.tap(find.widgetWithText(ChoiceChip, 'Word clue'));
       await tester.pumpAndSettle();
       expect(tester.widget<TextFormField>(clue).controller!.text, 'My clue');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'studio starts a suggested room question with one explicit action',
+    (tester) async {
+      final requests = <http.Request>[];
+      final transport = MockClient((request) async {
+        if (request.method == 'POST') {
+          requests.add(request);
+          return http.Response('{}', 200);
+        }
+        return http.Response(jsonEncode(_snapshot()), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..signalSnapshot(_snapshot());
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => ActivityEditor(
+                  voice,
+                  [RoomActivity.hotSeat, RoomActivity.poll],
+                  roomTitle: 'What makes you happy?',
+                  roomLanguage: 'en',
+                  smartDefaults: true,
+                  studio: true,
+                ),
+              ),
+              child: const Text('Open studio'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open studio'));
+      await tester.pumpAndSettle();
+      expect(find.text('For this room'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey((RoomActivity.hotSeat, 0))),
+        findsNothing,
+      );
+      expect(find.text('What makes you happy?'), findsOneWidget);
+      expect(requests, isEmpty);
+      await tester.tap(find.text('Quick start'));
+      await tester.pumpAndSettle();
+      expect(requests, hasLength(1));
+      expect(jsonDecode(requests.single.body), {
+        'type': 'HOT_SEAT',
+        'prompt': 'What makes you happy?',
+      });
+      expect(find.byType(ActivityEditor), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
@@ -313,6 +493,7 @@ void main() {
         role: 'SPEAKER',
         activity: {
           'id': 'story-1',
+          'turn': 2,
           'type': 'FINISH_SENTENCE',
           'authorId': 'host',
           'speakerUserId': 'speaker',
@@ -407,7 +588,11 @@ void main() {
         requests.last.url.path,
         '/api/v1/voice-rooms/room-1/activity/story-line',
       );
-      expect(jsonDecode(requests.last.body), {'text': 'She crossed the sea'});
+      expect(jsonDecode(requests.last.body), {
+        'text': 'She crossed the sea',
+        'id': 'story-1',
+        'expectedTurn': 2,
+      });
       expect(field, findsNothing);
       expect(find.text('Speaker · She crossed the sea'), findsOneWidget);
       final truths = {

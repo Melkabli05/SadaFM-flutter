@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/features/engagements/models/quiz_flag.dart';
+import 'package:sadafm_mobile/features/engagements/models/activity_topics.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_editor.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_answer_option.dart';
@@ -22,12 +23,16 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
     this.room,
     this.me, {
     this.onOpenFocus,
+    this.inlineAnswer = false,
+    this.alternate,
     super.key,
   });
   final LiveVoice voice;
   final JoinedRoom room;
   final String me;
   final VoidCallback? onOpenFocus;
+  final bool inlineAnswer;
+  final Widget? alternate;
   @override
   ConsumerState<LiveActivityPanel> createState() => _PanelState();
 }
@@ -80,6 +85,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     }
     final allowed = story
         ? active['type'] == 'FINISH_SENTENCE' &&
+              active['status'] != 'COMPLETED' &&
               current.activityTurnUserId == widget.me &&
               current.role != 'LISTENER' &&
               active['storyLineSubmitted'] != true &&
@@ -93,8 +99,14 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
     try {
       final actions = ref.read(liveActivityActionsProvider(voice));
       final ok = story
-          ? await actions.storyLine(value)
-          : await actions.wordGuess(value);
+          ? await actions.storyLine(
+              value,
+              activityId: active['id'] as String,
+              expectedTurn: active['turn'] is int
+                  ? active['turn'] as int
+                  : null,
+            )
+          : await actions.wordGuess(value, activityId: active['id'] as String);
       if (ok &&
           mounted &&
           widget.room.activityDraftKey == draftKey &&
@@ -229,13 +241,44 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         a?['answerIndex'] != null ||
         a?['answerText'] != null;
     final options = (a?['options'] ?? a?['statements']) as List?;
+    final deadline = hasAnswer && type == 'QUIZ_ROUND'
+        ? (a?['quizReviewEndsAt'])
+        : (a?['endsAt']);
+    final startedAt = a?['startedAt'];
+    Widget? countdown({bool compact = true}) =>
+        (!hasAnswer || type == 'QUIZ_ROUND') && deadline is int && deadline > 0
+        ? ActivityCountdown(
+            endsAt: deadline,
+            startedAt: startedAt is int ? startedAt : null,
+            now: () => voice.serverNowMillis,
+            compact: compact,
+          )
+        : null;
+    final twist = storyTwistStarter(room.room.language);
+    final storyCompleted =
+        type == 'FINISH_SENTENCE' && a?['status'] == 'COMPLETED';
     final storyTurn =
         type == 'FINISH_SENTENCE' &&
+        !storyCompleted &&
         turn &&
         room.role != 'LISTENER' &&
         a?['storyLineSubmitted'] != true;
+    final ownGuesses =
+        (a?['wordGuesses'] is List ? a!['wordGuesses'] as List : const [])
+            .whereType<Map>()
+            .where((guess) => guess['userId'] == me);
+    final solved = ownGuesses.any((guess) => guess['result'] == 'solved');
+    final lastGuess = ownGuesses.lastOrNull;
     final canGuess =
-        type == 'WORD_CHALLENGE' && a?['authorId'] != me && !hasAnswer;
+        type == 'WORD_CHALLENGE' &&
+        a?['authorId'] != me &&
+        !hasAnswer &&
+        !solved;
+    final storySummary = a?['storySummary'];
+    final lineCount = storySummary is Map ? storySummary['lineCount'] : null;
+    final targetBeats = storySummary is Map
+        ? storySummary['targetBeats']
+        : null;
     final activityForeground = c.colors.onSurface;
     final revealedOption = a?['answerIndex'] ?? a?['oddIndex'];
     final activityTitle =
@@ -244,8 +287,14 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
             .firstOrNull
             ?.label(c) ??
         c.l.roomActivity;
-    final stripDetail = hasAnswer
+    final stripDetail = storyCompleted
         ? c.l.activityResultsReady
+        : hasAnswer
+        ? (revealedOption is int && selectedOption is int
+              ? (revealedOption == selectedOption
+                    ? c.l.correctAnswer
+                    : c.l.incorrectAnswer)
+              : c.l.activityResultsReady)
         : turn
         ? c.l.activityYourTurn
         : selectedOption is int &&
@@ -256,13 +305,33 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         : quizProgress ?? chainProgress;
     if (widget.onOpenFocus case final open?) {
       if (a == null) return const SizedBox.shrink();
-      return RoomActivityPeek(
-        key: const ValueKey('room-activity-strip'),
-        code: type is String ? type : null,
-        title: activityTitle,
-        status: stripDetail,
-        detail: wordChain == null ? activitySummary : categoryLabel,
-        onOpen: open,
+      return RoomActivityRail(
+        alternate: widget.alternate,
+        peek: RoomActivityPeek(
+          key: const ValueKey('room-activity-strip'),
+          code: type is String ? type : null,
+          title: activityTitle,
+          status: stripDetail,
+          detailLines: widget.inlineAnswer ? 2 : 1,
+          detail: wordChain == null ? activitySummary : categoryLabel,
+          countdown: countdown(),
+          onOpen: open,
+        ),
+        inlineContent: widget.inlineAnswer && options != null && !hasAnswer
+            ? InlineRoomChoices(
+                key: const ValueKey('room-inline-game'),
+                poll: false,
+                options: options.cast<String>(),
+                selectedIndex: selectedOption is int ? selectedOption : null,
+                pendingIndex: _pendingGuess?.$2,
+                enabled:
+                    enabled &&
+                    _pendingGuess == null &&
+                    !missingFlag &&
+                    (type != 'TWO_TRUTHS' || a['authorId'] != me),
+                onVote: (index) => _guess(room, a['id'] as String, index),
+              )
+            : null,
       );
     }
     return Column(
@@ -330,6 +399,7 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                             code: type is String ? type : null,
                             prompt: a['prompt'] as String,
                           ),
+                        ?countdown(compact: false),
                         if (flagAsset != null)
                           Padding(
                             padding: const EdgeInsets.symmetric(
@@ -426,11 +496,41 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                               languageCode: room.room.language,
                             ),
                           ),
-                        if ((type == 'QUIZ_ROUND' && hasAnswer
-                                ? a['explanation']
+                        if ((hasAnswer
+                                ? (type == 'TWO_TRUTHS'
+                                      ? a['oddExplanation']
+                                      : a['explanation'])
                                 : null)
                             case final String explanation)
                           if (explanation.trim().isNotEmpty) Text(explanation),
+                        if (type == 'WORD_CHALLENGE' &&
+                            !hasAnswer &&
+                            lastGuess != null)
+                          SadaStatusCue(
+                            icon: solved
+                                ? Icons.check_circle_outline
+                                : Icons.info_outline,
+                            label: solved
+                                ? c.l.activityWordSolved
+                                : c.l.activityWordTryAgain,
+                            color: solved
+                                ? c.colors.primary
+                                : c.colors.onSurfaceVariant,
+                          ),
+                        if (type == 'FINISH_SENTENCE' &&
+                            lineCount is int &&
+                            targetBeats is int &&
+                            targetBeats > 0 &&
+                            lineCount >= 0)
+                          ActivityRoundProgress(
+                            current: lineCount.clamp(0, targetBeats),
+                            total: targetBeats,
+                            label: c.l.activityStoryProgress(
+                              lineCount,
+                              targetBeats,
+                            ),
+                            code: 'FINISH_SENTENCE',
+                          ),
                         for (final line in a['storyLines'] as List? ?? [])
                           Padding(
                             padding: const EdgeInsetsDirectional.only(
@@ -449,6 +549,35 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                             ),
                           ),
                         if (storyTurn || canGuess) ...[
+                          if (storyTurn &&
+                              twist != null &&
+                              text.text.trim().isEmpty)
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: ActionChip(
+                                avatar: const Icon(
+                                  Icons.auto_stories_outlined,
+                                  size: 18,
+                                ),
+                                label: Text(twist.trim()),
+                                onPressed: enabled
+                                    ? () {
+                                        setState(() {
+                                          text.value = TextEditingValue(
+                                            text: twist,
+                                            selection: TextSelection.collapsed(
+                                              offset: twist.length,
+                                            ),
+                                          );
+                                          _saveDraft(twist);
+                                        });
+                                      }
+                                    : null,
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.padded,
+                              ),
+                            ),
+
                           TextField(
                             key: const ValueKey('live-activity-draft'),
                             style: c.text.bodyMedium,
@@ -479,14 +608,127 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                 : null,
                           ),
                         ],
-                        if ((type == 'HOT_SEAT' || type == 'FINISH_SENTENCE') &&
+                        if ((type == 'HOT_SEAT' ||
+                                (type == 'FINISH_SENTENCE' &&
+                                    !storyCompleted)) &&
                             (room.canManage || turn))
                           SadaPrimaryAction(
                             label: c.l.nextTurn,
                             compact: true,
                             onPressed: enabled
-                                ? () => actions.nextTurn(a['id'] as String)
+                                ? () => actions.nextTurn(
+                                    a['id'] as String,
+                                    expectedTurn: a['turn'] is int
+                                        ? a['turn'] as int
+                                        : null,
+                                  )
                                 : null,
+                          ),
+                        if (room.canManage &&
+                            (type == 'HOT_SEAT' ||
+                                (type == 'FINISH_SENTENCE' &&
+                                    !storyCompleted)) &&
+                            a['turn'] is int &&
+                            room.speakers.length > 1)
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton.icon(
+                              icon: const Icon(Icons.person_add_alt_1_outlined),
+                              label: Text(c.l.activityChooseSpeaker),
+                              onPressed: enabled
+                                  ? () async {
+                                      final chosen = await showRoomSessionSheet<String>(
+                                        context: c,
+                                        voice: voice,
+                                        adaptiveSheet: true,
+                                        builder: (context) => ListenableBuilder(
+                                          listenable: voice,
+                                          builder: (context, _) {
+                                            final current = voice.joined;
+                                            final eligible =
+                                                current?.canManage == true &&
+                                                voice.connected &&
+                                                voice.fresh &&
+                                                !voice.busy &&
+                                                current?.activity?['id'] ==
+                                                    a['id'] &&
+                                                current?.activity?['turn'] ==
+                                                    a['turn'];
+                                            return SafeArea(
+                                              top: false,
+                                              child: ListView(
+                                                shrinkWrap: true,
+                                                controller:
+                                                    roomSheetScrollController(
+                                                      context,
+                                                    ),
+                                                children: [
+                                                  SectionHeading(
+                                                    context
+                                                        .l
+                                                        .activityChooseSpeaker,
+                                                  ),
+                                                  for (final speaker
+                                                      in (eligible
+                                                              ? current!
+                                                                    .speakers
+                                                              : const <
+                                                                  RoomSpeaker
+                                                                >[])
+                                                          .where(
+                                                            (speaker) =>
+                                                                speaker.id !=
+                                                                current
+                                                                    ?.activityTurnUserId,
+                                                          ))
+                                                    ListTile(
+                                                      title: Text(
+                                                        speaker.name ??
+                                                            context
+                                                                .l
+                                                                .participant,
+                                                      ),
+                                                      onTap: () =>
+                                                          Navigator.pop(
+                                                            context,
+                                                            speaker.id,
+                                                          ),
+                                                    ),
+                                                  if (!eligible)
+                                                    Text(
+                                                      context
+                                                          .l
+                                                          .activityStartUnavailable,
+                                                    ),
+                                                ],
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      );
+                                      if (chosen == null || !c.mounted) return;
+                                      await actions.nextTurn(
+                                        a['id'] as String,
+                                        expectedTurn: a['turn'] as int,
+                                        speakerUserId: chosen,
+                                      );
+                                    }
+                                  : null,
+                            ),
+                          ),
+                        if (room.isHost && voice.canPaceActivity)
+                          SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              type == 'HOT_SEAT'
+                                  ? c.l.activityAutoAdvance
+                                  : c.l.activityAutoReveal,
+                            ),
+                            subtitle: voice.activityPacingEnabled
+                                ? Text(c.l.activityPacingForeground)
+                                : null,
+                            value: voice.activityPacingEnabled,
+                            onChanged: enabled ? voice.setActivityPacing : null,
                           ),
                         if (type == 'WORD_CHALLENGE' &&
                             room.canManage &&

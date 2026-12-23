@@ -1076,7 +1076,8 @@ void main() {
           'question': 'Which topic next?',
           'optionA': 'Travel',
           'optionB': 'Music',
-          'countA': vote == 'A' ? 1 : 0,
+          'resultsHidden': true,
+          'countA': vote == 'A' ? 99 : 42,
           'countB': vote == 'B' ? 1 : 0,
         };
         engagement['myPollVote'] = vote;
@@ -1110,6 +1111,17 @@ void main() {
       await tester.pumpAndSettle();
       final inline = find.byKey(const ValueKey('room-inline-poll'));
       expect(inline, findsOneWidget);
+      expect(
+        find.descendant(of: inline, matching: find.text('42')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: inline,
+          matching: find.byType(LinearProgressIndicator),
+        ),
+        findsNothing,
+      );
       final comment = find.byKey(const ValueKey('room-comment-composer-room'));
       expect(comment, findsOneWidget);
       await tester.enterText(comment, 'Draft');
@@ -1121,7 +1133,89 @@ void main() {
         {'id': 'poll-1', 'choice': 'A'},
       ]);
       expect(voice.joined!.snapshot['engagement']['myPollVote'], 'A');
+      expect(
+        find.descendant(of: inline, matching: find.text('99')),
+        findsNothing,
+      );
       expect(find.byKey(const ValueKey('room-expanded-poll')), findsNothing);
+      expect(voice.roomId, 'room');
+      expect(find.text('Draft'), findsOneWidget);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      expect(inline, findsNothing);
+      tester.view.resetViewInsets();
+      await tester.pumpAndSettle();
+      expect(inline, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'live listener answers quiz inline without opening game or losing draft',
+    (tester) async {
+      tester.view.physicalSize = const Size(1024, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      int? guess;
+      final writes = <Map<String, dynamic>>[];
+      Map<String, dynamic> snapshot() {
+        final data = _joinedRoomJson(
+          role: 'LISTENER',
+          comments: [_commentJson(0)],
+        );
+        final engagement = data['snapshot']['engagement'] as Map;
+        engagement['activity'] = {
+          'id': 'quiz-1',
+          'type': 'QUIZ_ROUND',
+          'prompt': 'Choose an expression',
+          'options': ['Break the ice', 'Hit the road', 'Under the weather'],
+        };
+        engagement['myGuess'] = guess;
+        return data;
+      }
+
+      final api = ApiClient(
+        origin: Uri.https('rooms.test'),
+        client: MockClient((request) async {
+          if (request.url.path.endsWith('/activity/guess')) {
+            writes.add(jsonDecode(request.body) as Map<String, dynamic>);
+            guess = writes.last['choice'] as int;
+            return http.Response('', 204);
+          }
+          return http.Response(
+            jsonEncode(
+              request.url.path.endsWith('/snapshot') ? snapshot() : _roomJson(),
+            ),
+            200,
+          );
+        }),
+        accessToken: () async => 'token',
+      );
+      addTearDown(api.client.close);
+      final voice = _ConnectedVoice(RoomApi(api))
+        ..roomId = 'room'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(snapshot());
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(_roomApp(api: api, voice: voice));
+      await tester.pumpAndSettle();
+      final inline = find.byKey(const ValueKey('room-inline-game'));
+      expect(inline, findsOneWidget);
+      final comment = find.byKey(const ValueKey('room-comment-composer-room'));
+      expect(comment, findsOneWidget);
+      await tester.enterText(comment, 'Draft');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('room-inline-game-option-0')));
+      await tester.pumpAndSettle();
+      expect(writes, [
+        {'id': 'quiz-1', 'choice': 0},
+      ]);
+      expect(voice.joined!.snapshot['engagement']['myGuess'], 0);
+      expect(
+        find.byKey(const ValueKey('room-expanded-activity')),
+        findsNothing,
+      );
       expect(voice.roomId, 'room');
       expect(find.text('Draft'), findsOneWidget);
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
@@ -1157,6 +1251,7 @@ void main() {
       engagement['poll'] = {
         'id': 'poll-1',
         'status': pollOpen ? 'OPEN' : 'CLOSED',
+        'resultsHidden': pollOpen,
         'question': 'Which topic next?',
         'optionA': 'Travel',
         'optionB': 'Music',
@@ -1214,6 +1309,13 @@ void main() {
       isA<Card>(),
     );
     expect(find.byTooltip('Close voting'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('room-expanded-poll')),
+        matching: find.byType(LinearProgressIndicator),
+      ),
+      findsNothing,
+    );
     final option = find.byKey(const ValueKey('room-poll-option-A'));
     await tester.ensureVisible(option);
     expect(tester.getSize(option).height, greaterThanOrEqualTo(48));
