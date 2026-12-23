@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/design_system/public_resource_link.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -174,7 +175,20 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(Space.xxs),
           child: saving
-              ? const LinearProgressIndicator(minHeight: Space.xxs)
+              ? SadaMotion.shouldReduceMotion(context)
+                    ? Semantics(
+                        liveRegion: true,
+                        label: context.l.loading,
+                        child: SizedBox(
+                          height: Space.xxs,
+                          width: double.infinity,
+                          child: ColoredBox(color: context.colors.primary),
+                        ),
+                      )
+                    : LinearProgressIndicator(
+                        minHeight: Space.xxs,
+                        semanticsLabel: context.l.loading,
+                      )
               : const SizedBox(height: Space.xxs),
         ),
         title: Text(
@@ -188,7 +202,12 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
           children: [
             if (category != SettingsCategory.account)
               preferencesState.when(
-                loading: () => const LinearProgressIndicator(),
+                loading: () => const Center(
+                  child: SadaLoadingIndicator(
+                    showLabel: true,
+                    expressive: true,
+                  ),
+                ),
                 error: (e, _) => RequestFeedback(
                   e,
                   () => ref.invalidate(accountPreferencesProvider),

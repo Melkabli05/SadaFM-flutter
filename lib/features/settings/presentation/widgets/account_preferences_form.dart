@@ -430,6 +430,7 @@ class AccountPreferencesForm extends StatelessWidget {
         accent: context.colors.primary,
         children: [
           SettingsToggle(
+            highlightSelection: false,
             icon: Icons.chat_bubble_outline,
             title: context.l.privateMessageAlerts,
             value: preferences.privateMessages,
@@ -439,6 +440,7 @@ class AccountPreferencesForm extends StatelessWidget {
                       onUpdate(notification: 'privateMessages', enabled: value),
           ),
           SettingsToggle(
+            highlightSelection: false,
             icon: Icons.mark_unread_chat_alt_outlined,
             title: context.l.messageRequestAlerts,
             subtitle: preferences.privateMessages
@@ -490,6 +492,7 @@ class AccountPreferencesForm extends StatelessWidget {
             ),
           ])
             SettingsToggle(
+              highlightSelection: false,
               icon: icon,
               title: label,
               subtitle:

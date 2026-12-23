@@ -76,6 +76,41 @@ class LiveNotificationsContent extends StatelessWidget {
   );
 }
 
+/// The same adaptive switch and native containment for preview and live data.
+class LiveNotificationToggle extends StatelessWidget {
+  const LiveNotificationToggle({
+    required this.memberName,
+    required this.enabled,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String memberName;
+  final bool enabled;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) => Card.filled(
+    margin: EdgeInsets.zero,
+    color: context.colors.surfaceContainerLow,
+    shape: SadaShapes.surface,
+    semanticContainer: false,
+    child: SwitchListTile.adaptive(
+      minTileHeight: Space.xxxxl,
+      contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
+      secondary: const Icon(Icons.notifications_active_outlined),
+      title: Text(context.l.liveNotificationsDescription(memberName)),
+      value: enabled,
+      thumbIcon: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.selected)
+            ? const Icon(Icons.check, size: 16)
+            : null,
+      ),
+      onChanged: onChanged,
+    ),
+  );
+}
+
 class LiveNotificationsSheet extends ConsumerStatefulWidget {
   const LiveNotificationsSheet({
     required this.memberId,
@@ -110,6 +145,7 @@ class _LiveNotificationsSheetState
   }
 
   Future<void> _loadPreference() async {
+    if (!mounted) return;
     setState(() {
       _isLoading = true;
       _loadError = null;
@@ -118,7 +154,12 @@ class _LiveNotificationsSheetState
       final muted = await _readMutedPreference();
       if (mounted) setState(() => _muted = muted);
     } catch (error) {
-      if (mounted) setState(() => _loadError = error);
+      if (mounted) {
+        setState(() {
+          _muted = null;
+          _loadError = error;
+        });
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -136,14 +177,19 @@ class _LiveNotificationsSheetState
           .setLiveNotificationsMuted(widget.memberId, muted: muted);
       if (mounted) setState(() => _muted = muted);
     } catch (error) {
+      if (!mounted) return;
+      bool? currentMuted;
       try {
-        final currentMuted = await _readMutedPreference();
-        if (currentMuted == muted) {
-          if (mounted) setState(() => _muted = currentMuted);
-          return;
-        }
-      } catch (_) {}
-      if (mounted) setState(() => _loadError = error);
+        currentMuted = await _readMutedPreference();
+      } catch (_) {
+        // No known current value: do not present a possibly stale switch state.
+      }
+      if (mounted) {
+        setState(() {
+          _muted = currentMuted;
+          _loadError = currentMuted == muted ? null : error;
+        });
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -154,20 +200,33 @@ class _LiveNotificationsSheetState
     child: _isLoading
         ? const Padding(
             padding: EdgeInsets.all(Space.md),
-            child: Center(child: SadaLoadingIndicator(expressive: true)),
+            child: Center(
+              child: SadaLoadingIndicator(expressive: true, showLabel: true),
+            ),
           )
-        : _loadError != null
-        ? RequestFeedback(_loadError!, _loadPreference)
-        : _muted != null
-        ? _buildPreferenceSwitch(context)
-        : const SizedBox.shrink(),
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.sm,
+            children: [
+              if (_muted case final muted?)
+                LiveNotificationToggle(
+                  memberName: widget.memberName,
+                  enabled: !muted,
+                  onChanged: _isSaving
+                      ? null
+                      : (enabled) => _setMuted(!enabled),
+                ),
+              if (_isSaving)
+                const Center(
+                  child: SadaLoadingIndicator(strokeWidth: 2, showLabel: true),
+                ),
+              if (_loadError case final error?)
+                Card.filled(
+                  margin: EdgeInsets.zero,
+                  color: context.colors.surfaceContainerHigh,
+                  child: RequestFeedback(error, _loadPreference),
+                ),
+            ],
+          ),
   );
-
-  Widget _buildPreferenceSwitch(BuildContext context) =>
-      SwitchListTile.adaptive(
-        contentPadding: EdgeInsets.zero,
-        title: Text(context.l.liveNotificationsDescription(widget.memberName)),
-        value: !_muted!,
-        onChanged: _isSaving ? null : (enabled) => _setMuted(!enabled),
-      );
 }

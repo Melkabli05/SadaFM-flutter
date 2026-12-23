@@ -18,7 +18,9 @@ class SettingsSurface extends StatelessWidget {
   final Color? accent;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => Card.filled(
+    margin: EdgeInsets.zero,
+    semanticContainer: false,
     color: context.colors.surfaceContainerLow,
     shape: SadaShapes.surface,
     clipBehavior: Clip.antiAlias,
@@ -82,42 +84,64 @@ class SettingsToggle extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.subtitle,
+    this.highlightSelection = true,
     super.key,
   });
 
   final String title;
   final IconData icon;
   final bool value;
+  final bool highlightSelection;
   final ValueChanged<bool>? onChanged;
   final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
     // A save in flight disables the control but does not erase its state.
-    final selected = value;
-    return SettingsSelection(
-      selected: selected,
-      child: SwitchListTile.adaptive(
-        contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
-        minTileHeight: Space.xxxxl,
-        minLeadingWidth: Space.lg,
-        horizontalTitleGap: Space.sm,
-        secondary: Icon(
-          icon,
-          size: 20,
-          color: selected
-              ? context.colors.onPrimaryContainer
-              : context.colors.onSurfaceVariant,
-        ),
-        title: Text(
-          title,
-          style: selected ? const TextStyle(fontWeight: FontWeight.w600) : null,
-        ),
-        subtitle: subtitle == null ? null : Text(subtitle!),
-        value: value,
-        onChanged: onChanged,
+    // Notification preferences use the switch itself as their state indicator;
+    // they don't turn an entire group of enabled rows into selected cards.
+    final highlighted = highlightSelection && value;
+    final tile = SwitchListTile.adaptive(
+      contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
+      minTileHeight: Space.xxxxl,
+      minLeadingWidth: Space.lg,
+      horizontalTitleGap: Space.sm,
+      secondary: Icon(
+        icon,
+        size: 20,
+        color: highlighted
+            ? context.colors.onPrimaryContainer
+            : context.colors.onSurfaceVariant,
       ),
+      title: Text(
+        title,
+        style: highlighted
+            ? const TextStyle(fontWeight: FontWeight.w600)
+            : null,
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle!,
+              style: !highlightSelection && onChanged == null
+                  ? context.text.bodySmall?.copyWith(
+                      color: context.colors.onSurfaceVariant,
+                    )
+                  : null,
+            ),
+      value: value,
+      thumbIcon: highlightSelection
+          ? null
+          : WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? const Icon(Icons.check, size: 16)
+                  : null,
+            ),
+      onChanged: onChanged,
     );
+    return highlightSelection
+        ? SettingsSelection(selected: value, child: tile)
+        : tile;
   }
 }
 

@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/platform/device_timezone.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
+import 'package:sadafm_mobile/design_system/loading_indicator.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
@@ -78,7 +79,13 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
             initial: initial,
             title: start ? context.l.quietHoursStart : context.l.quietHoursEnd,
           )
-        : await showTimePicker(context: context, initialTime: initial);
+        : await showTimePicker(
+            context: context,
+            initialTime: initial,
+            helpText: start
+                ? context.l.quietHoursStart
+                : context.l.quietHoursEnd,
+          );
     if (time == null || !mounted) return;
     setState(() {
       if (start) {
@@ -173,9 +180,23 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
                 ])
                   ChoiceChip(
                     label: Text(label),
-                    shape: SadaShapes.pill,
-                    selectedColor: context.colors.tertiaryContainer,
-                    checkmarkColor: context.colors.onTertiaryContainer,
+                    shape: _start == start && _end == end
+                        ? SadaShapes.pill
+                        : SadaShapes.small,
+                    selectedColor: context.colors.primaryContainer,
+                    checkmarkColor: context.colors.onPrimaryContainer,
+                    backgroundColor: Colors.transparent,
+                    side: _start == start && _end == end
+                        ? BorderSide.none
+                        : BorderSide(color: context.colors.outline),
+                    showCheckmark: true,
+                    chipAnimationStyle: SadaMotion.shouldReduceMotion(context)
+                        ? ChipAnimationStyle(
+                            enableAnimation: AnimationStyle.noAnimation,
+                            selectAnimation: AnimationStyle.noAnimation,
+                            avatarDrawerAnimation: AnimationStyle.noAnimation,
+                          )
+                        : null,
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     selected: _start == start && _end == end,
                     onSelected: _saving
@@ -213,12 +234,15 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
                         spacing: Space.xxs,
                         children: [start, end],
                       )
-                    : Row(
-                        spacing: Space.xxs,
-                        children: [
-                          Expanded(child: start),
-                          Expanded(child: end),
-                        ],
+                    : IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: Space.xxs,
+                          children: [
+                            Expanded(child: start),
+                            Expanded(child: end),
+                          ],
+                        ),
                       );
               },
             ),
@@ -238,17 +262,23 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
                     if (zone != null)
                       Text(zone, style: context.text.bodySmall)
                     else if (result.connectionState == ConnectionState.waiting)
-                      const LinearProgressIndicator()
+                      _progress(context)
                     else
-                      TextButton(
+                      TextButton.icon(
+                        icon: const Icon(Icons.refresh),
                         onPressed: () =>
                             setState(() => _zone = currentIanaTimezone()),
-                        child: Text(context.l.quietHoursRetryZone),
+                        label: Text(context.l.quietHoursRetryZone),
                       ),
                     if (_error case final error?)
                       Semantics(
                         liveRegion: true,
-                        child: Text(requestMessage(context, error)),
+                        child: Text(
+                          requestMessage(context, error),
+                          style: context.text.bodyMedium?.copyWith(
+                            color: context.colors.error,
+                          ),
+                        ),
                       ),
                     const SizedBox(height: Space.md),
                     FilledButton(
@@ -272,7 +302,7 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
                           : () => Navigator.of(context).pop(),
                       child: Text(context.l.cancel),
                     ),
-                    if (_saving) const LinearProgressIndicator(),
+                    if (_saving) _progress(context),
                   ],
                 );
               },
@@ -283,28 +313,50 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
     );
   }
 
+  Widget _progress(BuildContext context) =>
+      SadaMotion.shouldReduceMotion(context)
+      ? const SadaLoadingIndicator(showLabel: true)
+      : LinearProgressIndicator(semanticsLabel: context.l.loading);
+
   Widget _timeControl(
     BuildContext context, {
     required bool start,
     required OutlinedBorder shape,
-  }) => Material(
-    color: context.colors.tertiaryContainer,
-    shape: shape,
-    clipBehavior: Clip.antiAlias,
-    child: ListTile(
-      minTileHeight: Space.xxxxl,
-      title: Text(start ? context.l.quietHoursStart : context.l.quietHoursEnd),
-      subtitle: Text(
-        (start ? _start : _end).format(context),
-        style: context.text.titleMedium?.copyWith(
-          color: context.colors.onTertiaryContainer,
-          fontWeight: FontWeight.w600,
-        ),
+  }) => FilledButton.tonal(
+    key: ValueKey(start ? 'quiet-hours-start' : 'quiet-hours-end'),
+    style: context.tonalActionStyle.copyWith(
+      shape: WidgetStatePropertyAll(shape),
+      alignment: AlignmentDirectional.topStart,
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.sm),
       ),
-      trailing: const Icon(Icons.schedule, size: 20),
-      textColor: context.colors.onTertiaryContainer,
-      iconColor: context.colors.onTertiaryContainer,
-      onTap: _saving ? null : () => _pickTime(start: start),
+      minimumSize: const WidgetStatePropertyAll(Size(48, 64)),
+    ),
+    onPressed: _saving ? null : () => _pickTime(start: start),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: Space.xxs,
+      children: [
+        Row(
+          spacing: Space.xs,
+          children: [
+            Expanded(
+              child: Text(
+                start ? context.l.quietHoursStart : context.l.quietHoursEnd,
+                style: context.text.labelLarge,
+              ),
+            ),
+            const ExcludeSemantics(child: Icon(Icons.schedule, size: 16)),
+          ],
+        ),
+        Text(
+          (start ? _start : _end).format(context),
+          style: context.text.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     ),
   );
 }

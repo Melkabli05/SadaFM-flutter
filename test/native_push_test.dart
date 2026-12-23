@@ -311,6 +311,49 @@ void main() {
     );
   });
 
+  testWidgets('device push recovery uses explicit retry and preserves intent', (
+    tester,
+  ) async {
+    push.dispose();
+    push = PushRegistration(device);
+    push.bind(backend.account(accountA));
+    backend.failRegister = true;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [pushRegistrationProvider.overrideWithValue(push)],
+        child: MaterialApp(
+          theme: SadaTheme.light,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: DevicePushTile()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(device.prompts, 0);
+    await tester.tap(find.byKey(const ValueKey('device-push')));
+    await tester.pumpAndSettle();
+    expect(push.status, PushStatus.failed);
+    expect(
+      tester
+          .widget<SwitchListTile>(find.byKey(const ValueKey('device-push')))
+          .value,
+      isTrue,
+    );
+    final retry = find.widgetWithText(TextButton, 'Try again');
+    expect(retry, findsOneWidget);
+    expect(tester.getSize(retry).height, greaterThanOrEqualTo(48));
+    backend.failRegister = false;
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(push.status, PushStatus.on);
+    expect(device.prompts, 1);
+    expect(find.text('Device registered for alerts.'), findsOneWidget);
+    expect(retry, findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Arabic 320dp high contrast opt-in is not preselected', (
     tester,
   ) async {

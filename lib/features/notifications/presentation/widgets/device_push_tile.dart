@@ -27,41 +27,70 @@ class DevicePushTile extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SwitchListTile.adaptive(
-              key: const ValueKey('device-push'),
-              contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
-              minTileHeight: Space.xxxxl,
-              minLeadingWidth: Space.lg,
-              horizontalTitleGap: Space.sm,
-              secondary: const Icon(Icons.phone_android_outlined, size: 20),
-              title: Text(context.l.devicePush),
-              subtitle: Text(detail),
-              value: push.optedIn,
-              onChanged:
-                  status == PushStatus.unavailable || status == PushStatus.busy
-                  ? null
-                  : (enabled) async {
-                      if (enabled) {
-                        await push.enable();
-                      } else {
-                        await push.disable();
-                      }
-                    },
+            Semantics(
+              liveRegion: true,
+              child: SwitchListTile.adaptive(
+                key: const ValueKey('device-push'),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: Space.sm,
+                ),
+                minTileHeight: Space.xxxxl,
+                minLeadingWidth: Space.lg,
+                horizontalTitleGap: Space.sm,
+                secondary: Icon(switch (Theme.of(context).platform) {
+                  TargetPlatform.iOS ||
+                  TargetPlatform.macOS => Icons.phone_iphone,
+                  _ => Icons.phone_android_outlined,
+                }, size: 20),
+                thumbIcon: WidgetStateProperty.resolveWith(
+                  (states) => states.contains(WidgetState.selected)
+                      ? const Icon(Icons.check, size: 16)
+                      : null,
+                ),
+                title: Text(
+                  context.l.devicePush,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.colors.onSurface,
+                  ),
+                ),
+                // The disabled switch communicates unavailability. Its explanation
+                // is information, so it must stay readable.
+                subtitle: Text(
+                  detail,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ),
+                value: push.optedIn,
+                onChanged:
+                    status == PushStatus.unavailable ||
+                        status == PushStatus.busy
+                    ? null
+                    : (enabled) async {
+                        if (enabled) {
+                          await push.enable();
+                        } else {
+                          await push.disable();
+                        }
+                      },
+              ),
             ),
             if (status == PushStatus.waiting || status == PushStatus.failed)
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
+                child: TextButton.icon(
+                  icon: const Icon(Icons.refresh),
                   onPressed: push.optedIn ? push.retry : push.enable,
-                  child: Text(context.l.tryAgain),
+                  label: Text(context.l.tryAgain),
                 ),
               ),
             if (status == PushStatus.denied)
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
+                child: TextButton.icon(
+                  icon: const Icon(Icons.settings_outlined),
                   onPressed: openAppSettings,
-                  child: Text(context.l.pushOpenSettings),
+                  label: Text(context.l.pushOpenSettings),
                 ),
               ),
           ],

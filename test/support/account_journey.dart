@@ -462,10 +462,13 @@ Future<void> accountJourney(WidgetTester tester) async {
   }
 
   final inviteSwipe = find.byKey(const ValueKey('alert-swipe-invite'));
-  await tester.drag(inviteSwipe, const Offset(-110, 0));
+  // The Alerts inbox deliberately uses a physical rightward Remove swipe.
+  await tester.drag(inviteSwipe, const Offset(110, 0));
   await tester.pumpAndSettle();
   expect(deleted, isEmpty);
-  await tester.tap(find.byTooltip('Remove alert'));
+  final removeAlert = find.byTooltip('Remove alert');
+  expect(removeAlert.hitTestable(), findsOneWidget);
+  await tester.tap(removeAlert);
   await tester.pumpAndSettle();
   await tapText('Cancel');
   expect(deleted, isEmpty);
@@ -527,7 +530,9 @@ Future<void> accountJourney(WidgetTester tester) async {
   await tester.pumpAndSettle();
   await tester.tap(find.text('Following').last);
   await waitFor(find.text('Hana'));
-  await tester.tap(find.byTooltip('Live alerts').last);
+  await tester.tap(find.byTooltip('More actions').last);
+  await tester.pumpAndSettle();
+  await tester.tap(find.widgetWithText(MenuItemButton, 'Live alerts'));
   await waitFor(find.text('Get notified when Hana starts a room.'));
   await waitFor(find.byType(SwitchListTile));
   await tester.ensureVisible(find.byType(SwitchListTile));

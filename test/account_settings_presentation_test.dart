@@ -45,6 +45,65 @@ void main() {
     );
   });
 
+  testWidgets('notification preferences use native independent switch rows', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final updates = <Object?>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SadaTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: AccountPreferencesForm(
+              category: SettingsCategory.notifications,
+              preferences: AccountPreferences.fromJson({
+                'theme': 'LIGHT',
+                'uiLanguage': 'en',
+                'notifications': {
+                  'privateMessages': true,
+                  'commentReply': false,
+                },
+              }, null),
+              isSaving: false,
+              onUpdate: ({
+                theme,
+                language,
+                showOnlineStatus,
+                showReadReceipts,
+                invitePolicy,
+                messagingPreference,
+                notification,
+                enabled,
+                personalizeActivities,
+                preferredActivityTopics,
+              }) async => updates.addAll([notification, enabled]),
+              onOpenBlocked: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Card), findsNWidgets(2));
+    expect(find.byType(SettingsSelection), findsNothing);
+    expect(find.byType(SwitchListTile), findsNWidgets(7));
+    final replies = find.widgetWithText(
+      SwitchListTile,
+      'Replies to your comments',
+    );
+    await tester.ensureVisible(replies);
+    expect(tester.getSize(replies).height, greaterThanOrEqualTo(48));
+    expect(tester.widget<SwitchListTile>(replies).value, isFalse);
+    await tester.tap(replies);
+    expect(updates, ['commentReply', true]);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('responsive setting state respects reduced motion', (
     tester,
   ) async {

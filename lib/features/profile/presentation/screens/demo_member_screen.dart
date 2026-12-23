@@ -148,12 +148,9 @@ class DemoMemberScreen extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const DemoNote(),
-                        SwitchListTile.adaptive(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            context.l.liveNotificationsDescription(person.name),
-                          ),
-                          value: !muted,
+                        LiveNotificationToggle(
+                          memberName: person.name,
+                          enabled: !muted,
                           onChanged: (_) => ref
                               .read(demoMutedLiveAlertsProvider.notifier)
                               .toggle(id),

@@ -173,6 +173,17 @@ void main() {
       final start = find.text('Starts at');
       final end = find.text('Ends at');
       expect(tester.getTopLeft(start).dy, tester.getTopLeft(end).dy);
+      final startButton = find.byKey(const ValueKey('quiet-hours-start'));
+      final endButton = find.byKey(const ValueKey('quiet-hours-end'));
+      expect(tester.widget(startButton), isA<FilledButton>());
+      expect(tester.getSize(startButton), tester.getSize(endButton));
+      expect(tester.getSize(startButton).height, greaterThanOrEqualTo(48));
+      final preset = tester.widget<ChoiceChip>(
+        find.widgetWithText(ChoiceChip, 'Overnight'),
+      );
+      expect(preset.selected, isTrue);
+      expect(preset.showCheckmark, isTrue);
+      expect(preset.shape, SadaShapes.pill);
       expect(tester.getTopLeft(start).dx, lessThan(tester.getTopLeft(end).dx));
       await tester.tap(end);
       await tester.pumpAndSettle();
