@@ -1,4 +1,5 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoDatePicker;
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoDatePicker, CupertinoSheetRoute;
 
 import 'dart:convert';
 
@@ -211,6 +212,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Quiet hours'));
     await tester.pumpAndSettle();
+    expect(
+      ModalRoute.of(tester.element(find.text('Ends at'))),
+      isA<CupertinoSheetRoute<void>>(),
+    );
     await tester.tap(find.text('Ends at'));
     await tester.pumpAndSettle();
 

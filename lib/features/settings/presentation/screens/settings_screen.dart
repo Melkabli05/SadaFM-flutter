@@ -14,7 +14,10 @@ class SettingsScreen extends ConsumerWidget {
   final SettingsCategory? category;
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
-    appBar: AppBar(title: Text(category?.title(context) ?? context.l.settings)),
+    appBar: settingsAppBar(
+      context,
+      title: category?.title(context) ?? context.l.settings,
+    ),
     body: SafeArea(
       child: PageBody(
         topPadding: Space.sm,

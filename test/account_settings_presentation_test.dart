@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoNavigationBar;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import 'package:sadafm_mobile/features/settings/presentation/providers/account_p
 import 'package:sadafm_mobile/features/settings/presentation/screens/account_settings_screen.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/account_preferences_form.dart';
 import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_surfaces.dart';
+import 'package:sadafm_mobile/features/settings/presentation/widgets/settings_appearance.dart';
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 class _RetryPreferences extends AccountPreferenceController {
@@ -104,52 +106,207 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('responsive setting state respects reduced motion', (
-    tester,
-  ) async {
-    var requested = false;
-    Future<void> show({required bool reduceMotion, required bool saved}) =>
-        tester.pumpWidget(
+  testWidgets(
+    'native switch keeps only its confirmed state under reduced motion',
+    (tester) async {
+      var requested = false;
+      Future<void> show({required bool reduceMotion, required bool saved}) =>
+          tester.pumpWidget(
+            MaterialApp(
+              theme: SadaTheme.dark,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context)
+                    .copyWith(disableAnimations: reduceMotion),
+                child: child!,
+              ),
+              home: Scaffold(
+                body: SettingsToggle(
+                  icon: Icons.vibration,
+                  title: 'Vibration',
+                  value: saved,
+                  onChanged: (value) => requested = value,
+                ),
+              ),
+            ),
+          );
+
+      await show(reduceMotion: false, saved: false);
+      expect(find.byType(SettingsSelection), findsNothing);
+      final tile = find.byType(SwitchListTile);
+      expect(tester.widget<SwitchListTile>(tile).value, isFalse);
+      await tester.tap(find.text('Vibration'));
+      expect(requested, isTrue);
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isFalse,
+      );
+
+      await show(reduceMotion: true, saved: true);
+      expect(find.byType(SettingsSelection), findsNothing);
+      expect(
+        tester.widget<SwitchListTile>(tile).thumbIcon?.resolve({
+          WidgetState.selected,
+        }),
+        isA<Icon>(),
+      );
+      expect(
+        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets(
+    'iOS Settings use native navigation and adaptive choices at large RTL text',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final changes = <Object?>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SadaTheme.highContrastLight.copyWith(
+            platform: TargetPlatform.iOS,
+          ),
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(2),
+              highContrast: true,
+              disableAnimations: true,
+            ),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              appBar: settingsAppBar(context, title: 'المظهر'),
+              body: SingleChildScrollView(
+                child: SettingsAppearance(
+                  theme: ThemeMode.light,
+                  locale: const Locale('ar'),
+                  allowSystemLocale: true,
+                  onTheme: changes.add,
+                  onLocale: changes.add,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(CupertinoNavigationBar), findsOneWidget);
+      final dark = find.byKey(const ValueKey('theme-dark'));
+      expect(tester.widget(dark), isA<RadioListTile<ThemeMode>>());
+      expect(tester.getSize(dark).height, greaterThanOrEqualTo(48));
+      await tester.tap(dark);
+      final english = find.byKey(const ValueKey('settings-language-en'));
+      await tester.ensureVisible(english);
+      await tester.tap(english);
+      expect(changes, [ThemeMode.dark, const Locale('en')]);
+      final selected = find.byType(SettingsSelection).first;
+      final animation = find
+          .descendant(of: selected, matching: find.byType(AnimatedContainer))
+          .first;
+      expect(
+        tester.widget<AnimatedContainer>(animation).duration,
+        Duration.zero,
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'iOS preferences use native switches and preserve disabled state',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SadaTheme.light.copyWith(platform: TargetPlatform.iOS),
+          home: const Scaffold(
+            body: SettingsToggle(
+              title: 'Request alerts',
+              icon: Icons.notifications_outlined,
+              value: true,
+              subtitle: 'Enable messages first',
+              onChanged: null,
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(Switch), findsOneWidget);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
+      expect(tester.widget<Switch>(find.byType(Switch)).onChanged, isNull);
+      expect(find.byType(SettingsSelection), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'activity chips use checked expressive selection and preserve confirmed choices',
+    (tester) async {
+      final requested = <List<String>?>[];
+      final prefs = AccountPreferences.fromJson({
+        'theme': 'LIGHT',
+        'uiLanguage': 'en',
+        'engagement': {
+          'personalizationEnabled': true,
+          'preferredCategories': ['science'],
+        },
+      }, null);
+      Future<void> show(bool saving) async {
+        await tester.pumpWidget(
           MaterialApp(
-            theme: SadaTheme.dark,
+            theme: SadaTheme.light,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
             builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(disableAnimations: reduceMotion),
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
               child: child!,
             ),
             home: Scaffold(
-              body: SettingsToggle(
-                icon: Icons.vibration,
-                title: 'Vibration',
-                value: saved,
-                onChanged: (value) => requested = value,
+              body: SingleChildScrollView(
+                child: AccountPreferencesForm(
+                  category: SettingsCategory.activities,
+                  preferences: prefs,
+                  isSaving: saving,
+                  onUpdate: ({
+                    theme,
+                    language,
+                    showOnlineStatus,
+                    showReadReceipts,
+                    invitePolicy,
+                    messagingPreference,
+                    notification,
+                    enabled,
+                    personalizeActivities,
+                    preferredActivityTopics,
+                  }) async => requested.add(preferredActivityTopics),
+                  onOpenBlocked: () {},
+                ),
               ),
             ),
           ),
         );
+        await tester.pumpAndSettle();
+      }
 
-    await show(reduceMotion: false, saved: false);
-    final surface = find
-        .descendant(
-          of: find.byType(SettingsSelection),
-          matching: find.byType(AnimatedContainer),
-        )
-        .first;
-    expect(tester.widget<AnimatedContainer>(surface).duration, SadaMotion.fast);
-    await tester.tap(find.text('Vibration'));
-    expect(requested, isTrue);
-    expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-      isFalse,
-    );
-
-    await show(reduceMotion: true, saved: true);
-    expect(tester.widget<AnimatedContainer>(surface).duration, Duration.zero);
-    expect(
-      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
-      isTrue,
-    );
-  });
+      await show(false);
+      final science = find.byKey(const ValueKey('activity-topic-science'));
+      final music = find.byKey(const ValueKey('activity-topic-music'));
+      expect(tester.widget<FilterChip>(science).selected, isTrue);
+      expect(tester.widget<FilterChip>(science).showCheckmark, isTrue);
+      expect(tester.widget<FilterChip>(science).shape, SadaShapes.pill);
+      expect(tester.widget<FilterChip>(music).shape, SadaShapes.small);
+      await tester.ensureVisible(music);
+      await tester.tap(music);
+      expect(requested.single, ['science', 'music']);
+      await show(true);
+      expect(tester.widget<FilterChip>(science).selected, isTrue);
+      expect(tester.widget<FilterChip>(music).selected, isFalse);
+      expect(tester.widget<FilterChip>(music).onSelected, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('offline Settings shows real controls and saved appearance', (
     tester,

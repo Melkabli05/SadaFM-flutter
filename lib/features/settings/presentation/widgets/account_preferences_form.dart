@@ -235,7 +235,7 @@ class AccountPreferencesForm extends StatelessWidget {
           SettingsSurface(
             title: l.settingsFavoriteTopics,
             icon: Icons.favorite_border,
-            accent: context.colors.tertiary,
+            accent: SadaAccent.lavender,
             children: [
               Wrap(
                 spacing: Space.xs,
@@ -272,7 +272,11 @@ class AccountPreferencesForm extends StatelessWidget {
                       checkmarkColor: context.colors.onTertiaryContainer,
                       materialTapTargetSize: MaterialTapTargetSize.padded,
                       visualDensity: VisualDensity.standard,
-                      shape: SadaShapes.pill,
+                      shape: topics.contains(id)
+                          ? SadaShapes.pill
+                          : SadaShapes.small,
+                      showCheckmark: true,
+                      chipAnimationStyle: settingsChipMotion(context),
                       onSelected: isSaving
                           ? null
                           : (selected) => onUpdate(
@@ -313,6 +317,9 @@ class AccountPreferencesForm extends StatelessWidget {
     MessagingPreference value,
   ) => ExpansionTile(
     key: const PageStorageKey('settings-messaging-preference'),
+    expansionAnimationStyle: SadaMotion.shouldReduceMotion(context)
+        ? AnimationStyle.noAnimation
+        : null,
     shape: SadaShapes.large,
     collapsedShape: SadaShapes.large,
     tilePadding: const EdgeInsets.symmetric(horizontal: Space.sm),
@@ -334,25 +341,28 @@ class AccountPreferencesForm extends StatelessWidget {
           spacing: Space.xxs,
           children: [
             for (final choice in MessagingPreference.values)
-              _choice(choice, value, _messagingLabel(context, choice)),
+              _choice(context, choice, value, _messagingLabel(context, choice)),
           ],
         ),
       ),
     ],
   );
 
-  Widget _choice<T>(T option, T selected, String label) => SettingsSelection(
-    selected: option == selected,
-    child: RadioListTile<T>.adaptive(
-      value: option,
-      enabled: !isSaving,
-      title: Text(label),
-      minTileHeight: Space.xxxxl,
-      minLeadingWidth: Space.lg,
-      horizontalTitleGap: Space.sm,
-      contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
-    ),
-  );
+  Widget _choice<T>(BuildContext context, T option, T selected, String label) =>
+      SettingsSelection(
+        selected: option == selected,
+        child: RadioListTile<T>.adaptive(
+          activeColor: context.colors.primary,
+          useCupertinoCheckmarkStyle: true,
+          value: option,
+          enabled: !isSaving,
+          title: Text(label),
+          minTileHeight: Space.xxxxl,
+          minLeadingWidth: Space.lg,
+          horizontalTitleGap: Space.sm,
+          contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
+        ),
+      );
 
   Widget _buildPrivacySection(BuildContext context) => Column(
     spacing: Space.sm,
@@ -361,7 +371,7 @@ class AccountPreferencesForm extends StatelessWidget {
       SettingsSurface(
         title: context.l.roomInviteAccess,
         icon: Icons.group_add_outlined,
-        accent: context.colors.primary,
+        accent: SadaAccent.ocean,
         children: [
           RadioGroup<RoomInvitePolicy>(
             groupValue: preferences.invitePolicy,
@@ -380,7 +390,7 @@ class AccountPreferencesForm extends StatelessWidget {
                   (RoomInvitePolicy.following, context.l.peopleIFollow),
                   (RoomInvitePolicy.nobody, context.l.nobody),
                 ])
-                  _choice(policy, preferences.invitePolicy, label),
+                  _choice(context, policy, preferences.invitePolicy, label),
               ],
             ),
           ),
@@ -427,10 +437,9 @@ class AccountPreferencesForm extends StatelessWidget {
       SettingsSurface(
         title: context.l.settingsMessagingAlerts,
         icon: Icons.forum_outlined,
-        accent: context.colors.primary,
+        accent: SadaAccent.ocean,
         children: [
           SettingsToggle(
-            highlightSelection: false,
             icon: Icons.chat_bubble_outline,
             title: context.l.privateMessageAlerts,
             value: preferences.privateMessages,
@@ -440,7 +449,6 @@ class AccountPreferencesForm extends StatelessWidget {
                       onUpdate(notification: 'privateMessages', enabled: value),
           ),
           SettingsToggle(
-            highlightSelection: false,
             icon: Icons.mark_unread_chat_alt_outlined,
             title: context.l.messageRequestAlerts,
             subtitle: preferences.privateMessages
@@ -457,7 +465,7 @@ class AccountPreferencesForm extends StatelessWidget {
       SettingsSurface(
         title: context.l.settingsRoomsPeopleAlerts,
         icon: Icons.graphic_eq,
-        accent: context.colors.secondary,
+        accent: SadaAccent.coral,
         children: [
           for (final (key, label, enabled, icon) in [
             (
@@ -492,7 +500,6 @@ class AccountPreferencesForm extends StatelessWidget {
             ),
           ])
             SettingsToggle(
-              highlightSelection: false,
               icon: icon,
               title: label,
               subtitle:
@@ -511,7 +518,7 @@ class AccountPreferencesForm extends StatelessWidget {
         SettingsSurface(
           title: context.l.settingsAlertDelivery,
           icon: Icons.notifications_active_outlined,
-          accent: context.colors.tertiary,
+          accent: SadaAccent.lavender,
           children: [?devicePush, ?quietHours],
         ),
     ],
@@ -560,6 +567,9 @@ class SettingsSection extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     child: ExpansionTile(
       key: key,
+      expansionAnimationStyle: SadaMotion.shouldReduceMotion(context)
+          ? AnimationStyle.noAnimation
+          : null,
       shape: shape,
       collapsedShape: shape,
       title: Text(title, style: context.text.titleMedium),
@@ -569,12 +579,14 @@ class SettingsSection extends StatelessWidget {
           color: context.colors.onSurfaceVariant,
         ),
       ),
-      minTileHeight: 72,
-      leading: Container(
-        width: 44,
-        height: 44,
-        decoration: ShapeDecoration(color: tone, shape: SadaShapes.large),
-        child: Icon(icon, color: onTone),
+      minTileHeight: 64,
+      leading: ExcludeSemantics(
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: ShapeDecoration(color: tone, shape: SadaShapes.large),
+          child: Icon(icon, color: onTone),
+        ),
       ),
       tilePadding: const EdgeInsets.symmetric(horizontal: Space.md),
       childrenPadding: const EdgeInsets.fromLTRB(

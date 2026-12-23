@@ -5,14 +5,17 @@ import 'package:cupertino_ui/cupertino_ui.dart'
         CupertinoButton,
         CupertinoDatePicker,
         CupertinoDatePickerMode,
+        CupertinoSheetRoute,
         CupertinoTheme,
         CupertinoThemeData,
         GlobalCupertinoLocalizations;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/core/platform/device_timezone.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
 import 'package:sadafm_mobile/design_system/loading_indicator.dart';
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/auth/presentation/providers/session_provider.dart';
@@ -37,15 +40,36 @@ class QuietHoursTile extends ConsumerWidget {
           : '${current.start.format(context)} – ${current.end.format(context)} · ${current.timezone}',
       onTap: !enabled || account == null
           ? null
-          : () => showModalBottomSheet<void>(
-              context: context,
-              isScrollControlled: true,
-              useSafeArea: true,
-              showDragHandle: true,
-              sheetAnimationStyle: SadaMotion.controlSheet(context),
-              builder: (_) =>
-                  _QuietHoursSheet(initial: current, account: account),
-            ),
+          : () {
+              if (!kIsWeb && Theme.of(context).platform == TargetPlatform.iOS) {
+                Navigator.of(context, rootNavigator: true).push(
+                  CupertinoSheetRoute<void>(
+                    enableDrag: false,
+                    showDragHandle: false,
+                    scrollableBuilder: (context, controller) => Material(
+                      color: context.colors.surface,
+                      child: PrimaryScrollController(
+                        controller: controller,
+                        child: _QuietHoursSheet(
+                          initial: current,
+                          account: account,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              } else {
+                showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  showDragHandle: true,
+                  sheetAnimationStyle: SadaMotion.controlSheet(context),
+                  builder: (_) =>
+                      _QuietHoursSheet(initial: current, account: account),
+                );
+              }
+            },
     );
   }
 }
@@ -122,192 +146,225 @@ class _QuietHoursSheetState extends ConsumerState<_QuietHoursSheet> {
     if (ref.watch(sessionProvider).asData?.value != widget.account) {
       return const SizedBox.shrink();
     }
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(Space.lg, 0, Space.lg, Space.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              spacing: Space.sm,
-              children: [
-                Ink(
-                  width: Space.xxxxl,
-                  height: Space.xxxxl,
-                  decoration: ShapeDecoration(
-                    color: context.colors.tertiaryContainer,
-                    shape: SadaShapes.expressiveSurface,
-                  ),
-                  child: Icon(
-                    Icons.bedtime_outlined,
-                    color: context.colors.onTertiaryContainer,
+    final cupertino = ModalRoute.of(context) is CupertinoSheetRoute;
+    return PopScope(
+      canPop: !_saving,
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          controller: sadaSheetScrollController(context),
+          padding: const EdgeInsets.fromLTRB(
+            Space.lg,
+            Space.sm,
+            Space.lg,
+            Space.md,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (cupertino)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: CupertinoButton(
+                    minimumSize: const Size.square(48),
+                    onPressed: _saving ? null : () => Navigator.pop(context),
+                    child: Text(context.l.cancel),
                   ),
                 ),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      context.l.quietHoursTitle,
-                      style: context.text.sheetTitle,
+              Row(
+                spacing: Space.sm,
+                children: [
+                  Ink(
+                    width: Space.xxxxl,
+                    height: Space.xxxxl,
+                    decoration: ShapeDecoration(
+                      color: context.colors.tertiaryContainer,
+                      shape: SadaShapes.expressiveSurface,
+                    ),
+                    child: Icon(
+                      Icons.bedtime_outlined,
+                      color: context.colors.onTertiaryContainer,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: Space.xs),
-            Text(context.l.quietHoursSummary),
-            const SizedBox(height: Space.sm),
-            Wrap(
-              spacing: Space.xs,
-              children: [
-                for (final (label, start, end) in [
-                  (
-                    context.l.quietPresetOvernight,
-                    _overnightStart,
-                    _overnightEnd,
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        context.l.quietHoursTitle,
+                        style: context.text.sheetTitle,
+                      ),
+                    ),
                   ),
-                  (
-                    context.l.quietPresetLate,
-                    const TimeOfDay(hour: 23, minute: 30),
-                    const TimeOfDay(hour: 8, minute: 0),
-                  ),
-                  (
-                    context.l.quietPresetWorkday,
-                    const TimeOfDay(hour: 9, minute: 0),
-                    const TimeOfDay(hour: 17, minute: 0),
-                  ),
-                ])
-                  ChoiceChip(
-                    label: Text(label),
-                    shape: _start == start && _end == end
-                        ? SadaShapes.pill
-                        : SadaShapes.small,
-                    selectedColor: context.colors.primaryContainer,
-                    checkmarkColor: context.colors.onPrimaryContainer,
-                    backgroundColor: Colors.transparent,
-                    side: _start == start && _end == end
-                        ? BorderSide.none
-                        : BorderSide(color: context.colors.outline),
-                    showCheckmark: true,
-                    chipAnimationStyle: SadaMotion.shouldReduceMotion(context)
-                        ? ChipAnimationStyle(
-                            enableAnimation: AnimationStyle.noAnimation,
-                            selectAnimation: AnimationStyle.noAnimation,
-                            avatarDrawerAnimation: AnimationStyle.noAnimation,
-                          )
-                        : null,
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                    selected: _start == start && _end == end,
-                    onSelected: _saving
-                        ? null
-                        : (_) => setState(() {
-                            _start = start;
-                            _end = end;
-                          }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: Space.sm),
-            LayoutBuilder(
-              builder: (context, bounds) {
-                final stacked =
-                    bounds.maxWidth < 320 ||
-                    SadaLayout.stacksForLargeText(context, at: 14);
-                final start = _timeControl(
-                  context,
-                  start: true,
-                  shape: stacked
-                      ? SadaShapes.connectedTop
-                      : SadaShapes.actionGroupStart,
-                );
-                final end = _timeControl(
-                  context,
-                  start: false,
-                  shape: stacked
-                      ? SadaShapes.connectedBottom
-                      : SadaShapes.actionGroupEnd,
-                );
-                return stacked
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: Space.xxs,
-                        children: [start, end],
-                      )
-                    : IntrinsicHeight(
-                        child: Row(
+                ],
+              ),
+              const SizedBox(height: Space.xs),
+              Text(context.l.quietHoursSummary),
+              const SizedBox(height: Space.sm),
+              Wrap(
+                spacing: Space.xs,
+                children: [
+                  for (final (label, start, end) in [
+                    (
+                      context.l.quietPresetOvernight,
+                      _overnightStart,
+                      _overnightEnd,
+                    ),
+                    (
+                      context.l.quietPresetLate,
+                      const TimeOfDay(hour: 23, minute: 30),
+                      const TimeOfDay(hour: 8, minute: 0),
+                    ),
+                    (
+                      context.l.quietPresetWorkday,
+                      const TimeOfDay(hour: 9, minute: 0),
+                      const TimeOfDay(hour: 17, minute: 0),
+                    ),
+                  ])
+                    ChoiceChip(
+                      label: Text(label),
+                      shape: _start == start && _end == end
+                          ? SadaShapes.pill
+                          : SadaShapes.small,
+                      selectedColor: context.colors.primaryContainer,
+                      checkmarkColor: context.colors.onPrimaryContainer,
+                      backgroundColor: Colors.transparent,
+                      side: _start == start && _end == end
+                          ? BorderSide.none
+                          : BorderSide(color: context.colors.outline),
+                      showCheckmark: true,
+                      chipAnimationStyle: SadaMotion.shouldReduceMotion(context)
+                          ? ChipAnimationStyle(
+                              enableAnimation: AnimationStyle.noAnimation,
+                              selectAnimation: AnimationStyle.noAnimation,
+                              avatarDrawerAnimation: AnimationStyle.noAnimation,
+                            )
+                          : null,
+                      materialTapTargetSize: MaterialTapTargetSize.padded,
+                      selected: _start == start && _end == end,
+                      onSelected: _saving
+                          ? null
+                          : (_) => setState(() {
+                              _start = start;
+                              _end = end;
+                            }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: Space.sm),
+              LayoutBuilder(
+                builder: (context, bounds) {
+                  final stacked =
+                      bounds.maxWidth < 320 ||
+                      SadaLayout.stacksForLargeText(context, at: 14);
+                  final start = _timeControl(
+                    context,
+                    start: true,
+                    shape: stacked
+                        ? SadaShapes.connectedTop
+                        : SadaShapes.actionGroupStart,
+                  );
+                  final end = _timeControl(
+                    context,
+                    start: false,
+                    shape: stacked
+                        ? SadaShapes.connectedBottom
+                        : SadaShapes.actionGroupEnd,
+                  );
+                  return stacked
+                      ? Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           spacing: Space.xxs,
-                          children: [
-                            Expanded(child: start),
-                            Expanded(child: end),
-                          ],
-                        ),
-                      );
-              },
-            ),
-            const SizedBox(height: Space.xs),
-            if (_start == _end)
-              Text(
-                context.l.quietHoursDifferent,
-                style: TextStyle(color: context.colors.error),
+                          children: [start, end],
+                        )
+                      : IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: Space.xxs,
+                            children: [
+                              Expanded(child: start),
+                              Expanded(child: end),
+                            ],
+                          ),
+                        );
+                },
               ),
-            FutureBuilder<String?>(
-              future: widget.initial == null ? _zone : null,
-              builder: (context, result) {
-                final zone = widget.initial?.timezone ?? result.data;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (zone != null)
-                      Text(zone, style: context.text.bodySmall)
-                    else if (result.connectionState == ConnectionState.waiting)
-                      _progress(context)
-                    else
-                      TextButton.icon(
-                        icon: const Icon(Icons.refresh),
-                        onPressed: () =>
-                            setState(() => _zone = currentIanaTimezone()),
-                        label: Text(context.l.quietHoursRetryZone),
-                      ),
-                    if (_error case final error?)
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          requestMessage(context, error),
-                          style: context.text.bodyMedium?.copyWith(
-                            color: context.colors.error,
+              const SizedBox(height: Space.xs),
+              if (_start == _end)
+                Text(
+                  context.l.quietHoursDifferent,
+                  style: TextStyle(color: context.colors.error),
+                ),
+              FutureBuilder<String?>(
+                future: widget.initial == null ? _zone : null,
+                builder: (context, result) {
+                  final zone = widget.initial?.timezone ?? result.data;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (zone != null)
+                        Text(zone, style: context.text.bodySmall)
+                      else if (result.connectionState ==
+                          ConnectionState.waiting)
+                        _progress(context)
+                      else
+                        TextButton.icon(
+                          icon: const Icon(Icons.refresh),
+                          onPressed: () =>
+                              setState(() => _zone = currentIanaTimezone()),
+                          label: Text(context.l.quietHoursRetryZone),
+                        ),
+                      if (_error case final error?)
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            requestMessage(context, error),
+                            style: context.text.bodyMedium?.copyWith(
+                              color: context.colors.error,
+                            ),
                           ),
                         ),
+                      const SizedBox(height: Space.md),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(48, 56),
+                          sizeVariant: ButtonSizeVariant.medium,
+                          shapeVariant: ButtonShapeVariant.round,
+                          animationDuration:
+                              SadaMotion.shouldReduceMotion(context)
+                              ? Duration.zero
+                              : null,
+                          shape: SadaMotion.shouldReduceMotion(context)
+                              ? SadaShapes.pill
+                              : null,
+                        ),
+                        onPressed: _saving || zone == null || _start == _end
+                            ? null
+                            : () => _save((
+                                start: _start,
+                                end: _end,
+                                timezone: zone,
+                              )),
+                        child: Text(context.l.save),
                       ),
-                    const SizedBox(height: Space.md),
-                    FilledButton(
-                      onPressed: _saving || zone == null || _start == _end
-                          ? null
-                          : () => _save((
-                              start: _start,
-                              end: _end,
-                              timezone: zone,
-                            )),
-                      child: Text(context.l.save),
-                    ),
-                    if (widget.initial != null)
-                      TextButton(
-                        onPressed: _saving ? null : () => _save(null),
-                        child: Text(context.l.quietHoursTurnOff),
-                      ),
-                    TextButton(
-                      onPressed: _saving
-                          ? null
-                          : () => Navigator.of(context).pop(),
-                      child: Text(context.l.cancel),
-                    ),
-                    if (_saving) _progress(context),
-                  ],
-                );
-              },
-            ),
-          ],
+                      if (widget.initial != null)
+                        TextButton(
+                          onPressed: _saving ? null : () => _save(null),
+                          child: Text(context.l.quietHoursTurnOff),
+                        ),
+                      if (!cupertino)
+                        TextButton(
+                          onPressed: _saving
+                              ? null
+                              : () => Navigator.of(context).pop(),
+                          child: Text(context.l.cancel),
+                        ),
+                      if (_saving) _progress(context),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

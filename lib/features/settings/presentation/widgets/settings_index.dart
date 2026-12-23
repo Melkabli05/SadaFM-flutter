@@ -143,13 +143,13 @@ class _SettingsDestination extends StatelessWidget {
         key: ValueKey('settings-category-${category.name}'),
         contentPadding: const EdgeInsets.symmetric(horizontal: Space.md),
         horizontalTitleGap: Space.sm,
-        minTileHeight: featured ? 72 : 60,
+        minTileHeight: featured ? 64 : 56,
         leading: tight
             ? null
             : ExcludeSemantics(
                 child: Container(
-                  width: featured ? Space.xxxxl : Space.xxxl,
-                  height: featured ? Space.xxxxl : Space.xxxl,
+                  width: featured ? 44 : Space.xxxl,
+                  height: featured ? 44 : Space.xxxl,
                   decoration: ShapeDecoration(
                     color: strong
                         ? colors.surfaceContainerLowest

@@ -105,7 +105,15 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
       action: context.l.deleteAccount,
       isDestructive: true,
     );
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !mounted || saving) return;
+    // The room may have become active while the confirmation was visible.
+    final voice = ref.read(liveVoiceProvider);
+    if (voice.roomId != null || voice.busy) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l.leaveRoomBeforeAccountDelete)),
+      );
+      return;
+    }
     final session = ref.read(sessionProvider.notifier);
     setState(() => saving = true);
     try {
@@ -130,7 +138,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
     if (compactIndex) {
       final preferences = preferencesState.asData?.value;
       return Scaffold(
-        appBar: AppBar(title: Text(context.l.settings)),
+        appBar: settingsAppBar(context, title: context.l.settings),
         body: SafeArea(
           child: PageBody(
             children: [
@@ -171,7 +179,8 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
         ? ref.watch(liveVoiceProvider)
         : null;
     return Scaffold(
-      appBar: AppBar(
+      appBar: settingsAppBar(
+        context,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(Space.xxs),
           child: saving
@@ -191,11 +200,9 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                       )
               : const SizedBox(height: Space.xxs),
         ),
-        title: Text(
-          category == SettingsCategory.notifications
-              ? context.l.notificationSettings
-              : category?.title(context) ?? context.l.settings,
-        ),
+        title: category == SettingsCategory.notifications
+            ? context.l.notificationSettings
+            : category?.title(context) ?? context.l.settings,
       ),
       body: SafeArea(
         child: PageBody(
@@ -239,10 +246,7 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                   icon: Icons.person_outline,
                   tone: context.colors.tertiaryContainer,
                   onTone: context.colors.onTertiaryContainer,
-                  children: [
-                    ...accountActions(context, preferencesState),
-                    _accountDeletion(voice),
-                  ],
+                  children: accountActions(context, preferencesState),
                 ),
               ],
               const SizedBox(height: Space.sm),
@@ -252,10 +256,8 @@ class _SettingsState extends ConsumerState<AccountSettingsScreen> {
                   PublicResourceLink(PublicResource.about),
                 ],
               ),
-              if (category == SettingsCategory.account) ...[
-                const SizedBox(height: Space.lg),
-                SettingsSurface(children: [_accountDeletion(voice)]),
-              ],
+              const SizedBox(height: Space.lg),
+              SettingsSurface(children: [_accountDeletion(voice)]),
             ],
           ],
         ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -41,49 +42,125 @@ class SettingsAppearance extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      LayoutBuilder(
-        builder: (context, bounds) {
-          const gap = Space.xs;
-          final width = (bounds.maxWidth - 2 * gap) / 3;
-          final stacked =
-              width < 92 || SadaLayout.stacksForLargeText(context, at: 14);
-          return Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              for (final mode in ThemeMode.values)
-                SizedBox(
-                  width: stacked ? bounds.maxWidth : width,
-                  child: _option(context, mode, stacked),
-                ),
-            ],
-          );
-        },
-      ),
+      if (!kIsWeb && Theme.of(context).platform == TargetPlatform.iOS)
+        SettingsSurface(
+          children: [
+            RadioGroup<ThemeMode>(
+              groupValue: theme,
+              onChanged: (mode) {
+                if (mode != null && mode != theme) onTheme?.call(mode);
+              },
+              child: Column(
+                spacing: Space.xxs,
+                children: [
+                  for (final mode in ThemeMode.values)
+                    SettingsSelection(
+                      selected: mode == theme,
+                      child: RadioListTile<ThemeMode>.adaptive(
+                        key: ValueKey('theme-${mode.name}'),
+                        activeColor: context.colors.primary,
+                        useCupertinoCheckmarkStyle: true,
+                        value: mode,
+                        enabled: onTheme != null,
+                        minTileHeight: 64,
+                        title: Text(_themeLabel(context, mode)),
+                        secondary:
+                            SadaLayout.stacksForLargeText(context, at: 14)
+                            ? null
+                            : SizedBox(width: 72, child: _ThemeSample(mode)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        )
+      else
+        LayoutBuilder(
+          builder: (context, bounds) {
+            const gap = Space.xs;
+            final width = (bounds.maxWidth - 2 * gap) / 3;
+            final stacked =
+                width < 92 || SadaLayout.stacksForLargeText(context, at: 14);
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final mode in ThemeMode.values)
+                  SizedBox(
+                    width: stacked ? bounds.maxWidth : width,
+                    child: _option(context, mode, stacked),
+                  ),
+              ],
+            );
+          },
+        ),
       const SizedBox(height: Space.lg),
       SettingsSurface(
         title: context.l.language,
         icon: Icons.translate,
-        accent: context.colors.tertiary,
+        accent: SadaAccent.lavender,
         children: [
-          Wrap(
-            spacing: Space.xs,
-            runSpacing: Space.xxs,
-            children: [
-              if (allowSystemLocale) _language(context, null, context.l.system),
-              for (final entry in _languages.entries)
-                _language(context, Locale(entry.key), entry.value),
-            ],
-          ),
+          if (!kIsWeb && Theme.of(context).platform == TargetPlatform.iOS)
+            RadioGroup<String>(
+              groupValue: locale?.languageCode ?? '',
+              onChanged: (code) {
+                if (code != null && code != (locale?.languageCode ?? '')) {
+                  onLocale?.call(code.isEmpty ? null : Locale(code));
+                }
+              },
+              child: Column(
+                spacing: Space.xxs,
+                children: [
+                  if (allowSystemLocale)
+                    _languageRadio(context, '', context.l.system),
+                  for (final entry in _languages.entries)
+                    _languageRadio(context, entry.key, entry.value),
+                ],
+              ),
+            )
+          else
+            Wrap(
+              spacing: Space.xs,
+              runSpacing: Space.xxs,
+              children: [
+                if (allowSystemLocale)
+                  _language(context, null, context.l.system),
+                for (final entry in _languages.entries)
+                  _language(context, Locale(entry.key), entry.value),
+              ],
+            ),
         ],
       ),
     ],
   );
 
+  Widget _languageRadio(BuildContext context, String code, String label) =>
+      SettingsSelection(
+        selected: (locale?.languageCode ?? '') == code,
+        accent: SadaAccent.lavender,
+        child: RadioListTile<String>.adaptive(
+          key: ValueKey('settings-language-$code'),
+          activeColor: context.colors.tertiary,
+          useCupertinoCheckmarkStyle: true,
+          minTileHeight: 48,
+          value: code,
+          enabled: onLocale != null,
+          title: Text(label),
+        ),
+      );
+
   Widget _language(BuildContext context, Locale? value, String label) =>
       ChoiceChip(
         label: Text(label),
-        shape: SadaShapes.pill,
+        shape: locale?.languageCode == value?.languageCode
+            ? SadaShapes.pill
+            : SadaShapes.small,
+        showCheckmark: true,
+        chipAnimationStyle: settingsChipMotion(context),
+        labelStyle: locale?.languageCode == value?.languageCode
+            ? TextStyle(color: context.colors.onTertiaryContainer)
+            : null,
         selectedColor: context.colors.tertiaryContainer,
         checkmarkColor: context.colors.onTertiaryContainer,
         materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -119,6 +196,7 @@ class SettingsAppearance extends StatelessWidget {
         style:
             FilledButton.styleFrom(
               minimumSize: Size(0, stacked ? Space.xxxxl : 96),
+              sizeVariant: ButtonSizeVariant.medium,
               padding: const EdgeInsets.all(Space.sm),
               animationDuration: SadaMotion.duration(context, SadaMotion.fast),
               backgroundColor: selected
