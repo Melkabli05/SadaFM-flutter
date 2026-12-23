@@ -247,14 +247,18 @@ void main() {
     'dense demo identifies the scripted hidden speaker without reordering seats',
     (tester) async {
       final container = await openPreviewRoom(tester, 'full-stage');
-      final first = find.byKey(const ValueKey('preview-stage-speaker-Omar'));
+      final first = find.byKey(const ValueKey('room-game-speaker-Omar'));
       final last = find.byKey(const ValueKey('preview-stage-speaker-Karim'));
       expect(first, findsOneWidget);
       expect(last, findsNothing);
-      expect(find.text('See all speakers · +4'), findsOneWidget);
-      expect(find.text('Karim · Speaking'), findsOneWidget);
+      expect(find.text('+4'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('room-game-hidden-speaking')),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel(RegExp('Karim, Speaking')), findsOneWidget);
       final position = tester.getTopLeft(first);
-      await tester.tap(find.byKey(const ValueKey('preview-toggle-speakers')));
+      await tester.tap(find.byKey(const ValueKey('room-game-stage-roster')));
       await tester.pumpAndSettle();
       expect(
         find.descendant(of: find.byType(BottomSheet), matching: last),

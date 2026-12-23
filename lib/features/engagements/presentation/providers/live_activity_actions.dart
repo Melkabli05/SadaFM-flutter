@@ -127,10 +127,17 @@ class LiveActivityActions {
     );
   }
 
-  Future<bool> advanceWordChain(String activityId) =>
-      _currentActivity(activityId, manage: true)
-      ? _perform((roomId) => _api.advanceWordChain(roomId, activityId))
-      : Future.value(false);
+  Future<bool> advanceWordChain(String activityId) {
+    final activity = _voice.joined?.activity;
+    final remaining = activity?['wordChain']?['remainingCount'];
+    return _currentActivity(activityId, manage: true) &&
+            activity?['type'] == 'WORD_CHALLENGE' &&
+            activity?['answerText'] != null &&
+            remaining is int &&
+            remaining > 0
+        ? _perform((roomId) => _api.advanceWordChain(roomId, activityId))
+        : Future.value(false);
+  }
 
   Future<bool> stopWordChain(String activityId) =>
       _currentActivity(activityId, manage: true)
@@ -138,7 +145,9 @@ class LiveActivityActions {
       : Future.value(false);
 
   Future<bool> hint(String activityId) =>
-      _currentActivity(activityId, manage: true)
+      _currentActivity(activityId, manage: true) &&
+          _voice.joined?.activity?['canRevealWordHint'] == true &&
+          _voice.joined?.activity?['answerText'] == null
       ? _perform((roomId) => _api.hint(roomId, activityId))
       : Future.value(false);
 

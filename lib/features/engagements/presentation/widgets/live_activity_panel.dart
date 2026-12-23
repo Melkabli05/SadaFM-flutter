@@ -29,6 +29,7 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
     this.me, {
     this.onOpenFocus,
     this.inlineAnswer = false,
+    this.inlineWord = false,
     this.alternate,
     this.onComposeActivity,
     this.composingActivity = false,
@@ -38,7 +39,7 @@ class LiveActivityPanel extends ConsumerStatefulWidget {
   final JoinedRoom room;
   final String me;
   final VoidCallback? onOpenFocus;
-  final bool inlineAnswer;
+  final bool inlineAnswer, inlineWord;
   final Widget? alternate;
   final VoidCallback? onComposeActivity;
   final bool composingActivity;
@@ -283,6 +284,44 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         a?['authorId'] != me &&
         !hasAnswer &&
         !solved;
+    final wordGame = type == 'WORD_CHALLENGE';
+    final wordOutcome =
+        ownGuesses.where((guess) => guess['result'] == 'solved').lastOrNull ??
+        lastGuess;
+    final wordHint =
+        wordGame &&
+        !hasAnswer &&
+        room.canManage &&
+        a?['canRevealWordHint'] == true;
+    final wordReveal =
+        wordGame && !hasAnswer && (room.canManage || a?['authorId'] == me);
+    final wordNext =
+        wordGame &&
+        hasAnswer &&
+        room.canManage &&
+        wordChain != null &&
+        (wordChain['remainingCount'] as int) > 0;
+    Widget wordActions() => WordClueHostActions(
+      showHint: wordHint,
+      showReveal: wordReveal,
+      showNext: wordNext,
+      onHint: enabled && wordHint
+          ? () => actions.hint(a!['id'] as String)
+          : null,
+      onReveal: enabled && wordReveal
+          ? () => actions.reveal(a!['id'] as String)
+          : null,
+      onNext: enabled && wordNext
+          ? () => actions.advanceWordChain(a!['id'] as String)
+          : null,
+    );
+    Widget wordFeedback() => WordClueFeedback(
+      solved: solved,
+      rank: wordOutcome?['rank'] is int ? wordOutcome!['rank'] as int : null,
+      points: wordOutcome?['points'] is int
+          ? wordOutcome!['points'] as int
+          : null,
+    );
     final inputMode = ActivityInputMode.forRoom(room, me);
     final directCompose = inputMode != null && widget.onComposeActivity != null;
     final storySummary = a?['storySummary'];
@@ -326,6 +365,13 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
         c.l.roomActivity;
     final stripDetail = storyCompleted
         ? c.l.activityResultsReady
+        : wordGame && solved
+        ? c.l.activityWordSolved
+        : wordGame &&
+              !hasAnswer &&
+              lastGuess != null &&
+              !widget.composingActivity
+        ? c.l.activityWordTryAgain
         : hasAnswer
         ? (revealedOption is int && selectedOption is int
               ? (revealedOption == selectedOption
@@ -339,7 +385,13 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
               selectedOption >= 0 &&
               selectedOption < options.length
         ? c.l.activityAnswerSubmitted
-        : quizProgress ?? chainProgress;
+        : quizProgress ??
+              (wordChain == null
+                  ? null
+                  : c.l.wordClueRound(
+                      wordChain['currentNumber'] as int,
+                      wordChain['totalCount'] as int,
+                    ));
     if (widget.onOpenFocus case final open?) {
       if (a == null) return const SizedBox.shrink();
       return RoomActivityRail(
@@ -366,7 +418,9 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
               : a['answerText'] is String
               ? a['answerText'] as String
               : type == 'WORD_CHALLENGE' && a['wordMask'] is String
-              ? '${a['wordMask']} · ${a['prompt'] ?? ''}'
+              ? (widget.inlineWord || widget.composingActivity
+                    ? (a['prompt'] as String?)
+                    : '${a['wordMask']} · ${a['prompt'] ?? ''}')
               : wordChain == null
               ? activitySummary
               : categoryLabel,
@@ -374,12 +428,28 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
           onPrimaryAction: directCompose && enabled && !widget.composingActivity
               ? widget.onComposeActivity
               : null,
-          primaryActionLabel: directCompose && !widget.composingActivity
+          primaryActionLabel:
+              directCompose && !widget.composingActivity && !wordGame
               ? inputMode.hint(c)
               : null,
           onOpen: open,
         ),
-        inlineContent: widget.inlineAnswer && options != null && !hasAnswer
+        inlineContent: widget.inlineWord && wordGame
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!hasAnswer && a['wordMask'] is String)
+                    WordClueBoard(
+                      mask: a['wordMask'] as String,
+                      language: room.room.language,
+                      compact: true,
+                    ),
+                  if (solved && wordOutcome != null) wordFeedback(),
+                  if (wordHint || wordReveal || wordNext) wordActions(),
+                ],
+              )
+            : widget.inlineAnswer && options != null && !hasAnswer
             ? InlineRoomChoices(
                 key: const ValueKey('room-inline-game'),
                 poll: false,
@@ -603,20 +673,10 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                                 : null)
                             case final String explanation)
                           if (explanation.trim().isNotEmpty) Text(explanation),
-                        if (type == 'WORD_CHALLENGE' &&
-                            !hasAnswer &&
-                            lastGuess != null)
-                          SadaStatusCue(
-                            icon: solved
-                                ? Icons.check_circle_outline
-                                : Icons.info_outline,
-                            label: solved
-                                ? c.l.activityWordSolved
-                                : c.l.activityWordTryAgain,
-                            color: solved
-                                ? c.colors.primary
-                                : c.colors.onSurfaceVariant,
-                          ),
+                        if (wordGame &&
+                            wordOutcome != null &&
+                            (solved || !hasAnswer))
+                          wordFeedback(),
                         if (type == 'FINISH_SENTENCE' &&
                             lineCount is int &&
                             targetBeats is int &&
@@ -853,46 +913,24 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
                             value: voice.activityPacingEnabled,
                             onChanged: enabled ? voice.setActivityPacing : null,
                           ),
-                        if (type == 'WORD_CHALLENGE' &&
-                            room.canManage &&
-                            a['canRevealWordHint'] == true)
-                          TextButton(
-                            onPressed: enabled
-                                ? () => actions.hint(a['id'] as String)
-                                : null,
-                            child: Text(c.l.wordHint),
-                          ),
+                        if (wordHint || wordReveal || wordNext) wordActions(),
                         if (wordChain != null &&
                             room.canManage &&
                             (wordChain['remainingCount'] as int) > 0)
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              if (hasAnswer)
-                                SadaPrimaryAction(
-                                  label: c.l.nextWordInChain,
-                                  compact: true,
-                                  onPressed: enabled
-                                      ? () => actions.advanceWordChain(
-                                          a['id'] as String,
-                                        )
-                                      : null,
-                                ),
-                              TextButton(
-                                onPressed: enabled
-                                    ? () => stopWordChain(
-                                        c,
-                                        actions,
-                                        a['id'] as String,
-                                      )
-                                    : null,
-                                child: Text(c.l.stopWordChain),
-                              ),
-                            ],
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: TextButton(
+                              onPressed: enabled
+                                  ? () => stopWordChain(
+                                      c,
+                                      actions,
+                                      a['id'] as String,
+                                    )
+                                  : null,
+                              child: Text(c.l.stopWordChain),
+                            ),
                           ),
-                        if (type != 'QUIZ_ROUND' &&
-                            (type == 'TWO_TRUTHS' ||
-                                type == 'WORD_CHALLENGE') &&
+                        if (type == 'TWO_TRUTHS' &&
                             !hasAnswer &&
                             (room.canManage || a['authorId'] == me))
                           SadaPrimaryAction(

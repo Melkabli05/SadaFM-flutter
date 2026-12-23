@@ -114,6 +114,11 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
           !(game?['type'] == 'TWO_TRUTHS' &&
               game?['authorId'] == widget.currentUserId) &&
           InlineRoomChoices.fits(context, paneWidth, gameOptions);
+      final inlineWord =
+          !showingPoll &&
+          !activityFocus &&
+          game?['type'] == 'WORD_CHALLENGE' &&
+          !widget.composingActivity;
       final canSwitchActivity = hasGame && hasPoll;
       final fit = fitRoomStage(
         paneWidth: paneWidth,
@@ -124,12 +129,16 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         keyboardOpen: widget.keyboardOpen,
         split: wide,
         hasActivityPeek: hasActivity && !activityFocus,
+        gameMode: hasActivity && !commentsFocus,
         inlineActivityHeight: inlinePoll
             ? InlineRoomChoices.reservedHeight
             : inlineGame
             ? InlineRoomChoices.heightFor(gameOptions)
+            : inlineWord
+            ? 126
             : 0,
       );
+      final gameStage = hasActivity && !commentsFocus && fit.grid;
       final canShowGrid =
           fit.grid &&
           !commentsFocus &&
@@ -194,6 +203,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               onComposeActivity: widget.onComposeActivity,
               composingActivity: widget.composingActivity,
               inlineAnswer: fit.activityInline && inlineGame,
+              inlineWord: fit.activityInline && inlineWord,
               alternate: canSwitchActivity && !activityFocus
                   ? switchActivity()
                   : null,
@@ -213,11 +223,16 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
               imageOrigin: widget.imageOrigin,
               compact: compactStage,
               summaryOnly: compactStage,
-              onShowAll: !compactStage || !showStageTools || widget.keyboardOpen
+              gameMode: gameStage,
+              onShowAll:
+                  gameStage ||
+                      !compactStage ||
+                      !showStageTools ||
+                      widget.keyboardOpen
                   ? showSpeakers
                   : null,
             ),
-          if (showStageTools)
+          if (showStageTools && !gameStage)
             Row(
               children: [
                 Expanded(

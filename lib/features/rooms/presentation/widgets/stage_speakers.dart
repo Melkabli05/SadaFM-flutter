@@ -10,6 +10,8 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_s
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_overflow.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_speaker_tile.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_game_stage_rail.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_people.dart';
 
 class StageSpeakers extends StatefulWidget {
   const StageSpeakers({
@@ -20,6 +22,7 @@ class StageSpeakers extends StatefulWidget {
     this.compact = false,
     this.summaryOnly = false,
     this.allSpeakers = false,
+    this.gameMode = false,
     this.onShowAll,
     super.key,
   });
@@ -28,7 +31,7 @@ class StageSpeakers extends StatefulWidget {
   final JoinedRoom room;
   final String currentUserId;
   final Uri? imageOrigin;
-  final bool compact, summaryOnly, allSpeakers;
+  final bool compact, summaryOnly, allSpeakers, gameMode;
   final VoidCallback? onShowAll;
 
   @override
@@ -50,6 +53,56 @@ class _StageSpeakersState extends State<StageSpeakers> {
       final room = widget.room;
       final speakers = room.speakers;
       if (speakers.isEmpty) return _StageHeading(room: room);
+      if (widget.gameMode) {
+        return ListenableBuilder(
+          listenable: Listenable.merge({
+            widget.voice,
+            for (final speaker in speakers)
+              ?widget.voice.participantListenable(speaker.id),
+          }),
+          builder: (context, _) => RoomGameStageRail(
+            people: [
+              for (final speaker in speakers)
+                RoomGameStagePerson(
+                  id: speaker.id,
+                  name: speaker.name ?? context.l.participant,
+                  host: speaker.id == room.hostId,
+                  moderator: room.moderators.contains(speaker.id),
+                  speaking:
+                      !widget.voice.reconnecting &&
+                      !room.hostMuted(speaker.id) &&
+                      widget.voice.participantIsMuted(speaker.id) != true &&
+                      widget.voice.participantIsSpeaking(speaker.id) == true,
+                  muted: room.hostMuted(speaker.id)
+                      ? true
+                      : widget.voice.participantIsMuted(speaker.id),
+                  imageUrl: speaker.avatarUrl,
+                  imageOrigin: widget.imageOrigin,
+                  turn: speaker.id == room.activityTurnUserId,
+                  seconds: widget.voice.microMicSecondsRemaining(speaker.id),
+                ),
+            ],
+            capacity: room.maxStageSeats,
+            audienceCount: room.audienceCount,
+            onStage:
+                widget.onShowAll ??
+                () => showRoomStageRoster(
+                  context: context,
+                  voice: widget.voice,
+                  room: room,
+                  currentUserId: widget.currentUserId,
+                  imageOrigin: widget.imageOrigin,
+                ),
+            onAudience: () => showRoomAudienceRoster(
+              context: context,
+              voice: widget.voice,
+              room: room,
+              currentUserId: widget.currentUserId,
+              imageOrigin: widget.imageOrigin,
+            ),
+          ),
+        );
+      }
       if (widget.compact) {
         return KeyedSubtree(
           key: const ValueKey('room-speaker-stage-compact'),

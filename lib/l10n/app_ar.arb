@@ -1165,5 +1165,10 @@
   "activitySubmitGuess": "إرسال التخمين",
   "activitySubmitLine": "إضافة جملة",
   "activityBackToChat": "العودة إلى الدردشة",
-  "activityComposerActive": "الكتابة في الغرفة"
+  "activityComposerActive": "الكتابة في الغرفة",
+  "demoWordPromptLibrary": "مكان يستعير منه الناس الكتب (الإجابة بالإنجليزية)",
+  "demoWordPromptUmbrella": "شيء تستخدمه لتبقى جافًا تحت المطر (الإجابة بالإنجليزية)",
+  "wordClueMasked": "الكلمة المخفية: {mask}",
+  "wordClueRank": "المرتبة {rank}",
+  "wordClueRound": "الدليل {current}/{total}"
 }

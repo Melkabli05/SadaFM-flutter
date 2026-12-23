@@ -1440,5 +1440,13 @@
   "activitySubmitGuess": "Submit guess",
   "activitySubmitLine": "Add story line",
   "activityBackToChat": "Back to chat",
-  "activityComposerActive": "Using room composer"
+  "activityComposerActive": "Using room composer",
+  "demoWordPromptLibrary": "A place where people borrow books (answer in English)",
+  "demoWordPromptUmbrella": "Something you use to stay dry in the rain (answer in English)",
+  "wordClueMasked": "Hidden word: {mask}",
+  "@wordClueMasked": {"placeholders": {"mask": {"type": "String"}}},
+  "wordClueRank": "Rank {rank}",
+  "@wordClueRank": {"placeholders": {"rank": {"type": "int"}}},
+  "wordClueRound": "Clue {current}/{total}",
+  "@wordClueRound": {"placeholders": {"current": {"type": "int"}, "total": {"type": "int"}}}
 }

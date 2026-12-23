@@ -12,6 +12,10 @@ class RoomSession {
     this.comments = const [],
     this.activities = const [],
     this.activityResponses = const {},
+    this.previewWordIndex = 0,
+    this.previewWordHints = 0,
+    this.previewWordMiss = false,
+    this.previewWordSolved = false,
     this.previewStoryCompleted = false,
     this.previewStoryConsent,
     this.handRaised = false,
@@ -86,6 +90,8 @@ class RoomSession {
   final List<RoomCommentMention> draftMentions;
   final List<DemoActivity> activities;
   final Map<DemoActivity, DemoActivityResponse> activityResponses;
+  final int previewWordIndex, previewWordHints;
+  final bool previewWordMiss, previewWordSolved;
   final bool previewStoryCompleted;
   final StoryConsent? previewStoryConsent;
 
@@ -118,6 +124,11 @@ class RoomSession {
     List<DemoRoomComment>? comments,
     List<DemoActivity>? activities,
     Map<DemoActivity, DemoActivityResponse>? activityResponses,
+    int? previewWordIndex,
+    int? previewWordHints,
+    bool? previewWordMiss,
+    bool? previewWordSolved,
+    bool clearPreviewWord = false,
     bool? previewStoryCompleted,
     StoryConsent? previewStoryConsent,
     bool clearPreviewStory = false,
@@ -147,6 +158,18 @@ class RoomSession {
     comments: comments ?? this.comments,
     activities: activities ?? this.activities,
     activityResponses: activityResponses ?? this.activityResponses,
+    previewWordIndex: clearPreviewWord
+        ? 0
+        : previewWordIndex ?? this.previewWordIndex,
+    previewWordHints: clearPreviewWord
+        ? 0
+        : previewWordHints ?? this.previewWordHints,
+    previewWordMiss: clearPreviewWord
+        ? false
+        : previewWordMiss ?? this.previewWordMiss,
+    previewWordSolved: clearPreviewWord
+        ? false
+        : previewWordSolved ?? this.previewWordSolved,
     previewStoryCompleted: clearPreviewStory
         ? false
         : previewStoryCompleted ?? this.previewStoryCompleted,

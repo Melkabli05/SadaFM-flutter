@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
+import 'package:sadafm_mobile/features/engagements/models/demo_word_clue.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity_story.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_story_completion.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
@@ -15,9 +16,13 @@ import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
 extension DemoActivityPrompt on DemoActivity {
-  String prompt(BuildContext context) => switch (this) {
+  String prompt(BuildContext context, {int wordIndex = 0}) => switch (this) {
     DemoActivity.quiz => context.l.demoQuizPrompt,
-    DemoActivity.wordClue => context.l.demoWordPrompt,
+    DemoActivity.wordClue => switch (wordIndex) {
+      1 => context.l.demoWordPromptLibrary,
+      2 => context.l.demoWordPromptUmbrella,
+      _ => context.l.demoWordPrompt,
+    },
     DemoActivity.hotSeat => context.l.demoHotSeatPrompt,
     DemoActivity.twoTruths => context.l.oddStatement,
     DemoActivity.storyChain => context.l.demoStoryPrompt,
@@ -213,10 +218,51 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                 ),
               ActivityPromptCard(
                 code: activity.code,
-                prompt: activity.prompt(context),
+                prompt: activity.prompt(
+                  context,
+                  wordIndex: session.previewWordIndex,
+                ),
               ),
-              if (activity == DemoActivity.wordClue && response.answer.isEmpty)
-                const WordClueBoard(mask: '• • • • • •', language: 'en'),
+              if (activity == DemoActivity.wordClue) ...[
+                ActivityRoundProgress(
+                  current: session.previewWordIndex + 1,
+                  total: DemoWordClue.words.length,
+                  label: context.l.wordChainProgress(
+                    session.previewWordIndex + 1,
+                    DemoWordClue.words.length,
+                    DemoWordClue.words.length - session.previewWordIndex - 1,
+                  ),
+                  code: activity.code,
+                ),
+                if (response.answer.isEmpty)
+                  WordClueBoard(
+                    mask: DemoWordClue.mask(
+                      session.previewWordIndex,
+                      session.previewWordHints,
+                    ),
+                    language: 'en',
+                  ),
+                if (session.previewWordMiss || session.previewWordSolved)
+                  WordClueFeedback(solved: session.previewWordSolved),
+                if (session.room?.owned == true)
+                  WordClueHostActions(
+                    showHint:
+                        response.answer.isEmpty &&
+                        session.previewWordHints <
+                            DemoWordClue
+                                    .words[session.previewWordIndex]
+                                    .length -
+                                1,
+                    showReveal: response.answer.isEmpty,
+                    showNext:
+                        response.answer.isNotEmpty &&
+                        session.previewWordIndex <
+                            DemoWordClue.words.length - 1,
+                    onHint: controller.previewWordHint,
+                    onReveal: controller.revealPreviewWord,
+                    onNext: controller.nextPreviewWord,
+                  ),
+              ],
               if (!isPoll && choice != null && correct != null)
                 ActivityResultSummary(correct: choice == correct),
               if (isPoll)
@@ -308,21 +354,12 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
               ] else ...[
                 ActivityRevealedAnswer(
                   text: response.answer,
-                  correct:
-                      activity == DemoActivity.wordClue &&
-                      response.answer.toLowerCase() == 'banana',
-                  chosenWrong:
-                      activity == DemoActivity.wordClue &&
-                      response.answer.toLowerCase() != 'banana',
+                  correct: activity == DemoActivity.wordClue,
+                  chosenWrong: false,
                 ),
-                if (activity == DemoActivity.wordClue &&
-                    response.answer.toLowerCase() != 'banana')
-                  Text(
-                    '${context.l.correctAnswer}: banana',
-                    style: context.text.bodyMedium,
-                  ),
-                if (!(activity == DemoActivity.storyChain &&
-                    session.previewStoryCompleted))
+                if (activity != DemoActivity.wordClue &&
+                    !(activity == DemoActivity.storyChain &&
+                        session.previewStoryCompleted))
                   Text(
                     context.l.activityAnswerSubmitted,
                     style: context.text.labelLarge,

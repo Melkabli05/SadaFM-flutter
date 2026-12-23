@@ -153,10 +153,21 @@ void main() {
       final container = await openPreviewRoom(tester, 'full-stage');
       final room = container.read(roomSessionProvider).room!;
       final host = find.descendant(
-        of: find.byKey(ValueKey('preview-stage-speaker-${room.host}')),
+        of: find.byKey(ValueKey('room-game-speaker-${room.host}')),
         matching: find.text(room.host),
       );
-      expect(tester.widget<Text>(host).style?.fontSize, 12);
+      // The compact game rail uses one 48dp roster target; labels only
+      // appear if all visible slots have enough width.
+      if (host.evaluate().isNotEmpty) {
+        expect(
+          tester.widget<Text>(host).style?.fontSize,
+          lessThanOrEqualTo(12),
+        );
+      }
+      expect(
+        find.byKey(const ValueKey('room-game-stage-rail')),
+        findsOneWidget,
+      );
       final composer = find.byKey(
         const ValueKey('preview-room-comment-full-stage'),
       );

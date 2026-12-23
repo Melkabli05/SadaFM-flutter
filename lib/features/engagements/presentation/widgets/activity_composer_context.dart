@@ -3,6 +3,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity_input_mode.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_result_summary.dart';
 
 extension ActivityInputPresentation on ActivityInputMode {
   String title(BuildContext context) => switch (this) {
@@ -33,46 +34,73 @@ class ActivityComposerContext extends StatelessWidget {
     required this.mode,
     required this.onClose,
     this.prompt,
+    this.wordMask,
+    this.wordLanguage = 'en',
+    this.wordMiss = false,
     super.key,
   });
   final ActivityInputMode mode;
-  final String? prompt;
+  final String? prompt, wordMask;
+  final String wordLanguage;
+  final bool wordMiss;
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
     final tone = activityAccent(mode.code).colors(context.colors);
+    final showBoard =
+        wordMask?.isNotEmpty == true &&
+        MediaQuery.sizeOf(context).height -
+                MediaQuery.viewInsetsOf(context).bottom >=
+            235;
     return Material(
       color: tone.container,
       shape: SadaShapes.connectedTop,
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(width: Space.sm),
-          ActivityGlyph(code: mode.code, extent: 32),
-          const SizedBox(width: Space.sm),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
+          Row(
+            children: [
+              const SizedBox(width: Space.sm),
+              ActivityGlyph(code: mode.code, extent: 32),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: Text.rich(
                   TextSpan(
-                    text: mode.title(context),
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    children: [
+                      TextSpan(
+                        text: mode.title(context),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      if (prompt?.trim().isNotEmpty == true)
+                        TextSpan(text: ' · $prompt'),
+                      if (!showBoard && wordMask?.isNotEmpty == true)
+                        TextSpan(text: ' · $wordMask'),
+                    ],
                   ),
-                  if (prompt?.trim().isNotEmpty == true)
-                    TextSpan(text: ' · $prompt'),
-                ],
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.labelLarge?.copyWith(
+                    color: tone.onContainer,
+                  ),
+                ),
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: context.text.labelLarge?.copyWith(color: tone.onContainer),
+              IconButton(
+                key: const ValueKey('room-return-to-chat-composer'),
+                tooltip: context.l.activityBackToChat,
+                icon: const Icon(Icons.close, size: 20),
+                onPressed: onClose,
+              ),
+            ],
+          ),
+          if (showBoard)
+            WordClueBoard(
+              mask: wordMask!,
+              language: wordLanguage,
+              compact: true,
             ),
-          ),
-          IconButton(
-            key: const ValueKey('room-return-to-chat-composer'),
-            tooltip: context.l.activityBackToChat,
-            icon: const Icon(Icons.close, size: 20),
-            onPressed: onClose,
-          ),
+          if (wordMiss) const WordClueFeedback(solved: false),
         ],
       ),
     );

@@ -783,7 +783,7 @@ void main() {
             )
             .map((node) => node.runtimeType)
             .toList(),
-        [StageSpeakers, StagePeople, LiveActivityPanel],
+        [StageSpeakers, LiveActivityPanel],
       );
       final composer = find.descendant(
         of: find.byType(RoomCommentComposer),
@@ -837,7 +837,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const ValueKey('room-speaker-stage-full')),
+        find.byKey(const ValueKey('room-game-stage-rail')),
         findsOneWidget,
       );
       expect(
@@ -919,7 +919,7 @@ void main() {
       await tester.tap(find.byTooltip('Show full stage'));
       await tester.pumpAndSettle();
       expect(
-        find.byKey(const ValueKey('room-speaker-stage-full')),
+        find.byKey(const ValueKey('room-game-stage-rail')),
         findsOneWidget,
       );
       expect(
@@ -1647,6 +1647,91 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'live eight-speaker game rail sends only confirmed host hint commands',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      var hintUsed = false;
+      var host = true;
+      final writes = <http.Request>[];
+      Map<String, dynamic> snapshot() {
+        final json = _joinedRoomJson(
+          role: host ? 'HOST' : 'LISTENER',
+          activity: {
+            'id': 'word-1',
+            'type': 'WORD_CHALLENGE',
+            'authorId': host ? 'host' : 'speaker-1',
+            'prompt': 'A place to borrow books',
+            'wordMask': hintUsed ? 'l _ _ _ _ _ _' : '_ _ _ _ _ _ _',
+            'canRevealWordHint': !hintUsed,
+          },
+        );
+        (json['room'] as Map)['maxStageSeats'] = 8;
+        (json['snapshot'] as Map)['speakers'] = [
+          {'userId': 'host', 'displayName': 'Host'},
+          for (var i = 1; i < 8; i++)
+            {'userId': 'speaker-$i', 'displayName': 'Speaker $i'},
+        ];
+        return json;
+      }
+
+      final api = ApiClient(
+        origin: Uri.https('rooms.test'),
+        client: MockClient((request) async {
+          if (request.method == 'POST') {
+            writes.add(request);
+            hintUsed = true;
+            return http.Response('{}', 200);
+          }
+          return http.Response(
+            jsonEncode(
+              request.url.path.endsWith('/snapshot')
+                  ? snapshot()
+                  : snapshot()['room'],
+            ),
+            200,
+          );
+        }),
+        accessToken: () async => 'token',
+      );
+      addTearDown(api.client.close);
+      final voice = _ConnectedVoice(RoomApi(api))
+        ..roomId = 'room'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(snapshot());
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(_roomApp(api: api, voice: voice));
+      await tester.pumpAndSettle();
+      final y = [
+        for (final id in ['host', for (var i = 1; i < 8; i++) 'speaker-$i'])
+          tester.getTopLeft(find.byKey(ValueKey('room-game-speaker-$id'))).dy,
+      ];
+      expect(y.toSet(), hasLength(1));
+      final hint = find.byKey(const ValueKey('word-clue-quick-hint'));
+      await tester.tap(hint);
+      await tester.pumpAndSettle();
+      expect(writes.single.url.path, endsWith('/activity/word-hint'));
+      expect(jsonDecode(writes.single.body), {'id': 'word-1'});
+      expect(
+        find.bySemanticsLabel('Hidden word: l _ _ _ _ _ _'),
+        findsOneWidget,
+      );
+      expect(hint, findsNothing);
+      host = false;
+      voice.updateRoom(snapshot());
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('word-clue-quick-reveal')),
+        findsNothing,
+      );
+      expect(writes, hasLength(1));
+      expect(voice.connected, isTrue);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('room termination dismisses its host sheet and explains exit', (
     tester,

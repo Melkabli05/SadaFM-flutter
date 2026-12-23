@@ -88,6 +88,7 @@ RoomStageFit fitRoomStage({
   required bool hasActivityPeek,
   double gridExtra = 0,
   double inlineActivityHeight = 0,
+  bool gameMode = false,
 }) {
   final commentReserve = split
       ? 0.0
@@ -98,8 +99,9 @@ RoomStageFit fitRoomStage({
       !keyboardOpen &&
       hasActivityPeek &&
       paneHeight >= commentReserve + summaryHeight + peekHeight;
-  final gridBudget =
-      stageGridBudget(paneWidth, speakers, textSize, largeText) + gridExtra;
+  final gridBudget = gameMode
+      ? 112.0
+      : stageGridBudget(paneWidth, speakers, textSize, largeText) + gridExtra;
   final activityInline =
       activityPeek &&
       inlineActivityHeight > 0 &&

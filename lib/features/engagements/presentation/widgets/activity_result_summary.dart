@@ -158,36 +158,243 @@ class _PointsPill extends StatelessWidget {
   );
 }
 
-/// Keep the server's exact mask intact, including connected Arabic script.
+/// Only the visible server mask is rendered. Latin puzzles use individual tiles;
+/// connected scripts and long patterns keep the exact, readable original text.
 class WordClueBoard extends StatelessWidget {
-  const WordClueBoard({required this.mask, required this.language, super.key});
+  const WordClueBoard({
+    required this.mask,
+    required this.language,
+    this.compact = false,
+    super.key,
+  });
   final String mask, language;
+  final bool compact;
+
+  static bool isBlank(String value) => const {'_', '*', '•'}.contains(value);
+
   @override
   Widget build(BuildContext context) {
     final tone = SadaAccent.ocean.colors(context.colors);
     final code = language.toLowerCase().split(RegExp('[-_]')).first;
-    return Card.filled(
-      color: tone.container,
-      shape: SadaShapes.expressiveSurface,
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(Space.md),
-        child: Text(
-          mask,
-          key: const ValueKey('activity-word-board'),
-          textAlign: TextAlign.center,
-          textDirection: const {'ar', 'fa', 'he', 'ur'}.contains(code)
-              ? TextDirection.rtl
-              : TextDirection.ltr,
-          style: context.text.titleLarge?.copyWith(
-            color: tone.onContainer,
-            fontWeight: FontWeight.w700,
-            letterSpacing: const {'ar', 'fa', 'he', 'ur'}.contains(code)
-                ? 0
-                : 2,
+    final rtl = const {'ar', 'fa', 'he', 'ur'}.contains(code);
+    final groups = mask
+        .split(RegExp(r'\s*/\s*'))
+        .map(
+          (group) => group.replaceAll(RegExp(r'\s+'), '').characters.toList(),
+        )
+        .where((group) => group.isNotEmpty)
+        .toList();
+    final tiles = groups.expand((group) => group).toList();
+    // Never split joining glyphs or arbitrary scripts into isolated characters.
+    final supported =
+        !rtl &&
+        tiles.isNotEmpty &&
+        tiles.every(
+          (tile) =>
+              isBlank(tile) ||
+              RegExp(r"^[A-Za-zÀ-ÖØ-öø-ÿ0-9'’.-]+$").hasMatch(tile),
+        );
+    final tileSize = compact ? 28.0 : 38.0;
+    final useTiles =
+        supported &&
+        tiles.length <= (compact ? 12 : 24) &&
+        !SadaLayout.stacksForLargeText(context);
+    final child = useTiles
+        ? Wrap(
+            alignment: WrapAlignment.center,
+            spacing: Space.sm,
+            runSpacing: Space.xs,
+            children: [
+              for (final group in groups)
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: Space.xxs,
+                  runSpacing: Space.xxs,
+                  children: [
+                    for (final char in group)
+                      AnimatedContainer(
+                        duration: SadaMotion.duration(context, SadaMotion.fast),
+                        constraints: BoxConstraints(
+                          minWidth: tileSize,
+                          minHeight: tileSize,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Space.xs,
+                        ),
+                        decoration: ShapeDecoration(
+                          shape: isBlank(char)
+                              ? SadaShapes.small
+                              : SadaShapes.medium,
+                          color: isBlank(char)
+                              ? context.colors.surface
+                              : tone.onContainer,
+                        ),
+                        child: Center(
+                          widthFactor: 1,
+                          heightFactor: 1,
+                          child: Text(
+                            isBlank(char) ? '·' : char,
+                            style:
+                                (compact
+                                        ? context.text.labelLarge
+                                        : context.text.titleMedium)
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: isBlank(char)
+                                          ? tone.onContainer
+                                          : tone.container,
+                                    ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          )
+        : Text(
+            mask,
+            textAlign: TextAlign.center,
+            textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+            maxLines: compact ? 2 : null,
+            overflow: compact ? TextOverflow.ellipsis : null,
+            style: (compact ? context.text.labelLarge : context.text.titleLarge)
+                ?.copyWith(
+                  color: tone.onContainer,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: rtl ? 0 : 2,
+                ),
+          );
+    return Semantics(
+      label: context.l.wordClueMasked(mask),
+      excludeSemantics: true,
+      child: Card.filled(
+        key: ValueKey(
+          compact ? 'activity-word-board-compact' : 'activity-word-board',
+        ),
+        color: tone.container,
+        shape: compact ? SadaShapes.medium : SadaShapes.expressiveSurface,
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: EdgeInsets.all(compact ? Space.xs : Space.md),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Last confirmed personal attempt; guess text is deliberately never read.
+Map? ownWordGuess(Map<String, dynamic>? activity, String me) =>
+    (activity?['wordGuesses'] is List
+            ? activity!['wordGuesses'] as List
+            : const [])
+        .whereType<Map>()
+        .where(
+          (guess) =>
+              guess['userId'] == me &&
+              (guess['result'] == 'solved' || guess['result'] == 'miss'),
+        )
+        .lastOrNull;
+
+class WordClueFeedback extends StatelessWidget {
+  const WordClueFeedback({
+    required this.solved,
+    this.rank,
+    this.points,
+    super.key,
+  });
+  final bool solved;
+  final int? rank, points;
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final tone = SadaAccent.positive.colors(colors);
+    final label = [
+      solved ? context.l.activityWordSolved : context.l.activityWordTryAgain,
+      if (solved && rank != null && rank! > 0) context.l.wordClueRank(rank!),
+      if (solved && points != null && points! > 0)
+        context.l.roomStandingPoints(points!),
+    ].join(' · ');
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: solved ? tone.container : colors.surfaceContainerHigh,
+          shape: SadaShapes.medium,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.sm,
+            vertical: Space.xs,
+          ),
+          child: Row(
+            spacing: Space.xs,
+            children: [
+              Icon(
+                solved ? Icons.check_circle_outline : Icons.restart_alt,
+                size: 18,
+                color: solved ? tone.onContainer : colors.onSurfaceVariant,
+              ),
+              Expanded(
+                child: Text(
+                  label,
+                  style: context.text.labelMedium?.copyWith(
+                    color: solved ? tone.onContainer : colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Explicit host controls. Parents supply fresh role-gated callbacks; no
+/// hint, reveal or advancement is inferred from a local guess.
+class WordClueHostActions extends StatelessWidget {
+  const WordClueHostActions({
+    this.showHint = false,
+    this.showReveal = false,
+    this.showNext = false,
+    this.onHint,
+    this.onReveal,
+    this.onNext,
+    super.key,
+  });
+  final bool showHint, showReveal, showNext;
+  final VoidCallback? onHint, onReveal, onNext;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: Space.xs,
+    runSpacing: Space.xxs,
+    children: [
+      if (showHint)
+        FilledButton.tonalIcon(
+          key: const ValueKey('word-clue-quick-hint'),
+          onPressed: onHint,
+          icon: const Icon(Icons.lightbulb_outline, size: 18),
+          label: Text(context.l.wordHint),
+          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+        ),
+      if (showReveal)
+        OutlinedButton.icon(
+          key: const ValueKey('word-clue-quick-reveal'),
+          onPressed: onReveal,
+          icon: const Icon(Icons.visibility_outlined, size: 18),
+          label: Text(context.l.revealAnswer),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+        ),
+      if (showNext)
+        FilledButton.icon(
+          key: const ValueKey('word-clue-quick-next'),
+          onPressed: onNext,
+          icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+          label: Text(context.l.nextWordInChain),
+          style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+        ),
+    ],
+  );
 }

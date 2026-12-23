@@ -1165,5 +1165,10 @@
   "activitySubmitGuess": "Envoyer la réponse",
   "activitySubmitLine": "Ajouter une phrase",
   "activityBackToChat": "Retour au chat",
-  "activityComposerActive": "Saisie dans le salon"
+  "activityComposerActive": "Saisie dans le salon",
+  "demoWordPromptLibrary": "Un lieu où on emprunte des livres (réponse en anglais)",
+  "demoWordPromptUmbrella": "Un objet pour rester au sec sous la pluie (réponse en anglais)",
+  "wordClueMasked": "Mot caché : {mask}",
+  "wordClueRank": "Rang {rank}",
+  "wordClueRound": "Indice {current}/{total}"
 }

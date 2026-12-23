@@ -18,6 +18,7 @@ import 'package:sadafm_mobile/features/engagements/models/activity_input_mode.da
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_composer_context.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_appearance.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_result_summary.dart';
 import 'package:sadafm_mobile/features/profile/presentation/providers/member_profile_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_bluetooth_permission.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
@@ -185,6 +186,13 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       ActivityComposerContext(
         mode: mode,
         prompt: room.activity?['prompt'] as String?,
+        wordMask: mode == ActivityInputMode.word
+            ? (room.activity?['wordMask'] as String?)
+            : null,
+        wordLanguage: room.room.language,
+        wordMiss:
+            mode == ActivityInputMode.word &&
+            ownWordGuess(room.activity, me)?['result'] == 'miss',
         onClose: () => _closeActivityInput(focusChat: keyboard),
       ),
       RoomCommentInput(

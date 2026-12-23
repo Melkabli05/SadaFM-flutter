@@ -12,6 +12,7 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_s
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_overflow.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_stage_speaker_tile.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_game_stage_rail.dart';
 
 class ParticipantStage extends StatefulWidget {
   const ParticipantStage({
@@ -21,12 +22,13 @@ class ParticipantStage extends StatefulWidget {
     this.summaryOnly = false,
     this.allowExpansion = true,
     this.allSpeakers = false,
+    this.gameMode = false,
     super.key,
   });
 
   final DemoRoom room;
   final RoomSession session;
-  final bool compact, summaryOnly, allowExpansion, allSpeakers;
+  final bool compact, summaryOnly, allowExpansion, allSpeakers, gameMode;
 
   @override
   State<ParticipantStage> createState() => _ParticipantStageState();
@@ -53,6 +55,28 @@ class _ParticipantStageState extends State<ParticipantStage> {
     final occupancy =
         '${context.l.stage} · ${decimal(speakers.length)}/${decimal(room.maxStageSeats)}';
     final active = session.activePreviewSpeaker;
+    if (widget.gameMode) {
+      return RoomGameStageRail(
+        preview: true,
+        people: [
+          for (final name in speakers)
+            RoomGameStagePerson(
+              id: name,
+              name: name,
+              host: name == room.host,
+              moderator: name == room.viewer && room.canManage && !room.owned,
+              speaking: name == active,
+              muted: name == room.viewer ? session.muted : null,
+              imageUrl: demoAvatarFor(name),
+              seconds: name == room.viewer ? session.microMicTurnSeconds : null,
+            ),
+        ],
+        capacity: room.maxStageSeats,
+        audienceCount: listenerCount,
+        onStage: () => showPreviewRoomRoster(context, room.id, stage: true),
+        onAudience: () => showPreviewRoomRoster(context, room.id),
+      );
+    }
     if (widget.summaryOnly) {
       final featured = active ?? speakers.firstOrNull;
       return Row(

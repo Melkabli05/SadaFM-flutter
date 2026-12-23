@@ -7,6 +7,7 @@ import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_gif.dart';
 import 'package:sadafm_mobile/features/rooms/models/room_session.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
+import 'package:sadafm_mobile/features/engagements/models/demo_word_clue.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity_story.dart';
 
 final roomSessionProvider = NotifierProvider<RoomController, RoomSession>(
@@ -311,7 +312,69 @@ class RoomController extends Notifier<RoomSession> {
         activity != DemoActivity.wordClue) {
       return;
     }
+    if (activity == DemoActivity.wordClue) {
+      final solution = DemoWordClue.words[state.previewWordIndex];
+      final solved = answer.toLowerCase() == solution;
+      state = state.copyWith(
+        previewWordMiss: !solved,
+        previewWordSolved: solved,
+        activityResponses: {
+          ...state.activityResponses,
+          activity: (choice: null, answer: solved ? solution : '', draft: ''),
+        },
+      );
+      return;
+    }
     _saveActivityResponse(activity, (choice: null, answer: answer, draft: ''));
+  }
+
+  bool get _canManagePreviewWord =>
+      state.room?.owned == true &&
+      state.activities.contains(DemoActivity.wordClue);
+
+  void previewWordHint() {
+    if (!_canManagePreviewWord ||
+        state.responseFor(DemoActivity.wordClue).answer.isNotEmpty) {
+      return;
+    }
+    final length = DemoWordClue.words[state.previewWordIndex].length;
+    if (state.previewWordHints >= length - 1) return;
+    state = state.copyWith(previewWordHints: state.previewWordHints + 1);
+  }
+
+  void revealPreviewWord() {
+    if (!_canManagePreviewWord ||
+        state.responseFor(DemoActivity.wordClue).answer.isNotEmpty) {
+      return;
+    }
+    state = state.copyWith(
+      previewWordMiss: false,
+      previewWordSolved: false,
+      activityResponses: {
+        ...state.activityResponses,
+        DemoActivity.wordClue: (
+          choice: null,
+          answer: DemoWordClue.words[state.previewWordIndex],
+          draft: '',
+        ),
+      },
+    );
+  }
+
+  void nextPreviewWord() {
+    if (!_canManagePreviewWord ||
+        state.responseFor(DemoActivity.wordClue).answer.isEmpty ||
+        state.previewWordIndex >= DemoWordClue.words.length - 1) {
+      return;
+    }
+    state = state.copyWith(
+      previewWordIndex: state.previewWordIndex + 1,
+      previewWordHints: 0,
+      previewWordMiss: false,
+      previewWordSolved: false,
+      activityResponses: {...state.activityResponses}
+        ..remove(DemoActivity.wordClue),
+    );
   }
 
   void _saveActivityResponse(
@@ -349,6 +412,7 @@ class RoomController extends Notifier<RoomSession> {
           .toList(),
       activityResponses: {...state.activityResponses}..remove(activity),
       clearPreviewStory: activity == DemoActivity.storyChain,
+      clearPreviewWord: activity == DemoActivity.wordClue,
     );
   }
 

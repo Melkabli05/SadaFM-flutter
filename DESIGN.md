@@ -887,3 +887,39 @@ on unrelated snapshots, no motion when Reduced Motion is enabled. Timer
 digits remain stable and tabular; only the final ten seconds change to the
 error-container role. All countdown progress and vote counts remain based
 on confirmed server data; no decorative animation implies a game event.
+
+### Game-mode stage and Word Clue
+
+While any game or poll is visible, the conversation-first room replaces the
+large speaker grid with a fixed, single-row roster: eight stable seats on
+a regular or small phone, without horizontal scrolling. The remaining
+speaker count for 10/12-seat rooms is a visible overflow marker; if an
+overflowed participant is speaking, the marker signals it without moving
+seats. Wider panes may show all twelve. The entire compact row is one
+48dp-plus roster target (no tiny per-avatar buttons), with the actual
+participant names, roles, microphone, turn and countdown states exposed in
+its accessible label. A separate audience-count control opens the audience
+roster. Keep the existing summary on short keyboard/large-text layouts
+and restore the regular grid when the activity ends. Never recreate the
+voice connection or clear the comment draft.
+
+Match the web [Word Clue board](https://github.com/Melkabli05/SadaFM-frontend/blob/6cfc7cc5fc350be130d2f01604a26fc591667f5f/src/app/features/room/utils/word-clue-game.utils.ts)
+using individual tonal letter tiles from the **server's visible mask only**.
+Preserve exact mask separators and connected scripts; long/large-text
+patterns fall back to readable text. Show the clue and mask in the room
+and in the same contextual composer while guessing. An unsuccessful
+confirmed guess provides a quiet retry cue without revealing the word or
+discarding the separate conversation draft. A solved state uses the real
+rank and points if supplied. Host/moderator hint and next-clue controls
+appear on the rail when they fit, with reveal only for the host/moderator
+or author. Sending these actions revalidates the current activity and
+confirmed capability; the server remains authoritative. Notebook saving
+still only uses the revealed answer. No guesses or hidden answers are
+reconstructed from other participants' messages.
+
+The local Word Clue preview has three English practice words with translated
+clues, repeated guesses, controlled hints, explicit reveal/next, and
+independent activity draft. Correct preview guesses reveal the local sample
+answer; live correct guesses do not reveal it to other players. The next
+round resets only the game draft and its local result. No fake score or
+unrequested backend endpoint is introduced.
