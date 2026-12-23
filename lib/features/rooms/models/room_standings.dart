@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/engagements/models/activity.dart';
+
 /// Ranks and points are supplied by the live service, never calculated locally.
 enum RoomStandingMode {
   overall(null, null),
@@ -8,6 +10,14 @@ enum RoomStandingMode {
 
   const RoomStandingMode(this.rankKey, this.pointsKey);
   final String? rankKey, pointsKey;
+
+  static RoomStandingMode forActivity(Object? type) => switch (type) {
+    'QUIZ_ROUND' || DemoActivity.quiz => quiz,
+    'WORD_CHALLENGE' || DemoActivity.wordClue => word,
+    'TWO_TRUTHS' || DemoActivity.twoTruths => truths,
+    'FINISH_SENTENCE' || DemoActivity.storyChain => story,
+    _ => overall,
+  };
 }
 
 class RoomStanding {
@@ -55,6 +65,47 @@ class RoomStandings {
         });
       }
       entries[mode] = List.unmodifiable(rows);
+    }
+    return RoomStandings._(Map.unmodifiable(entries));
+  }
+
+  /// Local demo-only standings; production never derives points or ranks.
+  factory RoomStandings.preview(
+    String viewer,
+    List<String> peers,
+    Map<RoomStandingMode, int> scores,
+  ) {
+    final entries = <RoomStandingMode, List<RoomStanding>>{};
+    final modeCount = (scores.length - 1).clamp(
+      1,
+      RoomStandingMode.values.length,
+    );
+    for (final mode in RoomStandingMode.values) {
+      final points = scores[mode];
+      if (points == null) continue;
+      final sample = <String, int>{
+        viewer: points,
+        for (final (index, name)
+            in peers.where((n) => n != viewer).take(4).indexed)
+          name:
+              (4 - index) *
+              20 *
+              (mode == RoomStandingMode.overall ? modeCount : 1),
+      };
+      final rows = sample.entries.toList()
+        ..sort((a, b) {
+          final order = b.value.compareTo(a.value);
+          return order == 0 ? a.key.compareTo(b.key) : order;
+        });
+      var rank = 1;
+      final ranked = <RoomStanding>[];
+      for (final (index, row) in rows.indexed) {
+        if (index > 0 && row.value != rows[index - 1].value) {
+          rank = index + 1;
+        }
+        ranked.add(RoomStanding(row.key, rank, row.value));
+      }
+      entries[mode] = List.unmodifiable(ranked);
     }
     return RoomStandings._(Map.unmodifiable(entries));
   }

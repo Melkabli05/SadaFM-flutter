@@ -955,3 +955,29 @@ all role/round/permission checks. Live Hot Seat and submitted Story turns can
 advance in one tap only for the allowed host/moderator/current speaker;
 Two Truths reveal only for the existing authorized role. No automatic game
 submission or advancement is introduced.
+
+### Room activities: timing and standings, without extra chrome
+
+Web parity means a compact game header has the game identity, essential prompt,
+and a countdown for a known active deadline. The countdown combines tabular time
+and determinate Material progress, shifts to the error container at the final
+ten seconds, and moves with the contextual composer on short or keyboard-open
+rooms. Opening a game, moving focus, or reopening a room must not reset its
+deadline. Live timing comes from the service clock and confirmed timestamps;
+the preview uses explicit sample deadlines and never changes live state.
+
+Do not place an expand arrow beside every activity. The title/prompt itself can
+open the detailed workspace; when the header is a direct response action, its
+existing distinctive game glyph opens details with a labeled 48dp target.
+Preserve both direct play and necessary host controls.
+
+Scored games expose standings only when scores exist. Reuse the server's
+room-scoped overall, quiz, word, truths and story ranking fields, without
+recalculating live scores. The game entry opens the relevant tab. A compact top
+three podium uses participant portraits and the mode's tonal roles; tied ranks
+remain truthful. The current person's score stays visible, including when they
+are outside the podium. The remainder uses readable native list rows and
+reflows into a list at enlarged text sizes. The leaderboard is a room-scoped
+native sheet/dialog, never an automatic interruption, and does not reconnect
+voice or discard comments. Poll results are not a competition; keep them
+separate. Offline standings are explicitly labeled preview data.

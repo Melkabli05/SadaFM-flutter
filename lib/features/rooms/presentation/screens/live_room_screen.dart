@@ -185,6 +185,15 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     children: [
       ActivityComposerContext(
         mode: mode,
+        countdown: room.activity?['endsAt'] is int
+            ? ActivityCountdown(
+                endsAt: room.activity!['endsAt'] as int,
+                startedAt: room.activity?['startedAt'] is int
+                    ? room.activity!['startedAt'] as int
+                    : null,
+                now: () => voice.serverNowMillis,
+              )
+            : null,
         prompt: room.activity?['prompt'] as String?,
         wordMask: mode == ActivityInputMode.word
             ? (room.activity?['wordMask'] as String?)

@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/models/room.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
@@ -12,6 +13,8 @@ class RoomSession {
     this.comments = const [],
     this.activities = const [],
     this.activityResponses = const {},
+    this.previewScores = const {},
+    this.activityStarts = const {},
     this.previewWordIndex = 0,
     this.previewWordHints = 0,
     this.previewWordMiss = false,
@@ -90,6 +93,18 @@ class RoomSession {
   final List<RoomCommentMention> draftMentions;
   final List<DemoActivity> activities;
   final Map<DemoActivity, DemoActivityResponse> activityResponses;
+  final Map<RoomStandingMode, int> previewScores;
+  final Map<DemoActivity, int> activityStarts;
+
+  RoomStandings get previewStandings =>
+      RoomStandings.preview(room?.viewer ?? '', speakers, previewScores);
+
+  static int? activityDuration(DemoActivity mode) => switch (mode) {
+    DemoActivity.quiz || DemoActivity.wordClue => 15,
+    DemoActivity.hotSeat || DemoActivity.twoTruths || DemoActivity.poll => 60,
+    DemoActivity.storyChain => null,
+  };
+
   final int previewWordIndex, previewWordHints;
   final bool previewWordMiss, previewWordSolved;
   final bool previewStoryCompleted;
@@ -124,6 +139,8 @@ class RoomSession {
     List<DemoRoomComment>? comments,
     List<DemoActivity>? activities,
     Map<DemoActivity, DemoActivityResponse>? activityResponses,
+    Map<RoomStandingMode, int>? previewScores,
+    Map<DemoActivity, int>? activityStarts,
     int? previewWordIndex,
     int? previewWordHints,
     bool? previewWordMiss,
@@ -158,6 +175,8 @@ class RoomSession {
     comments: comments ?? this.comments,
     activities: activities ?? this.activities,
     activityResponses: activityResponses ?? this.activityResponses,
+    previewScores: previewScores ?? this.previewScores,
+    activityStarts: activityStarts ?? this.activityStarts,
     previewWordIndex: clearPreviewWord
         ? 0
         : previewWordIndex ?? this.previewWordIndex,

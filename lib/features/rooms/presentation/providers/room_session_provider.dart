@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
+
 import 'dart:async';
 
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
@@ -35,6 +37,10 @@ class RoomController extends Notifier<RoomSession> {
       room: room,
       onStage: room.startsOnStage,
       activities: room.initialActivities,
+      activityStarts: {
+        for (final game in room.initialActivities)
+          game: DateTime.now().millisecondsSinceEpoch,
+      },
       handRaised: room.entry == DemoRoomEntry.handRaised,
       invited: invited,
       stageInviteExpiry: invited
@@ -264,7 +270,13 @@ class RoomController extends Notifier<RoomSession> {
 
   void preview(DemoActivity activity) {
     if (!state.startableActivities.contains(activity)) return;
-    state = state.copyWith(activities: [activity, ...state.activities]);
+    state = state.copyWith(
+      activities: [activity, ...state.activities],
+      activityStarts: {
+        ...state.activityStarts,
+        activity: DateTime.now().millisecondsSinceEpoch,
+      },
+    );
   }
 
   // These responses are local preview state only, not service submissions.
@@ -284,6 +296,16 @@ class RoomController extends Notifier<RoomSession> {
       return;
     }
     _saveActivityResponse(activity, (choice: choice, answer: '', draft: ''));
+    if (activity == DemoActivity.quiz || activity == DemoActivity.twoTruths) {
+      // Offline preview uses the confirmed response and base scores only.
+      // No speed or streak bonus is invented.
+      _awardPreview(
+        activity,
+        choice == activity.correctChoice
+            ? (activity == DemoActivity.quiz ? 60 : 65)
+            : 0,
+      );
+    }
   }
 
   void saveActivityDraft(DemoActivity activity, String draft) {
@@ -323,9 +345,30 @@ class RoomController extends Notifier<RoomSession> {
           activity: (choice: null, answer: solved ? solution : '', draft: ''),
         },
       );
+      if (solved) {
+        _awardPreview(
+          activity,
+          (100 - state.previewWordHints * 10).clamp(20, 100),
+        );
+      }
       return;
     }
     _saveActivityResponse(activity, (choice: null, answer: answer, draft: ''));
+    if (activity == DemoActivity.storyChain ||
+        activity == DemoActivity.hotSeat) {
+      _awardPreview(activity, 20);
+    }
+  }
+
+  void _awardPreview(DemoActivity activity, int points) {
+    final mode = RoomStandingMode.forActivity(activity);
+    final scores = {...state.previewScores};
+    scores[RoomStandingMode.overall] =
+        (scores[RoomStandingMode.overall] ?? 0) + points;
+    if (mode != RoomStandingMode.overall) {
+      scores[mode] = (scores[mode] ?? 0) + points;
+    }
+    state = state.copyWith(previewScores: scores);
   }
 
   bool get _canManagePreviewWord =>
@@ -369,6 +412,10 @@ class RoomController extends Notifier<RoomSession> {
     }
     state = state.copyWith(
       previewWordIndex: state.previewWordIndex + 1,
+      activityStarts: {
+        ...state.activityStarts,
+        DemoActivity.wordClue: DateTime.now().millisecondsSinceEpoch,
+      },
       previewWordHints: 0,
       previewWordMiss: false,
       previewWordSolved: false,
@@ -411,6 +458,7 @@ class RoomController extends Notifier<RoomSession> {
           .where((active) => active != activity)
           .toList(),
       activityResponses: {...state.activityResponses}..remove(activity),
+      activityStarts: {...state.activityStarts}..remove(activity),
       clearPreviewStory: activity == DemoActivity.storyChain,
       clearPreviewWord: activity == DemoActivity.wordClue,
     );

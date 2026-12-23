@@ -1,3 +1,5 @@
+import 'package:sadafm_mobile/features/rooms/models/room_standings.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_standings_sheet.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_session_sheet.dart';
 
 import 'dart:async';
@@ -549,6 +551,14 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
     required double paneWidth,
   }) {
     final response = session.responseFor(activity);
+    final mode = RoomStandingMode.forActivity(activity);
+    final started = session.activityStarts[activity];
+    final duration = RoomSession.activityDuration(activity);
+    final showCountdown =
+        started != null &&
+        duration != null &&
+        (activity == DemoActivity.poll ||
+            (response.answer.isEmpty && response.choice == null));
     final inputMode = _modeFor(activity, session);
     final word = activity == DemoActivity.wordClue;
     final wordMask = DemoWordClue.mask(
@@ -580,6 +590,22 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           code: activity.code,
           title: activity.label(context),
           detailLines: 2,
+          countdown:
+              showCountdown &&
+                  !(_typingActivity == activity &&
+                      (MediaQuery.viewInsetsOf(context).bottom > 0 ||
+                          MediaQuery.sizeOf(context).height < 700))
+              ? ActivityCountdown(
+                  startedAt: started,
+                  endsAt: started + duration * 1000,
+                  now: () => DateTime.now().millisecondsSinceEpoch,
+                )
+              : null,
+          onStandings:
+              activity != DemoActivity.poll &&
+                  session.previewStandings.forMode(mode).isNotEmpty
+              ? () => showPreviewStandings(context, widget.id, mode)
+              : null,
           status:
               activity == DemoActivity.storyChain &&
                   session.previewStoryCompleted
@@ -815,6 +841,16 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         icon: Icons.speaker_group_outlined,
         onPressed: () => showPreviewRoomAudioRoutes(context),
       ),
+      if (!session.previewStandings.isEmpty)
+        SadaMenuAction(
+          label: context.l.roomStandings,
+          icon: Icons.leaderboard_outlined,
+          onPressed: () => showPreviewStandings(
+            context,
+            widget.id,
+            RoomStandingMode.overall,
+          ),
+        ),
       if (canHost)
         SadaMenuAction(
           label: context.l.roomSettings,
@@ -980,6 +1016,18 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               if (gameInputActive)
                 ActivityComposerContext(
                   mode: inputMode,
+                  countdown:
+                      session.activityStarts[_typingActivity] != null &&
+                          RoomSession.activityDuration(_typingActivity!) != null
+                      ? ActivityCountdown(
+                          startedAt: session.activityStarts[_typingActivity],
+                          endsAt:
+                              session.activityStarts[_typingActivity]! +
+                              RoomSession.activityDuration(_typingActivity!)! *
+                                  1000,
+                          now: () => DateTime.now().millisecondsSinceEpoch,
+                        )
+                      : null,
                   prompt: _typingActivity!.prompt(
                     context,
                     wordIndex: session.previewWordIndex,

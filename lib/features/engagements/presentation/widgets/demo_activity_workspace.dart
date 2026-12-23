@@ -43,12 +43,6 @@ extension DemoActivityPrompt on DemoActivity {
     DemoActivity.poll => [context.l.demoPollTravel, context.l.demoPollIdioms],
     _ => const [],
   };
-
-  int? get correctChoice => switch (this) {
-    DemoActivity.quiz => 0,
-    DemoActivity.twoTruths => 2,
-    _ => null,
-  };
 }
 
 /// Fully local activity workspace. Selections/drafts live in RoomSession and

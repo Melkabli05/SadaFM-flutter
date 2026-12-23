@@ -213,6 +213,7 @@ class RoomActivityPeek extends StatelessWidget {
     this.status,
     this.detailLines = 1,
     this.countdown,
+    this.onStandings,
     this.onPrimaryAction,
     this.primaryActionLabel,
     this.contained = false,
@@ -224,7 +225,7 @@ class RoomActivityPeek extends StatelessWidget {
   final Widget? countdown;
   final String title;
   final VoidCallback onOpen;
-  final VoidCallback? onPrimaryAction;
+  final VoidCallback? onPrimaryAction, onStandings;
   final String? primaryActionLabel;
   final bool contained;
 
@@ -275,7 +276,20 @@ class RoomActivityPeek extends StatelessWidget {
           return Row(
             spacing: Space.sm,
             children: [
-              ActivityGlyph(code: code, extent: 32),
+              if (onPrimaryAction != null)
+                IconButton(
+                  key: const ValueKey('room-expand-activity'),
+                  tooltip: context.l.roomFocusActivity,
+                  onPressed: onOpen,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 48,
+                    height: 48,
+                  ),
+                  padding: EdgeInsets.zero,
+                  icon: ActivityGlyph(code: code, extent: 32),
+                )
+              else
+                ActivityGlyph(code: code, extent: 32),
               Expanded(
                 child: narrow
                     ? Column(
@@ -324,29 +338,27 @@ class RoomActivityPeek extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: Space.xxs,
-        children: [
-          ?countdown,
-          if (onPrimaryAction == null)
-            Icon(Icons.open_in_full, color: tone.onContainer, size: 20)
-          else
-            IconButton.filledTonal(
-              key: const ValueKey('room-expand-activity'),
-              tooltip: context.l.roomFocusActivity,
-              icon: Icon(Icons.open_in_full, color: tone.onContainer, size: 18),
-              onPressed: onOpen,
-              style: IconButton.styleFrom(
-                shapeVariant: ButtonShapeVariant.round,
-                sizeVariant: ButtonSizeVariant.small,
-                minimumSize: const Size.square(48),
-                foregroundColor: tone.onContainer,
-                backgroundColor: context.colors.surface.withValues(alpha: .65),
-              ),
+      trailing: countdown == null && onStandings == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Space.xxs,
+              children: [
+                ?countdown,
+                if (onStandings != null)
+                  IconButton(
+                    key: const ValueKey('room-activity-standings'),
+                    tooltip: context.l.roomStandings,
+                    icon: const Icon(Icons.leaderboard_outlined),
+                    onPressed: onStandings,
+                    color: tone.onContainer,
+                    constraints: const BoxConstraints.tightFor(
+                      width: 48,
+                      height: 48,
+                    ),
+                  ),
+              ],
             ),
-        ],
-      ),
       onTap: onPrimaryAction ?? onOpen,
     );
     return contained
@@ -471,9 +483,9 @@ class RoomActivityRail extends StatelessWidget {
         Expanded(child: peek),
         if (alternate != null)
           Padding(
-            padding: EdgeInsets.only(
+            padding: EdgeInsetsDirectional.only(
               top: inlineContent == null ? 0 : Space.xs,
-              right: inlineContent == null ? 0 : Space.xs,
+              end: inlineContent == null ? 0 : Space.xs,
             ),
             child: alternate!,
           ),
@@ -601,7 +613,28 @@ class _ActivityCountdownState extends State<ActivityCountdown> {
         ),
       ),
     );
-    if (widget.compact || progress == null) return time;
+    if (progress == null) return time;
+    if (widget.compact) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          time,
+          const SizedBox(height: 2),
+          SizedBox(
+            width: 48,
+            child: ExcludeSemantics(
+              child: LinearProgressIndicator(
+                value: progress,
+                color: urgent ? context.colors.error : context.colors.primary,
+                minHeight: 4,
+                trackGap: 2,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     return Row(
       spacing: Space.sm,
       children: [

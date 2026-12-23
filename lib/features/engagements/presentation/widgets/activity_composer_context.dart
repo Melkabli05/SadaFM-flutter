@@ -37,12 +37,14 @@ class ActivityComposerContext extends StatelessWidget {
     this.wordMask,
     this.wordLanguage = 'en',
     this.wordMiss = false,
+    this.countdown,
     super.key,
   });
   final ActivityInputMode mode;
   final String? prompt, wordMask;
   final String wordLanguage;
   final bool wordMiss;
+  final Widget? countdown;
   final VoidCallback onClose;
 
   @override
@@ -89,6 +91,7 @@ class ActivityComposerContext extends StatelessWidget {
                   ),
                 ),
               ),
+              if (showPrompt) ?countdown,
               IconButton(
                 key: const ValueKey('room-return-to-chat-composer'),
                 tooltip: context.l.activityBackToChat,

@@ -448,7 +448,23 @@ class _PanelState extends ConsumerState<LiveActivityPanel> {
               : wordChain == null
               ? activitySummary
               : categoryLabel,
-          countdown: countdown(),
+          countdown:
+              widget.composingActivity &&
+                  (MediaQuery.viewInsetsOf(c).bottom > 0 ||
+                      MediaQuery.sizeOf(c).height < 700)
+              ? null
+              : countdown(),
+          onStandings:
+              room.standings
+                  .forMode(RoomStandingMode.forActivity(type))
+                  .isNotEmpty
+              ? () => showRoomStandings(
+                  c,
+                  voice,
+                  me,
+                  mode: RoomStandingMode.forActivity(type),
+                )
+              : null,
           onPrimaryAction: directCompose && enabled && !widget.composingActivity
               ? widget.onComposeActivity
               : null,
