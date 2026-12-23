@@ -24,6 +24,120 @@ IconData activityIcon(String? code) => switch (code) {
   _ => Icons.interests_outlined,
 };
 
+/// One concise explanation appears in setup, not repeatedly in the game.
+String activityRule(BuildContext context, String code) => switch (code) {
+  'HOT_SEAT' => context.l.activityRuleHotSeat,
+  'QUIZ_ROUND' => context.l.activityRuleQuiz,
+  'WORD_CHALLENGE' => context.l.activityRuleWord,
+  'TWO_TRUTHS' => context.l.activityRuleTruths,
+  'FINISH_SENTENCE' => context.l.activityRuleStory,
+  'POLL' => context.l.activityRulePoll,
+  _ => '',
+};
+
+/// The same identity and readable prompt hierarchy in live and preview.
+class ActivityHeading extends StatelessWidget {
+  const ActivityHeading({
+    required this.code,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    super.key,
+  });
+
+  final String? code, subtitle;
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: Space.sm,
+    children: [
+      SadaAccentIcon(icon: activityIcon(code), accent: activityAccent(code)),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(title, style: context.text.roomSectionTitle),
+            ),
+            if (subtitle != null)
+              Text(subtitle!, style: context.text.bodySmall),
+          ],
+        ),
+      ),
+      ?trailing,
+    ],
+  );
+}
+
+class ActivityPromptCard extends StatelessWidget {
+  const ActivityPromptCard({
+    required this.code,
+    required this.prompt,
+    super.key,
+  });
+
+  final String? code;
+  final String prompt;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = activityAccent(code).colors(context.colors);
+    return Card.filled(
+      margin: EdgeInsets.zero,
+      color: tone.container,
+      shape: SadaShapes.medium,
+      child: Padding(
+        padding: const EdgeInsets.all(Space.md),
+        child: Text(
+          prompt,
+          style: context.text.roomActivityPrompt?.copyWith(
+            color: tone.onContainer,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Position within a server-confirmed sequence, not a fabricated timer.
+class ActivityRoundProgress extends StatelessWidget {
+  const ActivityRoundProgress({
+    required this.current,
+    required this.total,
+    required this.label,
+    required this.code,
+    super.key,
+  });
+
+  final int current, total;
+  final String label, code;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Space.xs,
+    children: [
+      Text(label, style: context.text.bodySmall),
+      if (current > 0 && total >= current)
+        ExcludeSemantics(
+          child: LinearProgressIndicator(
+            key: const ValueKey('activity-round-progress'),
+            value: current / total,
+            minHeight: Space.xs,
+            borderRadius: BorderRadius.circular(Space.xs),
+            color: activityAccent(code).colors(context.colors).ink,
+            backgroundColor: context.colors.surfaceContainerHighest,
+            stopIndicatorColor: Colors.transparent,
+            trackGap: 0,
+          ),
+        ),
+    ],
+  );
+}
+
 extension DemoActivityPresentation on DemoActivity {
   String get code => switch (this) {
     DemoActivity.quiz => 'QUIZ_ROUND',

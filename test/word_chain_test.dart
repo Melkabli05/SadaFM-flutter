@@ -21,6 +21,8 @@ import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity
 import 'package:sadafm_mobile/features/engagements/presentation/providers/live_activity_actions.dart';
 import 'package:sadafm_mobile/features/engagements/data/engagement_api.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/live_activity_panel.dart';
+import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_answer_option.dart';
+import 'package:sadafm_mobile/design_system/primary_action.dart';
 import 'package:sadafm_mobile/features/rooms/data/room_api.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/live_voice_provider.dart';
@@ -144,6 +146,151 @@ class _ReadyGameTestBundle extends CachingAssetBundle {
 }
 
 void main() {
+  testWidgets(
+    'hot seat, story chain and two truths show actual role and confirmed feedback',
+    (tester) async {
+      final requests = <http.Request>[];
+      var storySent = false;
+      var fail = true;
+      Map<String, dynamic> storySnapshot() => _snapshot(
+        role: 'SPEAKER',
+        activity: {
+          'id': 'story-1',
+          'type': 'FINISH_SENTENCE',
+          'authorId': 'host',
+          'speakerUserId': 'speaker',
+          'prompt': 'Once upon a time',
+          'storyLineSubmitted': storySent,
+          'storyLines': [
+            {'author': 'Host', 'text': 'There was a traveller'},
+            if (storySent) {'author': 'Speaker', 'text': 'She crossed the sea'},
+          ],
+        },
+      );
+      final transport = MockClient((request) async {
+        if (request.method == 'POST') {
+          requests.add(request);
+          if (fail) return http.Response('', 503);
+          storySent = true;
+          return http.Response('{}', 200);
+        }
+        return http.Response(jsonEncode(storySnapshot()), 200);
+      });
+      addTearDown(transport.close);
+      final voice = _ConnectedVoice(RoomApi(_api(transport)))
+        ..roomId = 'room-1'
+        ..signalSnapshot(
+          _snapshot(
+            role: 'SPEAKER',
+            activity: {
+              'id': 'hot-seat',
+              'type': 'HOT_SEAT',
+              'authorId': 'host',
+              'speakerUserId': 'host',
+              'prompt': 'Tell us about your city',
+            },
+          ),
+        );
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(
+        _app(
+          ListenableBuilder(
+            listenable: voice,
+            builder: (_, _) => SingleChildScrollView(
+              child: LiveActivityPanel(voice, voice.joined!, 'speaker'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Host’s turn'), findsOneWidget);
+      expect(find.text('Next turn'), findsNothing);
+      voice.signalSnapshot(
+        _snapshot(
+          role: 'SPEAKER',
+          activity: {
+            'id': 'hot-seat',
+            'type': 'HOT_SEAT',
+            'authorId': 'host',
+            'speakerUserId': 'speaker',
+            'prompt': 'Tell us about your city',
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Your turn'), findsOneWidget);
+      expect(find.text('Next turn'), findsOneWidget);
+      voice.signalSnapshot(storySnapshot());
+      await tester.pumpAndSettle();
+      expect(find.text('Host · There was a traveller'), findsOneWidget);
+      final field = find.byKey(const ValueKey('live-activity-draft'));
+      final send = find.widgetWithText(SadaPrimaryAction, 'Send');
+      await tester.enterText(field, 'She crossed the sea');
+      voice.signalSnapshot(storySnapshot(), isFresh: false);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(field).controller!.text,
+        'She crossed the sea',
+      );
+      expect(tester.widget<SadaPrimaryAction>(send).onPressed, isNull);
+      voice.signalSnapshot(storySnapshot());
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(send);
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(field).controller!.text,
+        'She crossed the sea',
+      );
+      fail = false;
+      await tester.tap(send);
+      await tester.pumpAndSettle();
+      expect(requests, hasLength(2));
+      expect(
+        requests.last.url.path,
+        '/api/v1/voice-rooms/room-1/activity/story-line',
+      );
+      expect(jsonDecode(requests.last.body), {'text': 'She crossed the sea'});
+      expect(field, findsNothing);
+      expect(find.text('Speaker · She crossed the sea'), findsOneWidget);
+      final truths = {
+        'id': 'truths-1',
+        'type': 'TWO_TRUTHS',
+        'authorId': 'speaker',
+        'statements': [
+          'I speak French',
+          'I live in Rabat',
+          'I live on the moon',
+        ],
+      };
+      voice.signalSnapshot(_snapshot(role: 'SPEAKER', activity: truths));
+      await tester.pumpAndSettle();
+      final answers = find.byType(ActivityAnswerOption);
+      expect(answers, findsNWidgets(3));
+      expect(
+        tester
+            .widgetList<ActivityAnswerOption>(answers)
+            .every((option) => option.onPressed == null),
+        isTrue,
+      );
+      voice.signalSnapshot(
+        _snapshot(role: 'SPEAKER', activity: {...truths, 'oddIndex': 2}),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widgetList<ActivityRevealedAnswer>(
+              find.byType(ActivityRevealedAnswer),
+            )
+            .where((option) => option.correct)
+            .single
+            .text,
+        'I live on the moon',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets(
     'iOS activity editor is room scoped with native sheet and keeps draft on reconnect',
     (tester) async {
@@ -941,6 +1088,14 @@ void main() {
         tester.getSize(answers[1]).width,
       );
       expect(find.text('Question 2 of 5'), findsOneWidget);
+      expect(
+        tester
+            .widget<LinearProgressIndicator>(
+              find.byKey(const ValueKey('activity-round-progress')),
+            )
+            .value,
+        .4,
+      );
       expect(find.byIcon(Icons.close), findsNothing);
 
       engagement['activity'] = {
@@ -1102,7 +1257,14 @@ void main() {
         await tester.ensureVisible(browse);
         await tester.tap(browse);
         await tester.pumpAndSettle();
+        final search = find.byKey(const ValueKey('activity-pack-search'));
+        await tester.enterText(search, 'not-a-real-pack');
+        await tester.pumpAndSettle();
+        expect(find.text(packs.first.title).hitTestable(), findsNothing);
+        await tester.enterText(search, packs.first.title);
+        await tester.pumpAndSettle();
         final tile = find.text(packs.first.title).hitTestable().last;
+        await tester.ensureVisible(tile);
         await tester.tap(tile);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Use five clues').hitTestable());

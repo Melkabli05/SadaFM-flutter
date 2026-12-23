@@ -70,11 +70,13 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
       );
     }
 
-    final tone = activityAccent('POLL').colors(context.colors);
+    final a = poll['countA'], b = poll['countB'];
+    final total = a is int && b is int && a >= 0 && b >= 0 ? a + b : null;
     return Card.filled(
+      semanticContainer: false,
       key: const ValueKey('room-expanded-poll'),
       margin: EdgeInsets.zero,
-      color: tone.container,
+      color: context.colors.surfaceContainerLow,
       shape: SadaShapes.surface,
       child: Padding(
         padding: const EdgeInsets.all(Space.md),
@@ -82,49 +84,34 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Space.sm,
           children: [
-            Row(
-              children: [
-                Icon(activityIcon('POLL'), color: tone.onContainer),
-                const SizedBox(width: Space.sm),
-                Expanded(
-                  child: Text(
-                    context.l.poll,
-                    style: context.text.roomSectionTitle?.copyWith(
-                      color: tone.onContainer,
-                    ),
-                  ),
-                ),
-                if (room.canManage && open)
-                  IconButton(
-                    tooltip: context.l.closePoll,
-                    onPressed: canVote
-                        ? () => ref
-                              .read(liveActivityActionsProvider(voice))
-                              .closePoll(poll['id'] as String)
-                        : null,
-                    icon: const Icon(Icons.stop_circle_outlined),
-                    color: tone.onContainer,
-                  ),
-              ],
+            ActivityHeading(
+              code: 'POLL',
+              title: context.l.poll,
+              trailing: room.canManage && open
+                  ? IconButton(
+                      tooltip: context.l.closePoll,
+                      onPressed: canVote
+                          ? () => ref
+                                .read(liveActivityActionsProvider(voice))
+                                .closePoll(poll['id'] as String)
+                          : null,
+                      icon: const Icon(Icons.stop_circle_outlined),
+                    )
+                  : null,
             ),
-            Text(
-              question,
-              style: context.text.roomActivityPrompt?.copyWith(
-                color: tone.onContainer,
-              ),
-            ),
+            ActivityPromptCard(code: 'POLL', prompt: question),
             if (!open)
               Text(
                 context.l.activityResultsReady,
                 style: context.text.labelMedium?.copyWith(
-                  color: tone.onContainer,
+                  color: context.colors.onSurfaceVariant,
                 ),
               ),
             if (open && selected != null)
               Text(
                 context.l.activityAnswerSubmitted,
                 style: context.text.labelMedium?.copyWith(
-                  color: tone.onContainer,
+                  color: context.colors.onSurfaceVariant,
                 ),
               ),
             for (final choice in ['A', 'B'])
@@ -135,6 +122,7 @@ class _RoomPollPanelState extends ConsumerState<RoomPollPanel> {
                 count: poll['count$choice'] is int
                     ? poll['count$choice'] as int
                     : null,
+                total: total,
                 pending: open && _pendingVote == (pollId, choice),
                 results: !open,
                 onPressed: canVote && selected != choice

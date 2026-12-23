@@ -761,3 +761,18 @@ Use [Material 3 loading guidance](https://m3.material.io/components/loading-indi
 - Recoverable warnings use tonal filled cards; the idle host warning is amber with one Ocean Stay live action. Stack the action when available width or text scale is constrained. Bluetooth recovery keeps its action label while blocked or pending, uses an indeterminate indicator only during actual work and provides a static equivalent under Reduced Motion.
 - Activity start, send, reveal and advance are decisive actions: use native Material small/medium filled buttons with 48/56dp targets, and platform Cupertino filled buttons on iOS. Hints, alternate activities, ending and stopping remain quieter. Answers retain selection marks, counts and server-confirmed state; on iOS use native Cupertino press targets with accessible selection.
 - Live activity editing and ready-pack pickers use the platform sheet and shared scroll controller. Choice-only demo poll/quiz pairs may use a shorter native iOS sheet (35% top gap on tall, standard-text phones) to keep speakers visible; text editing, short screens and enlarged text retain the full sheet. Keep both game and poll responses, keyboard drafts, role gating, and room-scoped dismissal independent of the presentation.
+
+### Engagement games: voice-first play, meaningful results
+
+Follow [Material selection/chips](https://m3.material.io/components/chips/guidelines), [cards accessibility](https://m3.material.io/components/cards/accessibility), [Apple designing for games](https://developer.apple.com/design/human-interface-guidelines/designing-for-games), [game controls](https://developer.apple.com/design/human-interface-guidelines/game-controls) and [feedback](https://developer.apple.com/design/human-interface-guidelines/feedback). A game should help people speak and learn together, not replace the room with a generic dashboard.
+
+| Mode | Attention and action |
+| --- | --- |
+| Hot Seat | Coral identity; one question, actual speaker or Your turn, then Next turn if eligible. Voice remains the primary live interaction. |
+| Quick Quiz | Iris prompt; full-width answer choices, selected mark, and server-confirmed correct/wrong results plus explanation when provided. Round position is labeled from the server; no invented percentage or timer. |
+| Word Clue | Ocean prompt and masked word while guessing, explicit Send with keyboard action, then revealed answer and vocabulary save. Multi-clue position is based on confirmed sequence values. |
+| Two Truths | Rose prompt; choose the false statement, then show confirmed answer. The statement author cannot guess against their own round. |
+| Story Chain | Periwinkle prompt, readable author/contribution lines, current speaker cue, and explicit Send for the eligible speaker. A failed or disconnected submission retains the draft. |
+| Poll | Amber prompt, neutral choice rows, Ocean selected state. Real vote counts are displayed, with a quiet proportion bar only when both counts and a positive total are known. Do not display percentages or infer missing counts. |
+
+The same semantic heading, colored prompt card and answer roles are reused in live and preview. Native Material and Cupertino targets remain at least 48dp; color never replaces a selected/check or revealed-result label. Keep flag clues independently accessible without exposing answers. Setup uses the same six modes in the same order, with concise localized descriptions and searchable ready packs (EN/FR/AR); editable forms remain separate from confirmed answers. Keep launch permissions, activity/poll coexistence, live voice continuity, and keyboard draft ownership unchanged.

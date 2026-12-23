@@ -476,9 +476,9 @@ class _EditState extends ConsumerState<ActivityEditor> {
     final quickPrompt = _quickPrompt();
     const orderedModes = [
       RoomActivity.hotSeat,
-      RoomActivity.truths,
       RoomActivity.quiz,
       RoomActivity.word,
+      RoomActivity.truths,
       RoomActivity.story,
       RoomActivity.poll,
     ];
@@ -488,7 +488,12 @@ class _EditState extends ConsumerState<ActivityEditor> {
     final labels = truths
         ? [for (var n = 1; n <= 3; n++) c.l.statementNumber(n)]
         : [
-            mode == RoomActivity.story ? c.l.storyOpening : c.l.activityPrompt,
+            switch (mode) {
+              RoomActivity.story => c.l.storyOpening,
+              RoomActivity.word => c.l.activityClue,
+              RoomActivity.hotSeat || RoomActivity.poll => c.l.activityQuestion,
+              _ => c.l.activityPrompt,
+            },
             if (choices) ...[c.l.optionNumber(1), c.l.optionNumber(2)],
             if (mode == RoomActivity.word) c.l.secretWord,
           ];
@@ -546,12 +551,18 @@ class _EditState extends ConsumerState<ActivityEditor> {
           ),
       ],
       const SizedBox(height: Space.sm),
+      Text(activityRule(c, mode.code), style: c.text.bodySmall),
+      const SizedBox(height: Space.sm),
       if (_hasGamePacks)
         ListTile(
           titleTextStyle: c.text.bodyMedium,
           subtitleTextStyle: c.text.bodySmall,
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.style_outlined),
+          leading: SadaAccentIcon(
+            icon: Icons.style_outlined,
+            accent: activityAccent(mode.code),
+            extent: Space.xxxl,
+          ),
           title: Text(c.l.browseActivityPacks),
           subtitle: _gameSelection == null
               ? null

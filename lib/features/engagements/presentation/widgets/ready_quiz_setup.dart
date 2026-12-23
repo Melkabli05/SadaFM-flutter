@@ -38,16 +38,26 @@ class ReadyQuizSetup extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        enabled: !busy,
-        onTap: busy ? null : onBrowse,
-        leading: const Icon(Icons.quiz_outlined),
-        title: Text(pack.title),
-        titleTextStyle: context.text.bodyMedium,
-        subtitleTextStyle: context.text.bodySmall,
-        subtitle: Text(context.l.quizPackQuestionCount(count)),
-        trailing: const Icon(Icons.keyboard_arrow_down),
+      Card.filled(
+        margin: EdgeInsets.zero,
+        color: context.colors.tertiaryContainer,
+        shape: SadaShapes.medium,
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: Space.sm),
+          enabled: !busy,
+          onTap: busy ? null : onBrowse,
+          leading: const SadaAccentIcon(
+            icon: Icons.quiz_outlined,
+            accent: SadaAccent.lavender,
+          ),
+          textColor: context.colors.onTertiaryContainer,
+          iconColor: context.colors.onTertiaryContainer,
+          title: Text(pack.title),
+          titleTextStyle: context.text.bodyMedium,
+          subtitleTextStyle: context.text.bodySmall,
+          subtitle: Text(context.l.quizPackQuestionCount(count)),
+          trailing: const Icon(Icons.keyboard_arrow_down),
+        ),
       ),
       Align(
         alignment: AlignmentDirectional.centerStart,
@@ -76,7 +86,11 @@ class ReadyQuizSetup extends StatelessWidget {
               children: [
                 for (final length in ReadyQuizPack.lengths)
                   ChoiceChip(
-                    label: Text('$length'),
+                    label: Text(
+                      MaterialLocalizations.of(context).formatDecimal(length),
+                    ),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    visualDensity: VisualDensity.standard,
                     selected: length == count,
                     onSelected: busy ? null : (_) => onCount(length),
                   ),
@@ -99,6 +113,8 @@ class ReadyQuizSetup extends StatelessWidget {
                 for (final value in QuizPackDifficulty.values)
                   ChoiceChip(
                     label: Text(_difficultyLabel(context, value)),
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    visualDensity: VisualDensity.standard,
                     selected: value == difficulty,
                     onSelected: busy ? null : (_) => onDifficulty(value),
                   ),

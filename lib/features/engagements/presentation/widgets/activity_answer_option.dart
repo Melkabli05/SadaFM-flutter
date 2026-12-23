@@ -16,6 +16,7 @@ class ActivityAnswerOption extends StatelessWidget {
   }) : poll = false,
        results = false,
        count = null,
+       total = null,
        optionKey = null;
 
   const ActivityAnswerOption.poll({
@@ -24,6 +25,7 @@ class ActivityAnswerOption extends StatelessWidget {
     required this.selected,
     required this.onPressed,
     this.count,
+    this.total,
     this.results = false,
     this.pending = false,
     super.key,
@@ -34,7 +36,7 @@ class ActivityAnswerOption extends StatelessWidget {
   final Key? optionKey;
   final String text;
   final bool selected, poll, results, pending;
-  final int? count;
+  final int? count, total;
   final VoidCallback? onPressed;
 
   @override
@@ -45,7 +47,7 @@ class ActivityAnswerOption extends StatelessWidget {
         ? colors.primaryContainer
         : colors.surfaceContainerLow;
     final foreground = selected ? colors.onPrimaryContainer : colors.onSurface;
-    final content = Row(
+    final row = Row(
       spacing: Space.sm,
       children: [
         if (poll)
@@ -76,6 +78,38 @@ class ActivityAnswerOption extends StatelessWidget {
           const ExcludeSemantics(child: Icon(Icons.check, size: 20)),
       ],
     );
+    final votes = count;
+    final totalVotes = total;
+    final share =
+        votes != null &&
+            totalVotes != null &&
+            votes >= 0 &&
+            totalVotes > 0 &&
+            votes <= totalVotes
+        ? votes / totalVotes
+        : null;
+    final content = share == null
+        ? row
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Space.xs,
+            children: [
+              row,
+              ExcludeSemantics(
+                child: LinearProgressIndicator(
+                  key: const ValueKey('activity-vote-share'),
+                  value: share,
+                  minHeight: Space.xs,
+                  borderRadius: BorderRadius.circular(Space.xs),
+                  color: selected ? colors.primary : colors.onSurfaceVariant,
+                  backgroundColor: colors.surfaceContainerHighest,
+                  stopIndicatorColor: Colors.transparent,
+                  trackGap: 0,
+                ),
+              ),
+            ],
+          );
     // Results are readable content rather than disabled controls.
     if (results) {
       return Semantics(
@@ -194,7 +228,7 @@ class ActivityRevealedAnswer extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
-                style: context.text.labelLarge?.copyWith(color: foreground),
+                style: context.text.bodyMedium?.copyWith(color: foreground),
                 semanticsLabel: correct
                     ? '$text, ${context.l.correctAnswer}'
                     : chosenWrong

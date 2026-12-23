@@ -67,6 +67,10 @@ Future<DemoActivity?> showActivityLauncher(
                     choice.label(context),
                     style: context.text.roomSectionTitle,
                   ),
+                  subtitle: Text(
+                    activityRule(context, choice.code),
+                    style: context.text.bodySmall,
+                  ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.pop(context, choice),
                 ),

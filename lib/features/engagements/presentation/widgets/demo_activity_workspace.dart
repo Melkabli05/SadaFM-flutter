@@ -106,7 +106,6 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
     final choice = response.choice;
     final correct = activity.correctChoice;
     final isPoll = activity == DemoActivity.poll;
-    final tone = activityAccent(activity.code).colors(context.colors);
     return SafeArea(
       top: false,
       child: Padding(
@@ -122,55 +121,30 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
             mainAxisSize: MainAxisSize.min,
             spacing: Space.sm,
             children: [
-              Row(
-                spacing: Space.sm,
-                children: [
-                  SadaAccentIcon(
-                    icon: activityIcon(activity.code),
-                    accent: activityAccent(activity.code),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          activity.label(context),
-                          style: context.text.roomSectionTitle,
+              ActivityHeading(
+                code: activity.code,
+                title: activity.label(context),
+                subtitle: context.l.activityDemo,
+                trailing: alternate == null
+                    ? null
+                    : IconButton.filledTonal(
+                        key: const ValueKey('demo-room-switch-activity'),
+                        tooltip: alternate.label(context),
+                        icon: Icon(activityIcon(alternate.code)),
+                        style: IconButton.styleFrom(
+                          sizeVariant: ButtonSizeVariant.small,
+                          shapeVariant: ButtonShapeVariant.square,
+                          minimumSize: const Size.square(48),
                         ),
-                        Text(
-                          context.l.activityDemo,
-                          style: context.text.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (alternate != null)
-                    IconButton.filledTonal(
-                      key: const ValueKey('demo-room-switch-activity'),
-                      tooltip: alternate.label(context),
-                      icon: Icon(activityIcon(alternate.code)),
-                      style: IconButton.styleFrom(
-                        minimumSize: const Size.square(48),
+                        onPressed: () {
+                          FocusManager.instance.primaryFocus?.unfocus();
+                          setState(() => _selection = alternate);
+                        },
                       ),
-                      onPressed: () {
-                        FocusManager.instance.primaryFocus?.unfocus();
-                        setState(() => _selection = alternate);
-                      },
-                    ),
-                ],
               ),
-              Material(
-                color: tone.container,
-                shape: SadaShapes.expressiveSurface,
-                child: Padding(
-                  padding: const EdgeInsets.all(Space.md),
-                  child: Text(
-                    activity.prompt(context),
-                    style: context.text.roomActivityPrompt?.copyWith(
-                      color: tone.onContainer,
-                    ),
-                  ),
-                ),
+              ActivityPromptCard(
+                code: activity.code,
+                prompt: activity.prompt(context),
               ),
               if (isPoll)
                 // Two choices and explicit local fixture counts, just like live poll controls.
@@ -180,6 +154,7 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                     text: option,
                     selected: choice == index,
                     count: (index == 0 ? 6 : 4) + (choice == index ? 1 : 0),
+                    total: 10 + (choice == null ? 0 : 1),
                     onPressed: choice == index
                         ? null
                         : () =>
@@ -214,7 +189,7 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                         ? context.l.yourGuess
                         : activity == DemoActivity.storyChain
                         ? context.l.storyLine
-                        : context.l.activityPrompt,
+                        : context.l.activityYourResponse,
                   ),
                   onChanged: (value) =>
                       controller.saveActivityDraft(activity, value),
@@ -238,17 +213,22 @@ class _DemoActivityWorkspaceState extends ConsumerState<DemoActivityWorkspace> {
                       activity == DemoActivity.wordClue &&
                       response.answer.toLowerCase() != 'banana',
                 ),
-                if (activity == DemoActivity.wordClue)
+                if (activity == DemoActivity.wordClue &&
+                    response.answer.toLowerCase() != 'banana')
                   Text(
-                    'banana',
+                    '${context.l.correctAnswer}: banana',
                     style: context.text.bodyMedium,
-                    semanticsLabel: '${context.l.correctAnswer}: banana',
                   ),
                 Text(
                   context.l.activityAnswerSubmitted,
                   style: context.text.labelLarge,
                 ),
               ],
+              if (activity == DemoActivity.quiz && choice != null)
+                Text(
+                  context.l.demoQuizExplanation,
+                  style: context.text.bodySmall,
+                ),
               if (session.room!.owned)
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
