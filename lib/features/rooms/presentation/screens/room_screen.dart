@@ -864,13 +864,17 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
           split: splitLayout,
           stage: splitLayout ? SingleChildScrollView(child: stage) : stage,
           conversation: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (splitLayout && !keyboard)
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.sm),
-                  child: Text(
-                    context.l.roomComments,
-                    style: context.text.roomSectionTitle,
+                  padding: const EdgeInsets.only(bottom: Space.xs),
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      context.l.roomComments,
+                      style: context.text.roomSectionTitle,
+                    ),
                   ),
                 ),
               Expanded(child: commentsPane),

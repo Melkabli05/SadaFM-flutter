@@ -67,7 +67,7 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final showingPoll = hasPoll && (_preferPoll || !hasGame);
       final canSwitchActivity = hasGame && hasPoll;
       final fit = fitRoomStage(
-        paneWidth: wide ? (bounds.maxWidth - Space.lg) / 2 : bounds.maxWidth,
+        paneWidth: wide ? (bounds.maxWidth - roomPaneGap) / 2 : bounds.maxWidth,
         paneHeight: bounds.maxHeight,
         speakers: room.speakers.length,
         textSize: MediaQuery.textScalerOf(context).scale(16),

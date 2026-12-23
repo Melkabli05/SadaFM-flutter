@@ -410,11 +410,9 @@ class _RoomCommentsState extends State<RoomComments> {
             keyboardDismissBehavior: roomCommentKeyboardDismissBehavior(
               context,
             ),
-            padding: const EdgeInsetsDirectional.fromSTEB(
-              Space.xs,
-              Space.xs,
-              Space.xs,
-              Space.sm,
+            padding: const EdgeInsetsDirectional.only(
+              top: Space.xs,
+              bottom: Space.sm,
             ),
             itemCount: messages.length,
             findChildIndexCallback: (key) {
@@ -709,13 +707,15 @@ class _CommentItem extends StatelessWidget {
       onReplySelected: onReplySelected,
       selected: selected,
       child: Padding(
-        padding: const EdgeInsetsDirectional.only(bottom: Space.xxs),
+        padding: EdgeInsetsDirectional.only(
+          bottom: showAuthor ? Space.xs : Space.xxs,
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 48,
-              height: showAuthor ? 48 : 0,
+              width: Space.xxxxl,
+              height: showAuthor ? Space.xxxxl : 0,
               child: showAuthor ? authorAvatar : null,
             ),
             const SizedBox(width: Space.xs),

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 
+import 'room_adaptive_layout.dart';
+
 /// The room's dock stays outside the scrolling content and above the IME.
 /// Session ownership, navigation and editor state remain with the route.
 class RoomScaffold extends StatelessWidget {
@@ -50,22 +52,22 @@ class RoomDockSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: context.colors.surfaceContainerLow,
-    child: Center(
-      heightFactor: 1,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          maxWidth: SadaBreakpoints.contentMaxWidth + 2 * Space.lg,
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(
-            Space.sm,
-            Space.xs,
-            Space.sm,
-            Space.xs,
+    child: LayoutBuilder(
+      builder: (context, bounds) {
+        final gutter = roomHorizontalGutter(bounds.maxWidth);
+        return Padding(
+          padding: EdgeInsets.symmetric(horizontal: gutter, vertical: Space.xs),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: SadaBreakpoints.contentMaxWidth,
+              ),
+              child: child,
+            ),
           ),
-          child: child,
-        ),
-      ),
+        );
+      },
     ),
   );
 }

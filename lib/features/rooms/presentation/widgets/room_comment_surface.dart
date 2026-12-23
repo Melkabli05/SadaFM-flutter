@@ -28,7 +28,7 @@ class RoomCommentBubble extends StatelessWidget {
     final content = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: Space.sm,
-        vertical: Space.xxs,
+        vertical: Space.xs,
       ),
       child: child,
     );
@@ -96,7 +96,7 @@ class RoomCommentQuoteButton extends StatelessWidget {
           preview,
           maxLines: largeText ? null : 2,
           overflow: largeText ? null : TextOverflow.ellipsis,
-          style: context.text.labelMedium,
+          style: context.text.bodySmallEmphasized,
         ),
       ),
     );

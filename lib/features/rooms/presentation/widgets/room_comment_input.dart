@@ -110,10 +110,10 @@ class RoomCommentInput extends StatelessWidget {
                     isDense: true,
                     contentPadding: inDock
                         ? EdgeInsetsDirectional.fromSTEB(
-                            attachmentAction == null ? 12 : 8,
-                            8,
-                            6,
-                            8,
+                            attachmentAction == null ? Space.md : Space.sm,
+                            Space.sm,
+                            Space.compact,
+                            Space.sm,
                           )
                         : null,
                   ),

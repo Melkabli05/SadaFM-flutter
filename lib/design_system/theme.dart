@@ -20,6 +20,7 @@ abstract final class SadaBreakpoints {
   static const medium = 600.0;
   static const navigationRail = 700.0;
   static const expanded = 840.0;
+  static const large = 1200.0;
   static const modalMaxWidth = 560.0;
   static const discoveryGrid = medium;
   static const contentMaxWidth = expanded;

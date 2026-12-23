@@ -20,14 +20,56 @@ void main() {
     );
 
     expect(layout(320), (split: false, inset: 8.0, paneWidth: 304.0));
-    expect(layout(390), (split: false, inset: 12.0, paneWidth: 366.0));
+    expect(layout(390), (split: false, inset: 16.0, paneWidth: 358.0));
     expect(layout(600).split, isFalse);
     expect(layout(600, height: 480).split, isTrue);
     expect(layout(600, height: 480, largeText: true).split, isFalse);
     expect(layout(839).split, isFalse);
-    expect(layout(840), (split: true, inset: 16.0, paneWidth: 396.0));
-    expect(layout(1600), (split: true, inset: 160.0, paneWidth: 632.0));
+    expect(layout(840), (split: true, inset: 24.0, paneWidth: 384.0));
+    expect(layout(840, largeText: true).split, isFalse);
+    expect(layout(1024, largeText: true).split, isFalse);
+    expect(layout(1200, largeText: true).split, isTrue);
+    expect(layout(1600), (split: true, inset: 160.0, paneWidth: 628.0));
   });
+
+  testWidgets(
+    'room margins align the dock and reflow expanded text without losing a draft',
+    (tester) async {
+      final container = await openPreviewRoom(tester, 'full-stage');
+      final dock = find.byKey(const ValueKey('live-room-dock'));
+      final frame = find.byType(RoomAdaptiveLayout);
+      final field = find.byKey(
+        const ValueKey('preview-room-comment-full-stage'),
+      );
+      final editor = tester.widget<TextField>(field).controller!;
+      await tester.enterText(field, 'My travel question');
+      await tester.pumpAndSettle();
+      for (final (width, inset) in [(320.0, 8.0), (390.0, 16.0)]) {
+        tester.view.physicalSize = Size(width, 844);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(frame).left, closeTo(inset, .01));
+        expect(tester.getRect(dock).left, closeTo(inset, .01));
+        expect(tester.getRect(dock).right, closeTo(width - inset, .01));
+        expect(tester.widget<TextField>(field).controller, same(editor));
+        expect(tester.takeException(), isNull);
+      }
+
+      tester.view.physicalSize = const Size(1024, 768);
+      await tester.pumpAndSettle();
+      expect(tester.widget<RoomAdaptiveLayout>(frame).split, isTrue);
+      expect(tester.getRect(frame).left, 24);
+      expect(tester.getSize(dock).width, lessThanOrEqualTo(840));
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(tester.widget<RoomAdaptiveLayout>(frame).split, isFalse);
+      expect(tester.getRect(frame).width, lessThanOrEqualTo(840));
+      expect(tester.widget<TextField>(field).controller, same(editor));
+      expect(editor.text, 'My travel question');
+      expect(container.read(roomSessionProvider).draft, editor.text);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   test(
     'stage geometry fits crowded rooms at narrow and regular phone widths',

@@ -59,7 +59,16 @@ class DemoRoomCommentTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: Space.xs,
           children: [
-            PersonAvatar(_author, radius: 16, imageUrl: demoAvatarFor(_author)),
+            SizedBox.square(
+              dimension: Space.xxxxl,
+              child: Center(
+                child: PersonAvatar(
+                  _author,
+                  radius: Space.lg,
+                  imageUrl: demoAvatarFor(_author),
+                ),
+              ),
+            ),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

@@ -72,7 +72,15 @@ void main() {
       tester.widget<Text>(find.text('Everyday English')).style!.fontSize,
       17,
     );
-    expect(tester.widget<Text>(find.text('English')).style!.fontSize, 11);
+    expect(tester.widget<Text>(find.text('English')).style!.fontSize, 13);
+    expect(
+      tester.widget<Text>(find.text('English')).style!.height,
+      closeTo(18 / 13, .01),
+    );
+    expect(
+      tester.widget<Text>(find.text('Everyday English')).style!.height,
+      closeTo(22 / 17, .01),
+    );
     expect(find.byIcon(Icons.keyboard_arrow_down), findsOneWidget);
     expect(find.byIcon(Icons.more_horiz), findsOneWidget);
     expect(find.byType(CupertinoButton), findsNWidgets(2));

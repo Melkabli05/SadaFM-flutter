@@ -100,7 +100,12 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
         (widget.onOpenReactions == null ? 0 : 1) +
         (widget.showStartAction ? 1 : 0) +
         (widget.onReturnToAudience == null || returnInTools ? 0 : 1);
-    final writingWidth = MediaQuery.textScalerOf(context).scale(16) * 7.5;
+    // Estimate a short readable run using the actual platform editor style,
+    // rather than a fixed font size shared by neither compact text role.
+    final writingWidth =
+        MediaQuery.textScalerOf(context)
+            .scale(context.text.bodyMedium?.fontSize ?? 14) *
+        7.5;
     final hideKeyboardInTools =
         widget.keyboardOpen &&
         !chatMuted &&

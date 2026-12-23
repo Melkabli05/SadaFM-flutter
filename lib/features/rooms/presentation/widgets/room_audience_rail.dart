@@ -22,7 +22,13 @@ class RoomAudienceRail extends StatelessWidget {
     final ocean = SadaAccent.ocean.colors(context.colors);
     final scale = MediaQuery.textScalerOf(context);
     final itemWidth = scale.scale(48).clamp(48.0, 78.0);
-    final itemHeight = 34 + scale.scale(14);
+    final label = context.text.labelSmall!;
+    final itemHeight =
+        (30 +
+                Space.xxs +
+                scale.scale(label.fontSize!) * (label.height ?? 1.4) +
+                Space.xxs)
+            .clamp(Space.xxxxl, double.infinity);
     return LayoutBuilder(
       builder: (context, bounds) {
         const leading = 24.0;
@@ -134,7 +140,6 @@ class RoomAudienceAvatar extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: context.text.labelSmall?.copyWith(
-              height: 1,
               color: context.colors.onSurfaceVariant,
             ),
           ),

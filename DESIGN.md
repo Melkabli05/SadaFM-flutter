@@ -126,7 +126,7 @@ Use Angular mobile as the reference for page structure, component hierarchy and 
 | --- | --- |
 | Rooms | Discovery banner first, then Happening now, language filters and title-first room cards. Keep host and participant controls close to Join or Return. The daily card uses its own soft blue wash, a short Today eyebrow and adjacent Start a room / Another idea actions. Another idea changes the topic without opening setup; Start prefills the editable room form. Fade only the changing headline, never the controls, and disable the transition for reduced motion. |
 | Room setup and pickers | Room title, paired language choices and expandable room settings above Open room. Search stays above scrolling results. Use a phone bottom sheet, a full-screen language route only when space is too tight, and a wide dialog. |
-| Voice room | Small fixed title bar with language and a people icon plus localized attendance. Reconnecting and offline replace the count in place; live announcements stay separate from the title. Only the demo stage carries a preview badge. The down chevron minimizes without leaving. Keep the title and metadata leading-aligned between Minimize and a role-aware More menu. Leave and standings live in More; medium and wide layouts can show the Coral Invite shortcut. The shortest keyboard layouts keep a title cue when space allows and use the dock for room actions. iOS uses the 44pt Flutter Cupertino navigation bar and room action sheet. At large text sizes it gives the title a full-width second row. Android uses a 56dp Material top app bar, anchored overflow. Titles default to 16sp on Android and 17sp on iOS (14sp in the compact keyboard cue), metadata to 11sp, with 44pt iOS and 48dp Android navigation targets and uncapped system text scaling. The connection announcement stays mounted even without a visible header. Keep the stage above conversation, independent mini-player and native audio controls. |
+| Voice room | Small fixed title bar with language and a people icon plus localized attendance. Reconnecting and offline replace the count in place; live announcements stay separate from the title. Only the demo stage carries a preview badge. The down chevron minimizes without leaving. Keep the title and metadata leading-aligned between Minimize and a role-aware More menu. Leave and standings live in More; medium and wide layouts can show the Coral Invite shortcut. The shortest keyboard layouts keep a title cue when space allows and use the dock for room actions. iOS uses the 44pt Flutter Cupertino navigation bar and room action sheet. At large text sizes it gives the title a full-width second row. Android uses a 56dp Material top app bar, anchored overflow. Titles default to 16sp/24 line height on Android and 17pt/22 on iOS (14sp/20 and 15pt/20 in the compact keyboard cue). Metadata uses native supporting body 12sp/16 and 13pt/18. Keep 48dp-wide navigation targets, native bar heights and uncapped system text scaling. The connection announcement stays mounted even without a visible header. Keep the stage above conversation, independent mini-player and native audio controls. |
 | Chats | No duplicate inbox title bar. A single Ocean New chat FAB floats at the logical end above tabs and room controls, hides for the keyboard, and leaves scroll clearance at the end of the list. Search sits above the inbox filters, and time/unread cues aligned beside identity. The recipient picker starts with known recent chats and uses compact avatar/name/handle rows, not inbox previews. The demo also exposes its local people list; signed-in search remains server-backed. Use neutral grouped bubbles, a compact room-invite shortcut in the header, and the same slot for idle mic and Send. Inbox swipes reveal Pin/Unpin on the leading side and Mute/Archive on the trailing side without applying them; a message swipe adds a reply quote without sending or taking keyboard focus. Keep menu alternatives for both. Inbox swipe geometry follows the Material list reference: a rounded moving row and adjacent full-height icon pills, with a stronger solid fill on the outermost action and no gradient. |
 | People, Profile, Alerts and Settings | Show people and languages before secondary actions, keep state controls quiet, group alerts by their type, and make appearance choices preview their respective themes. Phones use a settings category index and dedicated detail routes. The Chats dock omits Create room while keeping the New chat action and any in-room player. |
 | Entry and onboarding | Keep a single Sign in action, step progress and one primary continuation action. Use searchable sheet pickers for mobile and do not simulate public-room or login state. |
@@ -181,12 +181,11 @@ sets the 48dp target floor, not a single font size for every button.
 Standard Material bars and list tiles use a 56dp baseline; text inputs have a
 48dp minimum, search bars 56dp, and the bottom navigation bar 64dp before system
 insets. These are minimum or ordinary-text dimensions, not height limits.
-Page gutters remain 8dp below 360dp, 12dp below 600dp, and 16dp at medium widths.
+General page gutters remain 8dp below 360dp, 12dp below 600dp, and 16dp at medium widths. Active voice-room gutters use the room-specific layout rule below.
 
 Voice rooms retain compact 16sp/17pt titles, 14sp/15pt section titles,
 12sp participant names and 14sp/15pt activity prompts. Use readable body
-styles for conversation and corrections, with 11sp metadata reserved for
-header/badge cues. Tabular timer numerals avoid shifting as counts change.
+styles for conversation and corrections, with 12sp/13pt supporting metadata and 11sp/pt used only for the smallest badge cues. Tabular timer numerals avoid shifting as counts change.
 All sizes are unscaled defaults; retain full nonlinear system TextScaler,
 reflow or scroll at larger sizes, and keep interactive targets at least 48dp.
 
@@ -726,3 +725,30 @@ including native text selection and dismissal; shared session rules do not chang
 Keep 48dp actionable targets, safe-area and keyboard behavior, full system text
 scaling, role permissions, RTL, reduced motion and high contrast. Review native
 API availability in the locked package before replacing or inventing a component.
+
+
+### Voice-room layout, spacing and type composition
+
+Apply [Material spacing](https://m3.material.io/m3/pages/spacing),
+[canonical adaptive layouts](https://m3.material.io/foundations/layout/canonical-layouts)
+and [applying type](https://m3.material.io/styles/typography/applying-type),
+alongside Apple's [Layout](https://developer.apple.com/design/human-interface-guidelines/layout)
+and [Typography](https://developer.apple.com/design/human-interface-guidelines/typography).
+The following are SadaFM-specific values chosen for a compact conversation
+surface, not universal constants mandated by either design system.
+
+| Layout or role | Shared rule |
+| --- | --- |
+| Extra-compact phone (<360dp) | 8dp outer gutter, single pane, compact stage summary if needed. |
+| Regular phone (360–599dp) | 16dp outer gutter, shared by stage, conversation and dock. |
+| Medium/expanded (>=600dp) | 24dp outer gutter; content centered and bounded. |
+| Split presentation | 24dp pane gap; by default >=840dp or short landscape >=600dp. At enlarged system type, allow one readable pane below 1200dp. Single content cap 840dp, two-pane cap 1280dp, composer cap 840dp. Preserve session, editor and feed when the breakpoints or system type change. |
+| Stage/reading boundary | 4dp spacing between stacked sections; stage budget still preserves comments. |
+| Room bar | Native 56dp Android and 44pt iOS at ordinary sizes. Title 16/24 Android, 17/22 iOS; secondary metadata 12/16 or 13/18; keyboard cue 14/20 or 15/20. Compute height from the actual localized style and system scaler; move the iOS title onto its own row if the stack will not fit 44pt. |
+| Comments | Body-medium 14/20 Android, 15/20 iOS. Use an emphasized body-small role for quoted text rather than a cramped button label. 8dp bubble horizontal inset, 4dp vertical inset, 48dp avatar slot with 32dp image and 4dp separation. Keep related comments visually grouped, author names and mentions semantically identifiable. |
+| Audience and stage | Retain compact 12sp participant names, use the actual label leading for the audience rail instead of setting line-height to 1.0, calculate its height from the current TextScaler. Name/role/connection semantics remain accessible through the roster. |
+| Editor | Same room gutters, actual body-medium input, multiline draft grows only as needed. Place role actions outside the writing area where possible; preserve 48dp minimum targets, safe area and keyboard-aware scrollable comments. |
+
+Do not force all text to fit by reducing font size or capping system scaling.
+Keep the platform typeface and script geometry, reflow content where necessary,
+and avoid repeating room navigation or labels in the conversation area.

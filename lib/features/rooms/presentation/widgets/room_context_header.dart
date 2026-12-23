@@ -50,19 +50,35 @@ class RoomContextHeader extends StatelessWidget {
   );
 }
 
-const _roomHeaderMetadataSize = 11.0;
 TextStyle _roomHeaderTitleStyle(
   BuildContext context, {
   required bool compact,
-}) => (compact ? context.text.roomSectionTitle : context.text.roomSheetTitle)!
-    .copyWith(
-      fontSize: compact
-          ? 14
-          : usesCupertinoRoomControls(context)
-          ? 17
-          : 16,
-      height: compact ? 1.2 : 1.12,
-    );
+}) => (compact ? context.text.roomSectionTitle : context.text.roomSheetTitle)!;
+
+TextStyle _roomHeaderMetadataStyle(BuildContext context) =>
+    context.text.bodySmall!;
+
+double _roomHeaderLineHeight(BuildContext context, TextStyle style) =>
+    MediaQuery.textScalerOf(context).scale(style.fontSize!) *
+    (style.height ?? 1.4);
+
+double _roomHeaderStackHeight(
+  BuildContext context, {
+  required bool compact,
+  int titleLines = 1,
+}) =>
+    _roomHeaderLineHeight(
+          context,
+          _roomHeaderTitleStyle(context, compact: compact),
+        ) *
+        titleLines +
+    (compact
+        ? 0
+        : Space.xxs +
+              _roomHeaderLineHeight(
+                context,
+                _roomHeaderMetadataStyle(context),
+              ));
 
 /// Same room state and actions, under the platform's own Flutter navigation bar.
 PreferredSizeWidget roomHeaderBar(
@@ -159,9 +175,7 @@ PreferredSizeWidget roomHeaderBar(
 const _cupertinoRoomBarHeight = 44.0;
 
 bool _cupertinoRoomNeedsTitleRow(BuildContext context) =>
-    MediaQuery.textScalerOf(context)
-        .scale(_roomHeaderTitleStyle(context, compact: false).fontSize!) >
-    20;
+    _roomHeaderStackHeight(context, compact: false) > _cupertinoRoomBarHeight;
 
 /// Give a short keyboard viewport to the composer and at least a comment row.
 bool roomHeaderFitsWithKeyboard(BuildContext context) {
@@ -469,31 +483,26 @@ class RoomHeaderTitle extends StatelessWidget {
   final bool compact;
 
   static double toolbarHeight(BuildContext context, {bool compact = false}) {
-    final scaler = MediaQuery.textScalerOf(context);
-    final titleSize = _roomHeaderTitleStyle(
-      context,
-      compact: compact,
-    ).fontSize!;
     if (usesCupertinoRoomControls(context)) {
       if (!_cupertinoRoomNeedsTitleRow(context)) return _cupertinoRoomBarHeight;
       return _cupertinoRoomBarHeight +
           Space.sm +
-          scaler.scale(titleSize) * (compact ? 1.2 : 2 * 1.12) +
-          (compact
-              ? 0
-              : Space.xxs + scaler.scale(_roomHeaderMetadataSize) * 1.4);
+          _roomHeaderStackHeight(
+            context,
+            compact: compact,
+            titleLines: compact ? 1 : 2,
+          );
     }
-    if (compact) {
-      return (scaler.scale(titleSize) * 1.2 + Space.sm).clamp(
-        32.0,
-        double.infinity,
-      );
-    }
-    final titleLines = SadaLayout.stacksForLargeText(context) ? 2 : 1;
-    return (scaler.scale(titleSize) * 1.12 * titleLines +
-            scaler.scale(_roomHeaderMetadataSize) * 1.4 +
+    final titleLines = !compact && SadaLayout.stacksForLargeText(context)
+        ? 2
+        : 1;
+    return (_roomHeaderStackHeight(
+              context,
+              compact: compact,
+              titleLines: titleLines,
+            ) +
             Space.sm)
-        .clamp(56.0, double.infinity);
+        .clamp(compact ? 32.0 : 56.0, double.infinity);
   }
 
   @override
@@ -505,10 +514,8 @@ class RoomHeaderTitle extends StatelessWidget {
             : SadaLayout.stacksForLargeText(context));
     final visibleTitle = compact && status != null ? '$title · $status' : title;
     final colors = context.colors;
-    final metadataStyle = context.text.bodySmall?.copyWith(
-      color: colors.onSurfaceVariant,
-      fontSize: _roomHeaderMetadataSize,
-    );
+    final metadataStyle = _roomHeaderMetadataStyle(context)
+        .copyWith(color: colors.onSurfaceVariant);
     final visibleCount = status == null ? count : null;
     return Semantics(
       container: true,
@@ -555,7 +562,7 @@ class RoomHeaderTitle extends StatelessWidget {
                       key: const ValueKey('room-header-status'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: metadataStyle?.copyWith(
+                      style: metadataStyle.copyWith(
                         color: colors.primary,
                         fontWeight: FontWeight.w600,
                       ),

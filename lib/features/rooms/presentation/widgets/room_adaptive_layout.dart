@@ -1,6 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 
+// Shared room gutters and pane spacing: densest only on extra-compact phones.
+const roomPaneGap = Space.xl;
+double roomHorizontalGutter(double width) =>
+    width < SadaBreakpoints.extraCompact
+    ? Space.sm
+    : width < SadaBreakpoints.medium
+    ? Space.lg
+    : Space.xl;
+
 typedef RoomLayoutMetrics = ({bool split, double inset, double paneWidth});
 
 /// Use the actual safe-area width, rather than the device's screen width.
@@ -12,20 +21,17 @@ RoomLayoutMetrics roomLayoutMetrics({
   required bool largeText,
 }) {
   final split =
-      width >= SadaBreakpoints.expanded ||
+      (width >= SadaBreakpoints.expanded &&
+          (!largeText || width >= SadaBreakpoints.large)) ||
       (width >= SadaBreakpoints.medium && windowHeight <= 500 && !largeText);
-  final gutter = width < SadaBreakpoints.extraCompact
-      ? Space.sm
-      : width < SadaBreakpoints.medium
-      ? Space.md
-      : Space.lg;
+  final gutter = roomHorizontalGutter(width);
   final maxWidth = split ? 1280.0 : SadaBreakpoints.contentMaxWidth;
   final inset = ((width - maxWidth) / 2).clamp(gutter, double.infinity);
   final contentWidth = (width - 2 * inset).clamp(0.0, double.infinity);
   return (
     split: split,
     inset: inset,
-    paneWidth: split ? (contentWidth - Space.lg) / 2 : contentWidth,
+    paneWidth: split ? (contentWidth - roomPaneGap) / 2 : contentWidth,
   );
 }
 
@@ -69,7 +75,7 @@ class RoomAdaptiveLayout extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (split) Expanded(child: stage) else stage,
-      SizedBox(width: split ? Space.lg : 0),
+      SizedBox(width: split ? roomPaneGap : 0, height: split ? 0 : Space.xs),
       Expanded(child: conversation),
     ],
   );
