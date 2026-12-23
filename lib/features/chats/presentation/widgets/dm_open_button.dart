@@ -1,3 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -59,30 +62,26 @@ class _DmOpenState extends ConsumerState<DmOpenButton> {
   Widget build(BuildContext context) {
     if (widget.offerGreeting) {
       final greeting = !widget.hasKnownChat && !_opened;
-      final label = Text(
-        greeting ? context.l.peopleQuickHi : context.l.message,
-      );
       final action = _busy ? null : _open;
+      if (!widget.emphasized) {
+        return DmContactButton(
+          name: widget.peerName!,
+          greeting: greeting,
+          onPressed: action,
+        );
+      }
       return Tooltip(
         message: greeting
             ? context.l.peopleQuickHiTo(widget.peerName!)
             : context.l.peopleMessagePerson(widget.peerName!),
-        child: widget.emphasized
-            ? FilledButton.icon(
-                style: widget.emphasizedStyle,
-                onPressed: action,
-                icon: Icon(
-                  greeting
-                      ? Icons.waving_hand_outlined
-                      : Icons.chat_bubble_outline,
-                ),
-                label: label,
-              )
-            : FilledButton.tonal(
-                style: context.tonalActionStyle,
-                onPressed: action,
-                child: label,
-              ),
+        child: FilledButton.icon(
+          style: widget.emphasizedStyle,
+          onPressed: action,
+          icon: Icon(
+            greeting ? Icons.waving_hand_outlined : Icons.chat_bubble_outline,
+          ),
+          label: Text(greeting ? context.l.peopleQuickHi : context.l.message),
+        ),
       );
     }
     return FilledButton.tonalIcon(
@@ -90,6 +89,75 @@ class _DmOpenState extends ConsumerState<DmOpenButton> {
       onPressed: _busy ? null : _open,
       icon: const Icon(Icons.chat_bubble_outline),
       label: Text(context.l.message),
+    );
+  }
+}
+
+/// Compact shared discovery action. The square tonal greeting signals a new
+/// connection, the rounded Message variant an existing conversation; no
+/// automatic message send. Cupertino keeps the same semantic roles and uses
+/// native press feedback without an unbundled icon font.
+class DmContactButton extends StatelessWidget {
+  const DmContactButton({
+    required this.name,
+    required this.greeting,
+    required this.onPressed,
+    super.key,
+  });
+  final String name;
+  final bool greeting;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final label = greeting ? context.l.peopleQuickHi : context.l.message;
+    final tooltip = greeting
+        ? context.l.peopleQuickHiTo(name)
+        : context.l.peopleMessagePerson(name);
+    final reduce = SadaMotion.shouldReduceMotion(context);
+    return Tooltip(
+      message: tooltip,
+      child: !kIsWeb && Theme.of(context).platform == TargetPlatform.iOS
+          ? CupertinoButton(
+              minimumSize: const Size.square(48),
+              color: colors.primaryContainer,
+              disabledColor: colors.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(
+                greeting ? SadaRadii.large : SadaRadii.surface,
+              ),
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.md,
+                vertical: Space.xs,
+              ),
+              onPressed: onPressed,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: context.text.labelLarge?.copyWith(
+                  color: onPressed == null
+                      ? colors.onSurfaceVariant
+                      : colors.onPrimaryContainer,
+                ),
+              ),
+            )
+          : FilledButton.tonal(
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.primaryContainer,
+                foregroundColor: colors.onPrimaryContainer,
+                minimumSize: const Size(48, 48),
+                sizeVariant: ButtonSizeVariant.small,
+                shapeVariant: greeting
+                    ? ButtonShapeVariant.square
+                    : ButtonShapeVariant.round,
+                animationDuration: reduce ? Duration.zero : null,
+                shape: reduce
+                    ? (greeting ? SadaShapes.large : SadaShapes.pill)
+                    : null,
+              ),
+              onPressed: onPressed,
+              child: Text(label),
+            ),
     );
   }
 }

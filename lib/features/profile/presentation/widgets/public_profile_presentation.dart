@@ -317,6 +317,7 @@ class PublicProfileRoomCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = SadaAccent.coral.colors(context.colors);
+    final reduce = SadaMotion.shouldReduceMotion(context);
     return Padding(
       padding: const EdgeInsets.only(top: Space.md),
       child: Card.filled(
@@ -363,11 +364,27 @@ class PublicProfileRoomCard extends StatelessWidget {
                     : null,
                 child: current
                     ? FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(48, 56),
+                          sizeVariant: ButtonSizeVariant.medium,
+                          shapeVariant: ButtonShapeVariant.round,
+                          animationDuration: reduce ? Duration.zero : null,
+                          shape: reduce ? SadaShapes.pill : null,
+                        ),
                         onPressed: onOpen,
                         icon: const Icon(Icons.headphones),
                         label: Text(context.l.returnRoom),
                       )
                     : OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          foregroundColor: tone.onContainer,
+                          side: BorderSide(color: tone.onContainer),
+                          sizeVariant: ButtonSizeVariant.small,
+                          shapeVariant: ButtonShapeVariant.round,
+                          animationDuration: reduce ? Duration.zero : null,
+                          shape: reduce ? SadaShapes.pill : null,
+                        ),
                         onPressed: onOpen,
                         icon: const Icon(Icons.headphones),
                         label: Text(context.l.joinLiveRoom),

@@ -1,3 +1,4 @@
+import 'package:sadafm_mobile/features/chats/presentation/widgets/dm_open_button.dart';
 import 'package:sadafm_mobile/features/chats/models/dm_models.dart';
 import 'package:sadafm_mobile/features/chats/presentation/providers/chat_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -287,18 +288,17 @@ class _PartnerCard extends StatelessWidget {
               learning: [?meta?.learning],
             ),
             if (liveRoom != null)
-              SadaStatusCue(icon: Icons.graphic_eq, label: context.l.live),
+              SadaStatusCue(
+                icon: Icons.graphic_eq,
+                label: context.l.live,
+                color: context.colors.secondary,
+              ),
           ],
         ),
-        actions: Tooltip(
-          message: hasChat
-              ? context.l.peopleMessagePerson(person.name)
-              : context.l.peopleQuickHiTo(person.name),
-          child: FilledButton.tonal(
-            style: context.tonalActionStyle,
-            onPressed: onQuickHi,
-            child: Text(hasChat ? context.l.message : context.l.peopleQuickHi),
-          ),
+        actions: DmContactButton(
+          name: person.name,
+          greeting: !hasChat,
+          onPressed: onQuickHi,
         ),
       ),
     ),

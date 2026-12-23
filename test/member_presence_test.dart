@@ -268,7 +268,19 @@ void main() {
       tester.element(find.byKey(const ValueKey('people-filter-learning-en'))),
     ).colorScheme;
     expect(selectedLearning.selected, isTrue);
-    expect(selectedLearning.selectedColor, filterColors.primaryContainer);
+    // Learning uses its own Lavender semantic role in both editor and
+    // applied chip; spoken retains Ocean. The API assertions below are unchanged.
+    expect(selectedLearning.selectedColor, filterColors.tertiaryContainer);
+    expect(
+      selectedLearning.labelStyle?.color,
+      filterColors.onTertiaryContainer,
+    );
+    final selectedSpoken = tester.widget<ChoiceChip>(
+      find.byKey(const ValueKey('people-filter-spoken-fr')),
+    );
+    expect(selectedSpoken.selected, isTrue);
+    expect(selectedSpoken.selectedColor, filterColors.primaryContainer);
+
     await tester.tap(find.text('Apply filters'));
     await tester.pumpAndSettle();
     expect(

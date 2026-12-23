@@ -1,3 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSheetRoute;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/request_feedback.dart';
@@ -19,6 +22,12 @@ Future<void> showLiveNotificationsSurface(
         ),
         child: builder(context),
       ),
+    );
+  } else if (!kIsWeb && Theme.of(context).platform == TargetPlatform.iOS) {
+    await showSadaContentSheet<void>(
+      context: context,
+      builder: builder,
+      isScrollControlled: true,
     );
   } else {
     await showModalBottomSheet<void>(
@@ -46,6 +55,7 @@ class LiveNotificationsContent extends StatelessWidget {
   Widget build(BuildContext context) => SafeArea(
     top: false,
     child: SingleChildScrollView(
+      controller: sadaSheetScrollController(context),
       padding: const EdgeInsets.fromLTRB(Space.md, 0, Space.md, Space.md),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -62,11 +72,12 @@ class LiveNotificationsContent extends StatelessWidget {
                   ),
                 ),
               ),
-              IconButton(
-                tooltip: context.l.close,
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
-              ),
+              if (ModalRoute.of(context) is! CupertinoSheetRoute)
+                IconButton(
+                  tooltip: context.l.close,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
             ],
           ),
           child,

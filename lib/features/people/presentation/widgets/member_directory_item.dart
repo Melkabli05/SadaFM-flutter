@@ -142,7 +142,11 @@ class MemberDirectoryItem extends StatelessWidget {
           languages,
           if (isMatchCard && matchReason != null) MatchReasonLabel(matchReason),
           if (!connections && member.liveRoomId != null)
-            SadaStatusCue(icon: Icons.graphic_eq, label: context.l.live),
+            SadaStatusCue(
+              icon: Icons.graphic_eq,
+              label: context.l.live,
+              color: context.colors.secondary,
+            ),
         ],
       ),
       actions: actions,

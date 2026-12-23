@@ -1,3 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoSheetRoute;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:sadafm_mobile/design_system/content_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/language_picker.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
@@ -17,18 +20,20 @@ ChoiceChip peopleLanguageChoice(
   required bool selected,
   required ValueChanged<bool> onSelected,
   Color? backgroundColor,
+  SadaAccent accent = SadaAccent.ocean,
 }) {
   final colors = context.colors;
+  final tone = accent.colors(colors);
   return ChoiceChip(
     key: key,
     label: Text(label),
     labelStyle: context.text.labelLarge?.copyWith(
-      color: selected ? colors.onPrimaryContainer : colors.onSurface,
+      color: selected ? tone.onContainer : colors.onSurface,
     ),
     selected: selected,
-    selectedColor: colors.primaryContainer,
+    selectedColor: tone.container,
     backgroundColor: backgroundColor,
-    checkmarkColor: colors.onPrimaryContainer,
+    checkmarkColor: tone.onContainer,
     showCheckmark: true,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     visualDensity: VisualDensity.standard,
@@ -54,6 +59,20 @@ Future<PeopleFiltersSelection?> showPeopleFilters(
 }) async {
   FocusManager.instance.primaryFocus?.unfocus();
   final size = MediaQuery.sizeOf(context);
+  if (size.width < SadaBreakpoints.medium &&
+      !kIsWeb &&
+      Theme.of(context).platform == TargetPlatform.iOS) {
+    return showSadaContentSheet<PeopleFiltersSelection>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => MemberDirectoryFilterSheet(
+        spokenOptions: spokenOptions,
+        learningOptions: learningOptions,
+        spokenLanguage: spokenLanguage,
+        learningLanguage: learningLanguage,
+      ),
+    );
+  }
   return size.width < SadaBreakpoints.medium
       ? showModalBottomSheet<PeopleFiltersSelection>(
           context: context,
@@ -163,101 +182,116 @@ class _MemberDirectoryFilterSheetState
     );
   }
 
-  Widget _buildFilters(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Padding(
-        padding: EdgeInsetsDirectional.fromSTEB(
-          Space.page,
-          widget.inDialog ? Space.md : 0,
-          Space.sm,
-          Space.sm,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  context.l.peopleFilters,
-                  style: context.text.dialogTitle,
+  Widget _buildFilters(BuildContext context) {
+    final appleSheet = ModalRoute.of(context) is CupertinoSheetRoute;
+    return Column(
+      mainAxisSize: appleSheet ? MainAxisSize.max : MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(
+            Space.page,
+            widget.inDialog || appleSheet ? Space.md : 0,
+            Space.sm,
+            Space.sm,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    context.l.peopleFilters,
+                    style: context.text.dialogTitle,
+                  ),
                 ),
               ),
-            ),
-            IconButton(
-              tooltip: context.l.close,
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close),
-            ),
-          ],
-        ),
-      ),
-      Flexible(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: Space.page),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _group(context, _LanguageRole.spoken),
-              const SizedBox(height: Space.sm),
-              _group(context, _LanguageRole.learning),
+              if (ModalRoute.of(context) is! CupertinoSheetRoute)
+                IconButton(
+                  tooltip: context.l.close,
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                ),
             ],
           ),
         ),
-      ),
-      Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Space.page,
-          Space.md,
-          Space.page,
-          Space.page,
+        Flexible(
+          fit: appleSheet ? FlexFit.tight : FlexFit.loose,
+          child: SingleChildScrollView(
+            controller: sadaSheetScrollController(context),
+            padding: const EdgeInsets.symmetric(horizontal: Space.page),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _group(context, _LanguageRole.spoken),
+                const SizedBox(height: Space.sm),
+                _group(context, _LanguageRole.learning),
+              ],
+            ),
+          ),
         ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final reset = TextButton(
-              onPressed: _spokenLanguage == null && _learningLanguage == null
-                  ? null
-                  : () => setState(() {
-                      _spokenLanguage = null;
-                      _learningLanguage = null;
-                    }),
-              child: Text(context.l.resetPeopleFilters),
-            );
-            final apply = FilledButton.icon(
-              icon: const Icon(Icons.check_rounded),
-              onPressed: () => Navigator.pop<PeopleFiltersSelection>(context, (
-                spokenLanguage: _spokenLanguage,
-                learningLanguage: _learningLanguage,
-              )),
-              label: Text(
-                context.l.applyPeopleFilters,
-                textAlign: TextAlign.center,
-              ),
-            );
-            if (constraints.maxWidth < 240 ||
-                SadaLayout.stacksForLargeText(context, at: 16)) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.page,
+            Space.md,
+            Space.page,
+            Space.page,
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final reset = TextButton(
+                onPressed: _spokenLanguage == null && _learningLanguage == null
+                    ? null
+                    : () => setState(() {
+                        _spokenLanguage = null;
+                        _learningLanguage = null;
+                      }),
+                child: Text(context.l.resetPeopleFilters),
+              );
+              final reduce = SadaMotion.shouldReduceMotion(context);
+              final apply = FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(48, 56),
+                  sizeVariant: ButtonSizeVariant.medium,
+                  shapeVariant: ButtonShapeVariant.round,
+                  animationDuration: reduce ? Duration.zero : null,
+                  shape: reduce ? SadaShapes.pill : null,
+                ),
+                icon: const Icon(Icons.check_rounded),
+                onPressed: () =>
+                    Navigator.pop<PeopleFiltersSelection>(context, (
+                      spokenLanguage: _spokenLanguage,
+                      learningLanguage: _learningLanguage,
+                    )),
+                label: Text(
+                  context.l.applyPeopleFilters,
+                  textAlign: TextAlign.center,
+                ),
+              );
+              if (constraints.maxWidth < 240 ||
+                  SadaLayout.stacksForLargeText(context, at: 16)) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    reset,
+                    const SizedBox(height: Space.xs),
+                    apply,
+                  ],
+                );
+              }
+              return Row(
                 children: [
                   reset,
-                  const SizedBox(height: Space.xs),
-                  apply,
+                  const SizedBox(width: Space.sm),
+                  Expanded(child: apply),
                 ],
               );
-            }
-            return Row(
-              children: [
-                reset,
-                const SizedBox(width: Space.sm),
-                Expanded(child: apply),
-              ],
-            );
-          },
+            },
+          ),
         ),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 
   Widget _group(BuildContext context, _LanguageRole role) {
     final spoken = role == _LanguageRole.spoken;
@@ -265,10 +299,9 @@ class _MemberDirectoryFilterSheetState
     final selection = spoken ? _spokenLanguage : _learningLanguage;
     final title = spoken ? context.l.theySpeak : context.l.theyAreLearning;
     final colors = context.colors;
-    final accent = (spoken ? SadaAccent.ocean : SadaAccent.lavender).colors(
-      colors,
-    );
-    // Keep the panel quieter than its selected Ocean choice so the shape
+    final roleAccent = spoken ? SadaAccent.ocean : SadaAccent.lavender;
+    final accent = roleAccent.colors(colors);
+    // Keep the panel quieter than its selected role-specific choice so the shape
     // and tonal selection remain visible in both themes.
     final panel = Color.alphaBlend(
       accent.container.withValues(alpha: .36),
@@ -280,6 +313,7 @@ class _MemberDirectoryFilterSheetState
       label: label,
       selected: selection == code,
       backgroundColor: colors.surfaceContainerLowest,
+      accent: roleAccent,
       onSelected: (_) => _select(role, code),
     );
 
@@ -289,7 +323,7 @@ class _MemberDirectoryFilterSheetState
       child: Card.filled(
         key: ValueKey('people-filter-group-${role.name}'),
         color: panel,
-        shape: SadaShapes.surface,
+        shape: SadaShapes.large,
         child: Padding(
           padding: const EdgeInsets.all(Space.sm),
           child: Column(
@@ -344,7 +378,9 @@ class _MemberDirectoryFilterSheetState
     final spoken = role == _LanguageRole.spoken;
     final options = spoken ? widget.spokenOptions : widget.learningOptions;
     final codes = options.map((option) => option.code).toList(growable: false);
-    return LanguagePickerContent(
+    final appleSheet = ModalRoute.of(context) is CupertinoSheetRoute;
+    final picker = LanguagePickerContent(
+      showHeader: !appleSheet,
       key: ValueKey(role),
       title: spoken ? context.l.theySpeak : context.l.theyAreLearning,
       selectedLanguage: spoken ? _spokenLanguage : _learningLanguage,
@@ -353,6 +389,34 @@ class _MemberDirectoryFilterSheetState
       allowAll: false,
       onSelected: (code) => _select(role, code),
       onClose: () => setState(() => _picking = null),
+    );
+    if (!appleSheet) return picker;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => setState(() => _picking = null),
+            icon: const BackButtonIcon(),
+            label: Text(context.l.peopleFilters),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.page,
+            vertical: Space.xs,
+          ),
+          child: Semantics(
+            header: true,
+            child: Text(
+              spoken ? context.l.theySpeak : context.l.theyAreLearning,
+              style: context.text.sectionTitle,
+            ),
+          ),
+        ),
+        Expanded(child: picker),
+      ],
     );
   }
 }

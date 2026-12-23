@@ -1,3 +1,11 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show
+        CupertinoButton,
+        CupertinoSlidingSegmentedControl,
+        CupertinoTextField,
+        OverlayVisibilityMode;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:sadafm_mobile/design_system/text_selection_menu.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
@@ -40,6 +48,8 @@ class PeopleBrowseHeader extends StatelessWidget {
     listenable: searchController,
     builder: (context, _) {
       final browsing = searchController.text.trim().isEmpty;
+      final apple = !kIsWeb && Theme.of(context).platform == TargetPlatform.iOS;
+
       final compactSearch = SadaLayout.stacksForLargeText(context, at: 16);
       final filterCount =
           (spokenLanguage == null ? 0 : 1) + (learningLanguage == null ? 0 : 1);
@@ -50,6 +60,13 @@ class PeopleBrowseHeader extends StatelessWidget {
           spokenLanguage != null &&
           (!showQuick ||
               !quickOptions.any((option) => option.code == spokenLanguage));
+      void selectMode(String selected) {
+        if (selected == 'for-you' && selected != view) {
+          FocusManager.instance.primaryFocus?.unfocus();
+        }
+        onSelectView(selected);
+      }
+
       final modes = LayoutBuilder(
         builder: (context, bounds) {
           final labels = [context.l.forYou, context.l.explorePeopleTab];
@@ -68,6 +85,37 @@ class PeopleBrowseHeader extends StatelessWidget {
                 painter.dispose();
                 return !fits;
               });
+          // The installed Cupertino control has its own spring. For reduced
+          // motion and labels that cannot fit, use the static accessible
+          // Material selection fallback, without a second selection state.
+          if (apple && !vertical && !SadaMotion.shouldReduceMotion(context)) {
+            return CupertinoSlidingSegmentedControl<String>(
+              key: const ValueKey('people-mode-ios'),
+              groupValue: view,
+              backgroundColor: context.colors.surfaceContainerHigh,
+              thumbColor: context.colors.primaryContainer,
+              onValueChanged: (value) {
+                if (value != null) selectMode(value);
+              },
+              children: {
+                for (final (index, label) in labels.indexed)
+                  (index == 0 ? 'for-you' : 'explore'): ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Center(
+                      child: Text(
+                        label,
+                        key: ValueKey('people-mode-$index'),
+                        style: context.text.labelLarge?.copyWith(
+                          color: view == (index == 0 ? 'for-you' : 'explore')
+                              ? context.colors.onPrimaryContainer
+                              : context.colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+              },
+            );
+          }
           return SegmentedButton<String>(
             // material_ui 1.14 doesn't update the render object's expanded
             // flag on direction changes. Recreate only this stateless control.
@@ -87,7 +135,7 @@ class PeopleBrowseHeader extends StatelessWidget {
             style: SadaMotion.shouldReduceMotion(context)
                 ? const ButtonStyle(animationDuration: Duration.zero)
                 : null,
-            onSelectionChanged: (selection) => onSelectView(selection.single),
+            onSelectionChanged: (selection) => selectMode(selection.single),
           );
         },
       );
@@ -115,38 +163,47 @@ class PeopleBrowseHeader extends StatelessWidget {
                   hint: context.l.peopleSearchPlaceholder,
                   // SearchBar handles its own visual height; the normal form
                   // field's inherited 48dp minimum otherwise displaces its text.
-                  child: InputDecorationTheme(
-                    filled: false,
-                    constraints: const BoxConstraints(),
-                    child: SearchBar(
-                      key: const ValueKey('people-search'),
-                      controller: searchController,
-                      hintText: compactSearch
-                          ? context.l.peopleSearchShort
-                          : context.l.searchPeople,
-                      textInputAction: TextInputAction.search,
-                      side: WidgetStateProperty.resolveWith(
-                        (states) => states.contains(WidgetState.focused)
-                            ? BorderSide(
-                                color: context.colors.primary,
-                                width: Space.xxs,
-                              )
-                            : BorderSide.none,
-                      ),
-                      smartDashesType: SmartDashesType.disabled,
-                      smartQuotesType: SmartQuotesType.disabled,
-                      leading: const Icon(Icons.search),
-                      trailing: [
-                        if (searchController.text.isNotEmpty)
-                          IconButton(
-                            tooltip: context.l.clearSearch,
-                            onPressed: onClearSearch,
-                            icon: const Icon(Icons.clear),
+                  child: apple
+                      ? _ApplePeopleSearch(
+                          controller: searchController,
+                          hint: compactSearch
+                              ? context.l.peopleSearchShort
+                              : context.l.searchPeople,
+                          onChanged: onSearch,
+                          onClear: onClearSearch,
+                        )
+                      : InputDecorationTheme(
+                          filled: false,
+                          constraints: const BoxConstraints(),
+                          child: SearchBar(
+                            key: const ValueKey('people-search'),
+                            controller: searchController,
+                            hintText: compactSearch
+                                ? context.l.peopleSearchShort
+                                : context.l.searchPeople,
+                            textInputAction: TextInputAction.search,
+                            side: WidgetStateProperty.resolveWith(
+                              (states) => states.contains(WidgetState.focused)
+                                  ? BorderSide(
+                                      color: context.colors.primary,
+                                      width: Space.xxs,
+                                    )
+                                  : BorderSide.none,
+                            ),
+                            smartDashesType: SmartDashesType.disabled,
+                            smartQuotesType: SmartQuotesType.disabled,
+                            leading: const Icon(Icons.search),
+                            trailing: [
+                              if (searchController.text.isNotEmpty)
+                                IconButton(
+                                  tooltip: context.l.clearSearch,
+                                  onPressed: onClearSearch,
+                                  icon: const Icon(Icons.clear),
+                                ),
+                            ],
+                            onChanged: onSearch,
                           ),
-                      ],
-                      onChanged: onSearch,
-                    ),
-                  ),
+                        ),
                 ),
               ),
               const SizedBox(width: Space.sm),
@@ -201,6 +258,77 @@ class PeopleBrowseHeader extends StatelessWidget {
   );
 }
 
+/// Native Cupertino text entry with the bundled icon font and a full-size
+/// accessible Clear action. No unbundled CupertinoIcons glyphs.
+class _ApplePeopleSearch extends StatelessWidget {
+  const _ApplePeopleSearch({
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: CupertinoTextField(
+        key: const ValueKey('people-search'),
+        controller: controller,
+        placeholder: hint,
+        style: context.text.bodyLarge,
+        placeholderStyle: context.text.bodyLarge?.copyWith(
+          color: colors.onSurfaceVariant,
+        ),
+        prefix: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: Space.sm,
+            end: Space.xs,
+          ),
+          child: ExcludeSemantics(
+            child: Icon(Icons.search, color: colors.onSurfaceVariant),
+          ),
+        ),
+        suffix: controller.text.isNotEmpty
+            ? Tooltip(
+                message: context.l.clearSearch,
+                child: CupertinoButton(
+                  minimumSize: const Size.square(48),
+                  padding: EdgeInsets.zero,
+                  onPressed: onClear,
+                  child: Icon(Icons.clear, color: colors.onSurfaceVariant),
+                ),
+              )
+            : null,
+        // Always show a clear button for a nonempty value, including editing.
+        suffixMode: OverlayVisibilityMode.always,
+        padding: const EdgeInsetsDirectional.fromSTEB(
+          Space.xs,
+          Space.sm,
+          Space.sm,
+          Space.sm,
+        ),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(SadaRadii.medium),
+        ),
+        textInputAction: TextInputAction.search,
+        autocorrect: false,
+        smartQuotesType: SmartQuotesType.disabled,
+        smartDashesType: SmartDashesType.disabled,
+        onChanged: onChanged,
+        contextMenuBuilder: sadaTextSelectionMenu,
+      ),
+    );
+  }
+}
+
 class _FilterButton extends StatelessWidget {
   const _FilterButton({
     required this.selectedCount,
@@ -229,6 +357,33 @@ class _FilterButton extends StatelessWidget {
             )
           : const Icon(Icons.tune),
     );
+    if (!kIsWeb && Theme.of(context).platform == TargetPlatform.iOS) {
+      return Tooltip(
+        message: label,
+        excludeFromSemantics: true,
+        child: CupertinoButton(
+          key: const ValueKey('people-filter-trigger'),
+          minimumSize: const Size.square(48),
+          padding: EdgeInsets.zero,
+          color: active ? colors.primaryContainer : null,
+          borderRadius: BorderRadius.circular(SadaRadii.medium),
+          onPressed: enabled ? onPressed : null,
+          child: Semantics(
+            label: label,
+            excludeSemantics: true,
+            child: IconTheme(
+              data: IconThemeData(
+                color: active
+                    ? colors.onPrimaryContainer
+                    : colors.onSurfaceVariant,
+                size: 24,
+              ),
+              child: icon,
+            ),
+          ),
+        ),
+      );
+    }
     // This opens a filter editor, it is not itself a toggle.
     return active
         ? IconButton.filledTonal(
