@@ -15,6 +15,7 @@ Future<DemoActivity?> showActivityLauncher(
   required String roomId,
   String? language,
   String? topic,
+  String? title,
 }) => showPreviewRoomContentSheet<DemoActivity>(
   context: context,
   roomId: roomId,
@@ -36,18 +37,19 @@ Future<DemoActivity?> showActivityLauncher(
         DemoActivity.storyChain,
         DemoActivity.poll,
       ];
+      final recommendedCode = recommendedActivityCode(
+        topic ?? '',
+        speakers: session.speakers.length,
+        listeners: ((session.room?.count ?? 0) - session.speakers.length).clamp(
+          0,
+          100000,
+        ),
+        hasRoomQuestion: roomHasAuthoredQuestion(title ?? ''),
+      );
       final recommended = ordered
           .where(
             (choice) =>
-                choice.code ==
-                    recommendedActivityCode(
-                      topic ?? '',
-                      speakers: session.speakers.length,
-                      listeners:
-                          ((session.room?.count ?? 0) - session.speakers.length)
-                              .clamp(0, 100000),
-                    ) &&
-                choices.contains(choice),
+                choice.code == recommendedCode && choices.contains(choice),
           )
           .firstOrNull;
       final visible = [

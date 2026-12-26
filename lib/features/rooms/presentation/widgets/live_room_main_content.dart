@@ -418,9 +418,10 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, area) {
-                  final previewHeight = area.maxHeight >= 200
-                      ? (area.maxHeight * .26).clamp(80.0, 135.0)
-                      : 0.0;
+                  final previewHeight = roomActivityCommentsReserve(
+                    area.maxHeight,
+                    MediaQuery.textScalerOf(context).scale(14),
+                  );
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

@@ -125,9 +125,9 @@ class _EditState extends ConsumerState<ActivityEditor> {
                         listeners: widget.studio
                             ? widget.voice.joined?.audienceCount ?? 0
                             : 0,
-                        hasRoomQuestion:
-                            widget.roomTitle.trim().endsWith('?') ||
-                            widget.roomTitle.trim().endsWith('؟'),
+                        hasRoomQuestion: roomHasAuthoredQuestion(
+                          widget.roomTitle,
+                        ),
                         quizAvailable: ReadyQuizPack.forLanguage(
                           widget.roomLanguage,
                         ).isNotEmpty,
@@ -297,7 +297,7 @@ class _EditState extends ConsumerState<ActivityEditor> {
     }
     final question = widget.roomTitle.trim();
     if (expected == RoomActivity.hotSeat &&
-        (question.endsWith('?') || question.endsWith('؟')) &&
+        roomHasAuthoredQuestion(question) &&
         question.characters.length <= 200) {
       setState(() => fields.first.text = question);
       return;
@@ -678,12 +678,10 @@ class _EditState extends ConsumerState<ActivityEditor> {
 
   String? _quickPrompt() {
     final authoredTitle = widget.roomTitle.trim();
-    final topic =
-        widget.smartDefaults &&
-            (authoredTitle.endsWith('?') || authoredTitle.endsWith('؟'))
+    final topic = widget.smartDefaults && roomHasAuthoredQuestion(authoredTitle)
         ? authoredTitle
         : widget.roomTopic.trim();
-    if (widget.smartDefaults && !topic.endsWith('?') && !topic.endsWith('؟')) {
+    if (widget.smartDefaults && !roomHasAuthoredQuestion(topic)) {
       return null;
     }
     return widget.modes.contains(RoomActivity.hotSeat) &&

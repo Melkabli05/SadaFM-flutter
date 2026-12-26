@@ -322,6 +322,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
       roomId: room.id,
       language: room.language,
       topic: room.topic,
+      title: room.title,
     );
     if (mounted &&
         selected != null &&
@@ -878,10 +879,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
         keyboard ||
         MediaQuery.sizeOf(context).width < SadaBreakpoints.extraCompact ||
         MediaQuery.sizeOf(context).height < 700 ||
-        compactStage ||
-        (hasActivity && session.draft.trim().isNotEmpty);
-    final activityInMenu =
-        canStartActivity && (keyboard || session.draft.trim().isNotEmpty);
+        compactStage;
 
     final stageSummary = ParticipantStage(
       room: room,
@@ -1083,14 +1081,28 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                           onAccentSurface: true,
                         ),
                       ),
-                onOpenGames: canStartActivity && !keyboard && !gameInputActive
+                onOpenGames: hasActivity
+                    ? (expandedActivity
+                          ? _collapseActivity
+                          : () => _openActivity(activity))
+                    : canStartActivity
                     ? chooseActivity
+                    : null,
+                activityLabel: hasActivity
+                    ? (expandedActivity
+                          ? context.l.roomFocusConversation
+                          : activityLabel)
+                    : null,
+                activityIcon: hasActivity
+                    ? (expandedActivity
+                          ? Icons.close_fullscreen
+                          : activityIcon(activity.code))
                     : null,
                 onOpenReactions: gameInputActive ? null : _toggleReactions,
                 reactionsOpen: _reactionsOpen,
                 onOpenGif: gameInputActive ? null : _showPreviewGifPicker,
                 roomActions: [
-                  if (activityInMenu)
+                  if (hasActivity && canStartActivity)
                     SadaMenuAction(
                       label: context.l.startActivity,
                       icon: Icons.sports_esports_outlined,
@@ -1115,12 +1127,6 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
                         icon: Icons.headphones_outlined,
                         onPressed: () =>
                             showPreviewRoomRoster(context, room.id),
-                      ),
-                    if (hasActivity)
-                      SadaMenuAction(
-                        label: activityLabel,
-                        icon: activityIcon(activity.code),
-                        onPressed: () => _openActivity(activity),
                       ),
                     if (tightKeyboard) ...[
                       SadaMenuAction(
@@ -1255,9 +1261,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, area) {
-                    final reserve = area.maxHeight >= 210
-                        ? (area.maxHeight * .26).clamp(72.0, 135.0)
-                        : 0.0;
+                    final reserve = roomActivityCommentsReserve(
+                      area.maxHeight,
+                      MediaQuery.textScalerOf(context).scale(14),
+                    );
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [

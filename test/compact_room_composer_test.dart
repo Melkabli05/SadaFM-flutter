@@ -7,6 +7,87 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_mention_c
 import 'package:sadafm_mobile/l10n/app_localizations.dart';
 
 void main() {
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('activity access survives drafts and keyboard on $platform', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      final draft = RoomMentionController();
+      addTearDown(draft.dispose);
+      final keyboard = ValueNotifier(false);
+      addTearDown(keyboard.dispose);
+      var opens = 0;
+      const fieldKey = ValueKey('activity-dock-editor');
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SadaTheme.build(Brightness.light, platform: platform),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: ValueListenableBuilder(
+                valueListenable: keyboard,
+                builder: (_, open, _) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: LiveRoomDock(
+                    fieldKey: fieldKey,
+                    controller: draft,
+                    keyboardOpen: open,
+                    onSend: () {},
+                    onStage: true,
+                    muted: true,
+                    handRaised: false,
+                    onToggleMic: () {},
+                    onToggleHand: () {},
+                    onOpenGames: () => opens++,
+                    onOpenGif: () {},
+                    onOpenReactions: () {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final activity = find.byKey(const ValueKey('room-dock-games'));
+      final mic = find.byKey(const ValueKey('room-dock-mic'));
+      final send = find.byKey(const ValueKey('room-send-comment'));
+      final field = find.byKey(fieldKey);
+      expect(activity.hitTestable(), findsOneWidget);
+      final micX = tester.getCenter(mic).dx;
+      await tester.enterText(field, 'Keep this draft');
+      await tester.pumpAndSettle();
+      expect(activity.hitTestable(), findsOneWidget);
+      expect(send.hitTestable(), findsOneWidget);
+      expect(tester.getCenter(mic).dx, micX);
+      await tester.tap(activity);
+      expect(opens, 1);
+      expect(draft.text, 'Keep this draft');
+
+      // A tight keyboard viewport uses the existing anchored menu; also
+      // exercise the narrow layout without a keyboard.
+      for (final (width, open) in [(390.0, true), (320.0, false)]) {
+        tester.view.physicalSize = Size(width, 844);
+        keyboard.value = open;
+        await tester.pumpAndSettle();
+        expect(activity, findsNothing);
+        expect(send.hitTestable(), findsOneWidget);
+        expect(mic.hitTestable(), findsOneWidget);
+        final tools = find.byKey(const ValueKey('room-comment-tools'));
+        await tester.tap(tools);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Start an activity'));
+        await tester.pumpAndSettle();
+        expect(draft.text, 'Keep this draft');
+      }
+      expect(opens, 3);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final (width, scale, direction, platform) in [
     (320.0, 1.5, TextDirection.ltr, TargetPlatform.android),
     (320.0, 1.5, TextDirection.ltr, TargetPlatform.iOS),

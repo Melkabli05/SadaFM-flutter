@@ -5,6 +5,7 @@ import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/models/joined_room.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_comment_input.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_adaptive_layout.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_invitation_prompt.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
@@ -130,15 +131,15 @@ class StageActions extends StatelessWidget {
         Space.sm +
         2 * Space.xs;
     final phoneDock = composer != null && width < 468;
-    // Activity access must survive a keyboard transition at every width and
-    // text size. On a phone, fold creation into More when no activity is live.
+    // A stable access rule shared with the preview, independent of draft text.
     final foldActivity =
         compactActivityAction != null &&
-        (compact ||
-            (phoneDock &&
-                !SadaLayout.stacksForLargeText(context) &&
-                room.activity == null &&
-                room.poll == null));
+        !roomActivityFitsDock(
+          width: width,
+          keyboardOpen: compact,
+          largeText: SadaLayout.stacksForLargeText(context),
+          hasReturnAction: canReturnToAudience,
+        );
     final foldKeyboard = phoneDock && foldKeyboardIntoMore;
     final returnShortcut =
         canReturnToAudience &&
@@ -297,7 +298,11 @@ class StageActions extends StatelessWidget {
               final standardText =
                   MediaQuery.textScalerOf(context).scale(16) <= 19;
               final inline = phoneDock
-                  ? standardText && bounds.maxWidth >= 340
+                  ? standardText &&
+                        bounds.maxWidth >=
+                            (!foldActivity && activityAction != null
+                                ? 390
+                                : 340)
                   : compact
                   ? inlineWhileCompact && bounds.maxWidth >= 480
                   : standardText && bounds.maxWidth >= 500;
@@ -392,7 +397,7 @@ class StageActions extends StatelessWidget {
             actions: [
               if (returnShortcut) returnToAudience,
               if (!compact) reactionAction,
-              if (!compact) ?activityAction,
+              if (!compact && !foldActivity) ?activityAction,
               more,
             ],
             trailingAction: leave,

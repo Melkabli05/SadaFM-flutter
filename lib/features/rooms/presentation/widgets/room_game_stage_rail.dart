@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/design_system/theme.dart';
 import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_speaking_ring.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/stage_layout.dart';
 
 class RoomGameStagePerson {
   const RoomGameStagePerson({
@@ -96,12 +97,7 @@ class RoomGameStageRail extends StatelessWidget {
               // Phones show eight stable seats; a larger pane can show all 12.
               // Reserve a separate overflow marker when additional seats exist.
               final width = constraints.maxWidth;
-              final maxSlots = width >= 560
-                  ? 12
-                  : (width / 28).floor().clamp(1, 9);
-              final visibleCount = people.length > 8 && width < 560
-                  ? (maxSlots - 1).clamp(1, 8)
-                  : people.length.clamp(1, maxSlots);
+              final visibleCount = gameStagePreviewCount(width, people.length);
               final hidden = people.length - visibleCount;
               final hiddenActive = people
                   .skip(visibleCount)
@@ -109,7 +105,7 @@ class RoomGameStageRail extends StatelessWidget {
                   .firstOrNull;
               final slots = visibleCount + (hidden > 0 ? 1 : 0);
               final slot = (width / slots).clamp(0.0, 64.0);
-              final radius = ((slot - 6) / 2).clamp(8.0, 18.0);
+              final radius = ((slot - 6) / 2).clamp(0.0, 18.0);
               final names =
                   slot >= 42 && !SadaLayout.stacksForLargeText(context);
               return Semantics(
@@ -211,13 +207,17 @@ class RoomGameStageRail extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   if (hiddenActive != null)
-                                    Icon(
-                                      Icons.graphic_eq_rounded,
-                                      key: const ValueKey(
-                                        'room-game-hidden-speaking',
+                                    Tooltip(
+                                      message:
+                                          '${hiddenActive.name} · ${context.l.speaking}',
+                                      child: Icon(
+                                        Icons.graphic_eq_rounded,
+                                        key: const ValueKey(
+                                          'room-game-hidden-speaking',
+                                        ),
+                                        size: 16,
+                                        color: context.colors.primary,
                                       ),
-                                      size: 16,
-                                      color: context.colors.primary,
                                     ),
                                   Text(
                                     '+${decimal(hidden)}',

@@ -27,6 +27,12 @@ String? roomActivityCategory(String topic) => switch (topic.trim()) {
   _ => null,
 };
 
+/// Both question marks are recognized, including an Arabic room title.
+bool roomHasAuthoredQuestion(String title) {
+  final text = title.trim();
+  return text.endsWith('?') || text.endsWith('؟');
+}
+
 /// Room context decides which activity is useful, not just which is popular.
 String recommendedActivityCode(
   String topic, {

@@ -54,6 +54,9 @@ void main() {
         ),
         'HOT_SEAT',
       );
+      expect(roomHasAuthoredQuestion('What are you learning? '), isTrue);
+      expect(roomHasAuthoredQuestion('كيف حالك؟'), isTrue);
+      expect(roomHasAuthoredQuestion('Practice English'), isFalse);
       expect(storyTwistStarter('fr-FR'), 'Soudain, ');
       expect(storyTwistStarter('ar'), 'فجأة، ');
       expect(storyTwistStarter('de'), isNull);

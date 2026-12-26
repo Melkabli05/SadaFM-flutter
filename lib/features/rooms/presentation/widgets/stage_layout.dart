@@ -25,6 +25,15 @@ double stageAvatarRadius(double paneWidth, double tileWidth, int count) {
       : (tileWidth * .33).clamp(20.0, phone ? 28.0 : 30.0);
 }
 
+/// Count actual portraits after reserving an overflow slot when necessary.
+int gameStagePreviewCount(double width, int speakers) {
+  if (speakers <= 0) return 0;
+  if (width >= 560) return speakers.clamp(0, 12);
+  final slots = (width / 28).floor().clamp(2, 9);
+  final limit = slots.clamp(1, 8);
+  return speakers <= limit ? speakers : (slots - 1).clamp(1, limit);
+}
+
 typedef StageTileMetrics = ({double width, double radius, int previewLimit});
 
 /// Keep the geometry calculation identical for the demo, live grid and

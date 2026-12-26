@@ -543,11 +543,10 @@ void main() {
     await tester.pumpWidget(_roomApp(api: api, voice: voice));
     await tester.pumpAndSettle();
     final play = find.byKey(const ValueKey('room-play'));
-    expect(play, findsNothing);
-    final more = find.byKey(const ValueKey('room-toolbar-more'));
-    await tester.tap(more);
+    expect(play.hitTestable(), findsOneWidget);
+    await tester.tap(play);
     await tester.pumpAndSettle();
-    expect(find.text('Start an activity').hitTestable(), findsOneWidget);
+    expect(find.text('Activity studio').hitTestable(), findsOneWidget);
     Navigator.of(tester.element(find.byType(LiveRoomScreen))).pop();
     await tester.pumpAndSettle();
     final actions = LiveActivityActions(voice, EngagementApi(api));

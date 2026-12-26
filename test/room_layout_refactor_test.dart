@@ -8,6 +8,54 @@ import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_scaffold.
 import 'demo_room_scenarios_test.dart' show openPreviewRoom;
 
 void main() {
+  test('activity shortcut leaves room for voice and text at all widths', () {
+    bool fits(
+      double width, {
+      bool keyboard = false,
+      bool large = false,
+      bool returnAction = false,
+    }) => roomActivityFitsDock(
+      width: width,
+      keyboardOpen: keyboard,
+      largeText: large,
+      hasReturnAction: returnAction,
+    );
+    expect(fits(304), isFalse);
+    expect(fits(358), isTrue);
+    expect(fits(358, returnAction: true), isFalse);
+    expect(fits(358, large: true), isFalse);
+    expect(fits(600, large: true, returnAction: true), isTrue);
+    expect(fits(840, keyboard: true), isFalse);
+  });
+
+  test('activity reserves readable conversation without crowding the game', () {
+    expect(roomActivityCommentsReserve(180, 14), 0);
+    expect(roomActivityCommentsReserve(200, 14), 72);
+    expect(roomActivityCommentsReserve(210, 28), 0);
+    expect(roomActivityCommentsReserve(250, 28), greaterThanOrEqualTo(80));
+    expect(roomActivityCommentsReserve(800, 14), 135);
+  });
+
+  test('activity stage reserves a real slot for extra speakers', () {
+    for (final count in [1, 2, 4, 8, 10, 12]) {
+      for (final width in [96.0, 196.0, 244.0, 304.0, 358.0, 560.0]) {
+        final visible = gameStagePreviewCount(width, count);
+        final slots = visible + (visible < count ? 1 : 0);
+        expect(visible, greaterThan(0));
+        expect(visible, lessThanOrEqualTo(count));
+        expect(
+          slots,
+          lessThanOrEqualTo(
+            width >= 560 ? 12 : (width / 28).floor().clamp(2, 9),
+          ),
+        );
+      }
+    }
+    expect(gameStagePreviewCount(196, 8), 6);
+    expect(gameStagePreviewCount(304, 12), 8);
+    expect(gameStagePreviewCount(560, 12), 12);
+  });
+
   test('room panes use local width, preserve a readable gutter, and cap wide content', () {
     RoomLayoutMetrics layout(
       double width, {

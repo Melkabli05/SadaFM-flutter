@@ -10,6 +10,21 @@ double roomHorizontalGutter(double width) =>
     ? Space.lg
     : Space.xl;
 
+/// Keep voice, Send and writing space ahead of secondary activity controls.
+bool roomActivityFitsDock({
+  required double width,
+  required bool keyboardOpen,
+  required bool largeText,
+  required bool hasReturnAction,
+}) => !keyboardOpen && width >= (largeText || hasReturnAction ? 460 : 350);
+
+/// Share the same comment budget between the demo and live activity panes.
+double roomActivityCommentsReserve(double height, double textSize) {
+  final minimum = (textSize * 2 + Space.xxl).clamp(72.0, 135.0);
+  if (height < 128 + minimum) return 0;
+  return (height * .26).clamp(minimum, 135.0);
+}
+
 typedef RoomLayoutMetrics = ({bool split, double inset, double paneWidth});
 
 /// Use the actual safe-area width, rather than the device's screen width.

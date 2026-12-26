@@ -500,11 +500,14 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
             imageOrigin: Uri.parse(ref.read(configurationProvider).userOrigin),
           ),
         ),
-      if (keyboardOpen && MediaQuery.sizeOf(context).width < 484)
+      if ((joined.activity != null || joined.poll != null) &&
+          availableRoomActivities(joined).isNotEmpty)
         (
-          label: context.l.roomHideKeyboard,
-          icon: Icons.keyboard_hide_outlined,
-          onPressed: dismissRoomKeyboard,
+          label: context.l.startActivity,
+          icon: Icons.sports_esports_outlined,
+          onPressed: voice.connected && voice.fresh && !voice.busy
+              ? () => showRoomActivityPicker(context, voice, joined)
+              : null,
         ),
       if (joined.canManage && joined.queue.isNotEmpty)
         (

@@ -60,7 +60,7 @@ class RoomCommentInput extends StatelessWidget {
             Expanded(
               child: RoomCommentShortcuts(
                 controller: controller,
-                onSend: onSend,
+                onSend: draft.text.characters.length <= limit ? onSend : null,
                 compact: compact,
                 child: TextField(
                   key: fieldKey,
@@ -155,7 +155,7 @@ class RoomCommentTools extends StatelessWidget {
     super.key,
   });
 
-  final VoidCallback onOpenGif;
+  final VoidCallback? onOpenGif;
   final bool offerKeyboardDismiss;
   final List<SadaMenuAction> additionalActions;
   final String? menuLabel;
@@ -180,11 +180,12 @@ class RoomCommentTools extends StatelessWidget {
       icon: Icons.more_horiz_rounded,
       alignToStart: true,
       items: [
-        SadaMenuAction(
-          label: context.l.openGifs,
-          icon: Icons.gif_box_outlined,
-          onPressed: onOpenGif,
-        ),
+        if (onOpenGif != null)
+          SadaMenuAction(
+            label: context.l.openGifs,
+            icon: Icons.gif_box_outlined,
+            onPressed: onOpenGif,
+          ),
         if (offerKeyboardDismiss)
           SadaMenuAction(
             label: context.l.roomHideKeyboard,

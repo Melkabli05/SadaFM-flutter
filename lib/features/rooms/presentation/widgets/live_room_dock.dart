@@ -7,12 +7,13 @@ import 'package:sadafm_mobile/design_system/widgets.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_cupertino_dock_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_participation_button.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_reactions.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/room_adaptive_layout.dart';
 
 /// Single Ocean-toned capsule dock for mobile live voice rooms (< 768px):
 /// - Listeners use the leading participation action; speakers mute on the right.
 /// - Middle: lighter inset message field with tools that fit the available width
-/// - End: one slot that shows **Games** on empty draft and **Send** with text
-///   (keeping keyboard focus on direct Send tap)
+/// - Activity access is independent of the draft; the tools menu carries it
+///   whenever the composer or keyboard needs the available width.
 class LiveRoomDock extends StatefulWidget {
   const LiveRoomDock({
     required this.fieldKey,
@@ -26,6 +27,8 @@ class LiveRoomDock extends StatefulWidget {
     required this.onToggleHand,
     this.onReturnToAudience,
     this.onOpenGames,
+    this.activityLabel,
+    this.activityIcon,
     this.onOpenReactions,
     this.reactionsOpen = false,
     this.onOpenGif,
@@ -57,6 +60,8 @@ class LiveRoomDock extends StatefulWidget {
   final VoidCallback onToggleHand;
   final VoidCallback? onReturnToAudience;
   final VoidCallback? onOpenGames;
+  final String? activityLabel;
+  final IconData? activityIcon;
   final VoidCallback? onOpenReactions;
   final bool reactionsOpen;
   final VoidCallback? onOpenGif;
@@ -89,6 +94,25 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
     final ocean = SadaAccent.ocean.colors(colors);
     final veryNarrow = availableWidth <= 384;
     final chatMuted = widget.chatMutedReason != null;
+    final directActivity =
+        widget.onOpenGames != null &&
+        roomActivityFitsDock(
+          width: availableWidth,
+          keyboardOpen: widget.keyboardOpen,
+          largeText: SadaLayout.stacksForLargeText(context),
+          hasReturnAction: widget.onReturnToAudience != null,
+        );
+    final activityLabel = widget.activityLabel ?? context.l.startActivity;
+    final activityIcon = widget.activityIcon ?? Icons.sports_esports_outlined;
+    final foldedActions = [
+      if (widget.onOpenGames != null && !directActivity)
+        SadaMenuAction(
+          label: activityLabel,
+          icon: activityIcon,
+          onPressed: widget.onOpenGames,
+        ),
+      ...widget.roomActions,
+    ];
     // On the smallest keyboard viewports, microphone and send stay direct.
     // The existing tools menu can carry the less frequent return action.
     final returnInTools =
@@ -184,7 +208,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
             widget.onToggleHand();
           },
         );
-      } else if (veryNarrow || widget.handOnly) {
+      } else if (veryNarrow || widget.handOnly || directActivity) {
         startAction = IconButton.filledTonal(
           key: const ValueKey('room-dock-hand'),
           tooltip: handLabel,
@@ -247,32 +271,9 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
           valueListenable: widget.controller,
           builder: (context, value, _) {
             final hasText = value.text.trim().isNotEmpty;
-            final sendAvailable = hasText && !chatMuted;
-            final endSlot = sendAvailable || widget.onOpenGames != null;
-            final Widget endAction;
-            if (sendAvailable) {
-              endAction = RoomCommentSendButton(
-                label: widget.sendLabel,
-                onSend: () {
-                  widget.onSend();
-                  if (widget.inputHint == null) _focusNode.requestFocus();
-                },
-              );
-            } else if (widget.onOpenGames != null) {
-              endAction = IconButton(
-                key: const ValueKey('room-dock-games'),
-                tooltip: context.l.activities,
-                style: IconButton.styleFrom(
-                  minimumSize: const Size(48, 48),
-                  shape: const CircleBorder(),
-                  foregroundColor: ocean.onContainer,
-                ),
-                icon: const Icon(Icons.sports_esports, size: 22),
-                onPressed: widget.onOpenGames,
-              );
-            } else {
-              endAction = const SizedBox.shrink();
-            }
+            final showSend = hasText && !chatMuted;
+            final sendAvailable =
+                showSend && value.text.characters.length <= widget.inputLimit;
 
             return Material(
               key: const ValueKey('live-room-dock'),
@@ -309,11 +310,13 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                         limit: widget.inputLimit,
                         sendLabel: widget.sendLabel,
                         showSend: false,
-                        attachmentAction: !chatMuted && widget.onOpenGif != null
+                        attachmentAction:
+                            (!chatMuted && widget.onOpenGif != null) ||
+                                foldedActions.isNotEmpty
                             ? RoomCommentTools(
-                                onOpenGif: widget.onOpenGif!,
+                                onOpenGif: chatMuted ? null : widget.onOpenGif,
                                 offerKeyboardDismiss: hideKeyboardInTools,
-                                menuLabel: widget.roomActions.isNotEmpty
+                                menuLabel: foldedActions.isNotEmpty
                                     ? context.l.moreActions
                                     : null,
                                 additionalActions: [
@@ -323,7 +326,7 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                                       icon: roomBackToAudienceIcon,
                                       onPressed: widget.onReturnToAudience,
                                     ),
-                                  ...widget.roomActions,
+                                  ...foldedActions,
                                 ],
                               )
                             : null,
@@ -335,7 +338,34 @@ class _LiveRoomDockState extends State<LiveRoomDock> {
                               ),
                       ),
                     ),
-                    if (endSlot) endAction,
+                    if (showSend)
+                      RoomCommentSendButton(
+                        label: widget.sendLabel,
+                        onSend: sendAvailable
+                            ? () {
+                                widget.onSend();
+                                if (widget.inputHint == null) {
+                                  _focusNode.requestFocus();
+                                }
+                              }
+                            : null,
+                      ),
+                    if (directActivity)
+                      IconButton(
+                        key: ValueKey(
+                          widget.activityLabel == null
+                              ? 'room-dock-games'
+                              : 'room-dock-active-activity',
+                        ),
+                        tooltip: activityLabel,
+                        style: IconButton.styleFrom(
+                          minimumSize: const Size(48, 48),
+                          tapTargetSize: MaterialTapTargetSize.padded,
+                          foregroundColor: ocean.onContainer,
+                        ),
+                        icon: Icon(activityIcon, size: 22),
+                        onPressed: widget.onOpenGames,
+                      ),
                     if (widget.keyboardOpen && !hideKeyboardInTools)
                       const RoomHideKeyboardButton(),
                     if (widget.showStartAction && widget.onStage) startAction,
