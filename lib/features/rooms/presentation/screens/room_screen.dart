@@ -733,6 +733,15 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   Widget build(BuildContext context) {
     final keyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
     final session = ref.watch(roomSessionProvider);
+    // Reset only presentation after the last activity ends; never reopen a
+    // later activity just because the previous workspace was expanded.
+    if (!session.activities.contains(_preferredActivity)) {
+      _preferredActivity = session.activity;
+    }
+    if (session.activities.isEmpty) _activityExpanded = false;
+    if (_typingActivity != null && _modeFor(_typingActivity, session) == null) {
+      _typingActivity = null;
+    }
     final input = _modeFor(_typingActivity, session);
     final expanded = _activityExpanded && session.activities.isNotEmpty;
     return PopScope<Object?>(
@@ -1239,8 +1248,10 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
             onCollapse: _collapseActivity,
             onCompose: _composeActivity,
             composing: gameInputActive,
-            onSelectionChanged: (value) =>
-                setState(() => _preferredActivity = value),
+            onSelectionChanged: (value) {
+              if (_typingActivity != value) _closeActivityInput();
+              setState(() => _preferredActivity = value);
+            },
           );
           if (splitLayout) {
             return RoomAdaptiveLayout(

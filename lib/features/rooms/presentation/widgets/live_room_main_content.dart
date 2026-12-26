@@ -30,6 +30,7 @@ class LiveRoomMainContent extends StatefulWidget {
     required this.splitLayout,
     this.onComposeActivity,
     this.composingActivity = false,
+    this.onCloseActivityComposer,
     super.key,
   });
 
@@ -45,6 +46,7 @@ class LiveRoomMainContent extends StatefulWidget {
   final bool splitLayout;
   final VoidCallback? onComposeActivity;
   final bool composingActivity;
+  final VoidCallback? onCloseActivityComposer;
 
   @override
   State<LiveRoomMainContent> createState() => _LiveRoomMainContentState();
@@ -72,16 +74,24 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
       final hasActivity = hasGame || hasPoll;
       final pair = (room.activity?['id'], room.poll?['id']);
       if (_activityPair != pair) {
+        final previous = _activityPair;
         _activityPair = pair;
-        // Choose a useful initial view only when the active pair changes;
-        // never jump on each vote, answer or turn update.
-        _preferPoll =
-            hasPoll &&
-            (!hasGame ||
-                (room.activityTurnUserId != widget.currentUserId &&
-                    room.snapshot['engagement']?['myGuess'] != null &&
-                    room.snapshot['engagement']?['myPollVote'] == null &&
-                    room.poll?['status'] == 'OPEN'));
+        // A newly started parallel activity must not change the view a user
+        // is already reading. Choose an initial view only when needed.
+        final keepsSelection =
+            previous != null &&
+            (_preferPoll
+                ? previous.$2 != null && previous.$2 == pair.$2
+                : previous.$1 != null && previous.$1 == pair.$1);
+        if (!keepsSelection) {
+          _preferPoll =
+              hasPoll &&
+              (!hasGame ||
+                  (room.activityTurnUserId != widget.currentUserId &&
+                      room.snapshot['engagement']?['myGuess'] != null &&
+                      room.snapshot['engagement']?['myPollVote'] == null &&
+                      room.poll?['status'] == 'OPEN'));
+        }
       }
       final showingPoll = hasPoll && (_preferPoll || !hasGame);
       final paneWidth = wide
@@ -152,7 +162,8 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         largeText: SadaLayout.stacksForLargeText(context),
         keyboardOpen: widget.keyboardOpen,
         split: wide,
-        hasActivityPeek: hasActivity && !activityFocus,
+        hasActivityPeek:
+            hasActivity && !activityFocus && (!commentsFocus || wide),
         gameMode: hasActivity && !commentsFocus,
         inlineActivityHeight: inlinePoll
             ? InlineRoomChoices.reservedHeight
@@ -207,6 +218,9 @@ class _LiveRoomMainContentState extends State<LiveRoomMainContent> {
         showLabel: paneWidth >= 480,
         onPressed: () {
           if (activityFocus) FocusManager.instance.primaryFocus?.unfocus();
+          if (!showingPoll && widget.composingActivity) {
+            widget.onCloseActivityComposer?.call();
+          }
           setState(() => _preferPoll = !showingPoll);
         },
       );

@@ -184,6 +184,63 @@ Widget _roomApp({
 );
 
 void main() {
+  testWidgets(
+    'last activity ends without trapping focus or losing chat draft',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final api = ApiClient(
+        origin: Uri.https('rooms.test'),
+        client: MockClient(
+          (_) async => http.Response(jsonEncode(_roomJson()), 200),
+        ),
+        accessToken: () async => 'token',
+      );
+      addTearDown(api.client.close);
+      Map<String, dynamic> snapshot(String? activityId) => _joinedRoomJson(
+        comments: [_commentJson(0)],
+        activity: activityId == null
+            ? null
+            : {
+                'id': activityId,
+                'type': 'HOT_SEAT',
+                'speakerUserId': 'host',
+                'prompt': 'Introduce yourself',
+              },
+      );
+      final voice = _ConnectedVoice(RoomApi(api))
+        ..roomId = 'room'
+        ..fresh = true
+        ..joined = JoinedRoom.fromJson(snapshot('activity-1'));
+      addTearDown(voice.dispose);
+      await tester.pumpWidget(_roomApp(api: api, voice: voice));
+      await tester.pumpAndSettle();
+      final composer = find.byKey(const ValueKey('room-comment-composer-room'));
+      await tester.enterText(composer, 'Keep this room draft');
+      final editor = tester.widget<TextField>(composer).controller;
+      await tester.tap(find.byKey(const ValueKey('room-activity-strip')));
+      await tester.pumpAndSettle();
+      final focused = find.byKey(const ValueKey('live-room-activity-focus'));
+      expect(focused, findsOneWidget);
+      voice.updateRoom(snapshot(null));
+      await tester.pumpAndSettle();
+      expect(focused, findsNothing);
+      expect(
+        find.byKey(const ValueKey('live-room-stacked-content')),
+        findsOneWidget,
+      );
+      voice.updateRoom(snapshot('activity-2'));
+      await tester.pumpAndSettle();
+      expect(focused, findsNothing);
+      expect(find.byKey(const ValueKey('room-activity-strip')), findsOneWidget);
+      expect(tester.widget<TextField>(composer).controller, same(editor));
+      expect(voice.draft, 'Keep this room draft');
+      expect(voice.roomId, 'room');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test(
     'regular stage acceptance is room-bound and never opens the mic',
     () async {

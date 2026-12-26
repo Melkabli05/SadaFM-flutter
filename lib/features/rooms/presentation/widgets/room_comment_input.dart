@@ -51,97 +51,101 @@ class RoomCommentInput extends StatelessWidget {
   final int limit;
 
   @override
-  Widget build(BuildContext context) =>
-      ValueListenableBuilder<TextEditingValue>(
-        valueListenable: controller,
-        builder: (context, draft, _) => Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: RoomCommentShortcuts(
-                controller: controller,
-                onSend: draft.text.characters.length <= limit ? onSend : null,
-                compact: compact,
-                child: TextField(
-                  key: fieldKey,
-                  controller: controller,
-                  focusNode: focusNode,
-                  enabled: disabledReason == null,
-                  maxLength: limit,
-                  minLines: 1,
-                  maxLines: compact ? 2 : 3,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.newline,
-                  textAlignVertical: TextAlignVertical.center,
-                  style: context.text.bodyMedium,
-                  onChanged: onChanged,
-                  contextMenuBuilder: sadaTextSelectionMenu,
-                  decoration: InputDecoration(
-                    hintText:
-                        disabledReason ?? hint ?? context.l.roomWriteComment,
-                    hintMaxLines: 1,
-                    fillColor: inDock ? context.colors.surface : null,
-                    enabledBorder: inDock
-                        ? OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              SadaRadii.extraLarge,
-                            ),
-                            borderSide: BorderSide.none,
-                          )
-                        : null,
-                    focusedBorder: inDock
-                        ? OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(
-                              SadaRadii.extraLarge,
-                            ),
-                            borderSide: BorderSide(
-                              color: context.colors.primary,
-                              width: 2,
-                            ),
-                          )
-                        : null,
-                    constraints: const BoxConstraints(minHeight: Space.xxxxl),
-                    prefixIcon: attachmentAction,
-                    suffixIcon: reactionAction,
-                    suffixIconConstraints: const BoxConstraints(
-                      minWidth: Space.xxxxl,
-                      minHeight: Space.xxxxl,
-                    ),
-                    prefixIconConstraints: const BoxConstraints(
-                      minWidth: Space.xxxxl,
-                      minHeight: Space.xxxxl,
-                    ),
-                    counterText: draft.text.characters.length < limit * .9
-                        ? ''
-                        : null,
-                    isDense: true,
-                    contentPadding: inDock
-                        ? EdgeInsetsDirectional.fromSTEB(
-                            attachmentAction == null ? Space.md : Space.sm,
-                            Space.sm,
-                            Space.compact,
-                            Space.sm,
-                          )
-                        : null,
-                  ),
+  Widget build(
+    BuildContext context,
+  ) => ValueListenableBuilder<TextEditingValue>(
+    valueListenable: controller,
+    builder: (context, draft, _) => Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: RoomCommentShortcuts(
+            controller: controller,
+            onSend:
+                disabledReason == null && draft.text.characters.length <= limit
+                ? onSend
+                : null,
+            compact: compact,
+            child: TextField(
+              key: fieldKey,
+              controller: controller,
+              focusNode: focusNode,
+              enabled: disabledReason == null,
+              maxLength: limit,
+              minLines: 1,
+              maxLines: compact ? 2 : 3,
+              textCapitalization: TextCapitalization.sentences,
+              textInputAction: TextInputAction.newline,
+              textAlignVertical: TextAlignVertical.center,
+              style: context.text.bodyMedium,
+              onChanged: onChanged,
+              contextMenuBuilder: sadaTextSelectionMenu,
+              decoration: InputDecoration(
+                hintText: disabledReason ?? hint ?? context.l.roomWriteComment,
+                hintMaxLines: 1,
+                fillColor: inDock ? context.colors.surface : null,
+                enabledBorder: inDock
+                    ? OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          SadaRadii.extraLarge,
+                        ),
+                        borderSide: BorderSide.none,
+                      )
+                    : null,
+                focusedBorder: inDock
+                    ? OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(
+                          SadaRadii.extraLarge,
+                        ),
+                        borderSide: BorderSide(
+                          color: context.colors.primary,
+                          width: 2,
+                        ),
+                      )
+                    : null,
+                constraints: const BoxConstraints(minHeight: Space.xxxxl),
+                prefixIcon: attachmentAction,
+                suffixIcon: reactionAction,
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: Space.xxxxl,
+                  minHeight: Space.xxxxl,
                 ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: Space.xxxxl,
+                  minHeight: Space.xxxxl,
+                ),
+                counterText: draft.text.characters.length < limit * .9
+                    ? ''
+                    : null,
+                isDense: true,
+                contentPadding: inDock
+                    ? EdgeInsetsDirectional.fromSTEB(
+                        attachmentAction == null ? Space.md : Space.sm,
+                        Space.sm,
+                        Space.compact,
+                        Space.sm,
+                      )
+                    : null,
               ),
             ),
-            if (showSend && (!inDock || draft.text.trim().isNotEmpty)) ...[
-              const SizedBox(width: Space.xs),
-              RoomCommentSendButton(
-                onSend:
-                    draft.text.trim().isEmpty ||
-                        draft.text.characters.length > limit
-                    ? null
-                    : onSend,
-                label: sendLabel,
-              ),
-            ],
-            if (showKeyboardDismiss) const RoomHideKeyboardButton(),
-          ],
+          ),
         ),
-      );
+        if (showSend && (!inDock || draft.text.trim().isNotEmpty)) ...[
+          const SizedBox(width: Space.xs),
+          RoomCommentSendButton(
+            onSend:
+                disabledReason != null ||
+                    draft.text.trim().isEmpty ||
+                    draft.text.characters.length > limit
+                ? null
+                : onSend,
+            label: sendLabel,
+          ),
+        ],
+        if (showKeyboardDismiss) const RoomHideKeyboardButton(),
+      ],
+    ),
+  );
 }
 
 /// GIFs keep a direct shortcut except when the narrow dock needs to share it

@@ -69,6 +69,8 @@ class _RoomCommentsState extends State<RoomComments> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.room.room.id != room.room.id) {
       _deferredLatest.clear();
+      _translations.clear();
+      _selectedMessageId = null;
       _commentJump.dispose();
       _nearLatest = true;
       return;
@@ -151,29 +153,42 @@ class _RoomCommentsState extends State<RoomComments> {
     if (!mounted) return;
     setState(() => _selectedMessageId = null);
     if (result == null || voice.roomId != roomId) return;
-    if (result.reaction != null) {
-      await HapticFeedback.selectionClick();
-      await _react(message, result.reaction!);
+    // A menu is a snapshot of choices. Recheck the current room, original and
+    // permissions after dismissal, before invoking any action.
+    final current = _currentComment(message.id);
+    if (current == null) {
+      _actionUnavailable(context.l.roomOriginalUnavailable);
       return;
     }
-    switch (result.action) {
+    if (result.reaction != null) {
+      await HapticFeedback.selectionClick();
+      if (mounted) await _react(current, result.reaction!);
+      return;
+    }
+    final action = result.action;
+    if (action == null) return;
+    if (!_availableActions(current, snapshot: voice.joined).contains(action)) {
+      _actionUnavailable(context.l.roomParticipantActionUnavailable);
+      return;
+    }
+    switch (action) {
       case RoomCommentAction.copy:
-        await Clipboard.setData(ClipboardData(text: message.content));
+        await Clipboard.setData(ClipboardData(text: current.content));
         if (mounted) {
           ScaffoldMessenger.of(context)
               .showSnackBar(SnackBar(content: Text(context.l.copyMessage)));
         }
       case RoomCommentAction.reply:
-        widget.onReplySelected?.call(message);
+        widget.onReplySelected?.call(current);
       case RoomCommentAction.correct:
-        await _suggestCorrection(message);
+        await _suggestCorrection(current);
       case RoomCommentAction.translate:
-        await _translate(message);
+        await _translate(current);
       case RoomCommentAction.pin:
-        await voice.perform((id) => voice.api.pinComment(id, message.id, true));
+        await voice.perform((id) => voice.api.pinComment(id, current.id, true));
       case RoomCommentAction.unpin:
         await voice.perform(
-          (id) => voice.api.pinComment(id, message.id, false),
+          (id) => voice.api.pinComment(id, current.id, false),
         );
       case RoomCommentAction.mute:
         final confirmed = await confirmAction(
@@ -182,14 +197,16 @@ class _RoomCommentsState extends State<RoomComments> {
           description: context.l.muteChatMemberPrompt,
           action: context.l.mute,
         );
-        if (confirmed && mounted) {
+        if (confirmed &&
+            mounted &&
+            _canStillAct(current.id, RoomCommentAction.mute)) {
           await voice.perform(
-            (id) => voice.api.muteCommenter(id, message.author, true),
+            (id) => voice.api.muteCommenter(id, current.author, true),
           );
         }
       case RoomCommentAction.unmute:
         await voice.perform(
-          (id) => voice.api.muteCommenter(id, message.author, false),
+          (id) => voice.api.muteCommenter(id, current.author, false),
         );
       case RoomCommentAction.report:
         await explainUnavailableRoomCommentReport(context);
@@ -205,42 +222,85 @@ class _RoomCommentsState extends State<RoomComments> {
         if (confirmed &&
             mounted &&
             voice.roomId == originalRoomId &&
-            voice.joined?.role == 'HOST') {
-          await voice.perform((id) => voice.api.deleteComment(id, message.id));
+            _canStillAct(current.id, RoomCommentAction.delete)) {
+          await voice.perform((id) => voice.api.deleteComment(id, current.id));
         }
-      case null:
-        break;
     }
   }
 
-  List<RoomCommentAction> _availableActions(RoomMessage message) => [
-    if (widget.onReplySelected != null) RoomCommentAction.reply,
-    if (voice.connected &&
-        voice.fresh &&
-        !voice.busy &&
-        message.type == 'TEXT' &&
-        !room.chatMuted)
-      RoomCommentAction.correct,
-    if (message.author != widget.myId) RoomCommentAction.report,
-    if (voice.connected && voice.fresh && !voice.busy && message.type != 'GIF')
-      RoomCommentAction.translate,
-    RoomCommentAction.copy,
-    if (voice.connected && voice.fresh && !voice.busy && room.canManage) ...[
-      message.pinned ? RoomCommentAction.unpin : RoomCommentAction.pin,
-      if (message.author != room.hostId)
-        room.mutedCommenters.contains(message.author)
-            ? RoomCommentAction.unmute
-            : RoomCommentAction.mute,
-    ],
-    if (voice.connected && voice.fresh && !voice.busy && room.role == 'HOST')
-      RoomCommentAction.delete,
-  ];
+  RoomMessage? _currentComment(String id) {
+    final current = voice.joined;
+    if (voice.roomId != room.room.id || current?.room.id != room.room.id) {
+      return null;
+    }
+    return current!.messages.where((message) => message.id == id).firstOrNull;
+  }
+
+  void _actionUnavailable(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  bool _canStillAct(String id, RoomCommentAction action) {
+    final current = _currentComment(id);
+    if (current != null &&
+        _availableActions(current, snapshot: voice.joined).contains(action)) {
+      return true;
+    }
+    _actionUnavailable(context.l.roomParticipantActionUnavailable);
+    return false;
+  }
+
+  List<RoomCommentAction> _availableActions(
+    RoomMessage message, {
+    JoinedRoom? snapshot,
+  }) {
+    final current = snapshot ?? room;
+    return [
+      if (widget.onReplySelected != null && !current.chatMuted)
+        RoomCommentAction.reply,
+      if (voice.connected &&
+          voice.fresh &&
+          !voice.busy &&
+          message.type == 'TEXT' &&
+          !current.chatMuted)
+        RoomCommentAction.correct,
+      if (message.author != widget.myId) RoomCommentAction.report,
+      if (voice.connected &&
+          voice.fresh &&
+          !voice.busy &&
+          message.type != 'GIF')
+        RoomCommentAction.translate,
+      RoomCommentAction.copy,
+      if (voice.connected &&
+          voice.fresh &&
+          !voice.busy &&
+          current.canManage) ...[
+        message.pinned ? RoomCommentAction.unpin : RoomCommentAction.pin,
+        if (message.author != current.hostId)
+          current.mutedCommenters.contains(message.author)
+              ? RoomCommentAction.unmute
+              : RoomCommentAction.mute,
+      ],
+      if (voice.connected &&
+          voice.fresh &&
+          !voice.busy &&
+          current.role == 'HOST')
+        RoomCommentAction.delete,
+    ];
+  }
 
   Future<void> _react(RoomMessage message, String reaction) async {
-    if (!voice.connected || !voice.fresh || voice.busy || room.chatMuted) {
+    if (!voice.connected ||
+        !voice.fresh ||
+        voice.busy ||
+        voice.joined?.chatMuted != false ||
+        _currentComment(message.id) == null) {
+      _actionUnavailable(context.l.roomParticipantActionUnavailable);
       return;
     }
-    final current = _reactionFor(message.id);
+    final current = _reactionFor(message.id, snapshot: voice.joined);
     await voice.perform(
       (id) => voice.api.react(
         id,
@@ -308,7 +368,7 @@ class _RoomCommentsState extends State<RoomComments> {
       );
       final payload = response.data as Map<String, dynamic>;
       final text = payload['translatedText'] as String?;
-      if (!mounted) return;
+      if (!mounted || _currentComment(message.id) == null) return;
       setState(() {
         _translations[message.id] = text ?? context.l.translationUnavailable;
       });
@@ -350,8 +410,9 @@ class _RoomCommentsState extends State<RoomComments> {
       participant.id: participant,
   };
 
-  Map<String, dynamic>? _reactionFor(String commentId) {
-    final reactions = room.snapshot['chat']['reactions'] as List? ?? const [];
+  Map<String, dynamic>? _reactionFor(String commentId, {JoinedRoom? snapshot}) {
+    final reactions =
+        (snapshot ?? room).snapshot['chat']['reactions'] as List? ?? const [];
     for (final raw in reactions) {
       if (raw is Map<String, dynamic> && raw['commentId'] == commentId) {
         return raw;
@@ -371,14 +432,14 @@ class _RoomCommentsState extends State<RoomComments> {
     if (!widget.expanded) {
       final visibleCount = (widget.maxVisibleComments ?? 3).clamp(
         0,
-        messages.length,
+        snapshot.length,
       );
-      final start = messages.length - visibleCount;
+      final start = snapshot.length - visibleCount;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var index = start; index < messages.length; index++)
-            _buildItem(context, messages, byId, index),
+          for (var index = start; index < snapshot.length; index++)
+            _buildItem(context, snapshot, byId, index),
         ],
       );
     }
@@ -509,7 +570,7 @@ class _RoomCommentsState extends State<RoomComments> {
       imageOrigin: widget.imageOrigin,
       author: message.author == widget.myId
           ? context.l.you
-          : _participants[message.author]?.name ?? context.l.participant,
+          : participant?.name ?? context.l.participant,
       authorRole: _authorRole(message),
       showAuthor: _showAuthor(messages, index),
       replyPreview: original == null
@@ -517,12 +578,17 @@ class _RoomCommentsState extends State<RoomComments> {
           : roomCommentPreview(context, original),
       onOpenOriginal: original == null
           ? null
-          : () => _commentJump.reveal(
-              context,
-              _scrollController,
-              original.id,
-              openFeed: widget.expanded ? null : widget.onOpenFullFeed,
-            ),
+          : () {
+              if (_deferredLatest.contains(original.id)) {
+                setState(() => _deferredLatest.remove(original.id));
+              }
+              _commentJump.reveal(
+                context,
+                _scrollController,
+                original.id,
+                openFeed: widget.expanded ? null : widget.onOpenFullFeed,
+              );
+            },
       jumpAnchor: _commentJump.anchor(message.id),
       jumpHighlighted: _commentJump.highlighted == message.id,
       correctionForMe: _correctionForMe(message),

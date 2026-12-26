@@ -81,6 +81,75 @@ Map<String, dynamic> _snapshot({
 };
 
 void main() {
+  testWidgets('a stale comment menu cannot pin after host permissions change', (
+    tester,
+  ) async {
+    final writes = <http.Request>[];
+    final comments = <Map<String, dynamic>>[
+      {
+        'id': 'comment',
+        'authorId': 'bob',
+        'type': 'TEXT',
+        'content': 'Good morning',
+      },
+    ];
+    final api = ApiClient(
+      origin: Uri.https('rooms.test'),
+      client: MockClient((request) async {
+        writes.add(request);
+        return http.Response('', 204);
+      }),
+      accessToken: () async => 'token',
+    );
+    addTearDown(api.client.close);
+    final voice = _ConnectedVoice(RoomApi(api))
+      ..roomId = 'room'
+      ..fresh = true
+      ..joined = JoinedRoom.fromJson(
+        _snapshot(comments: comments, mutedUsers: []),
+      );
+    addTearDown(voice.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: voice,
+            builder: (context, _) => SingleChildScrollView(
+              child: LiveConversation(
+                voice: voice,
+                room: voice.joined!,
+                myId: 'host',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.longPress(
+      find.textContaining('Good morning', findRichText: true),
+    );
+    await tester.pumpAndSettle();
+    final pin = find.text('Pin comment');
+    expect(pin, findsOneWidget);
+    voice.replace(
+      JoinedRoom.fromJson(
+        _snapshot(role: 'LISTENER', comments: comments, mutedUsers: []),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(pin);
+    await tester.pumpAndSettle();
+    expect(writes, isEmpty);
+    expect(voice.joined!.messages.single.pinned, isFalse);
+    expect(
+      find.text('This action is no longer available. Check the current room.'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   test('chat moderation uses the service methods and paths', () async {
     final requests = <http.Request>[];
     final api = RoomApi(

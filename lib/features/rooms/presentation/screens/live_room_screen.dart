@@ -58,7 +58,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
 
   bool _joinAttemptScheduled = false;
   LiveRoomFocus _focus = LiveRoomFocus.conversation;
-  RoomMessage? _replyTo;
   bool _reactionsOpen = false;
 
   void _closeReactions() {
@@ -241,7 +240,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     if (oldWidget.id != widget.id) {
       _joinAttemptScheduled = false;
       _focus = LiveRoomFocus.conversation;
-      _replyTo = null;
       _reactionsOpen = false;
       _activityInputKey = null;
       _offeredStoryTurn = null;
@@ -250,6 +248,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
 
   String? _connectionLabel(BuildContext context, LiveVoice voice) {
     if (voice.roomId != id) return null;
+    if (voice.joined == null && voice.busy && !voice.reconnecting) {
+      return context.l.joining;
+    }
     if (voice.reconnecting || (voice.connected && !voice.fresh)) {
       return context.l.reconnecting;
     }
@@ -661,6 +662,9 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
       };
 
   void _selectFocus(LiveRoomFocus focus) {
+    if (focus != LiveRoomFocus.activity && _activityInputKey != null) {
+      _closeActivityInput();
+    }
     if (focus == LiveRoomFocus.activity && _commentFocusNode.hasFocus) {
       _commentFocusNode.unfocus();
     }
@@ -732,7 +736,20 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         }
         final isHere = voice.roomId == id;
         final joined = isHere ? voice.joined : null;
-        final replyTo = _replyTo ?? (isHere ? voice.draftReplyTo : null);
+        // The session owns the reply and independent drafts across minimize,
+        // reconnect and room changes. A completed activity must not keep Back
+        // trapped in an empty activity view or reopen the next game.
+        if (joined != null) {
+          if (joined.activity == null &&
+              joined.poll == null &&
+              _focus == LiveRoomFocus.activity) {
+            _focus = LiveRoomFocus.conversation;
+          }
+          if (_activityInputKey != null && _activeInput(joined, myId) == null) {
+            _activityInputKey = null;
+          }
+        }
+        final replyTo = isHere ? voice.draftReplyTo : null;
         final room = joined?.room ?? details.asData?.value;
         if (room == null) {
           final failure = details.error;
@@ -797,7 +814,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
         final onAudio = voice.connected && !voice.audioOutputBusy
             ? () => unawaited(showRoomAudioRoutes(context, voice))
             : null;
+        final recovery = joined != null
+            ? _roomRecovery(voice, joined.room.id)
+            : null;
         final headerActions = [
+          if (recovery != null)
+            SadaMenuAction(
+              label: context.l.tryAgain,
+              icon: Icons.sync,
+              onPressed: recovery.retry,
+            ),
           if (showAudio && !audioInHeader)
             SadaMenuAction(
               label: context.l.roomAudioOutput,
@@ -935,8 +961,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                                 keyboardOpen: keyboardOpen,
                                 replyTo: replyTo,
                                 onClearReply: () {
-                                  voice.draftReplyTo = null;
-                                  setState(() => _replyTo = null);
+                                  setState(() => voice.draftReplyTo = null);
                                 },
                               ),
                             ),
@@ -1058,10 +1083,16 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                     myId: myId,
                     nativeLanguage: profile.value!.nativeLanguage,
                     imageOrigin: imageOrigin,
+                    headerHidden:
+                        tightKeyboard && !roomHeaderFitsCompactCue(context),
+                    connectionLabel: connectionLabel,
                     onReplySelected: (message) {
                       if (activeInput != null) _closeActivityInput();
-                      voice.draftReplyTo = message;
-                      setState(() => _replyTo = message);
+                      if (voice.roomId != joined.room.id ||
+                          voice.joined?.chatMuted != false) {
+                        return;
+                      }
+                      setState(() => voice.draftReplyTo = message);
                       WidgetsBinding.instance.addPostFrameCallback((_) {
                         if (mounted) {
                           _commentFocusNode.requestFocus();
@@ -1098,7 +1129,8 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                             _ => requestMessage(context, voice.error!),
                           }),
                         ),
-                      if (voice.busy) const LinearProgressIndicator(),
+                      if (voice.busy && isHere && voice.connected)
+                        const LinearProgressIndicator(),
                       if (!isHere || !voice.connected) ...[
                         const SizedBox(height: Space.lg),
                         if (voice.busy)
@@ -1157,6 +1189,39 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     );
   }
 
+  ({VoidCallback? retry})? _roomRecovery(LiveVoice voice, String roomId) {
+    if (voice.roomId != roomId || voice.reconnecting) return null;
+    if (voice.connected && !voice.fresh) {
+      return (
+        retry: voice.refreshing || voice.busy
+            ? null
+            : () {
+                if (voice.roomId == roomId &&
+                    voice.connected &&
+                    !voice.reconnecting &&
+                    !voice.fresh &&
+                    !voice.refreshing &&
+                    !voice.busy) {
+                  unawaited(voice.refresh());
+                }
+              },
+      );
+    }
+    if (!voice.connected && !voice.busy) {
+      return (
+        retry: () {
+          if (voice.roomId == roomId &&
+              !voice.connected &&
+              !voice.reconnecting &&
+              !voice.busy) {
+            unawaited(voice.connect(roomId));
+          }
+        },
+      );
+    }
+    return null;
+  }
+
   Widget _activeRoomBody(
     BuildContext context, {
     required LiveVoice voice,
@@ -1164,8 +1229,11 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
     required String myId,
     required String nativeLanguage,
     required Uri imageOrigin,
+    required bool headerHidden,
+    required String? connectionLabel,
     required ValueChanged<RoomMessage> onReplySelected,
   }) {
+    final recovery = _roomRecovery(voice, room.room.id);
     // Read from the room shell; Scaffold may remove keyboard insets from its body.
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final body = RoomContentFrame(
@@ -1181,6 +1249,25 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Keep a visible cue even in the smallest keyboard view
+                    // where the app bar must be omitted.
+                    if (headerHidden && connectionLabel != null)
+                      ExcludeSemantics(
+                        child: Text(
+                          connectionLabel,
+                          style: context.text.labelMedium,
+                        ),
+                      ),
+                    if (recovery != null)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          key: const ValueKey('room-recovery-status'),
+                          onPressed: recovery.retry,
+                          icon: const Icon(Icons.sync, size: 18),
+                          label: Text(context.l.tryAgain),
+                        ),
+                      ),
                     if (room.role == 'LISTENER')
                       MicroMicInvitePrompt(
                         voice: voice,
@@ -1210,16 +1297,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                       ),
                       const SizedBox(height: Space.xs),
                     ],
-                    if (!voice.connected && !voice.reconnecting && !voice.busy)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          key: const ValueKey('room-recovery-status'),
-                          onPressed: () => voice.connect(room.room.id),
-                          icon: const Icon(Icons.sync, size: 18),
-                          label: Text(context.l.tryAgain),
-                        ),
-                      ),
                     if (voice.error != null &&
                         (!keyboardOpen || voice.connected))
                       Semantics(
@@ -1239,18 +1316,6 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                       const LinearProgressIndicator(),
                     if (room.role == 'HOST')
                       SoloRoomKeepalive(voice: voice, room: room, myId: myId),
-                    if (voice.connected && !voice.fresh && !voice.reconnecting)
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton.icon(
-                          key: const ValueKey('room-recovery-status'),
-                          onPressed: voice.refreshing || voice.busy
-                              ? null
-                              : voice.refresh,
-                          icon: const Icon(Icons.sync, size: 18),
-                          label: Text(context.l.tryAgain),
-                        ),
-                      ),
                   ],
                 ),
               ),
@@ -1275,6 +1340,7 @@ class _LiveRoomScreenState extends ConsumerState<LiveRoomScreen> {
                       ? () => _composeActivity(voice, myId)
                       : null,
                   composingActivity: _activeInput(room, myId) != null,
+                  onCloseActivityComposer: _closeActivityInput,
                 ),
               ),
             ),

@@ -337,6 +337,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
   )..addListener(_saveDraft);
 
   void _saveDraft() {
+    if (widget.voice.roomId != widget.room.room.id) return;
     widget.voice.draft = _controller.text;
     widget.voice.draftMentions = _controller.mentions;
   }
@@ -393,6 +394,7 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
     if (value.isEmpty || value.characters.length > roomCommentLimit) return;
     final roomId = widget.room.room.id;
     final voice = widget.voice;
+    if (voice.roomId != roomId || voice.joined?.chatMuted != false) return;
     final myId = widget.myId;
     final replyId = widget.replyTo?.id;
     final mentions = _controller.mentionsForTrimmedText;
@@ -454,7 +456,12 @@ class _RoomCommentComposerState extends State<RoomCommentComposer> {
         language: widget.room.room.language,
       ),
     );
-    if (gif == null || !mounted || voice.roomId != roomId) return;
+    if (gif == null ||
+        !mounted ||
+        voice.roomId != roomId ||
+        voice.joined?.chatMuted != false) {
+      return;
+    }
     final sent = await voice.perform(
       (id) => voice.api.comment(
         id,

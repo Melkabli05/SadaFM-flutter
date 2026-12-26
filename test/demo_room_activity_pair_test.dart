@@ -15,6 +15,33 @@ import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session
 import 'demo_room_scenarios_test.dart' show openPreviewRoom;
 
 void main() {
+  testWidgets('ending the last preview activity does not expand the next one', (
+    tester,
+  ) async {
+    final container = await openPreviewRoom(tester, 'host-topic');
+    final controller = container.read(roomSessionProvider.notifier);
+    final composer = find.byKey(
+      const ValueKey('preview-room-comment-host-topic'),
+    );
+    await tester.enterText(composer, 'Keep my comments');
+    controller.preview(DemoActivity.quiz);
+    await tester.pumpAndSettle();
+    final peek = find.byKey(const ValueKey('demo-room-activity-peek'));
+    await tester.tap(peek);
+    await tester.pumpAndSettle();
+    final expanded = find.byType(DemoActivityWorkspace);
+    expect(expanded, findsOneWidget);
+    controller.endPreview(DemoActivity.quiz);
+    await tester.pumpAndSettle();
+    expect(expanded, findsNothing);
+    controller.preview(DemoActivity.wordClue);
+    await tester.pumpAndSettle();
+    expect(expanded, findsNothing);
+    expect(peek, findsOneWidget);
+    expect(container.read(roomSessionProvider).draft, 'Keep my comments');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'preview story completes locally, retains consent and resets on next game',
     (tester) async {
