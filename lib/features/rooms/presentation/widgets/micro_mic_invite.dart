@@ -357,6 +357,7 @@ Widget microMicInviteDetails(
         if (inviter != null) l.microMicInviteFrom(inviter),
         l.microMicInviteExpiresIn(seconds),
       ].join(' · '),
+    if (current) l.roomStageInviteMuted,
     if (current && note != null) note,
     if (current && availabilityMessage != null) availabilityMessage,
   ].join('\n');
@@ -365,7 +366,7 @@ Widget microMicInviteDetails(
       context,
       heading: title,
       child: CupertinoActionSheet(
-        title: Text(title),
+        title: Semantics(liveRegion: !current, child: Text(title)),
         message: description.isEmpty ? null : Text(description),
         actions: [
           if (current && canAccept)
@@ -444,10 +445,92 @@ class MicroMicInvitationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = SadaAccent.coral.colors(context.colors);
-    final countdown = seconds == 0
-        ? context.l.microMicInvitationExpired
-        : context.l.microMicInviteExpiresIn(seconds);
+    final l = context.l;
+    if (seconds <= 0) {
+      return Semantics(
+        liveRegion: true,
+        child: Text(
+          l.microMicInvitationExpired,
+          key: const ValueKey('room-micro-mic-invite-expired'),
+          style: context.text.bodySmall,
+        ),
+      );
+    }
+    final countdown = l.microMicInviteExpiresIn(seconds);
+    final mutedNotice = l.roomStageInviteMuted;
     if (compact) {
+      final details = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            liveRegion: true,
+            header: true,
+            label: [
+              l.microMicInviteTitle,
+              if (inviter case final name?) l.microMicInviteFrom(name),
+              mutedNotice,
+            ].join('. '),
+            child: ExcludeSemantics(
+              child: Text(
+                l.microMicInviteTitle,
+                style: context.text.labelMedium?.copyWith(
+                  color: tone.onContainer,
+                ),
+              ),
+            ),
+          ),
+          Text(
+            countdown,
+            key: const ValueKey('room-micro-mic-invite-countdown'),
+            style: context.text.bodySmall?.copyWith(color: tone.onContainer),
+          ),
+          if (availabilityMessage != null)
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                availabilityMessage!,
+                style: context.text.bodySmall?.copyWith(
+                  color: tone.onContainer,
+                ),
+              ),
+            ),
+        ],
+      );
+      final buttonStyle = IconButton.styleFrom(
+        minimumSize: const Size.square(48),
+        fixedSize: const Size.square(48),
+        visualDensity: VisualDensity.standard,
+        animationDuration: SadaMotion.duration(context, SadaMotion.fast),
+      );
+      final actions = [
+        if (onDetails != null)
+          IconButton(
+            key: const ValueKey('room-micro-mic-invite-details'),
+            tooltip: l.microMicInviteDetails,
+            onPressed: onDetails,
+            icon: const Icon(Icons.info_outline),
+            style: buttonStyle,
+          ),
+        IconButton(
+          key: const ValueKey('room-micro-mic-pass'),
+          tooltip: l.microMicPassAction,
+          onPressed: onPass,
+          icon: passing
+              ? const SadaLoadingIndicator(strokeWidth: 2)
+              : const Icon(Icons.close),
+          style: buttonStyle,
+        ),
+        IconButton.filled(
+          key: const ValueKey('room-micro-mic-accept'),
+          tooltip: joining ? l.joining : l.microMicAcceptAction,
+          onPressed: onAccept,
+          icon: joining
+              ? const SadaLoadingIndicator(strokeWidth: 2)
+              : const Icon(Icons.mic_none_outlined),
+          style: buttonStyle,
+        ),
+      ];
       return Material(
         color: tone.container,
         shape: SadaShapes.large,
@@ -458,68 +541,29 @@ class MicroMicInvitationCard extends StatelessWidget {
             Space.xxs,
             Space.xs,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // Reflow only when the controls would crowd localized text.
+              // Keep the normal keyboard-open layout on one compact row.
+              final textWidth =
+                  112 * MediaQuery.textScalerOf(context).scale(12) / 12;
+              if (constraints.maxWidth < textWidth + actions.length * 48) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        context.l.microMicInviteTitle,
-                        style: context.text.labelMedium?.copyWith(
-                          color: tone.onContainer,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      countdown,
-                      style: context.text.bodySmall?.copyWith(
-                        color: tone.onContainer,
-                      ),
-                    ),
-                    if (availabilityMessage != null)
-                      Semantics(
-                        liveRegion: true,
-                        child: Text(
-                          availabilityMessage!,
-                          style: context.text.bodySmall?.copyWith(
-                            color: tone.onContainer,
-                          ),
-                        ),
-                      ),
+                    details,
+                    Wrap(alignment: WrapAlignment.end, children: actions),
                   ],
-                ),
-              ),
-              if (onDetails != null)
-                IconButton(
-                  key: const ValueKey('room-micro-mic-invite-details'),
-                  tooltip: context.l.microMicInviteDetails,
-                  onPressed: onDetails,
-                  icon: const Icon(Icons.info_outline),
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size.square(48),
-                  ),
-                ),
-              IconButton(
-                tooltip: context.l.microMicPassAction,
-                onPressed: onPass,
-                icon: passing
-                    ? const SadaLoadingIndicator(strokeWidth: 2)
-                    : const Icon(Icons.close),
-                style: IconButton.styleFrom(minimumSize: const Size.square(48)),
-              ),
-              IconButton.filled(
-                tooltip: context.l.microMicAcceptAction,
-                onPressed: onAccept,
-                icon: joining
-                    ? const SadaLoadingIndicator(strokeWidth: 2)
-                    : const Icon(Icons.mic_none_outlined),
-                style: IconButton.styleFrom(minimumSize: const Size.square(48)),
-              ),
-            ],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(child: details),
+                  ...actions,
+                ],
+              );
+            },
           ),
         ),
       );
@@ -535,6 +579,7 @@ class MicroMicInvitationCard extends StatelessWidget {
           children: [
             Semantics(
               liveRegion: true,
+              header: true,
               child: Text(
                 context.l.microMicInviteTitle,
                 style: context.text.titleSmall?.copyWith(
@@ -552,6 +597,10 @@ class MicroMicInvitationCard extends StatelessWidget {
                 color: tone.onContainer,
               ),
             ),
+            Text(
+              mutedNotice,
+              style: context.text.bodySmall?.copyWith(color: tone.onContainer),
+            ),
             if (availabilityMessage != null)
               Semantics(
                 liveRegion: true,
@@ -566,8 +615,8 @@ class MicroMicInvitationCard extends StatelessWidget {
               const SizedBox(height: Space.xs),
               Text(
                 text,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+                maxLines: onDetails != null ? 2 : null,
+                overflow: onDetails != null ? TextOverflow.ellipsis : null,
                 style: context.text.bodySmall?.copyWith(
                   color: tone.onContainer,
                 ),

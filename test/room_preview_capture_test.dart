@@ -195,6 +195,20 @@ void main() {
           );
         }
         await captureRoom(tester, key, name);
+        if (roomId == 'micro-mic' && !keyboard) {
+          container
+              .read(roomSessionProvider.notifier)
+              .respondToPreviewMicroMic(true);
+          await tester.pumpAndSettle();
+          expect(container.read(roomSessionProvider).onStage, isTrue);
+          expect(container.read(roomSessionProvider).muted, isTrue);
+          await captureRoom(tester, key, 'ios-390-micro-mic-accepted-muted');
+          await tester.pump(const Duration(seconds: 30));
+          expect(container.read(roomSessionProvider).microMicTurnSeconds, 0);
+          expect(container.read(roomSessionProvider).onStage, isTrue);
+          expect(container.read(roomSessionProvider).muted, isTrue);
+          await captureRoom(tester, key, 'ios-390-micro-mic-turn-expired');
+        }
       },
       skip: !captureEnabled,
       variant: TargetPlatformVariant.only(platform),

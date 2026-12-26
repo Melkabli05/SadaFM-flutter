@@ -1,10 +1,96 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sadafm_mobile/design_system/theme.dart';
+import 'package:sadafm_mobile/features/rooms/presentation/widgets/micro_mic_invite.dart';
+import 'package:sadafm_mobile/l10n/app_localizations.dart';
 import 'package:sadafm_mobile/features/rooms/presentation/providers/room_session_provider.dart';
 
 import 'demo_room_scenarios_test.dart' show openPreviewRoom;
 
 void main() {
+  testWidgets(
+    'compact invitation reflows at 320 dp and 200% Arabic text, then expires',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final seconds = ValueNotifier(12);
+      addTearDown(seconds.dispose);
+      var accepted = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SadaTheme.highContrastDark.copyWith(
+            platform: defaultTargetPlatform,
+          ),
+          locale: const Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(2),
+              disableAnimations: true,
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(12),
+              child: ValueListenableBuilder<int>(
+                valueListenable: seconds,
+                builder: (context, value, _) => MicroMicInvitationCard(
+                  seconds: value,
+                  compact: true,
+                  inviter: 'محمد',
+                  onDetails: () {},
+                  onAccept: () => accepted = true,
+                  onPass: () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final accept = find.byKey(const ValueKey('room-micro-mic-accept'));
+      final pass = find.byKey(const ValueKey('room-micro-mic-pass'));
+      final details = find.byKey(
+        const ValueKey('room-micro-mic-invite-details'),
+      );
+      final countdown = find.byKey(
+        const ValueKey('room-micro-mic-invite-countdown'),
+      );
+      for (final control in [accept, pass, details]) {
+        expect(control.hitTestable(), findsOneWidget);
+        expect(tester.getSize(control).width, greaterThanOrEqualTo(48));
+        expect(tester.getSize(control).height, greaterThanOrEqualTo(48));
+      }
+      expect(
+        tester.getRect(accept).top,
+        greaterThanOrEqualTo(tester.getRect(countdown).bottom),
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(accept);
+      expect(accepted, isTrue);
+
+      seconds.value = 0;
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('room-micro-mic-invite-expired')),
+        findsOneWidget,
+      );
+      expect(accept, findsNothing);
+      expect(pass, findsNothing);
+      expect(details, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
   testWidgets(
     'preview Micro-Mic accepts muted and soft expiry keeps the seat',
     (tester) async {
