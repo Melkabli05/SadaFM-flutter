@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sadafm_mobile/app/app.dart';
 import 'package:sadafm_mobile/app/router.dart';
+import 'package:sadafm_mobile/features/settings/presentation/providers/preferences_provider.dart';
 import 'package:sadafm_mobile/features/rooms/data/demo_rooms.dart';
 import 'package:sadafm_mobile/features/engagements/models/activity.dart';
 import 'package:sadafm_mobile/features/engagements/presentation/widgets/activity_answer_option.dart';
@@ -13,17 +14,27 @@ Future<ProviderContainer> openPreviewRoom(
   WidgetTester tester,
   String id, {
   Size size = const Size(390, 844),
+  GlobalKey? captureKey,
+  Locale? locale,
+  ThemeMode? themeMode,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final container = ProviderContainer();
   addTearDown(container.dispose);
+  if (locale != null) {
+    container.read(localeProvider.notifier).select(locale);
+  }
+  if (themeMode != null) {
+    container.read(themeProvider.notifier).select(themeMode);
+  }
+  final app = UncontrolledProviderScope(
+    container: container,
+    child: const SadaApp.preview(),
+  );
   await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: const SadaApp.preview(),
-    ),
+    captureKey == null ? app : RepaintBoundary(key: captureKey, child: app),
   );
   container
       .read(roomSessionProvider.notifier)
